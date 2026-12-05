@@ -2,16 +2,15 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 /**
- * Frame budget (spec section 8). On the production build, with the CPU slowed 4x through the DevTools
+ * Frame budget (spec section 10). On the production build, with the CPU slowed 4x through the DevTools
  * protocol, each interaction is recorded with requestAnimationFrame. A frame counts as on time when it
- * lands within 1.5 frames of 60Hz (25ms). All interactions together must keep 99%. Each one alone must keep
- * 97%: a single interaction is a few hundred frames and moves about half a point between runs, so its own
- * floor catches a regression without flaking.
+ * lands within 1.5 frames of 60Hz (25ms). All interactions together must keep 99%, and so must each one
+ * alone. A single interaction is a few hundred frames and moves about half a point between runs.
  */
 
 const BUDGET_MS = (1000 / 60) * 1.5;
 const TARGET = 0.99;
-const FLOOR = 0.97;
+const FLOOR = 0.99;
 const RUNS = 3;
 
 async function record(page: Page, act: () => Promise<void>) {
