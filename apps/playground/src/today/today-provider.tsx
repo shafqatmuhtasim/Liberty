@@ -1,9 +1,10 @@
 import { SHEET_QUERY, toast } from "@liberty/ds";
-import { useEffect, useReducer, useState } from "react";
+import { startTransition, useEffect, useReducer, useState } from "react";
 import type { ReactNode } from "react";
 import { planIds } from "./brain";
 import { COLUMNS } from "./room-data";
 import { reducer } from "./reducer";
+import type { Action } from "./reducer";
 import { initialState } from "./state";
 import { TodayContext } from "./today-context";
 import type { TodayApi } from "./today-context";
@@ -66,18 +67,25 @@ export function TodayProvider({ children }: { children: ReactNode }) {
     };
   }, [cooling]);
 
+  /** The drawer moves the whole layout, so React renders it in slices and the frames between stay on time. */
+  const later = (action: Action) => {
+    startTransition(() => {
+      dispatch(action);
+    });
+  };
+
   const api: TodayApi = {
     go: (room) => {
       dispatch({ type: "go", room });
     },
     toggleDrawer: () => {
-      dispatch({ type: "drawer", open: !state.drawer });
+      later({ type: "drawer", open: !state.drawer });
     },
     closeDrawer: () => {
-      dispatch({ type: "drawer", open: false });
+      later({ type: "drawer", open: false });
     },
     openChat: () => {
-      dispatch({ type: "open-chat" });
+      later({ type: "open-chat" });
     },
     send: (text: string, id: StreamId) => {
       dispatch({ type: "send", id, text });

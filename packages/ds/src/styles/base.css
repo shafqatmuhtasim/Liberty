@@ -26,6 +26,15 @@
     padding-right: 0 !important;
   }
 
+  /* A modal dialog also writes two things onto body that every descendant inherits: pointer-events: none
+     and the --removed-body-scroll-bar-size property. Each makes the browser restyle the whole page on open
+     and again on close, about 40ms on a slow CPU. Its overlay already covers the page and nothing reads
+     the property, so both are pinned to the values they would have, and body's computed style never changes. */
+  html body {
+    pointer-events: auto !important;
+    --removed-body-scroll-bar-size: 0px !important;
+  }
+
   body {
     min-height: 100dvh;
     font-feature-settings: "cv11", "ss01";

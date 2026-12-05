@@ -1,5 +1,6 @@
 import { Button, Counter, IconButton, Pill, Popover, Ring, Scenery, SceneryPicker, SceneryTitle, Segmented } from "@liberty/ds";
 import { CheckCircleIcon, ImageIcon, StopIcon } from "@phosphor-icons/react";
+import { startTransition, useOptimistic } from "react";
 import { PICKER_GROUPS, SCENERY, sceneryById } from "../scenery/images";
 import type { SceneryGroup } from "../scenery/images";
 import { clock, useNow } from "./clock";
@@ -114,6 +115,7 @@ function SceneryPopover() {
 /** The banner across the top of a room: its picture, the pills, the greeting and, on Today, the energy switch. */
 export function Banner() {
   const { state, dispatch } = useToday();
+  const [energy, setEnergy] = useOptimistic(state.energy);
   const image = sceneryById(state.scenes[state.room] ?? "");
   const [title, line] = state.room === "today" ? (["Good morning.", ENERGY_LINE[state.energy]] as const) : ROOM_TITLE[state.room];
   return (
@@ -140,10 +142,13 @@ export function Banner() {
             <Segmented
               label="Energy today"
               variant={image.ink === "light" ? "glass" : "sunken"}
-              value={state.energy}
+              value={energy}
               options={ENERGY.map((option) => ({ value: option.value, label: option.label }))}
               onValueChange={(value) => {
-                dispatch({ type: "energy", value: value as Energy });
+                startTransition(() => {
+                  setEnergy(value as Energy);
+                  dispatch({ type: "energy", value: value as Energy });
+                });
               }}
               className="mb-0.5"
             />
