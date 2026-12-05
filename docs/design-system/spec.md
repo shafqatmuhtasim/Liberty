@@ -1,135 +1,126 @@
-# Liberty Design System: Build Spec (steps 1–4)
+# Liberty Design System: Spec
 
-The source of truth for anyone building `packages/ds` and `apps/playground`. The approved look is **Horizon** from the prototype in `prototypes/today/` (open `prototypes/today/index.html?v=1`; sources in `prototypes/today/src/`). When this spec and the prototype disagree, this spec wins. When this spec is silent, match the prototype exactly.
+For whoever builds next in `packages/ds` and `apps/playground`. `packages/ds/src/styles/tokens.css` is the source of truth for every colour, shadow, radius, size, easing and duration. This spec says what the system is for and the rules around it. When the two disagree, fix the one that is wrong in the same change.
+
+The look is **Riso, Soft**: two inks, cobalt and fluoro pink, on paper. Shape comes from white, tint and soft cobalt shadows, not outlines. The type is **Inter**.
 
 ## 0. Non-negotiables
 
-- **Off-white, light mode only.** No dark mode, no `dark:` classes, no cream or linen. Warmth and colour come from scenery.
-- **No italics anywhere.** No italic font files, `font-synthesis: none`, `em`/`i` reset to normal.
-- **Type:** **Geist** is the default everywhere. The owner's serif is used sparingly in the app only: the room greeting/title in the Horizon banner, the World-style focus title, and Liber's spoken lines (`Serif Text`). Never in buttons, labels, tables, section headings, or anywhere on the design-system docs site. **Geist Pixel Square** only for live counters (agent elapsed, focus timer, Lockdown clock).
-- **No grain overlay.** There is no global noise layer. Texture comes only from the scenery images themselves.
-- **Light mode chrome only.** Lockdown's dark takeover is a state, not a theme.
-- **`packages/ds` imports nothing from Liberty app code.** It knows nothing about tasks, Spaces or Liber's data. Domain-shaped pieces (plan row, signal card) live in the playground, built only from ds primitives.
-- **No hardcoded colours, lengths or timings outside token files.** Outtrue `all` (23 rules) on oxlint must pass with 0 violations and **0 disable comments**. Exceptions go in `.oxlintrc.json` as named, commented entries, at most 5 in total.
-- **Motion:** `transform`/`opacity` only (plus `clip-path` and `filter` where stated). Never `transition: all`. Press shrink is `scale(0.96)`. Keyboard-opened surfaces (Ctrl K bar) appear instantly. Exits are shorter than entrances. Every motion has a `prefers-reduced-motion` fallback (opacity or nothing). Hover effects gated by `@media (hover: hover) and (pointer: fine)`.
-- **Accessibility:** every control reachable and operable by keyboard, visible `:focus-visible` ring, icon-only buttons labelled, axe 0 violations.
+- **Light mode only.** No dark mode, no `dark:` classes. Lockdown's dark takeover is a state under `[data-mode="lockdown"]`, not a theme.
+- **No black.** Ink is a deep cobalt (`ink`, `#0a1a5c`), never black. Pink (`attention`) is a dot or a fill with ink type on it. Words in pink use `attention-text`.
+- **Type.** Inter everywhere. The serif (`font-serif`) is for the room greeting and room titles in the banner, and nowhere else: not buttons, labels, tables, section headings or Liber's lines. Geist Pixel (`font-pixel`) is for live counters only (agent elapsed, focus timer, Lockdown clock).
+- **No italics.** No italic font files, `font-synthesis: none`, `em` and `i` reset to normal.
+- **No grain, no global texture.** Colour and warmth come from scenery pictures.
+- **`packages/ds` imports nothing from app code.** It knows nothing about tasks, spaces or Liber's data. Pieces shaped by the domain (plan row, signal card) live in `apps/playground/src/today`, built from ds primitives only.
+- **No raw colours, lengths or timings outside `tokens.css`.** `pnpm lint` (oxlint with `outtrue/configs/all.json`) reports 0 problems and the repo holds 0 `oxlint-disable` or `eslint-disable` comments. A needed exception is a named, commented entry in `.oxlintrc.json`.
+- **Motion.** Animate `transform` and `opacity` (plus `clip-path` and `filter` where a component says so). Never `transition: all`. Press shrinks to `scale(0.96)`. A surface opened from the keyboard appears at once. Exits are shorter than entrances. Every motion has a `prefers-reduced-motion` fallback (a short fade, or nothing). Hover effects sit behind `hover-fine`. Under reduced motion a transition keeps its opacity fade in the short reduced time.
+- **Accessibility.** Every control is reachable and operable by keyboard, has a visible `:focus-visible` ring and, if it is an icon alone, a label. axe reports 0 violations on `#/`, `#/today` and every catalogue page.
 
-## 1. Layout of the repo
+## 1. Repo
 
 ```
 packages/ds/
   src/
-    assets/fonts/          woff2 files (already copied)
+    assets/fonts/        Inter (variable, OFL), the serif display, Geist Pixel
+    assets/brand/        the faceted Liberty mark
     styles/
-      index.css            entry: @import tailwindcss, fonts, tokens, base, utilities
-      fonts.css            @font-face (upright only, font-display: block)
-      tokens.css           @theme: every colour, shadow, radius, ease, duration, font
-      base.css             resets, grain overlay, reduced-motion
-    lib/                   cn(), spring(), project(), rubberband(), useReducedMotion…
-    components/            one file per primitive, kebab-case (button.tsx, segmented.tsx…)
-    index.ts               re-exports every component
-  INDEX.md                 one line per component (Outtrue index-in-sync)
-  scripts/contrast.mjs     contrast table (see §6)
+      index.css          entry: tailwindcss, fonts, tokens, base, utilities
+      fonts.css          @font-face, upright only, font-display: block
+      tokens.css         @theme static: every token
+      base.css           resets, reduced-motion, increased contrast, body pins for modal dialogs
+      utilities.css      shared motion and scenery utilities (drawer-motion, scrim-motion, scenery-melt…)
+    lib/                 cn, spring, project, rubberband, trackPointer, useReducedMotion, useSheet
+    components/          one file per primitive, kebab-case
+    index.ts             re-exports every component and hook
+  INDEX.md               one line per component, kept in sync by oxlint
+  scripts/contrast.mjs   token contrast table
 apps/playground/
   src/
-    main.tsx, app.tsx      hash router: #/ (catalogue), #/component/<name>, #/today
-    catalogue/             one page per ds component showing every state
-    today/                 Horizon Today screen, built from ds primitives only
-    scenery/               the 10 owner backgrounds (+ .blur.jpg) — licensed, never publish
-  tests/                   Playwright: parity, states, axe, perf
+    main.tsx, app.tsx    hash router: #/ (docs), #/component/<name>, #/today
+    shell/, foundations/ the docs site
+    catalogue/           one page per ds component, every state shown
+    today/               the Today app, from ds primitives only
+    scenery/             the ten pictures, their blurred copies and their metadata
+  tests/                 Playwright: parity, catalogue states, axe, contrast over pictures, frames
+docs/design-system/      this spec
+prototypes/layouts/      rejected layout explorations, kept as an archive
 ```
 
-Tooling: React 19.3 + React Compiler (`babel-plugin-react-compiler`), Vite 8, Tailwind v4 (`@tailwindcss/vite`), Radix (`radix-ui` package) for behaviour, Motion for springs only where CSS can't do it, Phosphor icons (`@phosphor-icons/react`, regular weight default, fill for active), cmdk for the command bar. TypeScript 7 strict. All versions are pinned in the package.json files; do not add dependencies without saying why in the report.
+Stack: React 19.3 with the React Compiler, Vite 8, Tailwind v4, Radix (`radix-ui`) for behaviour, Motion for springs where CSS cannot, Phosphor icons (regular weight, fill for the current item), cmdk for the command bar, TypeScript 7 strict. Versions are pinned. Say why when you add a dependency.
 
-## 2. Tokens (from `prototypes/today/src/styles.css` `:root`)
+## 2. Tokens
 
-Name them semantically in Tailwind `@theme` so classes read like `bg-surface text-ink-muted shadow-raised`:
+Read `tokens.css`. Rules that hold across it:
 
-| Token | Value | Role |
-|---|---|---|
-| ink | `#131315` | primary text, primary button |
-| ink-2 | `#47484d` | secondary text |
-| ink-3 | `#686a70` | muted text, icons (must pass 4.5:1 on every surface it sits on) |
-| ink-4 | `#a7a8ad` | decorative strokes only, never text |
-| canvas | `#ebebea` | app background behind the frame |
-| surface | `#f8f8f7` | main page panel |
-| raised | `#ffffff` | cards, popovers |
-| sunken | `#efefed` | wells, segmented track, columns |
-| line / line-2 | `rgb(0 0 0/.07)` / `rgb(0 0 0/.13)` | hairlines |
-| accent / accent-soft | `#1767c2` / `#e5f0fb` | "now", focus, progress |
-| positive | `#1d7c46` | receipts, done |
-| attention | `#e08a00` dot only; text uses `#a45f00` | urgency |
-| danger | `#b23250` | destructive, hold-to-unlock |
-| shadow-raised / -lifted / -floating | the three `--shadow-1/2/3` stacks | elevation |
-| radius | 8, 10, 12, 14, 16, 20, 28, full | concentric: outer = inner + padding |
-| ease-out / ease-in-out / ease-drawer | `cubic-bezier(.23,1,.32,1)` / `(.77,0,.175,1)` / `(.32,.72,0,1)` | |
-| durations | press 150ms, hover 130ms, popover 190ms in / 130ms out, toast 260/180, drawer 240ms | all < 300ms except the staged page entrance |
+- `@theme static`, with every stock palette, size, radius, easing and weight reset first, so nothing leaks in. Every `--color-*` stays on one line because `contrast.mjs` parses the file.
+- Names are semantic: `bg-surface text-ink-3 shadow-raised`. Components never name a hue.
+- Surfaces are paper: `canvas` (the table), `surface` (the page), `raised` (white card), `sunken` (pale well), `drawer`. Ink steps are `ink`, `ink-2`, `ink-3` (muted, must pass 4.5:1 on every surface it sits on) and `ink-4` (decorative strokes only, never text). `control-line` outlines a resting control at 3:1.
+- `accent` (cobalt) is the brand ink and also means done. `scrim`, `glass`, `floor-*` and `lock-*` are the translucent and Lockdown sets.
+- Elevation is `shadow-raised`, `-lifted`, `-floating`, with named shapes for controls. No 1px rings except `shadow-edge` around a picture.
+- Radii are concentric: outer radius is inner radius plus the padding between. Buttons and pills are full.
+- Type scale is tokens (`text-micro` to `text-lead`, `text-title`, `text-display`, the serif `text-hero` and `text-headline`). Spacing is Tailwind's 4px scale.
+- Easing: `ease-out`, `ease-in-out`, `ease-drawer`, `ease-standard`, `ease-settle`. Every duration is a token and all are under 300ms except the staged page entrance and the Lockdown curtain.
+- The phone breakpoint is 640px and below (`max-sheet`, `SHEET_QUERY`, `useSheet()`).
 
-Lockdown uses its own small token set (`lock-ink #f3f4f7`, `lock-ink-2 #c3c9da`, `lock-ink-3 #aab2c8`) scoped under `[data-mode="lockdown"]`.
+`base.css` pins `pointer-events` and `--removed-body-scroll-bar-size` on `body`. A modal dialog writes both and both inherit, which restyled the whole page on every open and close. Do not remove the pins.
 
-Spacing is Tailwind's 4px scale. Type scale (Geist unless noted): 11, 12, 12.5, 13, 13.5, 14, 15, 16.5; serif display 23, 26, 34, 46, 56 (tracking −0.01 to −0.022em, line-height 1–1.15); serif text 15.5–19 at 1.45–1.52. Define these as tokens, not arbitrary values.
+## 3. Scenery
 
-## 3. Scenery model
+Colour comes from pictures. `Scenery` takes a picture, a blurred copy, a vertical `position`, a `focus` and `zoom` for a narrow banner, and an **ink**. Dark ink: the picture runs out into the surface and the type is dark. Light ink: a crisp rounded window with a soft dark floor and white type.
 
-Scenery is a design-system feature. `ds` exports a `Scenery` banner component that takes an image URL, a pre-blurred URL, a vertical position and an **ink** (`"dark"` = the image melts into the surface with dark text over it; `"light"` = a crisp rounded window with a soft dark floor and white text). It also exports `Orb` (a circular crop of an image at a focus point and zoom, with inset light/shadow) and `Presence` (an Orb that shows Liber thinking: slight scale-up plus 8 orbiting dots, never a spinner). The playground owns the catalogue of the 10 images and their metadata — copy it from `IMAGES` in `prototypes/today/src/data.js` (focus, zoom, banner position, ink). Each room has a current image; a Scenery popover (thumbnails grouped Natural / Halftone / Gradient, plus "Use on every room") changes it.
+On a banner narrower than the picture, `focus` holds the picture from side to side and `zoom` enlarges it, so a subject that lives at the foot of a halftone picture is lifted out from under the title and its fade. Every picture declares both in `apps/playground/src/scenery/images.ts`. Wide banners ignore them.
 
+There are ten pictures in three sets: Natural (Falls, Cabin, Oasis), Halftone (Peak, Needle, Tower), Gradient (Moss, Ember, Night, Sky). Each room has a current picture. The scenery popover changes it, per room or for a whole set. The pictures are licensed: never publish them. Text over every picture reaches WCAG in `scenery-contrast.spec.ts`, on desktop and on a phone.
 
-## 3b. Design-system docs site (the playground)
+## 4. Brand and identity
 
-The playground is the design-system documentation and must look like Vercel's Geist design system docs (vercel.com/geist), in **light mode only**, **Geist only** (no serif, no grain):
+- **Mark** is the brand mark in the colour of the text: Liberty's, or Liber's. `Mark brand="liberty" faceted` is the app mark.
+- **Monogram** is the tile that stands for a space: its letter, or an icon the owner picked, solid cobalt when current. 38px in the rail, 32px in the phone bottom bar (`--size-mono-bar`).
+- **Icon picker.** A space shows its letter until its owner picks an icon from the twelve in `space-icons.ts`. Every place that shows the space (rail, banner, rows) follows the choice.
+- **Presence** is Liber's avatar: a white circle holding the cobalt mark. It shows Liber idle, thinking, listening or done. It never spins.
 
-- Fixed left sidebar (~240px) with grouped nav: *Foundations* (Introduction, Colors, Typography, Font, Materials, Motion, Scenery) and *Components* (one entry per primitive, alphabetical), plus *Screens* (Today). Active item is a soft filled row. Sidebar scrolls independently.
-- Top bar with the product mark + "Liberty Design System", a "Search" field with a `Ctrl K` hint that opens the CommandBar to jump to any page.
-- Content column (max ~960px) inside a bordered frame: page title ~48px Geist semibold, tight tracking, a one-line muted subtitle, then sections separated by full-width hairlines, each with an h2 (~24px semibold) and a short description.
-- Introduction: a 2×2 grid of hairline-divided cards (Scenery, Components, Colors, Typeface) each with a live visual and a title + one line.
-- Colors: one row per scale or token group with swatches; right-click/click copies the value; a toast confirms.
-- Typography: a table with columns *Example*, *Class name* (mono-like small Geist), *Usage*.
-- Component pages: title, description, then examples each in a bordered preview box with a code block beneath (copy button), then a props table.
-- Footer: "Next ›" link to the next page.
+## 5. Docs site
 
-## 4. Primitives to build (step 3)
+The playground is the design system's documentation, light mode, Inter. The serif appears only inside specimens of the greeting.
 
-Each one: typed props with closed `variant`/`size` unions, forwards `className` for layout only, every state below demonstrated on its catalogue page.
+- Fixed left sidebar (about 250px), grouped *Foundations*, *Components* (alphabetical) and *Screens* (Today). Active item is a soft filled row.
+- Top bar with the mark, "Liberty Design System" and a search field showing `Ctrl K` that opens a command bar over every page.
+- Content column inside a bordered frame: page title, one muted line, sections separated by hairlines, each with an h2 and a short note.
+- Component pages: title, note, each example in a bordered preview with a code block and copy button under it, then a props table. Every state is shown.
+- Footer: Previous and Next links.
 
-| Primitive | Notes | States |
-|---|---|---|
-| `Button` | variants primary / secondary / ghost / danger / light / quiet; sizes xs 28, sm 32, md 36, lg 44, xl 56; optional leading icon | rest, hover, pressed, focus, disabled, loading |
-| `IconButton` | required `label`; 34px; `pressed` via aria-pressed | + pressed |
-| `Segmented` | Radix ToggleGroup single; one thumb that slides (240ms ease-in-out) | each option, focus, reduced motion |
-| `Check` | round tactile check; tick scales from 0.25 with blur 4px → 0, no bounce | off, on, hover, pressed, focus, disabled |
-| `Popover` | Radix; scales from its trigger (`transform-origin` from Radix var), 0.96 → 1 | closed, open, Escape, focus return |
-| `Tooltip` | Radix; 260ms delay first time, instant for neighbours, appears beside the trigger | |
-| `Toast` | top-centre, optional Undo action, auto-dismiss 4.2s, paused while hovered or tab hidden | single, with action, replaced |
-| `CommandBar` | cmdk in a Radix Dialog; Ctrl K and Alt+Space; instant when opened by keyboard, 180ms lift when clicked; arrow keys, Enter, Escape | empty query, filtered, no results |
-| `Composer` | text input + voice toggle + send; voice state shows a live waveform; Enter sends | empty, typing, listening, disabled |
-| `Orb`, `Presence`, `Scenery` | see §3 | idle, thinking |
-| `Pill` | the glass/solid pills in the banner top bar (date, Scenery, agents) | |
-| `Ring` | small conic progress ring | 0, 62, 100 |
-| `Counter` | Geist Pixel live number, `tabular-nums` | |
-| `Card` | raised surface with `shadow-raised`, radius 16; `inset` variant for wells | |
-| `Timeline` | vertical day list with a "now" row | past, now, future |
-| `Kbd`, `Badge`, `Dot` | small text helpers | |
-| `RailItem` | 44px rail button with tooltip label and active state; badge slot | rest, hover, active, focus |
-| `Drawer` | right-side Liber panel that slides 24px + fades (240ms ease-drawer), `inert` when closed | open, closed |
-| `Message`, `Receipt`, `ProposalCard`, `ChipButton` | chat pieces (Liber serif voice, user bubble, undo receipt, accept/dismiss card, reply chips) | receipt done/undone, proposal open/added/dismissed |
+## 6. Primitives
 
-## 5. Horizon Today (step 4)
+`packages/ds/INDEX.md` lists every component with its file. Each has typed props with closed `variant` and `size` unions, forwards `className` for layout only, and shows every state on its catalogue page. Behaviour a builder could miss:
 
-Rebuild `vHorizon()` + `horizonToday()` from the prototype as React in `apps/playground/src/today/`, using only ds primitives. Everything the prototype does on Horizon must work: energy switch reshapes the plan, check/shrink/start, focus timer with stop, agents popover, scenery popover (per room and set-wide), rail navigation to the other rooms (they can be honest placeholders with the scenery banner and a one-line "Built in step 6" note — **except** the parts the parity tests touch, see §7), Liber drawer (open/close, send → thinking → reply, voice → "Cut today to two small things" receipt with Undo, proposal accept/undo, chips, pull-into-chat from a signal), signals with Done + toast Undo, Ctrl K bar that can jump rooms, and the Lockdown room + takeover + quit-early gauntlet (cooldown, typed sentence with no paste, roast, 5-second hold).
+- **CommandBar** is cmdk in a Radix Dialog. Ctrl K and Alt+Space open it at once; a click lifts it in over 180ms. Arrow keys move, Enter chooses, Escape closes and focus returns. `trailing` adds one choice at the end whenever the field holds text (in Today, "Tell Liber: …"). It ranks below every match, so Enter still runs the best match.
+- **Drawer** is the Liber panel, `inert` when closed. On a wide window it slides 24px and fades in 240ms. At 640px and below it is a bottom sheet with a grab handle, dragged with velocity projection and a spring, over a scrim that follows it and closes it on a tap. Escape closes it from inside.
+- **RailItem** is a 44px button holding a tile, with a tooltip, current state and a badge. At 640px and below the rail is a bottom bar and each item shares the width.
+- **Message** is Inter: Liber in a pale bubble, you in a cobalt one.
+- **Counter** is Geist Pixel with tabular figures.
+- **HoldButton** fills over five seconds and cancels on release.
 
-Responsive: desktop as in the prototype (rail 68px, page, drawer 360px). Phone (≤ 640px): rail becomes a bottom bar, drawer becomes a bottom sheet with a grab handle (drag to dismiss using velocity projection and a spring), the plan stacks to one column, no sideways scroll at 360px.
+## 7. Today
 
-## 6. Proof the build must produce
+`#/today` is the whole app, full window, built from ds primitives in `apps/playground/src/today`. State is one reducer behind `TodayProvider`. An interaction that re-renders the whole screen (energy, the drawer) runs as a React transition so frames between its slices stay on time.
 
-- `pnpm lint`: oxlint with `outtrue/configs/all.json`, 0 errors, 0 warnings, `grep -r "oxlint-disable\|eslint-disable"` empty.
-- `pnpm typecheck`: 0 errors.
-- `pnpm contrast`: prints every text-token × surface-token pair with its WCAG ratio, plus white and ink text over each scenery image's banner text zone (sample the actual pixels of the region behind the title after the banner's overlay). Fails below 4.5:1 for body text, 3:1 for ≥ 24px text.
-- Playwright (`pnpm test`): parity suite (§7), a state-screenshot test per catalogue page (`toHaveScreenshot`), axe on `#/` and `#/today` with 0 violations, and a frame-timing test (§8).
+It does: energy switch reshapes the plan; check, shrink, start; focus timer with stop; agents popover; scenery popover; navigation across Today, the spaces (a board each for three, a journal for Life), Learn, Inbox and Lockdown; Liber drawer (send, thinking, reply, voice ramble and its receipt with Undo, proposals, chips, pull-into-chat from a signal); signals with Done and a toast Undo; the Ctrl K bar; the Lockdown room, takeover and the quit-early gauntlet (cool-off, typed sentence with no paste, roast, five-second hold).
 
-## 7. Parity suite
+Desktop: rail 68px, the page, the drawer 360px, and a floating "Liber" pill while the drawer is shut. Phone (640px and below): the rail is a bottom bar ending in a Liber item (the mark, named "Liber", opening the sheet), there is no floating pill, the drawer is a sheet over a scrim, the plan is one column, and nothing scrolls sideways at 360px. Typing in the command bar and choosing "Tell Liber: …" opens the drawer (the sheet on a phone) and sends the text, and Liber replies as from the composer.
 
-Port `C:\Users\Radif\AppData\Local\Temp\claude\7d3ef2eff962f1aa\4563e37d-e84f-4758-ae55-0fd738670b6a\scratchpad\scripts\interact.mjs` (Horizon parts, variant 1) to `apps/playground/tests/parity.spec.ts` against `#/today`. It checks: energy, shrink, check, timer, agents popover + Escape, proposal add, send + thinking + reply + composer clears, voice ramble + receipt + undo, Space boards (drag a card to Done, press to advance), Life "Forget this", Learn (pick a node, two tries unlock Reveal, park an idea), Inbox (Done + Undo, filter, pull into chat), Ctrl K jump to Lockdown, breaker drag engages, the full gauntlet, picker-free. Count assertions; the target is every one the prototype passes for Horizon. Rooms the suite touches (Spaces boards, Life journal, Learn drill, Inbox, Lockdown) must therefore work, in simple form, in step 4.
+## 8. Proof
 
-## 8. Frame budget
+- `pnpm lint`: 0 problems, 0 disable comments.
+- `pnpm -r typecheck`: clean.
+- `pnpm --filter @liberty/ds contrast`: every text token over every surface it can sit on, at 4.5:1 for body text and 3:1 for large text and controls.
+- `pnpm test`: Playwright. `suite` is parity, catalogue states (`toHaveScreenshot` per page), axe, and text contrast over the real pixels of every picture. `frames` runs alone after it.
 
-Measure with Chrome DevTools Protocol at 4× CPU throttle on a production build (`vite build && vite preview`): scroll the page, open/close the drawer, open the command bar, switch energy, switch scenery, open a popover. Record frame intervals with `requestAnimationFrame` during each; report % of frames ≤ 16.7ms × 1.5. Target ≥ 99%.
+A screenshot baseline changes only with the change that meant it to. Look at the new image before you accept it.
+
+## 9. Parity suite
+
+`tests/parity.spec.ts` drives `#/today` through the checks the original Today prototype made: energy, shrink, check, timer, agents popover and Escape, proposal add, send, thinking, reply and the composer clearing, voice ramble, receipt and undo, space boards (drag a card to Done, press to advance), Life "Forget this", Learn (pick a node, two tries unlock Reveal, park an idea), Inbox (Done and Undo, filter, pull into chat), Ctrl K jump to Lockdown, the breaker drag, the full gauntlet, then the phone checks at 390 and 360.
+
+## 10. Frame budget
+
+`tests/frames.spec.ts` runs on the production build with the CPU slowed 4x through the DevTools protocol. It records `requestAnimationFrame` intervals through scroll, close and open the drawer, open the command bar, switch energy, switch scenery and open a popover, three runs each. A frame is on time within 1.5 frames of 60Hz (25ms). All together keep 99%. Each interaction keeps its own floor, `FLOOR` in the spec. Profile before you change anything: at 4x the work that costs frames is usually style recalculation caused by an inherited property changing high in the tree, or a whole-screen render in one task.

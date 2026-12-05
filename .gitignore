@@ -4,5 +4,3 @@ dist/
 test-results/
 playwright-report/
 *.tsbuildinfo
-# Build output of the prototype: embeds licensed backgrounds.
-prototypes/today/index.html

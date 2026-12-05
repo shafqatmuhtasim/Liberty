@@ -1,6 +1,6 @@
 import type { BoardCard, Energy, Filter, Message, Preset, Priority, RoomId, Signal, SpaceId, SpaceKey, StreamId } from "./types";
 
-/** Made-up but product-shaped content, copied from the Horizon prototype's data.js. */
+/** Made-up but product-shaped content: the plan, the day, signals, boards and what Liber says. */
 export interface Room {
   name: string;
   /** The picture the room starts with. */

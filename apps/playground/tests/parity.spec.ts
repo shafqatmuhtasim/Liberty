@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
 /**
- * Parity with the Horizon prototype: the 34 checks its interaction script makes on variant 1, plus
- * the 5 global ones that apply to it (three window sizes, no italics, the fonts), numbered 01 to 39.
- * Then the phone checks. The first 34 run in order against one page, as the prototype's script did,
+ * Parity with the original Today prototype: the 34 interaction checks it made on its Horizon variant,
+ * plus the 5 global ones that apply to it (three window sizes, no italics, the fonts), numbered 01 to 39.
+ * Then the phone checks. The first 34 run in order against one page, as the original script did,
  * because each leaves the screen as the next expects it.
  */
 
@@ -34,7 +34,7 @@ async function flick(page: Page, target: Locator, dy: number) {
   );
 }
 
-test.describe("Horizon parity, 1 to 39", () => {
+test.describe("Today parity, 1 to 39", () => {
   test.describe.configure({ mode: "serial" });
   test.use({ viewport: { width: 1440, height: 900 } });
 

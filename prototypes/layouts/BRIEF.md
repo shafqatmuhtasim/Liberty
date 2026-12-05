@@ -1,3 +1,5 @@
+> Archived: these layouts were explored and rejected. The old prototype this brief points to is gone; its data now lives in `apps/playground/src/today/data.ts`.
+
 # Liberty home layouts: shared brief
 
 These are three prototypes of Liberty's home screen, **Today**. Each one uses a different layout idea. All three share exactly this visual system, so the owner compares layouts, not styles. They are throwaway explorations, not design-system code.

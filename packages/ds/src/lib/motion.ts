@@ -1,5 +1,5 @@
 /**
- * Physics helpers for anything the pointer can grab. Ported from the prototype's core.js.
+ * Physics helpers for anything the pointer can grab. Springs and projection for gestures.
  * Animate with these only where CSS cannot (drag release, sheets); everything else is a
  * transform/opacity transition on the tokens in tokens.css.
  */
