@@ -123,6 +123,8 @@ export function Banner() {
       src={image.src}
       blurSrc={image.blur}
       position={image.banner}
+      focus={image.focus}
+      zoom={image.zoom}
       ink={image.ink}
       top={
         <>

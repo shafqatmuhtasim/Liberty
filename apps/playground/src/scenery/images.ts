@@ -37,22 +37,26 @@ export interface SceneryImage {
   thumb: string;
   /** Vertical position of the banner crop. */
   banner: string;
+  /** Horizontal position of the banner crop, which only shows on a narrow banner: it keeps the subject in view. */
+  focus: string;
+  /** How far the banner enlarges the picture when it is narrow, to lift a subject out from under the title. */
+  zoom: number;
 }
 
 export const SCENERY_GROUPS: readonly SceneryGroup[] = ["Natural", "Halftone", "Gradient"];
 
-/** The ten pictures and their metadata, copied from IMAGES in the Horizon prototype. */
+/** The ten pictures and their metadata. */
 export const SCENERY: readonly SceneryImage[] = [
-  { id: "natural-falls", name: "Falls", group: "Natural", ink: "light", src: falls, blur: fallsBlur, thumb: "center", banner: "68%" },
-  { id: "natural-cabin", name: "Cabin", group: "Natural", ink: "light", src: cabin, blur: cabinBlur, thumb: "center", banner: "55%" },
-  { id: "natural-oasis", name: "Oasis", group: "Natural", ink: "light", src: oasis, blur: oasisBlur, thumb: "center", banner: "66%" },
-  { id: "halftone-peak", name: "Peak", group: "Halftone", ink: "dark", src: peak, blur: peakBlur, thumb: "100% 100%", banner: "100%" },
-  { id: "halftone-needle", name: "Needle", group: "Halftone", ink: "dark", src: needle, blur: needleBlur, thumb: "100% 100%", banner: "100%" },
-  { id: "halftone-tower", name: "Tower", group: "Halftone", ink: "dark", src: tower, blur: towerBlur, thumb: "100% 100%", banner: "100%" },
-  { id: "mesh-moss", name: "Moss", group: "Gradient", ink: "light", src: moss, blur: mossBlur, thumb: "center", banner: "40%" },
-  { id: "mesh-ember", name: "Ember", group: "Gradient", ink: "light", src: ember, blur: emberBlur, thumb: "center", banner: "45%" },
-  { id: "mesh-night", name: "Night", group: "Gradient", ink: "light", src: night, blur: nightBlur, thumb: "center", banner: "62%" },
-  { id: "mesh-sky", name: "Sky", group: "Gradient", ink: "dark", src: sky, blur: skyBlur, thumb: "center", banner: "35%" },
+  { id: "natural-falls", name: "Falls", group: "Natural", ink: "light", src: falls, blur: fallsBlur, thumb: "center", banner: "68%", focus: "50%", zoom: 1 },
+  { id: "natural-cabin", name: "Cabin", group: "Natural", ink: "light", src: cabin, blur: cabinBlur, thumb: "center", banner: "55%", focus: "50%", zoom: 1 },
+  { id: "natural-oasis", name: "Oasis", group: "Natural", ink: "light", src: oasis, blur: oasisBlur, thumb: "center", banner: "66%", focus: "50%", zoom: 1 },
+  { id: "halftone-peak", name: "Peak", group: "Halftone", ink: "dark", src: peak, blur: peakBlur, thumb: "100% 100%", banner: "100%", focus: "94%", zoom: 1.5 },
+  { id: "halftone-needle", name: "Needle", group: "Halftone", ink: "dark", src: needle, blur: needleBlur, thumb: "100% 100%", banner: "100%", focus: "100%", zoom: 1.6 },
+  { id: "halftone-tower", name: "Tower", group: "Halftone", ink: "dark", src: tower, blur: towerBlur, thumb: "100% 100%", banner: "100%", focus: "100%", zoom: 1.2 },
+  { id: "mesh-moss", name: "Moss", group: "Gradient", ink: "light", src: moss, blur: mossBlur, thumb: "center", banner: "40%", focus: "50%", zoom: 1 },
+  { id: "mesh-ember", name: "Ember", group: "Gradient", ink: "light", src: ember, blur: emberBlur, thumb: "center", banner: "45%", focus: "50%", zoom: 1 },
+  { id: "mesh-night", name: "Night", group: "Gradient", ink: "light", src: night, blur: nightBlur, thumb: "center", banner: "62%", focus: "50%", zoom: 1 },
+  { id: "mesh-sky", name: "Sky", group: "Gradient", ink: "dark", src: sky, blur: skyBlur, thumb: "center", banner: "35%", focus: "50%", zoom: 1 },
 ];
 
 export function sceneryById(id: string): SceneryImage {

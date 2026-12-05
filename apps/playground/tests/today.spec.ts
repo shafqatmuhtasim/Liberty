@@ -332,6 +332,36 @@ test.describe("phone, with Lockdown", () => {
   });
 });
 
+test.describe("halftone pictures on a narrow banner", () => {
+  async function art(page: Page, name: string) {
+    await page.getByRole("button", { name: "Scenery", exact: true }).click();
+    await page.getByRole("radio", { name, exact: true }).first().click();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(600);
+    return page.locator("main [data-ink] > div[aria-hidden='true'] > i").first().evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { position: style.backgroundPosition, size: style.backgroundSize };
+    });
+  }
+
+  test("each one is held and enlarged so its landmark stays in view on a phone", async ({ page }) => {
+    await open(page, PHONE);
+    for (const name of ["Peak", "Needle", "Tower"]) {
+      const { position, size } = await art(page, name);
+      const x = Number.parseFloat(position);
+      expect(x, `${name} is held to the right, where its subject is`).toBeGreaterThan(90);
+      expect(size, `${name} is enlarged, not just covered`).toContain("auto");
+    }
+  });
+
+  test("on a wide window the picture is centred and covers, as before", async ({ page }) => {
+    await open(page, DESKTOP);
+    const { position, size } = await art(page, "Peak");
+    expect(Number.parseFloat(position)).toBe(50);
+    expect(size).toMatch(/^cover(, cover)*$/);
+  });
+});
+
 test.describe("space icons", () => {
   test("a space shows its letter until the owner picks an icon, and every place that shows it follows", async ({ page }) => {
     await open(page, DESKTOP);

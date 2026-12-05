@@ -16,6 +16,10 @@ export interface SceneryProps extends Omit<ComponentProps<"div">, "children"> {
   blurSrc?: string;
   /** Where the picture sits vertically in the banner, as a CSS position such as "68%". */
   position?: string;
+  /** Where the picture is held from side to side on a narrow banner, as a CSS position such as "100%". A narrow banner crops the picture, and this keeps the subject in view. */
+  focus?: string;
+  /** How far the picture is enlarged on a narrow banner, 1 or more. The title and its fade cover the foot of the picture, so a subject that lives there needs to be lifted into the clear. */
+  zoom?: number;
   ink: SceneryInk;
   /** The bar along the top: pills and controls. */
   top?: ReactNode;
@@ -28,13 +32,20 @@ interface Art {
   src: string;
   blurSrc: string | undefined;
   position: string;
+  focus: string;
+  zoom: number;
   ink: SceneryInk;
 }
 
 /** One picture and its overlay. A layer that is replaced stays opaque underneath until the new one has faded in. */
 function ArtLayer({ art, onFaded }: { art: Art; onFaded: () => void }) {
   const image = art.blurSrc ? `url("${art.src}"), url("${art.blurSrc}")` : `url("${art.src}")`;
-  const style = { "--art-image": image, "--art-at": `50% ${art.position}` } as CSSProperties;
+  const style = {
+    "--art-image": image,
+    "--art-at": `50% ${art.position}`,
+    "--art-at-narrow": `${art.focus} ${art.position}`,
+    "--art-size": art.zoom > 1 ? `auto ${art.zoom * 100}%` : "cover",
+  } as CSSProperties;
   const light = art.ink === "light";
   return (
     <div
@@ -48,7 +59,12 @@ function ArtLayer({ art, onFaded }: { art: Art; onFaded: () => void }) {
         light && "rounded-lg after:absolute after:inset-0 after:rounded-[inherit] after:shadow-edge after:content-['']",
       )}
     >
-      <i className={cn("absolute inset-x-0 top-0 bg-(image:--art-image) bg-cover bg-position-(--art-at) bg-no-repeat", light ? "bottom-0" : "bottom-1.5")} />
+      <i
+        className={cn(
+          "absolute inset-x-0 top-0 bg-(image:--art-image) bg-cover bg-position-(--art-at) bg-no-repeat @max-scenery-narrow:bg-position-(--art-at-narrow) @max-scenery-narrow:bg-size-(--art-size)",
+          light ? "bottom-0" : "bottom-1.5",
+        )}
+      />
       <i className={cn("absolute inset-0", light ? "scenery-floor @max-scenery-narrow:scenery-floor-narrow" : "scenery-melt @max-scenery-narrow:scenery-melt-narrow")} />
     </div>
   );
@@ -62,8 +78,8 @@ function ArtLayer({ art, onFaded }: { art: Art; onFaded: () => void }) {
  * then, so changing again halfway never shows a gap. It is decoration: a title in it should say
  * what the page is.
  */
-export function Scenery({ src, blurSrc, position = "50%", ink, top, head, className, ...props }: SceneryProps) {
-  const art: Art = { id: `${src}|${position}|${ink}`, src, blurSrc, position, ink };
+export function Scenery({ src, blurSrc, position = "50%", focus = "50%", zoom = 1, ink, top, head, className, ...props }: SceneryProps) {
+  const art: Art = { id: `${src}|${focus}|${zoom}|${position}|${ink}`, src, blurSrc, position, focus, zoom, ink };
   const { layers, release } = useLayers(art, (each) => each.id);
   const settled = layers.length === 1;
 

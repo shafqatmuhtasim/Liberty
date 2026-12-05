@@ -21,6 +21,8 @@ function Banner({ id, label }: { id: string; label: string }) {
           src={image.src}
           blurSrc={image.blur}
           position={image.banner}
+          focus={image.focus}
+          zoom={image.zoom}
           ink={image.ink}
           className="w-full"
           top={
@@ -53,6 +55,8 @@ export function SceneryBannerPage() {
         code={`<Scenery
   src={peak}
   position="100%"
+  focus="94%"
+  zoom={1.5}
   ink="dark"
   top={<Pill variant="glass">Friday, 4 December</Pill>}
   head={<SceneryTitle title="Good morning." subtitle="Short night." />}
@@ -69,7 +73,7 @@ export function SceneryBannerPage() {
       <Section
         title="Live"
         note="Choose a picture. The new one fades in over the old in 280ms with the old still underneath, so changing again halfway shows no gap. Its ink and position come with it."
-        code={`<Scenery src={image.src} position={image.banner} ink={image.ink} top={…} head={…} />
+        code={`<Scenery src={image.src} position={image.banner} focus={image.focus} zoom={image.zoom} ink={image.ink} top={…} head={…} />
 
 <Popover label="Scenery for Today" size="sm" trigger={<Pill as="button">Scenery</Pill>}>
   <Popover.Header title="Scenery for Today" />
@@ -82,6 +86,8 @@ export function SceneryBannerPage() {
               src={image.src}
               blurSrc={image.blur}
               position={image.banner}
+              focus={image.focus}
+              zoom={image.zoom}
               ink={image.ink}
               className="w-full"
               top={
@@ -141,6 +147,8 @@ export function SceneryBannerPage() {
             { name: "src", type: "string (required)", description: "The picture as a URL. The design system owns no pictures; the app passes them and their metadata." },
             { name: "blurSrc", type: "string", description: "A small blurred copy, drawn under the picture while it loads." },
             { name: "position", type: "string", description: "Where the picture sits vertically in the banner, such as 68%. Default 50%." },
+            { name: "focus", type: "string", description: "Where the picture is held from side to side on a narrow banner, such as 94%. Keeps the subject in view. Default 50%." },
+            { name: "zoom", type: "number", description: "How far the picture is enlarged on a narrow banner, to lift a subject out from under the title. Default 1." },
             { name: "ink", type: '"dark" | "light" (required)', description: "dark melts into the surface under dark type. light is a crisp window with white type." },
             { name: "top / head", type: "ReactNode", description: "The slots: a bar along the top, and the head at the bottom. Put a SceneryTitle in the head." },
             { name: "SceneryTitle", type: "{ title; subtitle?; as?: \"h1\" | \"h2\" | \"h3\" }", description: "The title in the display serif and a line in Inter, in the banner's ink. Default h1." },
