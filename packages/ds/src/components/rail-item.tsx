@@ -77,7 +77,7 @@ export function RailItem({
       {...props}
     >
       {tile ? (
-        <Monogram size="md" current={current === true || pressed === true}>
+        <Monogram size="md" current={current === true || pressed === true} className="max-sheet:size-(--size-mono-bar)">
           {glyph}
         </Monogram>
       ) : (

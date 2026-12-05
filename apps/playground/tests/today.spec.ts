@@ -364,6 +364,45 @@ test.describe("phone, with Lockdown", () => {
   });
 });
 
+for (const size of [PHONE, { width: 360, height: 740 }]) {
+  test.describe(`phone ${String(size.width)}, Liber in the bottom bar`, () => {
+    test.use({ viewport: size });
+
+    test("there is no floating pill, and the bar's Liber item opens the sheet and fits", async ({ page }) => {
+      await open(page, size);
+      await expect(page.locator("main").getByRole("button", { name: "Liber", exact: true })).toHaveCount(0);
+      const bar = page.getByRole("navigation", { name: "Rooms" });
+      const item = bar.getByRole("button", { name: "Liber", exact: true });
+      await expect(item).toBeVisible();
+      const fit = await bar.evaluate((nav) => {
+        const box = nav.getBoundingClientRect();
+        const items = [...nav.querySelectorAll("button")].map((button) => button.getBoundingClientRect());
+        return {
+          rows: new Set(items.map((each) => Math.round(each.top))).size,
+          inside: items.every((each) => each.left >= box.left - 0.5 && each.right <= box.right + 0.5),
+          clipped: [...nav.querySelectorAll("button")].filter((button) => button.scrollWidth > button.clientWidth + 0.5).length,
+          sideways: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(fit).toEqual({ rows: 1, inside: true, clipped: 0, sideways: 0 });
+      const sheet = page.getByRole("complementary", { name: "Liber" });
+      await expect(sheet).toBeHidden();
+      await item.click();
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toHaveAttribute("data-state", "open");
+    });
+  });
+}
+
+test.describe("desktop keeps the floating pill", () => {
+  test("it shows with the drawer shut, and the rail toggles the drawer", async ({ page }) => {
+    await open(page, DESKTOP);
+    await page.getByRole("button", { name: "Hide Liber", exact: true }).click();
+    await expect(page.locator("main").getByRole("button", { name: "Liber", exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: "Show or hide Liber" })).toBeVisible();
+  });
+});
+
 test.describe("phone, telling Liber", () => {
   test.use({ viewport: PHONE });
 

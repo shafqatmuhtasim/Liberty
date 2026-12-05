@@ -269,6 +269,7 @@
   --size-mono-xs: 1.25rem;
   --size-mono-sm: 1.625rem;
   --size-mono-md: 2.375rem;
+  --size-mono-bar: 2rem;
 
   /* Loading dots: three in a row, each lagging the last. Never a spinner. */
   --animate-dot-1: dot-blink var(--transition-duration-dots) var(--ease-in-out) infinite;

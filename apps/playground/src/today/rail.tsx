@@ -1,4 +1,4 @@
-import { CommandBar, Mark, Presence, RailItem } from "@liberty/ds";
+import { CommandBar, Mark, Presence, RailItem, useSheet } from "@liberty/ds";
 import type { CommandGroup } from "@liberty/ds";
 import { MagnifyingGlassIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { RoomIcon } from "./icons";
@@ -11,9 +11,10 @@ function Rule() {
   return <span aria-hidden="true" className="my-1.25 h-px w-5.5 bg-line-2 max-sheet:hidden" />;
 }
 
-/** The rooms down the left edge; at 640px and below, along the bottom of the screen. */
+/** The rooms down the left edge; at 640px and below, along the bottom of the screen, with Liber as the last item. */
 export function Rail({ commands }: { commands: readonly CommandGroup[] }) {
   const { state, api } = useToday();
+  const phone = useSheet();
   const urgent = state.signals.filter((signal) => signal.urgent).length;
 
   const room = (id: RoomId) => (
@@ -57,14 +58,11 @@ export function Rail({ commands }: { commands: readonly CommandGroup[] }) {
       >
         <RailItem label="Search and commands" shortcut="Ctrl K" tile={false} icon={<MagnifyingGlassIcon />} />
       </CommandBar>
-      <RailItem
-        label="Show or hide Liber"
-        pressed={state.drawer}
-        tile={false}
-        icon={<SidebarSimpleIcon />}
-        className="max-sheet:hidden"
-        onClick={api.toggleDrawer}
-      />
+      {phone ? (
+        <RailItem label="Liber" tile={false} icon={<Presence size="sm" />} onClick={api.openChat} />
+      ) : (
+        <RailItem label="Show or hide Liber" pressed={state.drawer} tile={false} icon={<SidebarSimpleIcon />} onClick={api.toggleDrawer} />
+      )}
     </nav>
   );
 }

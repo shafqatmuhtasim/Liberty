@@ -1,4 +1,4 @@
-import { Pill, Presence, cn } from "@liberty/ds";
+import { Pill, Presence, cn, useSheet } from "@liberty/ds";
 import { useEffect } from "react";
 import { Banner } from "./banner";
 import { useCommands } from "./commands";
@@ -13,6 +13,7 @@ function Screen() {
   const { state, api } = useToday();
   const commands = useCommands();
   const covered = state.lock?.show ?? false;
+  const phone = useSheet();
 
   useEffect(() => {
     const before = document.title;
@@ -40,7 +41,7 @@ function Screen() {
               <RoomView />
             </div>
           </div>
-          {state.drawer ? null : (
+          {state.drawer || phone ? null : (
             <div className="arrive absolute end-5.5 bottom-5.5">
               <Pill as="button" variant="solid" leading={<Presence size="sm" />} onClick={api.openChat}>
                 Liber
