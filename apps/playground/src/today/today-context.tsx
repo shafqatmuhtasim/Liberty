@@ -11,6 +11,8 @@ export interface TodayApi {
   closeDrawer: () => void;
   openChat: () => void;
   send: (text: string, id: StreamId) => void;
+  /** Opens Liber's drawer and says this to it, in the stream of the room you are in. */
+  tell: (text: string) => void;
   setListening: (on: boolean, id: StreamId) => void;
   toggleDone: (id: string) => void;
   startTimer: (label: string) => void;

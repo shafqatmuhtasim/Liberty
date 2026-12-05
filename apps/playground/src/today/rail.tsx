@@ -1,4 +1,4 @@
-import { CommandBar, Mark, RailItem } from "@liberty/ds";
+import { CommandBar, Mark, Presence, RailItem } from "@liberty/ds";
 import type { CommandGroup } from "@liberty/ds";
 import { MagnifyingGlassIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { RoomIcon } from "./icons";
@@ -49,7 +49,12 @@ export function Rail({ commands }: { commands: readonly CommandGroup[] }) {
       {room("inbox")}
       {room("lockdown")}
       <span aria-hidden="true" className="flex-1 max-sheet:hidden" />
-      <CommandBar label="Commands" placeholder="Jump somewhere, lock in, or tell Liber" groups={commands}>
+      <CommandBar
+        label="Commands"
+        placeholder="Jump somewhere, lock in, or tell Liber"
+        groups={commands}
+        trailing={{ heading: "Liber", label: (text) => `Tell Liber: ${text}`, onSelect: api.tell, icon: <Presence size="sm" /> }}
+      >
         <RailItem label="Search and commands" shortcut="Ctrl K" tile={false} icon={<MagnifyingGlassIcon />} />
       </CommandBar>
       <RailItem

@@ -2,6 +2,7 @@ import { SHEET_QUERY, toast } from "@liberty/ds";
 import { startTransition, useEffect, useReducer, useState } from "react";
 import type { ReactNode } from "react";
 import { planIds } from "./brain";
+import { streamFor } from "./data";
 import { COLUMNS } from "./room-data";
 import { reducer } from "./reducer";
 import type { Action } from "./reducer";
@@ -89,6 +90,12 @@ export function TodayProvider({ children }: { children: ReactNode }) {
     },
     send: (text: string, id: StreamId) => {
       dispatch({ type: "send", id, text });
+    },
+    tell: (text) => {
+      startTransition(() => {
+        dispatch({ type: "drawer", open: true });
+        dispatch({ type: "send", id: streamFor(state.room), text });
+      });
     },
     setListening: (on, id) => {
       dispatch({ type: "listening", on });

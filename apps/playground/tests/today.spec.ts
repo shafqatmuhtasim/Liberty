@@ -228,6 +228,38 @@ test.describe("behaviour beyond the parity checks", () => {
     await expect(page.getByRole("navigation", { name: "Design system" }).getByRole("link", { name: "Today" })).toBeVisible();
   });
 
+  test("words that match no command can be told to Liber from the command bar", async ({ page }) => {
+    await open(page, DESKTOP);
+    await page.getByRole("button", { name: "Hide Liber", exact: true }).click();
+    const drawer = page.getByRole("complementary", { name: "Liber" });
+    await expect(drawer).toBeHidden();
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("remind me to drink water");
+    const options = page.getByRole("dialog", { name: "Commands" }).getByRole("option");
+    await expect(options).toHaveCount(1);
+    await expect(options.first()).toHaveText("Tell Liber: remind me to drink water");
+    await expect(options.first()).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByText("remind me to drink water")).toBeVisible();
+    await expect(drawer.getByText("Thinking")).toBeVisible();
+    await expect(drawer.getByText("Thinking")).toBeHidden({ timeout: 4000 });
+    await expect(drawer.locator("p").last()).not.toHaveText("remind me to drink water");
+  });
+
+  test("telling Liber comes after the matches, so Enter still runs the best match", async ({ page }) => {
+    await open(page, DESKTOP);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("scenery");
+    const options = page.getByRole("dialog", { name: "Commands" }).getByRole("option");
+    await expect(options.first()).toHaveText("Change scenery");
+    await expect(options.first()).toHaveAttribute("aria-selected", "true");
+    await expect(options.last()).toHaveText("Tell Liber: scenery");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Backspace");
+    await expect(page.getByRole("dialog", { name: "Commands" }).getByRole("option", { name: /^Tell Liber/ })).toHaveCount(0);
+  });
+
   test("energy reshapes the plan: two small things, then four", async ({ page }) => {
     await open(page, DESKTOP);
     const checks = page.getByRole("checkbox", { name: /^Mark done:/ });
@@ -329,6 +361,22 @@ test.describe("phone, with Lockdown", () => {
     const wide = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] *')].filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1).length);
     expect(wide).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("phone, telling Liber", () => {
+  test.use({ viewport: PHONE });
+
+  test("the command bar opens the sheet and sends what you typed", async ({ page }) => {
+    await open(page, PHONE);
+    const sheet = page.getByRole("complementary", { name: "Liber" });
+    await expect(sheet).toBeHidden();
+    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: "Search and commands" }).click();
+    await page.keyboard.type("what is next");
+    await page.keyboard.press("Enter");
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveAttribute("data-state", "open");
+    await expect(sheet.getByText("what is next")).toBeVisible();
   });
 });
 

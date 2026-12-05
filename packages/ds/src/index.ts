@@ -22,6 +22,7 @@ export type {
   CommandGroup,
   CommandItem,
   CommandOrigin,
+  CommandTrailing,
 } from "./components/command-bar";
 export { Counter } from "./components/counter";
 export type { CounterProps, CounterSize } from "./components/counter";
