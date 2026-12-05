@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liberty, Today</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: "Serif Display"; src: url("../../../packages/ds/src/assets/fonts/serif-display-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist Pixel"; src: url("../../../packages/ds/src/assets/fonts/geist-pixel.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+* { box-sizing: border-box; margin: 0; }
+:root {
+  --cobalt: #0d47ff; --deep: #0a1a5c; --ink2: #2e3f8c; --ink3: #5565a6;
+  --pink: #ff3d8b; --pink-text: #c4135a;
+  --paper: #f7f7f4; --canvas: #ecece8; --tint: #e8edff; --tint2: #f2f5ff;
+  --ring: #b3bfeb;
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --card-shadow: 0 1px 2px rgb(10 26 92 / .05), 0 6px 18px -6px rgb(13 71 255 / .12);
+  --btn-shadow: 0 4px 12px -4px rgb(13 71 255 / .55);
+  --lift: 0 2px 6px -1px rgb(10 26 92 / .15);
+}
+html, body { height: 100%; }
+body {
+  font-family: Inter, system-ui, sans-serif; font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased; background: var(--canvas); color: var(--deep);
+  font-size: 15px; line-height: 1.4;
+}
+button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+input { cursor: text; }
+button:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+input:focus-visible { outline: none; }
+svg.ic { flex: none; display: block; }
+.px { font-family: "Geist Pixel", ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.press { transition: transform 160ms var(--ease), background-color 160ms var(--ease), opacity 160ms var(--ease); }
+.press:active { transform: scale(.96); }
+
+/* ---------- shell ---------- */
+.app { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 10px; height: 100vh; position: relative; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 2px; }
+.rail .sp { height: 2px; }
+.rail .rule { width: 18px; height: 2px; border-radius: 2px; background: #dcdfe9; margin: 8px 0 4px; }
+.mark { width: 42px; height: 42px; border-radius: 15px; background: #fff; box-shadow: var(--card-shadow); display: grid; place-items: center; }
+.mark img { width: 28px; height: 28px; display: block; }
+.tile { width: 38px; height: 38px; border-radius: 13px; background: var(--tint); color: var(--cobalt); font-weight: 600; font-size: 15px; display: grid; place-items: center; }
+.ibtn { position: relative; width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; color: var(--ink2); }
+.ibtn.lock { color: var(--pink-text); }
+.badge { position: absolute; top: -3px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--pink); color: var(--deep); font-size: 11px; font-weight: 600; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--canvas); transition: transform 200ms var(--ease), opacity 200ms var(--ease); }
+.badge.zero { transform: scale(.8); opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover, .ibtn:hover { background: var(--tint); }
+  .ibtn.lock:hover { background: rgb(255 61 139 / .14); }
+}
+
+.main { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+
+/* ---------- hero: the scenery is the sky over the day ---------- */
+.hero { position: relative; flex: none; height: 184px; border-radius: 26px; overflow: hidden; color: #fff; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 24px 28px; isolation: isolate; }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -2; background: url("../../../apps/playground/src/scenery/natural-falls.webp") center 68% / cover no-repeat; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(10 26 92 / .78) 0%, rgb(10 26 92 / .5) 42%, rgb(10 26 92 / 0) 78%); }
+.hero h1 { font-family: "Serif Display", Georgia, serif; font-weight: 400; font-size: 64px; line-height: 1; letter-spacing: -.02em; text-shadow: 0 1px 14px rgb(10 26 92 / .25); }
+.hero p { margin-top: 10px; font-size: 16px; line-height: 1.4; max-width: 46ch; text-shadow: 0 1px 8px rgb(10 26 92 / .35); transition: opacity 180ms var(--ease), transform 180ms var(--ease); }
+.hero p.swap { opacity: 0; transform: translateY(4px); }
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--tint); border-radius: 999px; padding: 4px; flex: none; width: 342px; }
+.seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 999px; background: #fff; box-shadow: var(--lift); transform: translateX(calc(var(--i, 1) * 100%)); transition: transform 260ms var(--ease); }
+.seg button { position: relative; z-index: 1; height: 30px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink2); transition: color 160ms var(--ease); }
+.seg button[aria-checked="true"] { color: var(--deep); font-weight: 600; }
+
+/* ---------- the day ---------- */
+.panel { position: relative; flex: 1; min-height: 0; background: var(--paper); border-radius: 26px; padding: 16px 28px 0; overflow: hidden; }
+.stage { position: relative; height: 570px; }
+.wash { position: absolute; left: -28px; top: -16px; bottom: -200px; background: rgb(10 26 92 / .05); }
+.gl { position: absolute; top: 46px; bottom: -200px; width: 1px; background: rgb(13 71 255 / .06); }
+.gl.past { background: rgb(10 26 92 / .05); }
+.hl { position: absolute; top: 28px; transform: translateX(-50%); font-size: 12.5px; font-weight: 500; color: var(--ink3); font-variant-numeric: tabular-nums; line-height: 16px; }
+.hl.last { transform: translateX(-100%); }
+.hl.first { transform: none; }
+.spine { position: absolute; left: 0; right: 0; top: 53px; height: 2px; border-radius: 2px; background: #cfd9ff; }
+.spine .sp-past { position: absolute; left: 0; top: 0; bottom: 0; background: #dcdde3; border-radius: 2px; }
+.dseg { position: absolute; top: -2px; height: 6px; border-radius: 3px; background: rgb(13 71 255 / .28); }
+.dseg.past { background: rgb(85 101 166 / .3); }
+.stem { position: absolute; top: 5px; width: 1px; background: rgb(13 71 255 / .22); margin-left: -.5px; }
+.stem.past { background: rgb(85 101 166 / .35); }
+.dot { position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--cobalt); margin-left: -4px; }
+.dot.past { box-shadow: 0 0 0 2px #8f9bc8; }
+
+.now { position: absolute; top: 0; bottom: -200px; width: 2px; margin-left: -1px; background: var(--cobalt); z-index: 1; pointer-events: none; }
+.now .bub { z-index: 3; position: absolute; top: 0; left: 50%; transform: translateX(-50%); height: 24px; padding: 0 11px; border-radius: 999px; background: var(--cobalt); color: #fff; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: var(--btn-shadow); font-variant-numeric: tabular-nums; }
+.now .bub b { font-weight: 500; opacity: .85; }
+.now::after { content: ""; position: absolute; top: 49px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--cobalt); box-shadow: 0 0 0 4px rgb(13 71 255 / .16); }
+
+.cap { position: absolute; font-size: 13px; font-weight: 500; color: var(--ink2); white-space: nowrap; line-height: 20px; }
+.cap span { margin-left: 8px; color: var(--ink3); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* events */
+.ev { position: absolute; left: 0; top: 0; height: 46px; padding: 0 16px 0 14px; border-radius: 16px; background: #fff; box-shadow: var(--card-shadow); display: flex; align-items: center; gap: 10px; width: max-content; z-index: 2; }
+.ev .t1 { font-size: 14px; font-weight: 500; letter-spacing: -.006em; white-space: nowrap; }
+.ev .t2 { font-size: 12.5px; color: var(--ink3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ev .t2 b { font-weight: 600; color: var(--ink2); margin-right: 6px; }
+.ev.past { background: var(--tint); box-shadow: none; }
+.mono { width: 24px; height: 24px; border-radius: 8px; background: var(--tint); color: var(--cobalt); font-size: 12px; font-weight: 600; display: grid; place-items: center; flex: none; }
+.ev.past .mono { background: #fff; }
+
+/* plan */
+.pc { position: absolute; left: 0; top: 0; width: 390px; padding: 14px 16px; border-radius: 20px; background: #fff; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 10px; z-index: 2; transform: translate(var(--x, 0px), var(--y, 0px)); }
+.ready .pc { transition: transform 280ms var(--ease), opacity 220ms var(--ease), visibility 0s linear 0s; }
+.pc.off { opacity: 0; visibility: hidden; pointer-events: none; }
+.ready .pc.off { transition: transform 280ms var(--ease), opacity 160ms var(--ease), visibility 0s linear 160ms; }
+.pc .dur { position: absolute; top: -9px; left: 0; height: 5px; width: var(--dw, 12px); border-radius: 3px; background: var(--cobalt); transition: width 260ms var(--ease), background-color 200ms var(--ease); }
+.pc.done .dur { background: var(--ring); }
+.pc .row { display: flex; gap: 12px; align-items: flex-start; }
+.check { width: 22px; height: 22px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1.75px var(--ring); background: transparent; display: grid; place-items: center; color: #fff; margin-top: 1px; transition: background-color 160ms var(--ease), box-shadow 160ms var(--ease); }
+.check svg { width: 12px; height: 12px; opacity: 0; transform: scale(.6); transition: opacity 140ms var(--ease), transform 200ms var(--ease); }
+.check[aria-checked="true"] { background: var(--cobalt); box-shadow: none; }
+.check[aria-checked="true"] svg { opacity: 1; transform: none; }
+.pc .txt { flex: 1; min-width: 0; }
+.pc .ttl { font-size: 15px; font-weight: 500; letter-spacing: -.011em; line-height: 1.35; }
+.pc.done .ttl { color: var(--ink3); text-decoration: line-through; text-decoration-color: #b9c3e6; }
+.pc .meta { margin-top: 4px; font-size: 13px; color: var(--ink3); display: flex; align-items: center; gap: 8px; line-height: 1.35; }
+.pc .meta .mono { width: 20px; height: 20px; border-radius: 7px; font-size: 11px; }
+.acts .tm { margin-left: auto; align-self: center; font-size: 13px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.acts { display: flex; gap: 8px; padding-left: 34px; transition: opacity 160ms var(--ease); }
+.pc.done .acts { opacity: .45; pointer-events: none; }
+.chip { height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.chip.a { background: var(--cobalt); color: #fff; box-shadow: var(--btn-shadow); }
+.chip.b { background: var(--tint); color: var(--cobalt); }
+.chip.run { min-width: 96px; justify-content: center; }
+.chip.run .px { font-size: 13px; }
+.chip.c { background: var(--tint); color: var(--cobalt); }
+
+/* signals */
+.pin { position: absolute; left: 0; top: 0; height: 30px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--pink); color: var(--deep); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; z-index: 2; box-shadow: 0 0 0 3px rgb(255 61 139 / .16); transition: transform 200ms var(--ease), opacity 200ms var(--ease); font-variant-numeric: tabular-nums; }
+.pin:active { transform: scale(.96); }
+.pin.gone { opacity: 0; transform: scale(.85); pointer-events: none; }
+.pin[aria-expanded="true"] { box-shadow: 0 0 0 4px rgb(255 61 139 / .34); }
+
+/* agents */
+.agent { position: absolute; top: 0; height: 24px; z-index: 2; }
+.agent .bar { position: absolute; inset: 0; border-radius: 999px; background: var(--cobalt); box-shadow: var(--btn-shadow); }
+.agent .bar::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 10px; border-radius: 999px; background: #7f9cff; animation: live 1.8s ease-in-out infinite; }
+.agent .lbl { position: absolute; right: 100%; margin-right: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--deep); }
+.agent .lbl .px { font-size: 14px; color: var(--cobalt); }
+@keyframes live { 50% { opacity: .35; } }
+
+/* micro */
+.mc { position: absolute; left: 0; top: 0; height: 38px; padding: 0 16px 0 8px; border-radius: 999px; background: #fff; box-shadow: var(--card-shadow); display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; z-index: 2; letter-spacing: -.006em; }
+.mc .mi { width: 24px; height: 24px; border-radius: 50%; background: var(--tint); color: var(--cobalt); display: grid; place-items: center; flex: none; transition: background-color 160ms var(--ease), color 160ms var(--ease); }
+.mc .mt { font-size: 13px; font-weight: 400; color: var(--ink3); }
+.mc.done { color: var(--ink3); }
+.mc.done .mi { background: var(--cobalt); color: #fff; }
+.mc.done .mn { text-decoration: line-through; text-decoration-color: #b9c3e6; }
+
+/* ---------- popover for a signal ---------- */
+.pop { position: absolute; z-index: 20; width: 320px; padding: 14px 16px 16px; background: #fff; border-radius: 20px; box-shadow: var(--card-shadow), 0 18px 40px -16px rgb(13 71 255 / .28); opacity: 0; transform: scale(.96); pointer-events: none; transition: opacity 160ms var(--ease), transform 200ms var(--ease); }
+.pop[data-open="true"] { opacity: 1; transform: none; pointer-events: auto; }
+.pop .src { font-size: 13px; color: var(--ink3); display: flex; justify-content: space-between; }
+.pop .ttl { margin-top: 4px; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; letter-spacing: -.011em; }
+.pop .ttl i { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 3px rgb(255 61 139 / .18); flex: none; }
+.pop .bd { margin-top: 4px; font-size: 13px; color: var(--ink2); line-height: 1.45; }
+.pop .acts { padding: 0; margin-top: 12px; }
+
+/* ---------- Liber: composer dock + panel ---------- */
+.dock { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(640px, calc(100% - 56px)); height: 56px; padding: 9px 9px 9px 9px; border-radius: 28px; background: #fff; box-shadow: var(--card-shadow), 0 14px 34px -14px rgb(13 71 255 / .3); display: flex; align-items: center; gap: 10px; z-index: 30; }
+.av { width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(13 71 255 / .15); display: grid; place-items: center; flex: none; }
+.av img { width: 62%; display: block; }
+.dock:focus-within { box-shadow: var(--card-shadow), 0 14px 34px -14px rgb(13 71 255 / .3), 0 0 0 2px rgb(13 71 255 / .35); }
+.dock input { flex: 1; min-width: 0; height: 38px; font-size: 15px; color: var(--deep); }
+.dock input::placeholder { color: var(--ink3); opacity: 1; }
+.send { width: 38px; height: 38px; border-radius: 50%; background: var(--cobalt); color: #fff; display: grid; place-items: center; box-shadow: var(--btn-shadow); flex: none; }
+.send:disabled { opacity: .5; box-shadow: none; cursor: default; }
+.pulse { animation: pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: .5; transform: scale(.92); } 50% { opacity: 1; transform: scale(1); } }
+
+.lp { position: absolute; left: 50%; bottom: 84px; width: min(560px, calc(100% - 56px)); height: min(470px, calc(100% - 110px)); transform: translate(-50%, 14px) scale(.98); transform-origin: 50% 100%; opacity: 0; pointer-events: none; z-index: 25; background: var(--paper); border-radius: 26px; box-shadow: 0 1px 2px rgb(10 26 92 / .05), 0 24px 56px -18px rgb(13 71 255 / .34); display: flex; flex-direction: column; overflow: hidden; transition: opacity 160ms var(--ease), transform 160ms var(--ease); }
+.lp[data-open="true"] { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; transition-duration: 240ms; }
+.lp header { display: flex; align-items: center; gap: 10px; padding: 16px 16px 8px; }
+.lp header .nm { font-weight: 600; font-size: 15px; letter-spacing: -.011em; flex: 1; }
+.lp header button { width: 32px; height: 32px; border-radius: 50%; background: var(--tint); color: var(--cobalt); display: grid; place-items: center; }
+.msgs { flex: 1; overflow-y: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
+.msgs::-webkit-scrollbar { display: none; }
+.m { display: flex; flex-direction: column; gap: 8px; animation: rise 220ms var(--ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.m .row { display: flex; gap: 10px; align-items: flex-end; }
+.m .av { width: 30px; height: 30px; }
+.bubl { background: var(--tint2); color: var(--deep); font-size: 15px; line-height: 1.45; padding: 10px 14px; border-radius: 20px; border-bottom-left-radius: 6px; max-width: 86%; }
+.bubu { align-self: flex-end; background: var(--cobalt); color: #fff; font-size: 15px; line-height: 1.45; padding: 10px 14px; border-radius: 20px; border-bottom-right-radius: 6px; max-width: 80%; }
+.receipt { align-self: center; font-size: 13px; color: var(--ink3); background: var(--tint); border-radius: 999px; padding: 5px 12px; }
+.chips { display: flex; gap: 6px; padding-left: 40px; }
+.think { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink3); animation: rise 220ms var(--ease) both; }
+.think .av { width: 30px; height: 30px; }
+
+/* ---------- phone: the timeline turns vertical ---------- */
+.pinsrow, .agents, .micro { display: contents; }
+.hero .heroText { min-width: 0; }
+@media (max-width: 640px) {
+  html, body { height: auto; }
+  .app { display: block; height: auto; min-height: 100vh; padding: 10px 10px 96px; }
+  .rail { position: absolute; z-index: 4; top: 22px; left: 22px; right: 22px; flex-direction: row; gap: 6px; padding: 0; justify-content: space-between; }
+  .rail .rule, .rail .sp { display: none; }
+  .rail .tile, .rail .ibtn { width: 38px; height: 38px; }
+  .rail .mark { width: 38px; height: 38px; border-radius: 14px; }
+  .rail .mark img { width: 24px; height: 24px; }
+  .rail .ibtn { background: rgb(10 26 92 / .4); color: #fff; }
+  .rail .ibtn.lock { color: #fff; }
+  .rail .badge { box-shadow: 0 0 0 2px #7e86b0; }
+  .main { gap: 10px; }
+  .hero { height: auto; padding: 70px 20px 16px; flex-direction: column; align-items: stretch; gap: 14px; }
+  .hero h1 { font-size: 40px; }
+  .hero p { font-size: 15px; margin-top: 6px; }
+  .seg { width: 100%; }
+  .seg button { height: 34px; font-size: 14px; }
+  .panel { overflow: visible; padding: 16px 12px 24px; background: var(--paper); }
+  .stage { height: auto; display: flex; flex-direction: column; gap: 10px; padding-left: 34px; }
+  .stage::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: #dcdde3; }
+  .wash, .gl, .hl, .spine, .stem, .cap.c-agents { display: none; }
+  .cap { position: static; }
+  .cap.c-plan { margin-top: 6px; }
+  .pinsrow { display: flex; align-items: flex-start; gap: 4px; }
+  .pinsrow .cap { display: block; margin: 8px 8px 0 0; flex: none; }
+  .agent { position: static; }
+  .pin, .ev, .pc, .mc { position: relative; transform: none; left: auto; top: auto; }
+  .pin { flex-direction: column; height: auto; padding: 0; background: none; box-shadow: none; gap: 4px; width: 44px; align-items: center; color: var(--ink2); font-weight: 500; font-size: 12px; }
+  .pin .pi { width: 34px; height: 34px; border-radius: 50%; background: var(--pink); color: var(--deep); display: grid; place-items: center; box-shadow: 0 0 0 4px rgb(255 61 139 / .16); }
+  .pin[aria-expanded="true"] .pi { box-shadow: 0 0 0 4px rgb(255 61 139 / .34); }
+  .pin.gone { display: none; }
+  .pin[aria-expanded="true"] { box-shadow: none; }
+  .agents { display: flex; align-items: center; gap: 4px; position: relative; z-index: 2; height: 24px; margin-top: -38px; margin-left: 98px; background: var(--paper); pointer-events: none; }
+  .agent { display: flex; align-items: center; height: 24px; width: auto !important; }
+  .agent .bar { inset: auto; bottom: 12px; width: 6px; height: var(--h); left: var(--bl); position: absolute; }
+  .agent .bar::after { inset: 0 0 auto 0; width: auto; height: 8px; right: auto; }
+  .agent .lbl { position: static; transform: none; margin: 0; background: var(--paper); padding: 0 4px; font-size: 12.5px; gap: 6px; }
+  .agent .lbl .px { font-size: 13px; }
+  .agents .agent { --bl: -129px; }
+  .agents .agent + .agent { --bl: -117px; }
+  .micro { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .micro .cap { display: block; }
+  .mc { width: auto; max-width: 100%; }
+  .ev { width: auto; max-width: 100%; justify-content: flex-start; }
+  .ev::before { content: ""; position: absolute; left: -29px; top: 19px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--cobalt); }
+  .ev.past::before { box-shadow: 0 0 0 2px #8f9bc8; }
+  .pc { width: auto; margin-top: 8px; }
+  .acts .tm { margin-left: auto; }
+  .pc.off { display: none; }
+  .now { position: relative; bottom: auto; width: auto; height: 24px; margin: 4px 0; background: none; }
+  .now::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--cobalt); border-radius: 2px; }
+  .now::after { top: 7px; left: -29px; margin-left: 0; }
+  .now .bub { left: 0; transform: none; }
+  .dock { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; height: 58px; padding: 10px; }
+  .dock input { font-size: 16px; }
+  .lp { position: fixed; left: 8px; right: 8px; bottom: calc(80px + env(safe-area-inset-bottom)); width: auto; height: min(68vh, 520px); transform: translateY(14px) scale(.98); }
+  .lp[data-open="true"] { transform: none; }
+  .pop { position: fixed; left: 12px !important; right: 12px; top: auto !important; bottom: calc(84px + env(safe-area-inset-bottom)); width: auto; transform-origin: 50% 100% !important; }
+  .chips { padding-left: 0; flex-wrap: wrap; }
+  .acts { padding-left: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready .pc, .ready .pc.off { transition: opacity 150ms linear, visibility 0s; }
+  .pc .dur, .seg .thumb { transition: none; }
+  .agent .bar, .agent .bar::after, .m, .think { animation: none; }
+  .pulse { animation: none; opacity: .85; }
+  .lp, .pop { transform: translate(-50%, 0); transition: opacity 150ms linear; }
+  .pop { transform: none; }
+  .press:active { transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <nav class="rail" aria-label="Spaces">
+    <a class="mark" href="#" aria-label="Liberty, Today" aria-current="page"><img src="../../../assets/brand/liberty-mark-faceted.svg" alt=""></a>
+    <span class="sp"></span>
+    <button class="tile press" aria-label="Zitemaker">Z</button>
+    <button class="tile press" aria-label="Minecraft">M</button>
+    <button class="tile press" aria-label="Startup">S</button>
+    <button class="tile press" aria-label="Life">L</button>
+    <span class="rule"></span>
+    <button class="ibtn press" aria-label="Learn" data-ic="graduation-cap"></button>
+    <button class="ibtn press" aria-label="Inbox" data-ic="tray"><span class="badge" id="badge">2</span></button>
+    <button class="ibtn lock press" aria-label="Lockdown" data-ic="lock-simple"></button>
+  </nav>
+
+  <main class="main">
+    <header class="hero">
+      <div class="heroText"><h1>Good morning.</h1><p id="eline"></p></div>
+      <div class="seg" id="seg" role="radiogroup" aria-label="Energy"><span class="thumb"></span></div>
+    </header>
+
+    <section class="panel" id="panel" aria-label="The day, 07:00 to 24:00">
+      <div class="stage" id="stage"></div>
+
+      <div class="pop" id="pop" role="dialog" aria-label="Signal"></div>
+
+      <section class="lp" id="lp" aria-label="Liber" data-open="false">
+        <header><span class="av"><img src="../../../assets/brand/liber-mark-cobalt.svg" alt=""></span><span class="nm">Liber</span><button type="button" class="press" id="lclose" aria-label="Close Liber" data-ic="x"></button></header>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+      </section>
+
+      <form class="dock" id="dock" autocomplete="off">
+        <button type="button" class="av press" id="avbtn" aria-label="Open Liber"><img id="dockmark" src="../../../assets/brand/liber-mark-cobalt.svg" alt=""></button>
+        <input id="say" type="text" placeholder="Ramble to Liber" aria-label="Ramble to Liber" enterkeyhint="send">
+        <button class="send press" id="sendbtn" type="submit" aria-label="Send" data-ic="arrow-up" disabled></button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<script>
+const ICONS = {"graduation-cap":"<path d=\"M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z\"/>","tray":"<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.69A15.86,15.86,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.31A15.86,15.86,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40Z\"/>","lock-simple":"<path d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\"/>","drop":"<path d=\"M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z\"/>","chat-circle":"<path d=\"M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z\"/>","brain":"<path d=\"M248,124a56.11,56.11,0,0,0-32-50.61V72a48,48,0,0,0-88-26.49A48,48,0,0,0,40,72v1.39a56,56,0,0,0,0,101.2V176a48,48,0,0,0,88,26.49A48,48,0,0,0,216,176v-1.41A56.09,56.09,0,0,0,248,124ZM88,208a32,32,0,0,1-31.81-28.56A55.87,55.87,0,0,0,64,180h8a8,8,0,0,0,0-16H64A40,40,0,0,1,50.67,86.27,8,8,0,0,0,56,78.73V72a32,32,0,0,1,64,0v68.26A47.8,47.8,0,0,0,88,128a8,8,0,0,0,0,16,32,32,0,0,1,0,64Zm104-44h-8a8,8,0,0,0,0,16h8a55.87,55.87,0,0,0,7.81-.56A32,32,0,1,1,168,144a8,8,0,0,0,0-16,47.8,47.8,0,0,0-32,12.26V72a32,32,0,0,1,64,0v6.73a8,8,0,0,0,5.33,7.54A40,40,0,0,1,192,164Zm16-52a8,8,0,0,1-8,8h-4a36,36,0,0,1-36-36V80a8,8,0,0,1,16,0v4a20,20,0,0,0,20,20h4A8,8,0,0,1,208,112ZM60,120H56a8,8,0,0,1,0-16h4A20,20,0,0,0,80,84V80a8,8,0,0,1,16,0v4A36,36,0,0,1,60,120Z\"/>","arrow-up":"<path d=\"M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z\"/>","x":"<path d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","github-logo":"<path d=\"M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z\"/>","discord-logo":"<path d=\"M104,140a12,12,0,1,1-12-12A12,12,0,0,1,104,140Zm60-12a12,12,0,1,0,12,12A12,12,0,0,0,164,128Zm74.45,64.9-67,29.71a16.17,16.17,0,0,1-21.71-9.1l-8.11-22q-6.72.45-13.63.46t-13.63-.46l-8.11,22a16.18,16.18,0,0,1-21.71,9.1l-67-29.71a15.93,15.93,0,0,1-9.06-18.51L38,58A16.07,16.07,0,0,1,51,46.14l36.06-5.93a16.22,16.22,0,0,1,18.26,11.88l3.26,12.84Q118.11,64,128,64t19.4.93l3.26-12.84a16.21,16.21,0,0,1,18.26-11.88L205,46.14A16.07,16.07,0,0,1,218,58l29.53,116.38A15.93,15.93,0,0,1,238.45,192.9ZM232,178.28,202.47,62s0,0-.08,0L166.33,56a.17.17,0,0,0-.17,0l-2.83,11.14c5,.94,10,2.06,14.83,3.42A8,8,0,0,1,176,86.31a8.09,8.09,0,0,1-2.16-.3A172.25,172.25,0,0,0,128,80a172.25,172.25,0,0,0-45.84,6,8,8,0,1,1-4.32-15.4c4.82-1.36,9.78-2.48,14.82-3.42L89.83,56s0,0-.12,0h0L53.61,61.93a.17.17,0,0,0-.09,0L24,178.33,91,208a.23.23,0,0,0,.22,0L98,189.72a173.2,173.2,0,0,1-20.14-4.32A8,8,0,0,1,82.16,170,171.85,171.85,0,0,0,128,176a171.85,171.85,0,0,0,45.84-6,8,8,0,0,1,4.32,15.41A173.2,173.2,0,0,1,158,189.72L164.75,208a.22.22,0,0,0,.21,0Z\"/>","envelope-simple":"<path d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z\"/>","briefcase":"<path d=\"M216,56H176V48a24,24,0,0,0-24-24H104A24,24,0,0,0,80,48v8H40A16,16,0,0,0,24,72V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V72A16,16,0,0,0,216,56ZM96,48a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM216,72v41.61A184,184,0,0,1,128,136a184.07,184.07,0,0,1-88-22.38V72Zm0,128H40V131.64A200.19,200.19,0,0,0,128,152a200.25,200.25,0,0,0,88-20.37V200ZM104,112a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,112Z\"/>","calendar-blank":"<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>"};
+const icon = (n, s = 18) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+const CHECK = '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M40 136l56 56L216 72"/></svg>';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const html = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+
+/* ---------- data, word for word from prototypes/today/src/data.js ---------- */
+const PRIORITIES = {
+  plugin: { when: 'next at 10:00', title: 'Fix the vanishing shop signs', space: 'minecraft', meta: 'VaultShop 2.4, about 90 min', first: 'Open ShopSignListener and read only the save method.' },
+  reply: { when: '10 minutes', title: 'Reply to Nadia about the landing page', space: 'zitemaker', meta: '10 min, draft is ready', first: 'Read the draft once. Change one line if you must.' },
+  gym: { when: 'this evening', title: 'Gym, push day', space: 'life', meta: '18:00, moved after your short night', first: 'Put your shoes by the door.' },
+  pitch: { when: '30 minutes', title: 'Write down who the startup is for', space: 'startup', meta: '30 min, only if energy holds', first: 'One sentence. Ugly is fine.' },
+  trace: { when: '10 minutes', title: 'Read the one stack trace', space: 'minecraft', meta: '10 min, no fixing required', first: 'Open the failing test output.' },
+  walk: { when: 'whenever you’re up', title: 'Eat something, then walk for 15 minutes', space: 'life', meta: 'Counts as a win today', first: 'Stand up.' },
+};
+const PLAN = { low: ['trace', 'walk'], normal: ['plugin', 'reply', 'gym'], full: ['plugin', 'reply', 'gym', 'pitch'] };
+const ENERGY = [{ v: 'low', label: 'Low battery' }, { v: 'normal', label: 'Normal' }, { v: 'full', label: 'Full send' }];
+const ENERGY_LINE = {
+  low: 'Low tank today. Two small things and nothing else.',
+  normal: 'Short night. Three things, and the scary one goes first.',
+  full: 'You’ve got fuel. Four things, and the scary one still goes first.',
+};
+const TIMELINE = [
+  { at: 9.5, time: '09:30', title: 'Slow start', note: 'Coffee before X', dur: 0.5 },
+  { at: 10, time: '10:00', title: 'Deep work on VaultShop', space: 'minecraft', note: '2 h 30', dur: 2.5 },
+  { at: 12.5, time: '12:30', title: 'Lunch' },
+  { at: 14, time: '14:00', title: 'Call with Nadia', space: 'zitemaker', note: '30 min', dur: 0.5 },
+  { at: 15, time: '15:00', title: 'Review what the agents did' },
+  { gym: true, at: 18, time: '18:00', title: 'Gym', space: 'life', note: 'Push day' },
+  { at: 23.5, time: '23:30', title: 'Lights out', note: 'Last night was 01:20' },
+];
+const SIGNALS = [
+  { id: 'ci', icon: 'github-logo', source: 'GitHub, vaultshop', time: '8 min', ago: 8 / 60, title: 'Tests failed on main', text: 'persistsSignsAfterRestart expected 4 signs, found 0', urgent: true },
+  { id: 'ticket', icon: 'discord-logo', source: 'Discord, #support', time: '31 min', ago: 31 / 60, title: '2 new tickets', text: '“my shop signs vanish after every restart??”', urgent: true },
+  { id: 'nadia', icon: 'envelope-simple', source: 'Gmail, Nadia', time: '1 h', ago: 1, title: 'Can we move our call?', text: '“Would 4pm tomorrow work instead? Totally fine if not.”' },
+  { id: 'invoice', icon: 'briefcase', source: 'Zitemaker dashboard', time: '3 h', ago: 3, title: 'Invoice 0042 was opened', text: 'Viewed twice, not paid yet' },
+  { id: 'dentist', icon: 'calendar-blank', source: 'Calendar', time: '5 h', ago: 5, title: 'Dentist on Monday, 11:00', text: 'Added from your confirmation email' },
+];
+const MICRO = [
+  { id: 'water', icon: 'drop', title: 'Refill your water', time: '1 min' },
+  { id: 'answer', icon: 'chat-circle', title: 'Answer one Discord ticket', time: '2 min' },
+  { id: 'drill', icon: 'brain', title: 'One question on Bukkit threads', time: '2 min' },
+];
+const SEED_CHAT = [
+  { w: 'l', t: 'Morning. You were up until 01:20, so I kept today to three things.' },
+  { w: 'r', t: 'Moved gym from 17:00 to 18:00' },
+  { w: 'u', t: 'ugh the sign bug is lowkey scaring me' },
+  { w: 'l', t: 'It’s probably one listener that saves too early. Want only the first five minutes of it?', chips: ['Shrink it', 'Not yet'] },
+];
+const DEFAULT_REPLY = { w: 'l', t: 'Got it. Want that as a task, or just a note?', chips: ['Make it a task', 'Just a note'] };
+
+/* ---------- prototype-only decisions: when each priority happens ---------- */
+const WHEN = {
+  plugin: { at: 10, dur: 1.5 }, reply: { at: 11.5, dur: 1 / 6 }, gym: { at: 18, dur: 1 },
+  pitch: { at: 16, dur: 0.5 }, trace: { at: 10, dur: 1 / 6 }, walk: { at: 12.5, dur: 0.5 },
+};
+const LETTER = { zitemaker: 'Z', minecraft: 'M', startup: 'S', life: 'L' };
+const T0 = 7, T1 = 24, NOW = 9 + 41 / 60;
+const NOW_MS = Date.now();
+const AGENTS = [
+  { id: 'codex', name: 'Codex', startedAgo: 2240 },
+  { id: 'claude', name: 'Claude Code', startedAgo: 195 },
+];
+
+const S = { energy: 'normal', done: new Set(), shrunk: new Set(), micro: new Set(), signals: SIGNALS.map((s) => ({ ...s })), focus: null, focusStart: 0, chat: SEED_CHAT.map((m) => ({ ...m })), thinking: false, open: false, pop: null };
+const clock = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---------- build ---------- */
+const stage = $('#stage');
+const mq = matchMedia('(max-width: 640px)');
+
+$$('[data-ic]').forEach((b) => { b.insertAdjacentHTML('afterbegin', icon(b.dataset.ic, b.classList.contains('send') ? 18 : b.id === 'lclose' ? 16 : 20)); });
+
+// switch
+const seg = $('#seg');
+ENERGY.forEach((e, i) => { const b = html(`<button type="button" role="radio" class="press" data-v="${e.v}" aria-checked="${e.v === S.energy}">${e.label}</button>`); seg.append(b); });
+seg.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) setEnergy(b.dataset.v); });
+
+function buildStage() {
+  let h = '';
+  h += '<div class="wash"></div>';
+  h += '<div class="spine" id="spine"><span class="sp-past" id="spast"></span></div>';
+  h += '<div class="now" id="now"><span class="bub">Now <b class="px"></b>09:41</span></div>';
+  h += '<div class="pinsrow"><div class="cap c-wants">Wants you</div></div>';
+  h += '<div class="cap c-plan" id="cplan">Today’s plan<span id="count"></span></div>';
+  h += '<div class="agents"><div class="cap c-agents">Agents</div></div>';
+  h += '<div class="micro"><div class="cap c-micro">While you wait<span>fits before 10:00</span></div></div>';
+  stage.innerHTML = h;
+  const spine = $('#spine');
+  $('#now .bub').innerHTML = 'Now <b>09:41</b>';
+
+  for (let t = T0; t <= T1; t++) {
+    stage.append(html(`<i class="gl ${t <= NOW ? 'past' : ''}" data-h="${t}"></i>`));
+    stage.append(html(`<span class="hl ${t === T1 ? 'last' : t === T0 ? 'first' : ''}" data-h="${t}">${String(t).padStart(2, '0')}</span>`));
+  }
+  // events
+  TIMELINE.forEach((e, i) => {
+    const past = e.at <= NOW;
+    const el = html(`<div class="ev ${past ? 'past' : ''}" data-i="${i}">${e.space ? `<span class="mono">${LETTER[e.space]}</span>` : ''}<div><div class="t1">${e.title}</div><div class="t2"><b>${e.time}</b>${e.note || ''}</div></div></div>`);
+    stage.append(el);
+    if (e.dur) spine.append(html(`<i class="dseg ${past ? 'past' : ''}" data-i="${i}"></i>`));
+    spine.append(html(`<i class="stem ${past ? 'past' : ''}" data-i="${i}"></i>`));
+    spine.append(html(`<i class="dot ${past ? 'past' : ''}" data-i="${i}"></i>`));
+  });
+  // plan cards
+  Object.entries(PRIORITIES).forEach(([id, p]) => {
+    const w = WHEN[id];
+    const hh = String(Math.floor(w.at)).padStart(2, '0') + ':' + String(Math.round((w.at % 1) * 60)).padStart(2, '0');
+    const el = html(`<article class="pc off" data-id="${id}">
+      <i class="dur"></i>
+      <div class="row">
+        <button type="button" class="check press" role="checkbox" aria-checked="false" aria-label="Mark done: ${p.title}">${CHECK}</button>
+        <div class="txt"><div class="ttl">${p.title}</div><div class="meta"><span class="mono">${LETTER[p.space]}</span><span class="mtxt">${p.meta}</span></div></div>
+      </div>
+      <div class="acts"><button type="button" class="chip a press" data-a="start">Start</button><button type="button" class="chip b press" data-a="shrink">Shrink it</button><span class="tm">${hh}</span></div>
+    </article>`);
+    stage.append(el);
+  });
+  // signals
+  const pinsrow = $('.pinsrow');
+  S.signals.forEach((s) => pinsrow.append(html(`<button type="button" class="pin press" data-id="${s.id}" aria-haspopup="dialog" aria-expanded="false" aria-label="${s.title}, ${s.time} ago"><span class="pi">${icon(s.icon, 16)}</span><span class="pt">${s.time}</span></button>`)));
+  // agents
+  const agents = $('.agents');
+  AGENTS.forEach((a) => agents.append(html(`<div class="agent" data-id="${a.id}"><span class="bar"></span><span class="lbl">${a.name}<span class="px" data-since="${a.id}">${clock(a.startedAgo)}</span></span></div>`)));
+  // micro
+  const micro = $('.micro');
+  MICRO.forEach((m) => micro.append(html(`<button type="button" class="mc press" data-id="${m.id}" aria-pressed="false"><span class="mi">${icon(m.icon, 14)}</span><span class="mn">${m.title}</span><span class="mt">${m.time}</span></button>`)));
+}
+
+/* ---------- layout: the day is the spine ---------- */
+const Y = { events: [66, 118], cap1: 186, planBar: [212, 344], planCard: [221, 353], pins: [221, 259, 297], cap2: 486, agents: [514, 542], micro: 521 };
+let ready = false;
+
+function layout() {
+  const phone = mq.matches;
+  stage.classList.toggle('phone', phone);
+  const W = stage.clientWidth;
+  const pxh = W / (T1 - T0);
+  const X = (t) => (t - T0) * pxh;
+  const planIds = PLAN[S.energy];
+
+  // static bits that depend on width (desktop only matters, harmless on phone)
+  $$('.gl', stage).forEach((e) => { e.style.left = X(+e.dataset.h) + 'px'; });
+  $$('.hl', stage).forEach((e) => { e.style.left = X(+e.dataset.h) + 'px'; });
+  $('#spast').style.width = X(NOW) + 'px';
+  $('.wash').style.width = (X(NOW) + 28) + 'px';
+  const now = $('#now'); now.style.left = X(NOW) + 'px';
+  $$('.dot').forEach((e) => { e.style.left = X(TIMELINE[+e.dataset.i].at) + 'px'; });
+  $$('.dseg').forEach((e) => { const t = TIMELINE[+e.dataset.i]; e.style.left = X(t.at) + 'px'; e.style.width = t.dur * pxh + 'px'; });
+
+  if (phone) { phoneLayout(planIds, pxh); ready = true; $('#app').classList.add('ready'); return; }
+  clearPhone();
+
+  // events: greedy rows, with the time on the spine
+  const rowsEnd = [-99, -99];
+  const evs = $$('.ev');
+  evs.forEach((el) => {
+    const t = TIMELINE[+el.dataset.i];
+    const w = el.offsetWidth;
+    let x = X(t.at);
+    const clamped = x + w > W;
+    if (clamped) x = W - w;
+    let r = rowsEnd.findIndex((end) => end + 10 <= x);
+    if (r < 0) r = 1;
+    rowsEnd[r] = x + w;
+    el.style.left = x + 'px'; el.style.top = Y.events[r] + 'px';
+    const st = $(`.stem[data-i="${el.dataset.i}"]`); st.style.left = X(t.at) + 'px'; st.style.height = (Y.events[r] - 58) + 'px';
+  });
+  // captions
+  $('.c-wants').style.left = '0px'; $('.c-wants').style.top = Y.cap1 + 'px';
+  $('.c-plan').style.left = X(10) + 'px'; $('.c-plan').style.top = Y.cap1 + 'px';
+  $('.c-agents').style.left = '0px'; $('.c-agents').style.top = Y.cap2 + 'px';
+  $('.c-micro').style.left = (X(NOW) + 16) + 'px'; $('.c-micro').style.top = Y.cap2 + 'px';
+
+  // plan cards
+  const rows = [-99, -99];
+  const placed = {};
+  planIds.map((id) => [id, X(WHEN[id].at)]).sort((a, b) => a[1] - b[1]).forEach(([id, x]) => {
+    let r = rows.findIndex((end) => end + 14 <= x);
+    if (r < 0) r = 1;
+    rows[r] = x + 390;
+    placed[id] = { x, r };
+  });
+  $$('.pc').forEach((el) => {
+    const id = el.dataset.id, on = planIds.includes(id);
+    const p = placed[id];
+    if (p) { el.style.setProperty('--x', p.x + 'px'); el.style.setProperty('--y', Y.planCard[p.r] + 'px'); }
+    else if (!el.style.getPropertyValue('--x')) { el.style.setProperty('--x', X(WHEN[id].at) + 'px'); el.style.setProperty('--y', Y.planCard[0] + 'px'); }
+    el.classList.toggle('off', !on);
+    const dur = S.shrunk.has(id) ? 5 / 60 : WHEN[id].dur;
+    el.style.setProperty('--dw', Math.max(10, dur * pxh) + 'px');
+    const dr = $('.dur', el);
+    // the duration bar sits on the card's top edge, higher than the card by 9px
+  });
+
+  // signals (past side, staircase, right edge at the arrival time)
+  const rowOf = { ci: 0, ticket: 1, nadia: 2, invoice: 0, dentist: 1 };
+  $$('.pin').forEach((el) => {
+    const s = SIGNALS.find((q) => q.id === el.dataset.id);
+    const at = NOW - s.ago, w = el.offsetWidth;
+    const x = at < T0 ? 0 : X(at) - w;
+    el.style.left = x + 'px'; el.style.top = Y.pins[rowOf[s.id]] + 'px';
+  });
+
+  // agents: start when they started, grow up to now
+  $$('.agent').forEach((el, i) => {
+    const a = AGENTS.find((q) => q.id === el.dataset.id);
+    const start = NOW - a.startedAgo / 3600;
+    const left = X(start), w = Math.max(10, X(NOW) - left);
+    el.style.left = (X(NOW) - w) + 'px'; el.style.width = w + 'px'; el.style.top = Y.agents[i] + 'px';
+  });
+
+  // micro: at the now marker
+  let mx = X(NOW) + 16;
+  $$('.mc').forEach((el) => { el.style.left = mx + 'px'; el.style.top = Y.micro + 'px'; mx += el.offsetWidth + 10; });
+
+  if (!ready) { ready = true; requestAnimationFrame(() => requestAnimationFrame(() => $('#app').classList.add('ready'))); }
+}
+
+function clearPhone() {
+  $$('.ev,.pin,.pc,.mc,.agent,.cap,.pinsrow,.agents,.micro,.now').forEach((e) => { e.style.order = ''; });
+}
+function phoneLayout(planIds, pxh) {
+  const set = (el, o) => { el.style.order = o; };
+  ['.ev', '.pin', '.mc', '.agent', '.cap'].forEach((s) => $$(s).forEach((e) => { e.style.left = ''; e.style.top = ''; e.style.width = ''; }));
+  $('#now').style.left = '';
+  set($('.pinsrow'), 10); set($('.agents'), 31); set($('#now'), 30); set($('.micro'), 32); set($('#cplan'), 34);
+  $$('.ev').forEach((e) => { const t = TIMELINE[+e.dataset.i]; set(e, t.at <= NOW ? 33 : 1000 + Math.round(t.at * 100) * 10); });
+  $$('.pc').forEach((e) => {
+    const id = e.dataset.id;
+    set(e, 1000 + Math.round(WHEN[id].at * 100) * 10 + 5);
+    e.classList.toggle('off', !planIds.includes(id));
+    e.style.setProperty('--dw', Math.max(10, (S.shrunk.has(id) ? 5 / 60 : WHEN[id].dur) * 60) + 'px');
+  });
+  // agents: vertical bars on the rail, 1px per minute up to now
+  $$('.agent').forEach((el) => {
+    const a = AGENTS.find((q) => q.id === el.dataset.id);
+    el.style.setProperty('--h', Math.max(8, Math.min(44, a.startedAgo / 60)) + 'px');
+  });
+}
+
+/* ---------- state -> view ---------- */
+function setEnergy(v) {
+  if (v === S.energy) return;
+  S.energy = v;
+  seg.style.setProperty('--i', ENERGY.findIndex((e) => e.v === v));
+  $$('button', seg).forEach((b) => b.setAttribute('aria-checked', b.dataset.v === v));
+  const p = $('#eline'); p.classList.add('swap');
+  setTimeout(() => { p.textContent = ENERGY_LINE[v]; p.classList.remove('swap'); }, 140);
+  layout(); counts();
+}
+function counts() {
+  const ids = PLAN[S.energy];
+  $('#count').textContent = `${ids.filter((i) => S.done.has(i)).length} of ${ids.length} done`;
+}
+function urgent() { $('#badge').textContent = S.signals.filter((s) => s.urgent).length; $('#badge').classList.toggle('zero', !S.signals.some((s) => s.urgent)); }
+
+function stopFocus() { if (!S.focus) return; const c = $(`.pc[data-id="${S.focus}"] [data-a="start"]`); if (c) { c.classList.remove('run'); c.textContent = 'Start'; } S.focus = null; }
+
+stage.addEventListener('click', (ev) => {
+  const pc = ev.target.closest('.pc');
+  if (pc) {
+    const id = pc.dataset.id;
+    if (ev.target.closest('.check')) {
+      const on = !S.done.has(id); on ? S.done.add(id) : S.done.delete(id);
+      pc.classList.toggle('done', on); $('.check', pc).setAttribute('aria-checked', on);
+      if (on && S.focus === id) stopFocus();
+      counts();
+    }
+    const a = ev.target.closest('[data-a]');
+    if (a && a.dataset.a === 'shrink') {
+      const on = !S.shrunk.has(id); on ? S.shrunk.add(id) : S.shrunk.delete(id);
+      $('.mtxt', pc).textContent = on ? PRIORITIES[id].first : PRIORITIES[id].meta;
+      a.textContent = on ? 'Full size' : 'Shrink it';
+      layout();
+    }
+    if (a && a.dataset.a === 'start') {
+      if (S.focus === id) { stopFocus(); return; }
+      stopFocus(); S.focus = id; S.focusStart = Date.now();
+      a.classList.add('run'); a.innerHTML = 'Stop <span class="px">00:00</span>';
+    }
+    return;
+  }
+  const mc = ev.target.closest('.mc');
+  if (mc) { const id = mc.dataset.id; const on = !S.micro.has(id); on ? S.micro.add(id) : S.micro.delete(id); mc.classList.toggle('done', on); mc.setAttribute('aria-pressed', on); $('.mi', mc).innerHTML = on ? CHECK.replace('<svg', '<svg width="12" height="12"') : icon(MICRO.find((m) => m.id === id).icon, 14); return; }
+  const pin = ev.target.closest('.pin');
+  if (pin) { ev.stopPropagation(); openPop(pin); }
+});
+
+/* ---------- signal card ---------- */
+const pop = $('#pop');
+function openPop(pin) {
+  if (S.pop === pin.dataset.id) return closePop();
+  closePop();
+  const s = S.signals.find((q) => q.id === pin.dataset.id); if (!s) return;
+  S.pop = s.id; pin.setAttribute('aria-expanded', 'true');
+  pop.innerHTML = `<div class="src"><span>${s.source}</span><span>${s.time}</span></div><div class="ttl"><i></i>${s.title}</div><div class="bd">${s.text}</div><div class="acts"><button type="button" class="chip a press" data-a="pull">Pull into chat</button><button type="button" class="chip b press" data-a="done">Done</button></div>`;
+  const pr = $('#panel').getBoundingClientRect(), r = pin.getBoundingClientRect();
+  let left = Math.min(Math.max(12, r.left - pr.left), pr.width - 320 - 12);
+  pop.style.left = left + 'px'; pop.style.top = (r.bottom - pr.top + 10) + 'px';
+  pop.style.transformOrigin = (r.left - pr.left + r.width / 2 - left) + 'px 0';
+  pop.dataset.open = 'true';
+  pop.querySelector('[data-a="pull"]').focus({ preventScroll: true });
+}
+function closePop() {
+  if (!S.pop) return;
+  const p = $(`.pin[data-id="${S.pop}"]`); if (p) p.setAttribute('aria-expanded', 'false');
+  S.pop = null; pop.dataset.open = 'false';
+}
+pop.addEventListener('click', (ev) => {
+  const a = ev.target.closest('[data-a]'); if (!a) return;
+  const id = S.pop, s = S.signals.find((q) => q.id === id);
+  closePop();
+  if (a.dataset.a === 'done') {
+    const pin = $(`.pin[data-id="${id}"]`); pin.classList.add('gone');
+    S.signals = S.signals.filter((q) => q.id !== id); urgent();
+    setTimeout(() => pin.remove(), 220);
+  } else {
+    openLiber(); push({ w: 'u', t: `${s.title}. ${s.text}` }); reply('');
+  }
+});
+document.addEventListener('click', (ev) => { if (S.pop && !ev.target.closest('#pop') && !ev.target.closest('.pin')) closePop(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (S.pop) closePop(); else closeLiber(); } });
+
+/* ---------- Liber ---------- */
+const lp = $('#lp'), msgs = $('#msgs'), say = $('#say'), sendbtn = $('#sendbtn');
+function renderMsg(m) {
+  if (m.w === 'r') return `<div class="m"><span class="receipt">${m.t}</span></div>`;
+  if (m.w === 'u') return `<div class="m"><div class="bubu">${m.t}</div></div>`;
+  return `<div class="m"><div class="row"><span class="av"><img src="../../../assets/brand/liber-mark-cobalt.svg" alt=""></span><div class="bubl">${m.t}</div></div>${m.chips ? `<div class="chips">${m.chips.map((c, i) => `<button type="button" class="chip ${i ? 'b' : 'a'} press" data-chip="${c}">${c}</button>`).join('')}</div>` : ''}</div>`;
+}
+function renderChat() {
+  msgs.innerHTML = S.chat.map(renderMsg).join('') + (S.thinking ? `<div class="think"><span class="av"><img class="pulse" src="../../../assets/brand/liber-mark-cobalt.svg" alt=""></span>Thinking</div>` : '');
+  msgs.scrollTop = msgs.scrollHeight;
+  $('#dockmark').classList.toggle('pulse', S.thinking);
+}
+function push(m) {
+  // old chips go quiet once something new is said
+  S.chat.forEach((x) => { if (x.chips) delete x.chips; });
+  S.chat.push(m); renderChat();
+}
+function openLiber() { S.open = true; lp.dataset.open = 'true'; closePop(); renderChat(); }
+function closeLiber() { S.open = false; lp.dataset.open = 'false'; }
+function reply(text) {
+  S.thinking = true; renderChat();
+  setTimeout(() => {
+    S.thinking = false;
+    if (/shrink/i.test(text)) {
+      if (!S.shrunk.has('plugin')) { const pc = $('.pc[data-id="plugin"]'); $('[data-a="shrink"]', pc).click(); }
+      push({ w: 'l', t: PRIORITIES.plugin.first });
+    } else if (text === 'Make it a task' || text === 'Just a note') push({ w: 'l', t: 'Done.' });
+    else push({ ...DEFAULT_REPLY });
+  }, 1300);
+}
+function say_(text) { text = text.trim(); if (!text) return; openLiber(); push({ w: 'u', t: text }); reply(text); }
+$('#dock').addEventListener('submit', (ev) => { ev.preventDefault(); const t = say.value; say.value = ''; sendbtn.disabled = true; say_(t); });
+say.addEventListener('input', () => { sendbtn.disabled = !say.value.trim(); });
+say.addEventListener('focus', () => { if (!S.open) openLiber(); });
+$('#avbtn').addEventListener('click', () => (S.open ? closeLiber() : openLiber()));
+$('#lclose').addEventListener('click', closeLiber);
+msgs.addEventListener('click', (ev) => { const c = ev.target.closest('[data-chip]'); if (!c) return; say_(c.dataset.chip === 'Shrink it' ? 'yes, shrink it' : c.dataset.chip.toLowerCase() === 'not yet' ? 'not yet' : c.dataset.chip); });
+document.addEventListener('pointerdown', (ev) => { if (S.open && !ev.target.closest('#lp') && !ev.target.closest('#dock') && !ev.target.closest('.pop') && !ev.target.closest('.pin')) closeLiber(); });
+
+/* ---------- live counters ---------- */
+setInterval(() => {
+  const el = (Date.now() - NOW_MS) / 1000;
+  $$('[data-since]').forEach((e) => { e.textContent = clock(AGENTS.find((a) => a.id === e.dataset.since).startedAgo + el); });
+  if (S.focus) { const c = $(`.pc[data-id="${S.focus}"] .chip.run .px`); if (c) c.textContent = clock((Date.now() - S.focusStart) / 1000); }
+}, 1000);
+
+/* ---------- start ---------- */
+buildStage();
+$('#eline').textContent = ENERGY_LINE[S.energy];
+seg.style.setProperty('--i', 1);
+counts(); urgent();
+layout();
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(layout);
+addEventListener('resize', () => { closePop(); layout(); });
+mq.addEventListener('change', layout);
+</script>
+</body>
+</html>

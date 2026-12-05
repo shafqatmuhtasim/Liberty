@@ -1,0 +1,19 @@
+{
+  "name": "liberty",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.17.0",
+  "scripts": {
+    "dev": "pnpm --filter @liberty/playground dev",
+    "build": "pnpm --filter @liberty/playground build",
+    "lint": "oxlint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @liberty/playground test",
+    "contrast": "node packages/ds/scripts/contrast.mjs"
+  },
+  "devDependencies": {
+    "oxlint": "1.96.0",
+    "outtrue": "0.6.0",
+    "typescript": "7.0.2"
+  }
+}

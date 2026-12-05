@@ -1,0 +1,37 @@
+/* Entry point: Tailwind, faces, tokens, base, utilities. */
+@import "tailwindcss";
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./utilities.css";
+
+/* Scan every primitive in this package. The app that uses the system adds its own sources. */
+@source "../";
+
+/*
+ * States the playground must show without a real pointer. A catalogue demo sets data-force on a
+ * primitive and these variants answer to it exactly as they answer to the real state, so the
+ * component's own CSS produces the picture.
+ */
+
+/* Hover only where a real pointer can hover. */
+@custom-variant hover-fine {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+  &[data-force="hover"] {
+    @slot;
+  }
+}
+
+/* Pressed: the control is being held and is not disabled. */
+@custom-variant press {
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    @slot;
+  }
+  &[data-force="pressed"]:not(:disabled, [aria-disabled="true"]) {
+    @slot;
+  }
+}

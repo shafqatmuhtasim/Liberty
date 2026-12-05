@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liberty, Today as a hallway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: "Liberty Serif"; src: url("../../../packages/ds/src/assets/fonts/serif-display-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist Pixel"; src: url("../../../packages/ds/src/assets/fonts/geist-pixel.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  --cobalt: #0d47ff; --deep: #0a1a5c; --ink2: #2e3f8c; --ink3: #5565a6;
+  --pink: #ff3d8b; --pink-text: #c4135a;
+  --paper: #f7f7f4; --canvas: #ecece8; --tint: #e8edff; --tint2: #f2f5ff; --ring: #b3bfeb;
+  --shadow: 0 1px 2px rgb(10 26 92 / .05), 0 6px 18px -6px rgb(13 71 255 / .12);
+  --shadow-up: 0 2px 4px rgb(10 26 92 / .06), 0 14px 30px -10px rgb(13 71 255 / .24);
+  --shadow-float: 0 2px 6px rgb(10 26 92 / .08), 0 18px 40px -12px rgb(13 71 255 / .3);
+  --btn-shadow: 0 4px 12px -4px rgb(13 71 255 / .55);
+  --ease: cubic-bezier(.23, 1, .32, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--canvas); -webkit-text-size-adjust: 100%; }
+body {
+  font-family: Inter, system-ui, sans-serif; font-feature-settings: "cv11", "ss01"; font-size: 15px; line-height: 1.4;
+  color: var(--deep); background: var(--canvas); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+b, strong { font-weight: 600; }
+.ic { flex: none; display: block; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- tiles ---------- */
+.tile { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; flex: none; font-style: normal; font-weight: 600; font-size: 15px; background: var(--tint); color: var(--cobalt); }
+.tile.on { background: var(--cobalt); color: #fff; box-shadow: var(--btn-shadow); }
+.tile.pink { background: var(--pink); color: var(--deep); }
+.tile.xs { width: 20px; height: 20px; border-radius: 7px; font-size: 11px; }
+.press { transition: transform 160ms var(--ease); }
+.press:active { transform: scale(.96); }
+
+/* ---------- buttons ---------- */
+.btn { height: 38px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 500; font-size: 14px; line-height: 1; white-space: nowrap; transition: transform 160ms var(--ease); }
+.btn:active { transform: scale(.96); }
+.btn.p { background: var(--cobalt); color: #fff; box-shadow: var(--btn-shadow); }
+.btn.s { background: var(--tint); color: var(--cobalt); }
+.btn.w { background: #fff; color: var(--deep); box-shadow: 0 2px 8px -2px rgb(10 26 92 / .3); }
+.btn.pk { background: var(--pink); color: var(--deep); }
+.btn.sm { height: 34px; padding: 0 14px; font-size: 13.5px; }
+.chip { height: 32px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 500; white-space: nowrap; transition: transform 160ms var(--ease); }
+.chip:active { transform: scale(.96); }
+.chip.a { background: var(--cobalt); color: #fff; box-shadow: var(--btn-shadow); }
+.chip.b { background: var(--tint); color: var(--cobalt); }
+.ibtn { position: relative; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--ink2); background: var(--tint2); transition: transform 160ms var(--ease); }
+.ibtn::before { content: ""; position: absolute; inset: -5px; }
+.ibtn:active { transform: scale(.92); }
+.ibtn[aria-pressed="true"] { background: var(--tint); color: var(--cobalt); }
+
+/* ---------- app frame ---------- */
+.app { min-height: 100dvh; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.top { height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 2px; flex: none; }
+.top .mark { width: 32px; height: 32px; display: block; }
+.rail { display: flex; gap: 8px; align-items: center; }
+.rail .tile { cursor: pointer; transition: transform 160ms var(--ease); }
+.rail .tile:active { transform: scale(.94); }
+.date { margin-left: auto; font-size: 13px; color: var(--ink2); }
+.floor { position: relative; flex: 1; min-height: 0; }
+.layer { display: flex; flex-direction: column; gap: 12px; transform-origin: 50% 50%; }
+.rooms-h { font-size: 15px; font-weight: 600; margin: 10px 4px -2px; }
+
+/* ---------- hallway ---------- */
+.hall { background: var(--paper); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.hero {
+  position: relative; flex: none; min-height: 200px; padding: 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; color: #fff;
+  background: url("../../../apps/playground/src/scenery/natural-falls.webp") center 68% / cover #2a3a6a;
+}
+.hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(8 20 72 / .78) 0%, rgb(8 20 72 / .46) 42%, rgb(8 20 72 / 0) 78%); }
+.hero > * { position: relative; }
+.hero h1 { font-family: "Liberty Serif", Georgia, serif; font-weight: 400; font-size: 60px; line-height: 1; letter-spacing: -.02em; }
+.hero p { margin-top: 10px; font-size: 15px; line-height: 1.45; max-width: 400px; color: rgb(255 255 255 / .95); min-height: 44px; text-wrap: pretty; }
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--tint); border-radius: 999px; padding: 4px; flex: none; }
+.seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 999px; background: #fff; box-shadow: 0 2px 6px -1px rgb(10 26 92 / .18); transition: transform 280ms var(--ease); }
+.seg button { position: relative; height: 32px; padding: 0 15px; border-radius: 999px; font-size: 13.5px; font-weight: 500; color: var(--ink2); text-align: center; white-space: nowrap; transition: color 160ms var(--ease); }
+.seg button[aria-checked="true"] { color: var(--deep); font-weight: 600; }
+.hbody { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: 1.04fr 1fr; gap: 20px; padding: 16px 20px 20px; scrollbar-width: thin; scrollbar-color: var(--ring) transparent; }
+.hc { display: flex; flex-direction: column; min-width: 0; }
+.sh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.sh h2 { font-size: 15px; font-weight: 600; letter-spacing: -.011em; }
+.sh span { font-size: 13px; color: var(--ink3); }
+.hc .sh.later { margin-top: 20px; }
+
+.card { background: #fff; border-radius: 20px; box-shadow: var(--shadow); }
+.plan { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.prio { padding: 14px 14px 14px 16px; display: grid; grid-template-columns: 22px 1fr auto; column-gap: 12px; align-items: start; }
+.prio.new { animation: rise 260ms var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.prio .t { font-weight: 500; line-height: 22px; letter-spacing: -.011em; }
+.prio[data-done="true"] .t { color: var(--ink3); text-decoration: line-through; text-decoration-color: #b9c3e6; }
+.prio .m { margin-top: 2px; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--ink3); }
+.prio .m span { min-width: 0; }
+.prio .first { margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: var(--tint2); font-size: 13px; line-height: 1.45; color: var(--ink2); animation: rise 220ms var(--ease) both; }
+.prio .first b { color: var(--deep); }
+.prio .acts { margin-top: 12px; display: flex; gap: 8px; align-items: center; }
+.check { position: relative; width: 22px; height: 22px; margin-top: 0; border-radius: 50%; display: block; transition: transform 160ms var(--ease); }
+.check::before { content: ""; position: absolute; inset: -11px; }
+.check:active { transform: scale(.9); }
+.check .ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.75px var(--ring); }
+.check .fill { position: absolute; inset: 0; border-radius: 50%; background: var(--cobalt); display: grid; place-items: center; opacity: 0; transform: scale(.6); transition: opacity 160ms var(--ease), transform 220ms var(--ease); }
+.check .fill svg { width: 12px; height: 12px; color: #fff; }
+.check[aria-pressed="true"] .fill, .check.static .fill { opacity: 1; transform: scale(1); }
+.timer { font-family: "Geist Pixel", monospace; font-size: 20px; color: var(--cobalt); letter-spacing: .02em; padding: 0 6px 0 2px; }
+.slot-hall { margin-top: auto; flex: none; height: 76px; }
+
+.tl { list-style: none; padding: 8px 16px; position: relative; }
+.tl::before { content: ""; position: absolute; left: 74px; top: 22px; bottom: 22px; width: 2px; border-radius: 1px; background: var(--tint); }
+.tl li { position: relative; display: grid; grid-template-columns: 44px 10px 1fr auto 20px; column-gap: 10px; align-items: center; min-height: 32px; font-size: 15px; }
+.tl time { font-size: 13px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.tl .mk { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--ring), 0 0 0 3px #fff; }
+.tl li[data-past="true"] .mk { background: var(--ring); }
+.tl li[data-past="true"] .tt { color: var(--ink3); }
+.tl .tt { font-weight: 500; letter-spacing: -.011em; min-width: 0; }
+.tl .nt { font-size: 13px; color: var(--ink3); white-space: nowrap; }
+.tl li.now { min-height: 28px; }
+.tl li.now time, .tl li.now .tt { color: var(--cobalt); font-weight: 600; }
+.tl li.now .mk { background: var(--cobalt); box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgb(13 71 255 / .16); }
+
+.agents { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+.ag { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; align-items: center; }
+.ag b { font-weight: 500; letter-spacing: -.011em; }
+.ag .sub { font-size: 13px; color: var(--ink3); }
+.ag .check { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+.ag .px { font-family: "Geist Pixel", monospace; font-size: 22px; line-height: 1; color: var(--cobalt); letter-spacing: .02em; grid-row: 1 / span 2; grid-column: 2; }
+
+/* ---------- room cards ---------- */
+.room { position: relative; display: flex; flex-direction: column; background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 6px; text-align: left; transition: transform 160ms var(--ease); min-width: 0; }
+.room::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--shadow-up); opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease); }
+.room:active { transform: scale(.98); }
+@media (hover: hover) and (pointer: fine) {
+  .room:hover::after { opacity: 1; }
+  .room:active { transform: scale(.98); }
+}
+.strip { display: block; flex: none; height: 100px; border-radius: 14px; background: var(--img) center var(--pos) / cover var(--tint); }
+.rin { display: flex; flex-direction: column; flex: 1; gap: 14px; padding: 14px 10px 10px; min-height: 0; }
+.head { display: flex; align-items: center; gap: 12px; }
+.nm { display: flex; flex-direction: column; min-width: 0; }
+.nm b { font-size: 15px; font-weight: 600; letter-spacing: -.011em; line-height: 1.25; }
+.nm span { font-size: 13px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mini .c { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mini .c b { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mini .c span { font-size: 13px; color: var(--ink3); }
+.stubs { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.stubs i { display: block; height: 8px; border-radius: 4px; background: #d6defa; }
+.stubs i:nth-child(2n) { width: 72%; }
+.stubs i:nth-child(3n) { width: 86%; }
+.c[data-col="1"] .stubs i { background: var(--cobalt); }
+.c[data-col="2"] .stubs i { background: var(--ring); }
+.sleepmini { display: flex; align-items: flex-end; gap: 6px; height: 62px; }
+.sleepmini i { flex: 1; display: block; border-radius: 4px; background: var(--cobalt); min-height: 4px; }
+.sleepmini i.gap { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ring); }
+.sleepmini i.short { background: var(--ring); }
+.sleepcap { font-size: 13px; color: var(--ink3); margin-top: 6px; }
+.wait { margin-top: auto; display: flex; gap: 10px; align-items: flex-start; padding: 12px; background: var(--tint2); border-radius: 14px; }
+.wait > span { display: flex; flex-direction: column; min-width: 0; }
+.wait b { font-size: 15px; font-weight: 500; line-height: 1.3; letter-spacing: -.011em; }
+.wait span span { font-size: 13px; color: var(--ink3); line-height: 1.35; }
+.dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 3px rgb(255 61 139 / .18); }
+.room.sm { flex-direction: row; align-items: center; gap: 12px; padding: 0 20px 0 18px; }
+.room.sm .want { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.room.sm .want .dot { margin: 0; }
+.room.sm .want b { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
+.room.sm .want span { font-size: 13px; color: var(--ink3); }
+.room .go { display: none; margin-left: auto; color: var(--ink3); }
+
+/* ---------- room view ---------- */
+.rv { position: absolute; inset: 0; z-index: 20; background: var(--paper); border-radius: 26px; box-shadow: var(--shadow-float); padding: 8px; display: flex; flex-direction: column; transform-origin: 0 0; visibility: hidden; opacity: 0; overflow: hidden; }
+.rv.swap .rv-in > * { animation: fade 180ms var(--ease) both; }
+.rv-in { display: flex; flex-direction: column; flex: 1; min-height: 0; position: relative; }
+.banner { position: relative; flex: none; height: 176px; border-radius: 18px; overflow: hidden; background: var(--img) center var(--pos) / cover var(--tint); display: flex; align-items: flex-end; padding: 20px 26px; color: #fff; }
+.banner[data-ink="light"]::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(8 20 72 / .74) 0%, rgb(8 20 72 / .4) 45%, rgb(8 20 72 / 0) 80%); }
+.banner[data-ink="dark"] { color: var(--deep); }
+.banner > * { position: relative; }
+.banner .back { position: absolute; top: 16px; left: 26px; }
+.bt { display: flex; align-items: center; gap: 14px; }
+.bt h2 { font-size: 30px; font-weight: 600; letter-spacing: -.025em; line-height: 1.1; }
+.bt p { margin-top: 4px; font-size: 15px; line-height: 1.4; opacity: .96; }
+.rbody { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 8px 8px; display: grid; gap: 16px; scrollbar-width: thin; scrollbar-color: var(--ring) transparent; }
+.rbody.board { grid-template-columns: repeat(3, minmax(0, 1fr)) 310px; }
+.lane { background: var(--tint2); border-radius: 28px; padding: 8px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.lane h3 { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 10px 2px; font-size: 15px; font-weight: 600; letter-spacing: -.011em; }
+.lane h3 span { font-size: 13px; color: var(--ink3); font-weight: 500; }
+.bcard { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); transition: transform 160ms var(--ease); }
+.bcard:active { transform: scale(.98); }
+.bcard .t { font-weight: 500; letter-spacing: -.011em; display: block; }
+.bcard .m { font-size: 13px; color: var(--ink3); display: block; margin-top: 2px; }
+.bcard.done .t { color: var(--ink3); text-decoration: line-through; text-decoration-color: #b9c3e6; }
+.lane .empty { font-size: 13px; color: var(--ink3); padding: 6px 12px 10px; }
+.aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panelc { background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 16px 20px; }
+.panelc h3 { font-size: 15px; font-weight: 600; letter-spacing: -.011em; margin-bottom: 10px; }
+.facts { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.facts p { font-weight: 500; letter-spacing: -.011em; }
+.facts .sub { font-size: 13px; font-weight: 400; color: var(--ink3); margin-top: 1px; letter-spacing: 0; }
+.rbody.two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.rbody.one { grid-template-columns: minmax(0, 560px); align-content: start; }
+.sigs { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.sig { display: grid; grid-template-columns: 38px 1fr; gap: 14px; padding: 16px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); transition: opacity 180ms var(--ease), transform 180ms var(--ease); }
+.sig.out { opacity: 0; transform: translateY(-6px) scale(.98); }
+.sig .itile { width: 38px; height: 38px; border-radius: 13px; background: var(--tint); color: var(--cobalt); display: grid; place-items: center; }
+.sig .src { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--ink3); }
+.sig h4 { margin-top: 4px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; letter-spacing: -.011em; }
+.sig h4 .dot { margin: 0; }
+.sig .tx { font-size: 13px; line-height: 1.45; color: var(--ink2); margin-top: 2px; }
+.sig .acts { display: flex; gap: 8px; margin-top: 12px; }
+.none { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--ink3); }
+.none b { display: block; color: var(--deep); font-size: 15px; font-weight: 500; }
+.hab { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.hab li { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: 500; }
+.pips { display: flex; gap: 4px; flex: none; }
+.pips i { width: 8px; height: 22px; border-radius: 4px; background: var(--tint); }
+.pips i[data-on="true"] { background: var(--cobalt); }
+.bars { display: flex; align-items: flex-end; gap: 12px; height: 150px; padding-top: 6px; }
+.bars div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+.bars span { font-size: 13px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.bars i { display: block; width: 100%; max-width: 34px; border-radius: 10px; background: var(--cobalt); }
+.bars i.short { background: var(--ring); }
+.bars i.gap { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ring); height: 14px !important; }
+.lock-big { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.lock-actions { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.lock-actions .seg { width: 100%; max-width: 360px; }
+.lock-actions .seg button { padding: 0 8px; }
+
+/* ---------- Liber ---------- */
+.lib { position: absolute; left: 0; top: 0; z-index: 40; display: flex; align-items: flex-end; gap: 10px; max-width: 360px; transition: transform 300ms var(--ease); will-change: transform; }
+.lib .av { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgb(13 71 255 / .15), 0 8px 18px -8px rgb(13 71 255 / .3); transition: transform 160ms var(--ease); }
+.lib .av:active { transform: scale(.94); }
+.av img { width: 62%; display: block; }
+.lib .bub { position: relative; background: var(--tint2); border-radius: 20px 20px 20px 6px; padding: 10px 14px; font-size: 15px; line-height: 1.45; max-width: 270px; box-shadow: var(--shadow); transition: opacity 180ms var(--ease), transform 180ms var(--ease); text-align: left; }
+.lib.open .bub { opacity: 0; transform: translateX(-6px); pointer-events: none; }
+.bub.swap { animation: fade 200ms var(--ease) backwards; }
+.think img, .av.think img { animation: pulse 1.3s ease-in-out infinite; }
+.panel { position: absolute; z-index: 50; width: 390px; height: min(540px, calc(100% - 16px)); background: var(--paper); border-radius: 26px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; overflow: hidden; opacity: 0; visibility: hidden; transform: scale(.94); transition: opacity 180ms var(--ease), transform 220ms var(--ease), visibility 0s linear 220ms; }
+.panel.open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.panel header { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px 16px; }
+.panel header .av { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgb(13 71 255 / .15); }
+.panel header .who { flex: 1; min-width: 0; }
+.panel header .who b { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.panel header .who span { font-size: 13px; color: var(--ink3); }
+.stream { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 16px 10px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: var(--ring) transparent; }
+.msg { max-width: 86%; font-size: 15px; line-height: 1.45; padding: 10px 14px; border-radius: 20px; animation: rise 240ms var(--ease) both; }
+.msg.l { background: var(--tint2); border-bottom-left-radius: 6px; align-self: flex-start; box-shadow: var(--shadow); }
+.msg.u { background: var(--cobalt); color: #fff; border-bottom-right-radius: 6px; align-self: flex-end; }
+.chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.thinking { align-self: flex-start; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--tint2); font-size: 13px; color: var(--ink2); animation: rise 200ms var(--ease) both; }
+.thinking .av { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgb(13 71 255 / .15); }
+.composer { display: flex; align-items: center; gap: 8px; padding: 10px 14px 14px; }
+.composer input { flex: 1; min-width: 0; height: 42px; border-radius: 999px; border: 0; background: var(--tint); padding: 0 16px; font: inherit; font-size: 15px; color: var(--deep); font-feature-settings: "cv11", "ss01"; }
+.composer input::placeholder { color: var(--ink3); }
+.send { width: 42px; height: 42px; border-radius: 50%; background: var(--cobalt); color: #fff; display: grid; place-items: center; box-shadow: var(--btn-shadow); flex: none; transition: transform 160ms var(--ease); }
+.send:active { transform: scale(.94); }
+.scrim { display: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.88); } }
+
+/* ---------- desktop floor plan ---------- */
+@media (min-width: 1080px) {
+  html, body { height: 100%; overflow: hidden; }
+  .app { height: 100dvh; min-height: 0; }
+  .layer { position: absolute; inset: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr) 290px; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) 76px; gap: 16px; grid-template-areas: "zitemaker hall startup" "minecraft hall life" "learn inbox lockdown"; }
+  .rooms-h { display: none; }
+  .hall { grid-area: hall; grid-row: 1 / 3; }
+  .room[data-room="zitemaker"] { grid-area: zitemaker; } .room[data-room="minecraft"] { grid-area: minecraft; }
+  .room[data-room="startup"] { grid-area: startup; } .room[data-room="life"] { grid-area: life; }
+  .room[data-room="learn"] { grid-area: learn; } .room[data-room="inbox"] { grid-area: inbox; } .room[data-room="lockdown"] { grid-area: lockdown; }
+}
+
+/* ---------- stacked: hallway first, rooms become doors ---------- */
+@media (max-width: 1079px) {
+  .app { padding: 12px 16px calc(96px + env(safe-area-inset-bottom)); }
+  .layer { display: grid; grid-template-columns: 1fr; }
+  .hall { border-radius: 26px; }
+  .hbody { grid-template-columns: 1fr; overflow: visible; padding: 16px 20px 20px; gap: 6px; }
+  .hc + .hc { margin-top: 10px; }
+  .slot-hall { display: none; }
+  .btn { height: 44px; } .btn.sm { height: 44px; }
+  .chip { height: 44px; padding: 0 16px; }
+  .ibtn { width: 40px; height: 40px; }
+  .ibtn::before { inset: -2px; }
+  .room { padding: 6px; }
+  .room .strip { height: 46px; }
+  .room .rin { gap: 12px; padding: 12px 10px 10px; }
+  .room .go { display: block; }
+  .stubs { display: none; }
+  .mini .c { flex-direction: row; align-items: baseline; gap: 6px; }
+  .mini .c b { font-size: 17px; }
+  .sleepmini { height: 40px; }
+  .room.sm { min-height: 72px; }
+  .rv { position: fixed; border-radius: 0; padding: 12px 12px 0; z-index: 60; }
+  .rbody.board, .rbody.two, .sigs { grid-template-columns: 1fr; }
+  .rbody { align-content: start; grid-auto-rows: max-content; }
+  .lane { min-height: auto; }
+  .banner { height: 168px; }
+  .lib:not(.peek) .bub { opacity: 0; transform: translateX(8px); pointer-events: none; }
+  .bt h2 { font-size: 26px; }
+  .rbody { padding-bottom: 110px; }
+  .lib { position: fixed; left: auto !important; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); top: auto !important; transform: none !important; flex-direction: row-reverse; z-index: 70; max-width: calc(100% - 28px); }
+  .lib .bub .cl { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lib .bub { max-width: 232px; border-radius: 20px 20px 6px 20px; font-size: 14px; padding: 9px 14px; }
+  .lib .av { width: 48px; height: 48px; }
+  .panel { position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; top: auto; width: auto; height: min(78dvh, 640px); border-radius: 26px 26px 0 0; transform: translateY(100%); opacity: 1; transition: transform 300ms var(--ease), visibility 0s linear 300ms; }
+  .panel.open { transform: none; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 80; background: rgb(10 26 92 / .3); opacity: 0; visibility: hidden; transition: opacity 240ms var(--ease), visibility 0s linear 240ms; }
+  .scrim.open { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .composer { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .composer input { font-size: 16px; }
+}
+@media (max-width: 640px) {
+  .date { display: none; }
+  .tl li { grid-template-columns: 44px 10px 1fr 20px; padding: 3px 0; }
+  .tl .nt { grid-column: 3; grid-row: 2; white-space: normal; }
+  .tl li > :last-child { grid-column: 4; grid-row: 1; }
+  .tl::before { top: 24px; bottom: 24px; }
+  .hero { flex-direction: column; align-items: stretch; justify-content: flex-end; min-height: 250px; padding: 20px; gap: 16px; }
+  .hero h1 { font-size: 44px; }
+  .hero p { min-height: 0; }
+  .seg { width: 100%; }
+  .seg button { height: 36px; padding: 0 4px; }
+  .rail { gap: 6px; }
+  .top { gap: 10px; }
+}
+@media (min-width: 641px) and (max-width: 1079px) {
+  .layer { grid-template-columns: 1fr 1fr; }
+  .hall { grid-column: 1 / -1; }
+  .rooms-h { grid-column: 1 / -1; }
+  .room.sm[data-room="inbox"] { grid-column: 1 / -1; }
+  .hbody { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .hc + .hc { margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg .thumb, .lib, .panel, .room, .press, .btn, .chip { transition-duration: 1ms; }
+  .panel { transform: none; }
+  .prio.new, .bcard, .msg, .thinking, .prio .first { animation: fade 160ms linear both; }
+  .think img, .av.think img { animation: pulseo 1.6s ease-in-out infinite; }
+  @keyframes pulseo { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <img class="mark" src="../../../assets/brand/liberty-mark-faceted.svg" alt="Liberty">
+    <nav class="rail" id="rail" aria-label="Today and spaces"></nav>
+    <span class="date">Friday, 4 December</span>
+  </header>
+
+  <main class="floor" id="floor">
+    <div class="layer" id="layer">
+      <section class="hall" id="hall" aria-label="Today">
+        <header class="hero">
+          <div>
+            <h1>Good morning.</h1>
+            <p id="line"></p>
+          </div>
+          <div class="seg" id="energy" role="radiogroup" aria-label="Energy today"></div>
+        </header>
+        <div class="hbody">
+          <div class="hc">
+            <div class="sh"><h2>Today’s plan</h2><span class="num" id="count"></span></div>
+            <ul class="plan" id="plan"></ul>
+            <div class="slot-hall" id="hallSlot"></div>
+          </div>
+          <div class="hc">
+            <div class="sh"><h2>The day</h2></div>
+            <ol class="tl card" id="tl"></ol>
+            <div class="sh later"><h2>Coding agents</h2><span>1 of 2 done</span></div>
+            <div class="agents card" id="agents"></div>
+          </div>
+        </div>
+      </section>
+      <h2 class="rooms-h">Rooms</h2>
+      <div id="rooms" style="display:contents"></div>
+    </div>
+
+    <section class="rv" id="rv" aria-label="Room" inert></section>
+
+    <div class="lib" id="lib">
+      <button type="button" class="av press" id="libAv" aria-label="Talk to Liber" aria-expanded="false"><img src="../../../assets/brand/liber-mark-cobalt.svg" alt=""></button>
+      <button type="button" class="bub" id="libBub"></button>
+    </div>
+    <div class="scrim" id="scrim"></div>
+    <aside class="panel" id="panel" role="dialog" aria-label="Conversation with Liber">
+      <header>
+        <span class="av" id="panelAv"><img src="../../../assets/brand/liber-mark-cobalt.svg" alt="" width="20"></span>
+        <div class="who"><b>Liber</b><span id="panelSub"></span></div>
+        <button type="button" class="ibtn" id="panelX" aria-label="Close conversation"></button>
+      </header>
+      <div class="stream" id="stream" aria-live="polite"></div>
+      <form class="composer" id="composer">
+        <input id="draft" placeholder="Ramble to Liber" aria-label="Message Liber" autocomplete="off">
+        <button type="submit" class="send" aria-label="Send"></button>
+      </form>
+    </aside>
+  </main>
+</div>
+
+<script>
+const ROOMS = {
+  today: { name: 'Today', scene: 'natural-falls', icon: 'sun', sub: 'Daily companion' },
+  zitemaker: { name: 'Zitemaker', scene: 'halftone-needle', icon: 'briefcase', sub: 'Agency' },
+  minecraft: { name: 'Minecraft', scene: 'natural-cabin', icon: 'cube', sub: 'Plugins' },
+  startup: { name: 'Startup', scene: 'halftone-peak', icon: 'rocket-launch', sub: 'Not building yet' },
+  life: { name: 'Life', scene: 'natural-oasis', icon: 'leaf', sub: 'Sleep, habits, journal' },
+  learn: { name: 'Learn', scene: 'mesh-sky', icon: 'graduation-cap', sub: 'Two active tracks' },
+  inbox: { name: 'Inbox', scene: 'mesh-moss', icon: 'tray', sub: 'Everything that wants you' },
+  lockdown: { name: 'Lockdown', scene: 'mesh-night', icon: 'lock-simple', sub: 'Off' },
+};
+/* focus: where the subject sits (0-1), used to crop orbs. banner: vertical position in the Horizon banner.
+   ink: 'dark' images fade into the page under dark type; 'light' ones stay a crisp window with white type. */
+const IMAGES = {
+  'natural-falls': { set: 'natural', name: 'Falls', focus: [0.48, 0.64], zoom: 3.4, banner: '68%', ink: 'light' },
+  'natural-cabin': { set: 'natural', name: 'Cabin', focus: [0.565, 0.45], zoom: 4.2, banner: '55%', ink: 'light' },
+  'natural-oasis': { set: 'natural', name: 'Oasis', focus: [0.5, 0.56], zoom: 2.8, banner: '66%', ink: 'light' },
+  'halftone-peak': { set: 'halftone', name: 'Peak', focus: [0.83, 0.77], zoom: 3, banner: '100%', ink: 'dark' },
+  'halftone-needle': { set: 'halftone', name: 'Needle', focus: [0.87, 0.72], zoom: 3.4, banner: '100%', ink: 'dark' },
+  'halftone-tower': { set: 'halftone', name: 'Tower', focus: [0.89, 0.62], zoom: 3, banner: '100%', ink: 'dark' },
+  'mesh-moss': { set: 'mesh', name: 'Moss', focus: [0.78, 0.34], zoom: 2.2, banner: '40%', ink: 'light' },
+  'mesh-ember': { set: 'mesh', name: 'Ember', focus: [0.55, 0.42], zoom: 2.2, banner: '45%', ink: 'light' },
+  'mesh-night': { set: 'mesh', name: 'Night', focus: [0.76, 0.6], zoom: 2.2, banner: '62%', ink: 'light' },
+  'mesh-sky': { set: 'mesh', name: 'Sky', focus: [0.42, 0.45], zoom: 2.2, banner: '35%', ink: 'dark' },
+};
+const SETS = [['natural', 'Natural'], ['halftone', 'Halftone'], ['mesh', 'Gradient']];
+const SPACE_IDS = ['zitemaker', 'minecraft', 'startup', 'life'];
+const STREAM_IDS = ['today', ...SPACE_IDS];
+
+const PRIORITIES = {
+  plugin: { when: 'next at 10:00', title: 'Fix the vanishing shop signs', space: 'minecraft', meta: 'VaultShop 2.4, about 90 min', first: 'Open ShopSignListener and read only the save method.' },
+  reply: { when: '10 minutes', title: 'Reply to Nadia about the landing page', space: 'zitemaker', meta: '10 min, draft is ready', first: 'Read the draft once. Change one line if you must.' },
+  gym: { when: 'this evening', title: 'Gym, push day', space: 'life', meta: '18:00, moved after your short night', first: 'Put your shoes by the door.' },
+  pitch: { when: '30 minutes', title: 'Write down who the startup is for', space: 'startup', meta: '30 min, only if energy holds', first: 'One sentence. Ugly is fine.' },
+  trace: { when: '10 minutes', title: 'Read the one stack trace', space: 'minecraft', meta: '10 min, no fixing required', first: 'Open the failing test output.' },
+  walk: { when: 'whenever you’re up', title: 'Eat something, then walk for 15 minutes', space: 'life', meta: 'Counts as a win today', first: 'Stand up.' },
+};
+const PLAN = { low: ['trace', 'walk'], normal: ['plugin', 'reply', 'gym'], full: ['plugin', 'reply', 'gym', 'pitch'] };
+const ENERGY = [
+  { v: 'low', label: 'Low battery' },
+  { v: 'normal', label: 'Normal' },
+  { v: 'full', label: 'Full send' },
+];
+const ENERGY_LINE = {
+  low: 'Low tank today. Two small things and nothing else.',
+  normal: 'Short night. Three things, and the scary one goes first.',
+  full: 'You’ve got fuel. Four things, and the scary one still goes first.',
+};
+
+const TIMELINE = [
+  { at: 9.5, time: '09:30', title: 'Slow start', note: 'Coffee before X' },
+  { at: 10, time: '10:00', title: 'Deep work on VaultShop', space: 'minecraft', note: '2 h 30' },
+  { at: 12.5, time: '12:30', title: 'Lunch' },
+  { at: 14, time: '14:00', title: 'Call with Nadia', space: 'zitemaker', note: '30 min' },
+  { at: 15, time: '15:00', title: 'Review what the agents did' },
+  { gym: true, at: 18, time: '18:00', title: 'Gym', space: 'life', note: 'Push day' },
+  { at: 23.5, time: '23:30', title: 'Lights out', note: 'Last night was 01:20' },
+];
+
+const SIGNALS = [
+  { id: 'ci', src: 'github', icon: 'github-logo', source: 'GitHub, vaultshop', time: '8 min', title: 'Tests failed on main', text: 'persistsSignsAfterRestart expected 4 signs, found 0', urgent: true },
+  { id: 'ticket', src: 'discord', icon: 'discord-logo', source: 'Discord, #support', time: '31 min', title: '2 new tickets', text: '“my shop signs vanish after every restart??”', urgent: true },
+  { id: 'nadia', src: 'gmail', icon: 'envelope-simple', source: 'Gmail, Nadia', time: '1 h', title: 'Can we move our call?', text: '“Would 4pm tomorrow work instead? Totally fine if not.”' },
+  { id: 'invoice', src: 'zitemaker', icon: 'briefcase', source: 'Zitemaker dashboard', time: '3 h', title: 'Invoice 0042 was opened', text: 'Viewed twice, not paid yet' },
+  { id: 'dentist', src: 'gmail', icon: 'calendar-blank', source: 'Calendar', time: '5 h', title: 'Dentist on Monday, 11:00', text: 'Added from your confirmation email' },
+];
+
+const MICRO = [
+  { id: 'water', icon: 'drop', title: 'Refill your water', time: '1 min' },
+  { id: 'answer', icon: 'chat-circle', title: 'Answer one Discord ticket', time: '2 min' },
+  { id: 'drill', icon: 'brain', title: 'One question on Bukkit threads', time: '2 min' },
+];
+
+const BOARDS = {
+  zitemaker: {
+    cards: [
+      { id: 'z1', col: 0, title: 'Landing page for Nadia’s studio', meta: 'Draft due Tue' },
+      { id: 'z2', col: 0, title: 'Send December invoices', meta: '3 clients' },
+      { id: 'z3', col: 1, title: 'Pricing page copy', meta: 'Waiting on you' },
+      { id: 'z4', col: 2, title: 'Design system tokens', meta: 'Shipped Nov 30' },
+    ],
+    decisions: [['No more rushed fixed-price jobs', 'Decided 28 Nov, after the March overrun'], ['One revision round included', 'Decided 14 Nov']],
+    people: [['Nadia', 'Prefers calls after 15:00. Replies fast on email.'], ['Rafi', 'Does illustration. Pay on delivery.']],
+  },
+  minecraft: {
+    cards: [
+      { id: 'm1', col: 0, title: 'Update the changelog', meta: 'VaultShop 2.4' },
+      { id: 'm2', col: 0, title: 'Test on the 1.21 server', meta: '20 min' },
+      { id: 'm3', col: 1, title: 'Signs vanish after restart', meta: '2 players reporting' },
+      { id: 'm4', col: 2, title: 'Economy rounding fix', meta: 'Merged yesterday' },
+    ],
+    decisions: [['Drop 1.19 support in 3.0', 'Decided 21 Nov'], ['Free updates for all 2.x buyers', 'Decided 2 Oct']],
+    people: [['Mika', 'Beta server owner. Best bug reports you get.'], ['Tom', 'Helps in #support on weekends.']],
+  },
+  startup: {
+    cards: [
+      { id: 's1', col: 0, title: 'Book conversation two', meta: 'Before Friday' },
+      { id: 's2', col: 0, title: 'Write the five questions', meta: 'No pitching' },
+      { id: 's3', col: 1, title: 'Notes from Sam’s call', meta: 'Half written' },
+      { id: 's4', col: 2, title: 'Pick one audience', meta: 'Solo agency owners' },
+    ],
+    decisions: [['No code until five conversations', 'Decided 19 Nov'], ['Solo agency owners first', 'Decided 26 Nov']],
+    people: [['Sam', 'Runs a two-person studio. Said “I’d pay for this” once.'], ['Priya', 'Intro to three more owners, if you ask.']],
+  },
+};
+const COLUMNS = ['To do', 'Doing', 'Done'];
+const SKILLS = [
+  { id: 'threads', label: 'Threads', x: 96, y: 62, level: 4 },
+  { id: 'locks', label: 'Locks', x: 330, y: 50, level: 3 },
+  { id: 'scheduler', label: 'Bukkit scheduler', x: 196, y: 168, level: 2 },
+  { id: 'async', label: 'Async events', x: 420, y: 184, level: 1 },
+  { id: 'futures', label: 'CompletableFuture', x: 286, y: 286, level: 0 },
+];
+const BLOCKED = ['x.com', 'reddit.com', 'youtube.com/shorts', 'Adult sites', 'Steam', 'Minecraft launcher'];
+const PRESETS = [{ v: '45', label: '45 min' }, { v: '120', label: '2 hours' }, { v: 'bed', label: 'Until bedtime' }];
+const ICONS = {"sun":"<path d=\"M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z\"/>","graduation-cap":"<path d=\"M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z\"/>","tray":"<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.69A15.86,15.86,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.31A15.86,15.86,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40Z\"/>","lock-simple":"<path d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\"/>","lock-simple-open":"<path d=\"M208,80H96V56a32,32,0,0,1,32-32c15.37,0,29.2,11,32.16,25.59a8,8,0,0,0,15.68-3.18C171.32,24.15,151.2,8,128,8A48.05,48.05,0,0,0,80,56V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm0,128H48V96H208V208Z\"/>","scissors":"<path d=\"M157.73,113.13A8,8,0,0,1,159.82,102L227.48,55.7a8,8,0,0,1,9,13.21l-67.67,46.3a7.92,7.92,0,0,1-4.51,1.4A8,8,0,0,1,157.73,113.13Zm80.87,85.09a8,8,0,0,1-11.12,2.08L136,137.7,93.49,166.78a36,36,0,1,1-9-13.19L121.83,128,84.44,102.41a35.86,35.86,0,1,1,9-13.19l143,97.87A8,8,0,0,1,238.6,198.22ZM80,180a20,20,0,1,0-5.86,14.14A19.85,19.85,0,0,0,80,180ZM74.14,90.13a20,20,0,1,0-28.28,0A19.85,19.85,0,0,0,74.14,90.13Z\"/>","play-fill":"<path d=\"M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z\"/>","stop-fill":"<path d=\"M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z\"/>","x":"<path d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>","caret-right":"<path d=\"M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z\"/>","github-logo":"<path d=\"M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z\"/>","discord-logo":"<path d=\"M104,140a12,12,0,1,1-12-12A12,12,0,0,1,104,140Zm60-12a12,12,0,1,0,12,12A12,12,0,0,0,164,128Zm74.45,64.9-67,29.71a16.17,16.17,0,0,1-21.71-9.1l-8.11-22q-6.72.45-13.63.46t-13.63-.46l-8.11,22a16.18,16.18,0,0,1-21.71,9.1l-67-29.71a15.93,15.93,0,0,1-9.06-18.51L38,58A16.07,16.07,0,0,1,51,46.14l36.06-5.93a16.22,16.22,0,0,1,18.26,11.88l3.26,12.84Q118.11,64,128,64t19.4.93l3.26-12.84a16.21,16.21,0,0,1,18.26-11.88L205,46.14A16.07,16.07,0,0,1,218,58l29.53,116.38A15.93,15.93,0,0,1,238.45,192.9ZM232,178.28,202.47,62s0,0-.08,0L166.33,56a.17.17,0,0,0-.17,0l-2.83,11.14c5,.94,10,2.06,14.83,3.42A8,8,0,0,1,176,86.31a8.09,8.09,0,0,1-2.16-.3A172.25,172.25,0,0,0,128,80a172.25,172.25,0,0,0-45.84,6,8,8,0,1,1-4.32-15.4c4.82-1.36,9.78-2.48,14.82-3.42L89.83,56s0,0-.12,0h0L53.61,61.93a.17.17,0,0,0-.09,0L24,178.33,91,208a.23.23,0,0,0,.22,0L98,189.72a173.2,173.2,0,0,1-20.14-4.32A8,8,0,0,1,82.16,170,171.85,171.85,0,0,0,128,176a171.85,171.85,0,0,0,45.84-6,8,8,0,0,1,4.32,15.41A173.2,173.2,0,0,1,158,189.72L164.75,208a.22.22,0,0,0,.21,0Z\"/>","envelope-simple":"<path d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z\"/>","calendar-blank":"<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/>","briefcase":"<path d=\"M216,56H176V48a24,24,0,0,0-24-24H104A24,24,0,0,0,80,48v8H40A16,16,0,0,0,24,72V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V72A16,16,0,0,0,216,56ZM96,48a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM216,72v41.61A184,184,0,0,1,128,136a184.07,184.07,0,0,1-88-22.38V72Zm0,128H40V131.64A200.19,200.19,0,0,0,128,152a200.25,200.25,0,0,0,88-20.37V200ZM104,112a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,112Z\"/>","arrow-up":"<path d=\"M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z\"/>"};
+</script>
+<script>
+/* ---------------- helpers ---------------- */
+ICONS['caret-left'] = `<g transform="translate(256 0) scale(-1 1)">${ICONS['caret-right']}</g>`;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ic = (n, s = 18) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${ICONS[n]}</svg>`;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+const DESK = matchMedia('(min-width: 1080px)');
+const SCN = (id) => `../../../apps/playground/src/scenery/${id}.webp`;
+const clock = (secs) => { const s = Math.max(0, Math.round(secs)), m = Math.floor(s / 60), r = s % 60; return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`; };
+const SPACES = ['zitemaker', 'minecraft', 'startup', 'life'];
+const SMALL = ['learn', 'inbox', 'lockdown'];
+const tile = (id, on = false, cls = '') => `<i class="tile ${on ? 'on' : ''} ${cls}" title="${ROOMS[id].name}">${ROOMS[id].name[0]}</i>`;
+const ROOM_TITLE = {
+  zitemaker: ['Zitemaker', 'One draft waiting on you. Nothing else is on fire.'],
+  minecraft: ['Minecraft', 'Red build, two tickets, one bug behind both.'],
+  startup: ['Startup', 'One conversation down. Four to go before any code.'],
+  life: ['Life', 'Three short nights. Be kind to tonight.'],
+  learn: ['Learn', 'Two tracks, no dabbling.'],
+  inbox: ['Inbox', 'Two things need you. The rest can sit.'],
+  lockdown: ['Lockdown', 'For when you can’t trust the next hour.'],
+};
+const NIGHTS = [['Sat', 7.4], ['Sun', 6.9], ['Mon', 5.8], ['Tue', 7.1], ['Wed', null], ['Thu', 6.2], ['Fri', 5.5]];
+const HABITS = [['Asleep before midnight', '11001010011000'], ['Gym', '10101001010100'], ['One deep work block', '11101111011110'], ['No X before noon', '01101110111010']];
+
+const S = {
+  energy: 'normal', done: new Set(), shrunk: new Set(), timer: null,
+  signals: SIGNALS.map((s) => ({ ...s })),
+  cards: Object.fromEntries(Object.entries(BOARDS).map(([k, v]) => [k, v.cards.map((c) => ({ ...c }))])),
+  room: null, panel: false, thinking: null, lock: null, preset: '45',
+  agentStart: Date.now() - 193900, nid: 100,
+  chats: {
+    today: [
+      { who: 'liber', text: 'Morning. You were up until 01:20, so I kept today to three things.' },
+      { who: 'user', text: 'ugh the sign bug is lowkey scaring me' },
+      { who: 'liber', text: 'It’s probably one listener that saves too early. Want only the first five minutes of it?', chips: ['Shrink it', 'Not yet'] },
+    ],
+    zitemaker: [{ who: 'liber', text: 'Nadia asked to move the call. I drafted a reply. You’re the one who sends it.' }],
+    minecraft: [{ who: 'liber', text: 'Tests are red on main, and it’s the same sign bug your players report. One bug, two alarms.' }],
+    startup: [
+      { who: 'liber', text: 'Five conversations before any code. You have one done. Who’s second?' },
+      { who: 'user', text: 'priya said she could intro me' },
+      { who: 'liber', text: 'Then the next step is one message to Priya. Two lines is enough.' },
+    ],
+    life: [{ who: 'liber', text: 'Three short nights this week. Nothing to fix today, just an earlier lights out.' }],
+  },
+};
+const urgentN = () => S.signals.filter((s) => s.urgent).length;
+const planIds = () => PLAN[S.energy];
+const doneN = () => planIds().filter((id) => S.done.has(id)).length;
+const streamFor = (r) => (S.chats[r] ? r : 'today');
+const cnt = (sp, col) => S.cards[sp].filter((c) => c.col === col).length;
+const inboxLine = () => { const n = urgentN(); return n === 0 ? 'Nothing needs you here.' : n === 2 ? ROOM_TITLE.inbox[1] : `${n} thing${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you. The rest can sit.`; };
+const roomLine = (r) => (r === 'inbox' ? inboxLine() : ROOM_TITLE[r][1]);
+const bubbleFor = (r) => (!r ? S.chats.today[0].text : S.chats[r] ? S.chats[r][0].text : roomLine(r));
+const WAIT = (id) => {
+  if (id === 'life') return { title: PRIORITIES.gym.title, meta: PRIORITIES.gym.meta };
+  const pick = { zitemaker: 'z3', minecraft: 'm3', startup: 's1' }[id];
+  const c = BOARDS[id].cards.find((x) => x.id === pick);
+  return { title: c.title, meta: c.meta };
+};
+
+/* ---------------- rail ---------------- */
+function renderRail() {
+  $('#rail').innerHTML =
+    `<button type="button" class="tile press ${S.room ? '' : 'on'}" data-nav="today" aria-label="Today" aria-current="${S.room ? 'false' : 'page'}">${ic('sun', 20)}</button>` +
+    SPACES.map((id) => `<button type="button" class="tile press ${S.room === id ? 'on' : ''}" data-nav="${id}" aria-label="${ROOMS[id].name}" aria-current="${S.room === id ? 'page' : 'false'}">${ROOMS[id].name[0]}</button>`).join('');
+}
+
+/* ---------------- hallway ---------------- */
+function renderEnergy() {
+  const idx = ENERGY.findIndex((e) => e.v === S.energy);
+  $('#energy').innerHTML = `<span class="thumb" style="transform:translateX(${idx * 100}%)"></span>` +
+    ENERGY.map((e) => `<button type="button" role="radio" aria-checked="${e.v === S.energy}" data-energy="${e.v}">${e.label}</button>`).join('');
+  $('#line').textContent = ENERGY_LINE[S.energy];
+}
+let lastPlan = [];
+function renderPlan() {
+  const ids = planIds();
+  const first = ids.find((id) => !S.done.has(id));
+  $('#plan').innerHTML = ids.map((id, i) => {
+    const p = PRIORITIES[id], done = S.done.has(id);
+    const meta = id === 'gym' ? '18:00, moved after your short night' : p.meta;
+    const isNew = !lastPlan.includes(id);
+    return `<li class="prio card ${isNew ? 'new' : ''}" style="--i:${i}" data-id="${id}" data-done="${done}">
+      <button type="button" class="check" data-check="${id}" aria-pressed="${done}" aria-label="Mark done: ${esc(p.title)}"><span class="ring"></span><span class="fill"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M40 136l56 56L216 72"/></svg></span></button>
+      <div>
+        <p class="t">${p.title}</p>
+        <p class="m">${tile(p.space, false, 'xs')}<span>${meta}</span></p>
+        ${S.shrunk.has(id) ? `<p class="first"><b>First five minutes.</b> ${p.first}</p>` : ''}
+        ${!done && id === first ? `<div class="acts">${S.timer && S.timer.id === id
+          ? `<span class="timer num" data-timer>${clock((S.timer.until - Date.now()) / 1000)}</span><button type="button" class="btn s sm" data-stop>Stop</button>`
+          : `<button type="button" class="btn p sm" data-start="${id}">${ic('play-fill', 12)}Start</button>`}</div>` : ''}
+      </div>
+      ${done ? '<span></span>' : `<button type="button" class="ibtn" data-shrink="${id}" aria-pressed="${S.shrunk.has(id)}" aria-label="Make it smaller" title="Make it smaller">${ic('scissors', 17)}</button>`}
+    </li>`;
+  }).join('');
+  lastPlan = ids.slice();
+  $('#count').textContent = `${doneN()} of ${ids.length} done`;
+}
+function renderDay() {
+  const rows = TIMELINE.map((t) => (t.gym ? { ...t, at: 18, time: '18:00' } : t));
+  let html = '';
+  rows.forEach((t, i) => {
+    html += `<li data-past="${t.at < 9.68}"><time>${t.time}</time><i class="mk"></i><span class="tt">${t.title}</span><span class="nt">${t.note || ''}</span>${t.space ? tile(t.space, false, 'xs') : '<span></span>'}</li>`;
+    if (i === 0) html += '<li class="now"><time>09:41</time><i class="mk"></i><span class="tt">Now</span><span></span><span></span></li>';
+  });
+  $('#tl').innerHTML = html;
+}
+function renderAgents() {
+  $('#agents').innerHTML = `
+    <div class="ag"><b>Claude Code in vaultshop</b><span class="sub">Tracing the sign save path</span><span class="px num" data-since>${clock((Date.now() - S.agentStart) / 1000)}</span></div>
+    <div class="ag"><b>Codex in zitemaker-site</b><span class="sub">4 files changed, ready for review</span><span class="check static"><span class="ring"></span><span class="fill"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M40 136l56 56L216 72"/></svg></span></span></div>`;
+}
+
+/* ---------------- room cards ---------------- */
+function miniBoard(id) {
+  return `<span class="mini">${COLUMNS.map((name, col) => {
+    const n = cnt(id, col);
+    return `<span class="c" data-col="${col}"><b>${n}</b><span>${name}</span><span class="stubs" aria-hidden="true">${'<i></i>'.repeat(n)}</span></span>`;
+  }).join('')}</span>`;
+}
+function sleepMini() {
+  return `<span><span class="sleepmini" aria-hidden="true">${NIGHTS.map(([, h]) => h === null ? '<i class="gap" style="height:14px"></i>' : `<i class="${h < 6.5 ? 'short' : ''}" style="height:${(h / 8) * 100}%"></i>`).join('')}</span><span class="sleepcap" style="display:block">Sleep, last seven nights</span></span>`;
+}
+function roomCard(id) {
+  const r = ROOMS[id], w = WAIT(id);
+  return `<button type="button" class="room" data-room="${id}" aria-label="Step into ${r.name}">
+    <span class="strip" style="--img:url('${SCN(r.scene)}');--pos:${IMAGES[r.scene].banner}"></span>
+    <span class="rin">
+      <span class="head">${tile(id)}<span class="nm"><b>${r.name}</b><span>${r.sub}</span></span><span class="go">${ic('caret-right', 16)}</span></span>
+      ${id === 'life' ? sleepMini() : miniBoard(id)}
+      <span class="wait"><i class="dot" role="img" aria-label="Needs you"></i><span><b>${w.title}</b><span>${w.meta}</span></span></span>
+    </span></button>`;
+}
+function smallCard(id) {
+  const r = ROOMS[id];
+  const itile = (name, cls = '') => `<i class="tile ${cls}">${ic(name, 20)}</i>`;
+  if (id === 'learn') return `<button type="button" class="room sm" data-room="learn" aria-label="Step into Learn">${itile('graduation-cap')}<span class="nm"><b>Learn</b><span>${r.sub}</span></span><span class="go">${ic('caret-right', 16)}</span></button>`;
+  if (id === 'lockdown') return `<button type="button" class="room sm" data-room="lockdown" aria-label="Step into Lockdown">${itile('lock-simple', 'pink')}<span class="nm"><b>Lockdown</b><span>${S.lock ? 'Locked' : r.sub}</span></span><span class="go">${ic('caret-right', 16)}</span></button>`;
+  const n = urgentN(), top = S.signals.filter((s) => s.urgent).map((s) => s.title).join(', ');
+  return `<button type="button" class="room sm" data-room="inbox" aria-label="Step into Inbox, ${n} want you">${itile('tray')}<span class="nm"><b>Inbox</b><span>${top || 'Nothing urgent'}</span></span>
+    <span class="want">${n ? '<i class="dot" aria-hidden="true"></i>' : ''}<b class="num">${n}</b><span>Wants you</span></span><span class="go">${ic('caret-right', 16)}</span></button>`;
+}
+function renderRooms() {
+  $('#rooms').innerHTML = SPACES.map(roomCard).join('') + SMALL.map(smallCard).join('');
+}
+
+/* ---------------- room view ---------------- */
+const rv = $('#rv'), layer = $('#layer'), floor = $('#floor'), lib = $('#lib');
+function boardHtml(id) {
+  return `<div class="rbody board">${COLUMNS.map((name, col) => {
+    const cards = S.cards[id].filter((c) => c.col === col);
+    return `<section class="lane"><h3>${name}<span class="num">${cards.length}</span></h3>${cards.map((c) => `<button type="button" class="bcard ${col === 2 ? 'done' : ''}" data-move="${id}:${c.id}" aria-label="${esc(c.title)}. Move to ${COLUMNS[(col + 1) % 3]}">
+      ${col === 2 ? '<span class="check static"><span class="ring"></span><span class="fill"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M40 136l56 56L216 72"/></svg></span></span>' : ''}
+      <span><span class="t">${c.title}</span><span class="m">${c.meta}</span></span></button>`).join('')}
+      ${cards.length ? '' : '<p class="empty">Nothing here, and that’s fine.</p>'}</section>`;
+  }).join('')}
+    <aside class="aside">
+      <section class="panelc"><h3>Decisions</h3><ul class="facts">${BOARDS[id].decisions.map(([t, m]) => `<li><p>${t}</p><p class="sub">${m}</p></li>`).join('')}</ul></section>
+      <section class="panelc"><h3>People</h3><ul class="facts">${BOARDS[id].people.map(([n, m]) => `<li><p>${n}</p><p class="sub">${m}</p></li>`).join('')}</ul></section>
+    </aside></div>`;
+}
+function lifeHtml() {
+  return `<div class="rbody two">
+    <section class="panelc"><h3>Rhythm, last two weeks</h3><ul class="hab">${HABITS.map(([n, bits]) => `<li><span>${n}</span><span class="pips" role="img" aria-label="${bits.replace(/0/g, '').length} of 14 days">${[...bits].map((b) => `<i data-on="${b === '1'}"></i>`).join('')}</span></li>`).join('')}</ul></section>
+    <section class="panelc"><h3>Sleep</h3><div class="bars" role="img" aria-label="Hours slept over seven nights">${NIGHTS.map(([d, h]) => `<div><span>${h === null ? '' : h}</span>${h === null ? '<i class="gap"></i>' : `<i class="${h < 6.5 ? 'short' : ''}" style="height:${(h / 8) * 100}%"></i>`}<span>${d}</span></div>`).join('')}</div></section>
+  </div>`;
+}
+function learnHtml() {
+  return `<div class="rbody two">
+    <section class="panelc"><h3>Active tracks</h3><ul class="facts"><li><p>Java concurrency for plugins</p><p class="sub">Active slot 1 of 2</p></li><li><p>Sales calls without freezing</p><p class="sub">Active slot 2 of 2</p></li></ul></section>
+    <section class="panelc"><h3>Skill map</h3><ul class="hab">${SKILLS.map((s) => `<li><span>${s.label}</span><span class="pips" role="img" aria-label="Mastery ${s.level} of 5">${[0, 1, 2, 3, 4].map((i) => `<i data-on="${i < s.level}"></i>`).join('')}</span></li>`).join('')}</ul></section>
+  </div>`;
+}
+function inboxHtml() {
+  return `<div class="rbody sigs" id="sigs">${S.signals.map((s) => `<article class="sig" data-sig="${s.id}">
+    <span class="itile">${ic(s.icon, 19)}</span>
+    <div><p class="src"><span>${s.source}</span><span>${s.time}</span></p><h4>${s.urgent ? '<i class="dot" role="img" aria-label="Needs you"></i>' : ''}${s.title}</h4><p class="tx">${s.text}</p>
+    <div class="acts"><button type="button" class="chip a" data-pull="${s.id}">Pull into chat</button><button type="button" class="chip b" data-clear="${s.id}">Done</button></div></div>
+  </article>`).join('') || '<div class="none"><b>Nothing needs you here.</b>Go build something.</div>'}</div>`;
+}
+function lockHtml() {
+  const p = PRESETS.find((x) => x.v === S.preset);
+  return `<div class="rbody two">
+    <section class="panelc"><p class="lock-big">${S.lock ? 'You’re locked in.' : 'Pull it down when you mean it.'}</p>
+      <p style="margin-top:6px;font-size:13px;color:var(--ink3)">Unlocking early is slow and a little humiliating, on purpose.</p>
+      <div class="lock-actions">${S.lock ? `<span style="font-size:13px;color:var(--ink2)">Locked for ${p.label.toLowerCase()}.</span><button type="button" class="btn s" data-unlock>Unlock early</button>`
+        : `<div class="seg" role="radiogroup" aria-label="How long"><span class="thumb" style="transform:translateX(${PRESETS.indexOf(p) * 100}%)"></span>${PRESETS.map((x) => `<button type="button" role="radio" aria-checked="${x.v === S.preset}" data-preset="${x.v}">${x.label}</button>`).join('')}</div><button type="button" class="btn pk" data-lock>Lock in</button>`}</div></section>
+    <section class="panelc"><h3>Goes dark</h3><ul class="facts">${BLOCKED.map((b) => `<li><p>${b}</p></li>`).join('')}</ul><p style="margin-top:12px;font-size:13px;color:var(--ink3)">Your plugin test server stays allowed.</p></section>
+  </div>`;
+}
+function renderRoom() {
+  const id = S.room; if (!id) return;
+  const r = ROOMS[id], isSpace = SPACES.includes(id), ink = IMAGES[r.scene].ink;
+  const head = isSpace ? tile(id, true, '') : `<i class="tile on">${ic(r.icon, 20)}</i>`;
+  const body = { life: lifeHtml, learn: learnHtml, inbox: inboxHtml, lockdown: lockHtml }[id]?.() || boardHtml(id);
+  rv.innerHTML = `<div class="rv-in">
+    <header class="banner" data-ink="${ink}" style="--img:url('${SCN(r.scene)}');--pos:${IMAGES[r.scene].banner}">
+      <button type="button" class="btn w back" id="back" aria-label="Back to Today">${ic('caret-left', 15)}Today</button>
+      <div class="bt">${head}<div><h2>${ROOM_TITLE[id][0]}</h2><p>${roomLine(id)}</p></div></div>
+    </header>${body}</div>`;
+}
+
+/* ---------------- spring zoom ---------------- */
+const SP = { p: 0, v: 0, t: 0, raf: 0, last: 0, ox: 0, oy: 0 };
+function apply() {
+  const p = clamp(SP.p), W = rv.offsetWidth, H = rv.offsetHeight;
+  if (REDUCED.matches) {
+    rv.style.transform = 'none'; rv.style.opacity = p; layer.style.transform = 'none'; layer.style.opacity = 1 - p; return;
+  }
+  const s = lerp(.3, 1, p), cx = lerp(SP.ox, W / 2, p), cy = lerp(SP.oy, H / 2, p);
+  rv.style.transform = `translate3d(${cx - s * W / 2}px, ${cy - s * H / 2}px, 0) scale(${s})`;
+  rv.style.opacity = clamp(p * 2.2);
+  layer.style.transform = `scale(${1 - .03 * p})`;
+  layer.style.opacity = 1 - clamp((p - .12) / .7);
+}
+function step(now) {
+  const dt = Math.min(.032, (now - SP.last) / 1000); SP.last = now;
+  const w = (2 * Math.PI) / (REDUCED.matches ? .12 : .26);
+  SP.v += (-w * w * (SP.p - SP.t) - 2 * w * SP.v) * dt;
+  SP.p += SP.v * dt;
+  if (Math.abs(SP.p - SP.t) < .0006 && Math.abs(SP.v) < .01) { SP.p = SP.t; SP.v = 0; apply(); SP.raf = 0; settled(); return; }
+  apply(); SP.raf = requestAnimationFrame(step);
+}
+function springTo(t) {
+  SP.t = t;
+  rv.style.visibility = 'visible'; layer.style.visibility = 'visible';
+  rv.style.willChange = 'transform, opacity'; layer.style.willChange = 'transform, opacity';
+  if (!SP.raf) { SP.last = performance.now(); SP.raf = requestAnimationFrame(step); }
+}
+function settled() {
+  rv.style.willChange = layer.style.willChange = '';
+  if (SP.t === 1) { layer.style.visibility = 'hidden'; rv.style.transform = 'none'; rv.style.opacity = 1; layer.style.transform = 'none'; $('#back')?.focus({ preventScroll: true }); }
+  else { rv.style.visibility = 'hidden'; layer.style.opacity = 1; layer.style.transform = 'none'; document.documentElement.style.overflow = ''; }
+}
+function origin(el) {
+  const base = DESK.matches ? floor.getBoundingClientRect() : { left: 0, top: 0 };
+  const r = el.getBoundingClientRect();
+  SP.ox = r.left + r.width / 2 - base.left; SP.oy = r.top + r.height / 2 - base.top;
+}
+let lastCard = null;
+function enter(id, fromEl) {
+  const swap = !!S.room;
+  const card = fromEl && fromEl.closest('.room') || $(`.room[data-room="${id}"]`);
+  lastCard = card;
+  if (!swap) origin(card);
+  S.room = id; renderRoom(); renderRail();
+  rv.inert = false; rv.setAttribute('aria-label', ROOMS[id].name);
+  layer.inert = true;
+  if (swap) { rv.classList.remove('swap'); void rv.offsetWidth; rv.classList.add('swap'); }
+  if (!DESK.matches) document.documentElement.style.overflow = 'hidden';
+  springTo(1); setBubble(); placeLiber(); renderPanel();
+}
+function exit() {
+  if (!S.room) return;
+  const id = S.room; S.room = null;
+  rv.inert = true; layer.inert = false;
+  const card = $(`.room[data-room="${id}"]`);
+  if (card) origin(card);
+  renderRail(); springTo(0); setBubble(); placeLiber(); renderPanel();
+  card?.focus({ preventScroll: true });
+}
+
+/* ---------------- Liber ---------------- */
+function offsetIn(el, anc) { let x = 0, y = 0; while (el && el !== anc) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return { x, y }; }
+let libPos = { x: 0, y: 0 }, libFirst = true;
+function placeLiber() {
+  if (!DESK.matches) { lib.style.transform = ''; return; }
+  const H = floor.clientHeight, h = lib.offsetHeight;
+  let x, y;
+  if (S.room) { x = 22; y = H - 22 - h; }
+  else { const s = $('#hallSlot'), o = offsetIn(s, floor); x = o.x; y = o.y + s.offsetHeight - h; }
+  libPos = { x, y };
+  if (libFirst) { lib.style.transition = 'none'; }
+  lib.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  if (libFirst) { void lib.offsetWidth; lib.style.transition = ''; libFirst = false; }
+  placePanel();
+}
+let peekT;
+function peek() { lib.classList.add('peek'); clearTimeout(peekT); peekT = setTimeout(() => lib.classList.remove('peek'), 6000); }
+function setBubble() {
+  peek();
+  const b = $('#libBub'), t = bubbleFor(S.room);
+  if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `<span class="cl">${esc(t)}</span>`; b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); }
+}
+const panel = $('#panel'), stream = $('#stream');
+function placePanel() {
+  if (!DESK.matches) { panel.style.left = panel.style.top = ''; return; }
+  const W = floor.clientWidth, H = floor.clientHeight, pw = 390, ph = Math.min(540, H - 16);
+  const left = clamp(libPos.x, 8, W - pw - 8);
+  const top = clamp(libPos.y + lib.offsetHeight - ph, 8, H - ph - 8);
+  panel.style.left = left + 'px'; panel.style.top = top + 'px';
+  panel.style.transformOrigin = `${libPos.x + 22 - left}px ${libPos.y + lib.offsetHeight - 22 - top}px`;
+}
+function renderPanel() {
+  $('#panelSub').textContent = `Looking at ${S.room ? ROOMS[S.room].name : 'Today'} with you`;
+  const id = streamFor(S.room);
+  stream.innerHTML = S.chats[id].map((m) => `<div class="msg ${m.who === 'user' ? 'u' : 'l'}" ${m.fresh ? '' : 'style="animation:none"'}>${esc(m.text)}${m.chips ? `<div class="chips">${m.chips.map((c) => `<button type="button" class="chip b" data-chip="${c}">${c}</button>`).join('')}</div>` : ''}</div>`).join('') +
+    (S.thinking === id ? '<div class="thinking"><span class="av think"><img src="../../../assets/brand/liber-mark-cobalt.svg" alt="" width="15"></span>Thinking</div>' : '');
+  S.chats[id].forEach((m) => { m.fresh = false; });
+  stream.scrollTop = stream.scrollHeight;
+  $('#libAv').classList.toggle('think', !!S.thinking);
+  $('#panelAv').classList.toggle('think', !!S.thinking);
+}
+function openPanel(open) {
+  S.panel = open;
+  panel.classList.toggle('open', open); lib.classList.toggle('open', open); $('#scrim').classList.toggle('open', open);
+  $('#libAv').setAttribute('aria-expanded', open);
+  panel.inert = !open;
+  if (open) { placePanel(); renderPanel(); setTimeout(() => $('#draft').focus({ preventScroll: true }), 60); }
+  else $('#libAv').focus({ preventScroll: true });
+}
+function pushMsg(id, m) { S.chats[id].push({ ...m, fresh: true }); }
+function replyTo(text) {
+  const t = text.toLowerCase();
+  if (/shrink|smaller|five minutes/.test(t)) { S.shrunk.add('plugin'); renderPlan(); return `Okay, only the first five minutes. ${PRIORITIES.plugin.first}`; }
+  if (/not yet|later/.test(t)) return 'Fine. It’ll be here, and so will I.';
+  return 'Got it. I’ll keep today to what fits.';
+}
+function send(text) {
+  text = text.trim(); if (!text || S.thinking) return;
+  const id = streamFor(S.room);
+  S.chats[id].forEach((m) => delete m.chips);
+  pushMsg(id, { who: 'user', text });
+  S.thinking = id; renderPanel();
+  setTimeout(() => { S.thinking = null; pushMsg(id, { who: 'liber', text: replyTo(text) }); renderPanel(); }, 1300);
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, .tile'); if (!t) return;
+  if (t.dataset.nav) { t.dataset.nav === 'today' ? exit() : enter(t.dataset.nav, null); return; }
+  if (t.classList.contains('room')) { enter(t.dataset.room, t); return; }
+  if (t.id === 'back') { exit(); return; }
+  if (t.dataset.energy) { S.energy = t.dataset.energy; renderEnergy(); renderPlan(); placeLiber(); return; }
+  if (t.dataset.check) {
+    const id = t.dataset.check; S.done.has(id) ? S.done.delete(id) : S.done.add(id);
+    if (S.timer && S.timer.id === id) S.timer = null;
+    renderPlan(); return;
+  }
+  if (t.dataset.shrink) { const id = t.dataset.shrink; S.shrunk.has(id) ? S.shrunk.delete(id) : S.shrunk.add(id); renderPlan(); return; }
+  if (t.dataset.start) { S.timer = { id: t.dataset.start, until: Date.now() + 25 * 60000 }; renderPlan(); return; }
+  if (t.hasAttribute('data-stop')) { S.timer = null; renderPlan(); return; }
+  if (t.dataset.move) {
+    const [sp, id] = t.dataset.move.split(':'), c = S.cards[sp].find((x) => x.id === id); c.col = (c.col + 1) % 3;
+    renderRoom(); renderRooms(); return;
+  }
+  if (t.dataset.clear) { dismissSignal(t.dataset.clear); return; }
+  if (t.dataset.pull) {
+    const s = S.signals.find((x) => x.id === t.dataset.pull), id = streamFor(S.room);
+    pushMsg(id, { who: 'liber', text: s.id === 'ci' ? 'Tests are red on main, and it’s the same sign bug your players report. One bug, two alarms.' : `Looking at “${s.title}” with you. ${s.text}` });
+    openPanel(true); renderPanel(); return;
+  }
+  if (t.dataset.preset) { S.preset = t.dataset.preset; renderRoom(); return; }
+  if (t.hasAttribute('data-lock')) { S.lock = { preset: S.preset }; renderRoom(); renderRooms(); return; }
+  if (t.hasAttribute('data-unlock')) { S.lock = null; renderRoom(); renderRooms(); return; }
+  if (t.dataset.chip) { send(t.dataset.chip); return; }
+  if (t.id === 'libAv' || t.id === 'libBub') { openPanel(!S.panel); return; }
+  if (t.id === 'panelX') { openPanel(false); return; }
+});
+$('#scrim').addEventListener('click', () => openPanel(false));
+$('#composer').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#draft'); const v = i.value; i.value = ''; send(v); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (S.panel) openPanel(false); else if (S.room) exit();
+});
+function dismissSignal(id) {
+  const el = $(`[data-sig="${id}"]`);
+  const finish = () => {
+    S.signals = S.signals.filter((s) => s.id !== id);
+    if (S.room === 'inbox') { renderRoom(); }
+    renderRooms();
+    setBubble();
+  };
+  if (el && !REDUCED.matches) { el.classList.add('out'); setTimeout(finish, 180); } else finish();
+}
+setInterval(() => {
+  const el = $('[data-since]'); if (el) el.textContent = clock((Date.now() - S.agentStart) / 1000);
+  const tm = $('[data-timer]');
+  if (tm) { const left = (S.timer.until - Date.now()) / 1000; if (left <= 0) { S.timer = null; renderPlan(); } else tm.textContent = clock(left); }
+}, 1000);
+addEventListener('resize', () => { placeLiber(); });
+DESK.addEventListener('change', () => { placeLiber(); });
+
+/* ---------------- boot ---------------- */
+$('#panelX').innerHTML = ic('x', 16);
+$('.send').innerHTML = ic('arrow-up', 18);
+renderRail(); renderEnergy(); renderPlan(); renderDay(); renderAgents(); renderRooms(); setBubble(); renderPanel();
+panel.inert = true;
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(placeLiber));
+placeLiber();
+</script>
+</body>
+</html>

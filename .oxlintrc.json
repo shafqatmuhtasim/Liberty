@@ -1,0 +1,16 @@
+{
+  "extends": ["./node_modules/outtrue/configs/all.json"],
+  "ignorePatterns": ["**/dist/**", "**/test-results/**", "prototypes/**"],
+  "settings": {
+    "design-system": {
+      "primitives": ["src/components", "@liberty/ds"],
+      "functions": ["cn"]
+    }
+  },
+  "rules": {
+    "design-system/known-tokens": ["error", { "theme": ["../../packages/ds/src/styles/tokens.css"], "defaults": false }],
+    "design-system/index-in-sync": ["error", { "index": "INDEX.md" }],
+    "design-system/no-rebuilt-primitives": ["error", { "elements": { "button": "Button", "input[type=checkbox]": "Check" } }],
+    "design-system/no-cross-surface-imports": ["error", { "surfaces": ["src"], "shared": ["shell", "scenery"] }]
+  }
+}

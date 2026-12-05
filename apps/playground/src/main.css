@@ -1,0 +1,12 @@
+@import "@liberty/ds/styles.css";
+
+/* The design system scans its own folder; the app adds itself and, explicitly, the system's
+   source, in case the workspace link resolves through node_modules. */
+@source "./";
+@source "../../../packages/ds/src";
+
+/* Today is the whole window: no page scroll and no gutter held back for a scrollbar. */
+html:has([data-app="today"]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}

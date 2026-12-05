@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512" fill="none">
+  <title>Liber Avatar</title>
+  <defs>
+    <radialGradient id="lbr-av-bg" cx="30%" cy="20%" r="88%">
+      <stop offset="0%" stop-color="#191d28" />
+      <stop offset="62%" stop-color="#0d0f14" />
+      <stop offset="100%" stop-color="#07080c" />
+    </radialGradient>
+    
+    <!-- Stark icy-white lit plane -->
+    <linearGradient id="lbr-av-ice-bright" x1="10%" y1="4%" x2="90%" y2="96%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="64%" stop-color="#ebf4ff" />
+      <stop offset="100%" stop-color="#c4dfff" />
+    </linearGradient>
+
+    <!-- Soft ice-blue upper secondary plane -->
+    <linearGradient id="lbr-av-ice-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eef6ff" />
+      <stop offset="52%" stop-color="#c0dcff" />
+      <stop offset="100%" stop-color="#7eb5ff" />
+    </linearGradient>
+
+    <!-- Bright cerulean sky rim plane -->
+    <linearGradient id="lbr-av-sky-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#78baff" />
+      <stop offset="100%" stop-color="#1b65ff" />
+    </linearGradient>
+
+    <!-- Vivid electric Klein cobalt plane -->
+    <linearGradient id="lbr-av-cobalt" x1="8%" y1="0%" x2="92%" y2="100%">
+      <stop offset="0%" stop-color="#2162ff" />
+      <stop offset="56%" stop-color="#0d47ff" />
+      <stop offset="100%" stop-color="#0628ad" />
+    </linearGradient>
+
+    <!-- Crisp 45-degree Swiss micro-halftone dot screen (mid-cobalt shadow) -->
+    <pattern id="lbr-av-ht-cobalt" width="11.5" height="11.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="11.5" height="11.5" fill="#071f7a" />
+      <circle cx="5.75" cy="5.75" r="3.2" fill="#1d5eff" />
+    </pattern>
+
+    <!-- Crisp 45-degree Swiss micro-halftone dot screen (deep midnight shadow) -->
+    <pattern id="lbr-av-ht-deep" width="11.5" height="11.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="11.5" height="11.5" fill="#040d3a" />
+      <circle cx="5.75" cy="5.75" r="2.6" fill="#154be8" />
+    </pattern>
+
+    <!-- Crisp Swiss micro-halftone screen for Liber burst shadow facets -->
+    <pattern id="lbr-av-ht-burst" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="11" height="11" fill="#06175c" />
+      <circle cx="5.5" cy="5.5" r="3.1" fill="#1c5aff" />
+    </pattern>
+  
+  </defs>
+  <circle cx="512" cy="512" r="512" fill="url(#lbr-av-bg)" />
+  <g transform="translate(51.2, 51.2) scale(0.90)">
+    <g id="liber-ray-1">
+      <polygon points="512,512 463.55,397.86 512,90" fill="url(#lbr-av-ht-burst)" />
+      <polygon points="512,512 512,90 563.58,390.49" fill="url(#lbr-av-ice-bright)" />
+    </g>
+    <g id="liber-ray-2">
+      <polygon points="512,512 563.58,390.49 758.01,274.43" fill="url(#lbr-av-cobalt)" />
+      <polygon points="512,512 758.01,274.43 626.97,465.55" fill="url(#lbr-av-ice-bright)" />
+    </g>
+    <g id="liber-ray-3">
+      <polygon points="512,512 626.97,465.55 904,512" fill="url(#lbr-av-ht-burst)" />
+      <polygon points="512,512 904,512 633.51,563.58" fill="url(#lbr-av-ice-bright)" />
+    </g>
+    <g id="liber-ray-4">
+      <polygon points="512,512 633.51,563.58 738.46,746.5" fill="url(#lbr-av-cobalt)" />
+      <polygon points="512,512 738.46,746.5 558.45,626.97" fill="url(#lbr-av-ice-bright)" />
+    </g>
+    <g id="liber-ray-5">
+      <polygon points="512,512 558.45,626.97 512,916" fill="url(#lbr-av-ht-burst)" />
+      <polygon points="512,512 512,916 461.49,633.95" fill="url(#lbr-av-ice-bright)" />
+    </g>
+    <g id="liber-ray-6">
+      <polygon points="512,512 461.49,633.95 273,751" fill="url(#lbr-av-cobalt)" />
+      <polygon points="512,512 273,751 397.44,559.45" fill="url(#lbr-av-ice-bright)" />
+    </g>
+    <g id="liber-ray-7">
+      <polygon points="512,512 397.44,559.45 126,512" fill="url(#lbr-av-ht-burst)" />
+      <polygon points="512,512 126,512 389.61,462.55" fill="url(#lbr-av-ice-bright)" />
+    </g>
+    <g id="liber-ray-8">
+      <polygon points="512,512 389.61,462.55 280.37,288.32" fill="url(#lbr-av-cobalt)" />
+      <polygon points="512,512 280.37,288.32 463.55,397.86" fill="url(#lbr-av-ice-bright)" />
+    </g>
+    <circle cx="512" cy="512" r="5.5" fill="#ffffff" />
+  </g>
+</svg>

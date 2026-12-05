@@ -1,0 +1,276 @@
+/*
+ * Utilities too structural for a class list. Each one reads tokens only: no colour, length or
+ * timing is written here.
+ */
+
+/* The number a progress ring draws. Registered so it can be transitioned. */
+@property --ring-value {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* A conic progress ring with a see-through hole, so it works on any surface. Set --ring-value (0 to 100). */
+@utility progress-ring {
+  background-image: conic-gradient(
+    var(--color-accent) calc(var(--ring-value) * 1%),
+    var(--color-track) 0
+  );
+  mask-image: radial-gradient(
+    farthest-side,
+    transparent calc(var(--ring-hole) - 1%),
+    currentcolor var(--ring-hole)
+  );
+  transition: --ring-value var(--transition-duration-ring) var(--ease-out);
+}
+
+/* A tooltip arrives from the side it points away from, by --tip-shift, and leaves quicker. */
+@utility tooltip-motion {
+  &[data-side="top"] {
+    --tip-x: 0;
+    --tip-y: var(--tip-shift);
+  }
+  &[data-side="bottom"] {
+    --tip-x: 0;
+    --tip-y: calc(var(--tip-shift) * -1);
+  }
+  &[data-side="left"] {
+    --tip-x: var(--tip-shift);
+    --tip-y: 0;
+  }
+  &[data-side="right"] {
+    --tip-x: calc(var(--tip-shift) * -1);
+    --tip-y: 0;
+  }
+  &[data-state="delayed-open"],
+  &[data-state="instant-open"] {
+    animation: tooltip-in var(--transition-duration-tip) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: tooltip-out var(--transition-duration-tip-out) var(--ease-out) forwards;
+  }
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    translate: var(--tip-x) var(--tip-y);
+  }
+}
+
+@keyframes tooltip-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/*
+ * A popover grows out of its trigger: Radix hands over the transform origin, the scale is a
+ * transition (so closing mid-open reverses from where it is) and it leaves faster than it came.
+ * Opened from the keyboard it appears at once, like the command bar.
+ */
+@utility popover-motion {
+  transform-origin: var(--radix-popover-content-transform-origin);
+  transition-property: opacity, scale;
+  transition-timing-function: var(--ease-out);
+  &[data-state="open"] {
+    opacity: 1;
+    scale: 1;
+    transition-duration: var(--transition-duration-popover-in);
+    @starting-style {
+      opacity: 0;
+      scale: var(--popover-scale);
+    }
+  }
+  &[data-state="closed"] {
+    opacity: 0;
+    scale: var(--popover-scale);
+    transition-duration: var(--transition-duration-popover-out);
+  }
+  &[data-origin="keyboard"] {
+    transition-property: none;
+  }
+}
+
+/* A toast arrives 8px above its place and settles down into it; it leaves quicker, back up. */
+@utility toast-motion {
+  transition-property: opacity, translate;
+  transition-timing-function: var(--ease-out);
+  &[data-state="open"] {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: var(--transition-duration-toast-in);
+    @starting-style {
+      opacity: 0;
+      translate: 0 calc(var(--toast-shift) * -1);
+    }
+  }
+  &[data-state="closed"] {
+    opacity: 0;
+    translate: 0 calc(var(--toast-shift) * -1);
+    transition-duration: var(--transition-duration-toast-out);
+  }
+}
+
+/* New things in a conversation arrive from 6px below, fading in. */
+@utility arrive {
+  transition-property: opacity, translate, color;
+  transition-duration: var(--transition-duration-arrive);
+  transition-timing-function: var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    translate: 0 var(--arrive-shift);
+  }
+}
+
+/*
+ * The Liber panel slides 24px in from the side and fades; closed it is hidden once it has left.
+ * At 640px and below it is a bottom sheet: it slides the whole way and does not fade.
+ */
+@utility drawer-motion {
+  transition-property: opacity, translate, visibility;
+  transition-timing-function: var(--ease-drawer);
+  &[data-state="open"] {
+    opacity: 1;
+    translate: 0 0;
+    visibility: visible;
+    transition-duration: var(--transition-duration-drawer), var(--transition-duration-drawer), 0s;
+  }
+  &[data-state="closed"] {
+    opacity: 0;
+    translate: var(--drawer-shift) 0;
+    visibility: hidden;
+    transition-duration: var(--transition-duration-drawer-out), var(--transition-duration-drawer-out), 0s;
+    transition-delay: 0s, 0s, var(--transition-duration-drawer-out);
+  }
+  @variant max-sheet {
+    &[data-state="open"],
+    &[data-state="closed"] {
+      opacity: 1;
+    }
+    &[data-state="closed"] {
+      translate: 0 100%;
+    }
+  }
+}
+
+/* Scrolling content fades under the header and the footer instead of being cut off. */
+@utility fade-edges {
+  mask-image: linear-gradient(
+    transparent,
+    var(--color-ink) var(--fade-top),
+    var(--color-ink) calc(100% - var(--fade-bottom)),
+    transparent
+  );
+}
+
+/* A banner is a third of the width of what holds it, between two limits. */
+@utility scenery-height {
+  height: clamp(var(--scenery-min), var(--scenery-fluid), var(--scenery-max));
+}
+
+/* A picture that arrives fades in over the one it replaces, which stays put underneath. */
+@utility scenery-in {
+  transition-property: opacity;
+  transition-duration: var(--transition-duration-fade);
+  transition-timing-function: var(--ease-standard);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* Dark ink: the picture runs out into the surface under it. */
+@utility scenery-melt {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--color-surface) 0%, transparent) 52%,
+    color-mix(in srgb, var(--color-surface) 42%, transparent) 72%,
+    color-mix(in srgb, var(--color-surface) 88%, transparent) 88%,
+    var(--color-surface) 96%
+  );
+}
+
+/* Dark ink in a narrow banner: the type takes a larger share of the height, so the melt starts higher. */
+@utility scenery-melt-narrow {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--color-surface) 0%, transparent) 24%,
+    color-mix(in srgb, var(--color-surface) 60%, transparent) 42%,
+    color-mix(in srgb, var(--color-surface) 90%, transparent) 54%,
+    var(--color-surface) 64%
+  );
+}
+
+/* Light ink: a soft dark floor under white type. */
+@utility scenery-floor {
+  background-image: linear-gradient(
+    var(--color-floor-clear) 40%,
+    var(--color-floor-soft) 68%,
+    var(--color-floor-deep)
+  );
+}
+
+/* Light ink in a narrow banner: the floor rises to sit under a title and a wrapped line. */
+@utility scenery-floor-narrow {
+  background-image: linear-gradient(
+    var(--color-floor-clear) 18%,
+    var(--color-floor-soft) 42%,
+    var(--color-floor-deep) 62%
+  );
+}
+
+/* One bar of the live waveform. It only scales, so it never touches layout. --k is its place. */
+@utility wave-bar {
+  scale: 1 var(--wave-rest);
+  animation: var(--animate-wave);
+  animation-delay: calc(var(--k) * var(--wave-lag) * -1);
+}
+
+/* White type over a picture carries a soft glow so it reads on bright parts. */
+@utility glow-title {
+  text-shadow: var(--glow-title);
+}
+
+@utility glow-subtitle {
+  text-shadow: var(--glow-subtitle);
+}
+
+/* A scrolling area with a thin, quiet scrollbar. */
+@utility scrollbar-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-2) transparent;
+}
+
+/*
+ * Lockdown's takeover is drawn down from the top like a curtain, in 620ms. It is a clip-path, so
+ * it never touches layout. With reduced motion it simply appears.
+ */
+@utility curtain {
+  clip-path: inset(0 0 0 0);
+  transition-property: clip-path;
+  transition-duration: var(--transition-duration-curtain);
+  transition-timing-function: var(--ease-in-out);
+  @starting-style {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+/*
+ * The fill of a hold-to-confirm: it sweeps across over the hold time while held (linear, so the
+ * hold reads as a clock) and drains back quickly when let go.
+ */
+@utility hold-fill {
+  clip-path: inset(0 100% 0 0);
+  transition-property: clip-path;
+  transition-duration: var(--transition-duration-hold-release);
+  transition-timing-function: var(--ease-out);
+  :where([data-holding]) > & {
+    clip-path: inset(0 0 0 0);
+    transition-duration: var(--transition-duration-hold);
+    transition-timing-function: linear;
+  }
+}
+
+/* A block of a screen that rises in as it first appears. --i is its place in the order. */
+@utility stagger {
+  animation: var(--animate-rise);
+  animation-delay: calc(var(--i, 0) * var(--stagger-step));
+}

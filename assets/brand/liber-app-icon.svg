@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <title>Liber App Icon</title>
+  <defs>
+    
+    <radialGradient id="lbr-app-sq-bg" cx="28%" cy="16%" r="95%">
+      <stop offset="0%" stop-color="#181c26" />
+      <stop offset="56%" stop-color="#0d0f14" />
+      <stop offset="100%" stop-color="#07080c" />
+    </radialGradient>
+    <linearGradient id="lbr-app-sq-rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14" />
+      <stop offset="28%" stop-color="#ffffff" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.38" />
+    </linearGradient>
+    <clipPath id="lbr-app-sq-clip">
+      <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" />
+    </clipPath>
+  
+    
+    <!-- Stark icy-white lit plane -->
+    <linearGradient id="lbr-app-ice-bright" x1="10%" y1="4%" x2="90%" y2="96%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="64%" stop-color="#ebf4ff" />
+      <stop offset="100%" stop-color="#c4dfff" />
+    </linearGradient>
+
+    <!-- Soft ice-blue upper secondary plane -->
+    <linearGradient id="lbr-app-ice-soft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eef6ff" />
+      <stop offset="52%" stop-color="#c0dcff" />
+      <stop offset="100%" stop-color="#7eb5ff" />
+    </linearGradient>
+
+    <!-- Bright cerulean sky rim plane -->
+    <linearGradient id="lbr-app-sky-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#78baff" />
+      <stop offset="100%" stop-color="#1b65ff" />
+    </linearGradient>
+
+    <!-- Vivid electric Klein cobalt plane -->
+    <linearGradient id="lbr-app-cobalt" x1="8%" y1="0%" x2="92%" y2="100%">
+      <stop offset="0%" stop-color="#2162ff" />
+      <stop offset="56%" stop-color="#0d47ff" />
+      <stop offset="100%" stop-color="#0628ad" />
+    </linearGradient>
+
+    <!-- Crisp 45-degree Swiss micro-halftone dot screen (mid-cobalt shadow) -->
+    <pattern id="lbr-app-ht-cobalt" width="11.5" height="11.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="11.5" height="11.5" fill="#071f7a" />
+      <circle cx="5.75" cy="5.75" r="3.2" fill="#1d5eff" />
+    </pattern>
+
+    <!-- Crisp 45-degree Swiss micro-halftone dot screen (deep midnight shadow) -->
+    <pattern id="lbr-app-ht-deep" width="11.5" height="11.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="11.5" height="11.5" fill="#040d3a" />
+      <circle cx="5.75" cy="5.75" r="2.6" fill="#154be8" />
+    </pattern>
+
+    <!-- Crisp Swiss micro-halftone screen for Liber burst shadow facets -->
+    <pattern id="lbr-app-ht-burst" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="11" height="11" fill="#06175c" />
+      <circle cx="5.5" cy="5.5" r="3.1" fill="#1c5aff" />
+    </pattern>
+  
+  </defs>
+  <g clip-path="url(#lbr-app-sq-clip)">
+    
+    <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" fill="url(#lbr-app-sq-bg)" />
+    <rect x="2" y="2" width="1020" height="1020" rx="226" ry="226" fill="none" stroke="url(#lbr-app-sq-rim)" stroke-width="4" />
+  
+    <g id="liber-ray-1">
+      <polygon points="512,512 463.55,397.86 512,90" fill="url(#lbr-app-ht-burst)" />
+      <polygon points="512,512 512,90 563.58,390.49" fill="url(#lbr-app-ice-bright)" />
+    </g>
+    <g id="liber-ray-2">
+      <polygon points="512,512 563.58,390.49 758.01,274.43" fill="url(#lbr-app-cobalt)" />
+      <polygon points="512,512 758.01,274.43 626.97,465.55" fill="url(#lbr-app-ice-bright)" />
+    </g>
+    <g id="liber-ray-3">
+      <polygon points="512,512 626.97,465.55 904,512" fill="url(#lbr-app-ht-burst)" />
+      <polygon points="512,512 904,512 633.51,563.58" fill="url(#lbr-app-ice-bright)" />
+    </g>
+    <g id="liber-ray-4">
+      <polygon points="512,512 633.51,563.58 738.46,746.5" fill="url(#lbr-app-cobalt)" />
+      <polygon points="512,512 738.46,746.5 558.45,626.97" fill="url(#lbr-app-ice-bright)" />
+    </g>
+    <g id="liber-ray-5">
+      <polygon points="512,512 558.45,626.97 512,916" fill="url(#lbr-app-ht-burst)" />
+      <polygon points="512,512 512,916 461.49,633.95" fill="url(#lbr-app-ice-bright)" />
+    </g>
+    <g id="liber-ray-6">
+      <polygon points="512,512 461.49,633.95 273,751" fill="url(#lbr-app-cobalt)" />
+      <polygon points="512,512 273,751 397.44,559.45" fill="url(#lbr-app-ice-bright)" />
+    </g>
+    <g id="liber-ray-7">
+      <polygon points="512,512 397.44,559.45 126,512" fill="url(#lbr-app-ht-burst)" />
+      <polygon points="512,512 126,512 389.61,462.55" fill="url(#lbr-app-ice-bright)" />
+    </g>
+    <g id="liber-ray-8">
+      <polygon points="512,512 389.61,462.55 280.37,288.32" fill="url(#lbr-app-cobalt)" />
+      <polygon points="512,512 280.37,288.32 463.55,397.86" fill="url(#lbr-app-ice-bright)" />
+    </g>
+    <circle cx="512" cy="512" r="5.5" fill="#ffffff" />
+  </g>
+</svg>

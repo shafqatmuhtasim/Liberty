@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Inter, system-ui, sans-serif; font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+:root {
+  --cobalt: #0d47ff; --deep: #0a1a5c; --ink2: #2e3f8c; --ink3: #5565a6;
+  --pink: #ff3d8b; --paper: #f7f7f4; --canvas: #ecece8; --tint: #e8edff; --tint2: #f2f5ff;
+}
+.lvl { background: var(--canvas); border-radius: 20px; padding: 18px; margin-bottom: 20px; color: var(--deep); }
+.lvl h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; display: flex; gap: 10px; align-items: baseline; }
+.lvl h2 span { font-size: 13px; font-weight: 400; color: var(--ink2); letter-spacing: 0; }
+.grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; margin-top: 14px; }
+.stack { display: flex; flex-direction: column; gap: var(--gap); }
+.panel { background: var(--paper); border-radius: var(--r-panel); padding: var(--pad-panel); display: flex; flex-direction: column; gap: var(--gap); }
+
+/* shared component anatomy, sized per level by variables */
+.card { background: var(--card-bg); border-radius: var(--r-card); padding: var(--pad-card); box-shadow: var(--card-shadow); display: flex; gap: 12px; align-items: center; }
+.card .t { font-size: var(--fs); font-weight: var(--fw-title); letter-spacing: -0.011em; }
+.card .m { font-size: calc(var(--fs) - 2px); color: var(--ink3); margin-top: 2px; }
+.card .t.done { color: var(--ink3); text-decoration: line-through; text-decoration-color: #b9c3e6; }
+.check { width: var(--check); height: var(--check); border-radius: 50%; flex: none; box-shadow: var(--check-ring); background: var(--check-bg); display: grid; place-items: center; }
+.check.on { background: var(--cobalt); box-shadow: var(--check-on-shadow); }
+.check svg { width: 55%; height: 55%; color: #fff; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn, .chip { white-space: nowrap; }
+.btn { font: var(--fw-btn) var(--fs-btn)/1 Inter, sans-serif; height: var(--btn-h); padding: 0 var(--btn-px); border-radius: var(--r-btn); border: 0; display: inline-flex; align-items: center; gap: 7px; }
+.btn.p { background: var(--btn-p-bg); color: #fff; box-shadow: var(--btn-p-shadow); }
+.btn.s { background: var(--btn-s-bg); color: var(--cobalt); box-shadow: var(--btn-s-shadow); }
+.btn.pk { background: var(--pink); color: var(--deep); box-shadow: var(--btn-pk-shadow); }
+.seg { display: flex; background: var(--seg-bg); border-radius: var(--r-btn); padding: 4px; gap: 2px; box-shadow: var(--seg-shadow); }
+.seg span { flex: 1; text-align: center; font-size: calc(var(--fs) - 2px); font-weight: 500; color: var(--ink2); padding: var(--seg-py) 0; border-radius: var(--r-btn); }
+.seg span.on { background: #fff; color: var(--deep); box-shadow: var(--seg-on-shadow); font-weight: 600; }
+.liber { display: flex; gap: 10px; align-items: flex-end; }
+.av { width: var(--av); height: var(--av); border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 2px 6px rgb(13 71 255 / .15); }
+.av img { width: 62%; }
+.bub { font-size: var(--fs); line-height: 1.45; padding: var(--bub-pad); border-radius: var(--r-bub); }
+.bub.l { background: var(--bub-l-bg); color: var(--deep); border-bottom-left-radius: var(--r-bub-tail); box-shadow: var(--bub-l-shadow); }
+.bub.u { background: var(--cobalt); color: #fff; border-bottom-right-radius: var(--r-bub-tail); align-self: flex-end; max-width: 80%; box-shadow: var(--bub-u-shadow); }
+.note { background: var(--card-bg); border-radius: var(--r-card); padding: var(--pad-card); box-shadow: var(--card-shadow); }
+.note .src { font-size: calc(var(--fs) - 3px); color: var(--ink3); display: flex; justify-content: space-between; }
+.note .ttl { font-size: var(--fs); font-weight: var(--fw-title); display: flex; gap: 7px; align-items: center; margin-top: 4px; }
+.note .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 3px rgb(255 61 139 / .18); }
+.note .b { font-size: calc(var(--fs) - 2px); color: var(--ink2); margin-top: 2px; }
+.chips { display: flex; gap: 6px; margin-top: 10px; }
+.chip { font-size: calc(var(--fs) - 2px); font-weight: 500; height: var(--chip-h); padding: 0 12px; display: inline-flex; align-items: center; border-radius: 999px; }
+.chip.a { background: var(--cobalt); color: #fff; box-shadow: var(--btn-p-shadow); }
+.chip.b { background: var(--chip-b-bg); color: var(--cobalt); box-shadow: var(--btn-s-shadow); }
+.rail { display: flex; gap: 8px; align-items: center; }
+.mono { width: var(--mono); height: var(--mono); border-radius: var(--r-mono); display: grid; place-items: center; font-weight: 600; font-size: calc(var(--mono) * .4); }
+.mono.on { background: var(--cobalt); color: #fff; box-shadow: var(--btn-p-shadow); }
+.mono.off { background: var(--mono-off-bg); color: var(--cobalt); box-shadow: var(--mono-off-shadow); }
+.rail img { width: calc(var(--mono) * .9); margin-right: 4px; }
+
+/* SOFT */
+.soft {
+  --gap: 10px; --fs: 15px; --fw-title: 500; --fw-btn: 500; --fs-btn: 14px;
+  --r-panel: 26px; --pad-panel: 14px; --r-card: 20px; --pad-card: 14px 16px; --card-bg: #fff;
+  --card-shadow: 0 1px 2px rgb(10 26 92 / .05), 0 6px 18px -6px rgb(13 71 255 / .12);
+  --check: 22px; --check-ring: inset 0 0 0 1.75px #b3bfeb; --check-bg: transparent; --check-on-shadow: none;
+  --btn-h: 38px; --btn-px: 16px; --r-btn: 999px;
+  --btn-p-bg: var(--cobalt); --btn-p-shadow: 0 4px 12px -4px rgb(13 71 255 / .55);
+  --btn-s-bg: var(--tint); --btn-s-shadow: none; --btn-pk-shadow: none;
+  --seg-bg: var(--tint); --seg-shadow: none; --seg-py: 7px; --seg-on-shadow: 0 2px 6px -1px rgb(10 26 92 / .15);
+  --av: 30px; --bub-pad: 10px 14px; --r-bub: 20px; --r-bub-tail: 6px; --bub-l-bg: var(--tint2); --bub-l-shadow: none; --bub-u-shadow: none;
+  --chip-h: 32px; --chip-b-bg: var(--tint);
+  --mono: 38px; --r-mono: 13px; --mono-off-bg: var(--tint); --mono-off-shadow: none;
+}
+/* PILLOWY */
+.pillow {
+  --gap: 12px; --fs: 16px; --fw-title: 550; --fw-btn: 600; --fs-btn: 15px;
+  --r-panel: 34px; --pad-panel: 16px; --r-card: 28px; --pad-card: 18px 20px; --card-bg: linear-gradient(#fff, #fbfcff);
+  --card-shadow: inset 0 1px 0 #fff, 0 1px 1px rgb(10 26 92 / .04), 0 10px 28px -10px rgb(13 71 255 / .22), 0 2px 6px -2px rgb(10 26 92 / .06);
+  --check: 28px; --check-ring: inset 0 2px 3px rgb(10 26 92 / .12), inset 0 0 0 1.5px #c8d1f2; --check-bg: #f1f4ff;
+  --check-on-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 4px 10px -3px rgb(13 71 255 / .6);
+  --btn-h: 46px; --btn-px: 20px; --r-btn: 999px;
+  --btn-p-bg: linear-gradient(#3a6bff, #0d47ff 60%, #0a3de0);
+  --btn-p-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -2px 0 rgb(0 0 0 / .12), 0 8px 18px -6px rgb(13 71 255 / .6);
+  --btn-s-bg: linear-gradient(#fff, #f2f5ff); --btn-s-shadow: inset 0 1px 0 #fff, 0 1px 2px rgb(10 26 92 / .08), 0 6px 14px -6px rgb(13 71 255 / .25);
+  --btn-pk-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 8px 18px -6px rgb(255 61 139 / .55);
+  --seg-bg: #e3e9ff; --seg-shadow: inset 0 2px 4px rgb(10 26 92 / .08); --seg-py: 9px;
+  --seg-on-shadow: inset 0 1px 0 #fff, 0 4px 10px -3px rgb(10 26 92 / .22);
+  --av: 36px; --bub-pad: 13px 17px; --r-bub: 26px; --r-bub-tail: 8px; --bub-l-bg: #fff; --bub-l-shadow: 0 8px 22px -10px rgb(13 71 255 / .3), 0 1px 2px rgb(10 26 92 / .05);
+  --bub-u-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 8px 18px -8px rgb(13 71 255 / .6);
+  --chip-h: 36px; --chip-b-bg: linear-gradient(#fff, #f2f5ff);
+  --mono: 44px; --r-mono: 16px; --mono-off-bg: linear-gradient(#fff, #f0f3ff); --mono-off-shadow: inset 0 1px 0 #fff, 0 6px 14px -6px rgb(13 71 255 / .3), 0 1px 2px rgb(10 26 92 / .06);
+}
+/* TOY */
+.toy {
+  --gap: 12px; --fs: 16px; --fw-title: 650; --fw-btn: 700; --fs-btn: 15px;
+  --r-panel: 36px; --pad-panel: 16px; --r-card: 26px; --pad-card: 16px 18px; --card-bg: #fff;
+  --card-shadow: 0 0 0 2px #dbe3ff, 0 4px 0 #c5d1ff;
+  --check: 28px; --check-ring: inset 0 0 0 3px #b9c6ff; --check-bg: #fff; --check-on-shadow: 0 3px 0 #0a2fb0;
+  --btn-h: 46px; --btn-px: 22px; --r-btn: 18px;
+  --btn-p-bg: var(--cobalt); --btn-p-shadow: 0 4px 0 #0a2fb0;
+  --btn-s-bg: #fff; --btn-s-shadow: 0 0 0 2px #c5d1ff, 0 4px 0 #c5d1ff; --btn-pk-shadow: 0 4px 0 #c4135a;
+  --seg-bg: #dfe6ff; --seg-shadow: none; --seg-py: 9px; --seg-on-shadow: 0 3px 0 #c5d1ff;
+  --av: 38px; --bub-pad: 12px 16px; --r-bub: 24px; --r-bub-tail: 24px; --bub-l-bg: #fff; --bub-l-shadow: 0 0 0 2px #dbe3ff, 0 4px 0 #c5d1ff; --bub-u-shadow: 0 4px 0 #0a2fb0;
+  --chip-h: 36px; --chip-b-bg: #fff;
+  --mono: 44px; --r-mono: 16px; --mono-off-bg: #fff; --mono-off-shadow: 0 0 0 2px #dbe3ff, 0 4px 0 #c5d1ff;
+}
+.toy .card .t { font-weight: 650; }
+</style>
+</head>
+<body>
+<template id="body">
+  <div class="grid">
+    <div class="panel">
+      <div class="rail">
+        <img src="../../assets/brand/liberty-mark-faceted.svg">
+        <div class="mono on">Z</div><div class="mono off">M</div><div class="mono off">S</div><div class="mono off">L</div>
+      </div>
+      <div class="seg"><span>Low battery</span><span class="on">Normal</span><span>Full send</span></div>
+      <div class="card"><span class="check on"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M40 136l56 56L216 72"/></svg></span><div><div class="t done">Reply to Nadia</div><div class="m">Zitemaker · 10 min</div></div></div>
+      <div class="card"><span class="check"></span><div><div class="t">Fix the vanishing shop signs</div><div class="m">Minecraft · about 90 min</div></div></div>
+      <div class="btns"><button class="btn p">Start focus</button><button class="btn s">Shrink it</button><button class="btn pk">Lock in</button></div>
+    </div>
+    <div class="panel">
+      <div class="liber"><span class="av"><img src="../../assets/brand/liber-mark-cobalt.svg"></span><p class="bub l">It's probably one listener that saves too early. Want only the first five minutes?</p></div>
+      <p class="bub u">yes, shrink it</p>
+      <div class="note"><div class="src"><span>GitHub, vaultshop</span><span>8 min</span></div><div class="ttl"><i class="dot"></i>Tests failed on main</div><div class="b">expected 4 signs, found 0</div><div class="chips"><span class="chip a">Pull into chat</span><span class="chip b">Done</span></div></div>
+    </div>
+  </div>
+</template>
+
+<section class="lvl soft"><h2>Soft <span>Pill buttons, 20px cards, tinted fills, soft cobalt shadows. No outlines.</span></h2></section>
+<section class="lvl pillow"><h2>Pillowy <span>Puffy 28px cards with a lit top edge, glossy buttons, pressed-in wells.</span></h2></section>
+<section class="lvl toy"><h2>Toy-like <span>Chunky outlines with a solid "lip" underneath, bold weights, bouncy.</span></h2></section>
+<script>
+const tpl = document.getElementById('body').innerHTML;
+document.querySelectorAll('.lvl').forEach((s) => s.insertAdjacentHTML('beforeend', tpl));
+</script>
+</body>
+</html>

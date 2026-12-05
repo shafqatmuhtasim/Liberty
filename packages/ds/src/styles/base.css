@@ -1,0 +1,132 @@
+/* Resets and global behaviour. Colours, lengths and timings come from tokens.css. */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-2) transparent;
+    /* The page never shifts when a dialog hides the scrollbar. */
+    scrollbar-gutter: stable;
+  }
+
+  /* A modal dialog locks scroll by hiding the scrollbar and pushing the body in by its width.
+     The stable gutter above already keeps that space, so the push would be a visible jump. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-feature-settings: "cv11", "ss01";
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  /* No italics anywhere: no italic files exist, and these never reach for one. */
+  em,
+  i,
+  cite,
+  address,
+  dfn,
+  var {
+    font-style: normal;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  h3,
+  h4 {
+    font-weight: var(--font-weight-medium);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  [role="button"],
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: default;
+  }
+
+  ::placeholder {
+    color: var(--color-ink-3);
+    opacity: 1;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+  }
+
+  :focus-visible,
+  [data-force="focus"] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Lockdown's dark takeover is a state: only the ink changes, the chrome stays light. */
+  [data-mode="lockdown"] {
+    color: var(--color-lock-ink);
+  }
+
+  /*
+   * Reduced motion: no animation, and transitions fall back to a short fade.
+   * An element that is the motion itself (a timer, a hold-to-confirm fill) opts out with
+   * data-motion="essential".
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *:not([data-motion="essential"]),
+    *:not([data-motion="essential"])::before,
+    *:not([data-motion="essential"])::after {
+      animation: none !important;
+      scroll-behavior: auto !important;
+      transition-property: opacity, color, background-color, visibility !important;
+      transition-duration: var(--transition-duration-reduced) !important;
+      transition-delay: 0s !important;
+    }
+  }
+
+  /* Increased contrast: muted ink and hairlines get stronger. */
+  @media (prefers-contrast: more) {
+    :root {
+      --color-ink-3: var(--color-ink-3-more);
+      --color-ink-4: var(--color-ink-4-more);
+      --color-line: var(--color-line-more);
+      --color-line-2: var(--color-line-2-more);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --color-glass: var(--color-raised);
+      --color-glass-strong: var(--color-raised);
+      --blur-glass: 0;
+    }
+  }
+}
