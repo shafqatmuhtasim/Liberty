@@ -18,7 +18,7 @@ goes in backticks.
 - Composer: a text field, a voice toggle and a send button in one bar, with a live waveform while listening. `src/components/composer.tsx`
 - Counter: a live number in Geist Pixel with tabular figures that tick without shifting layout. `src/components/counter.tsx`
 - Dot: a small status dot for attention, accent, positive or live. `src/components/dot.tsx`
-- Drawer: the Liber panel that slides in from the side, or a bottom sheet you drag away on a phone. `src/components/drawer.tsx`
+- Drawer: the Liber panel that slides in from the side, or a bottom sheet you drag away on a phone, over a scrim that closes it on a tap. `src/components/drawer.tsx`
 - Field: a single-line pill field with a 3:1 ring, or pale on Lockdown's dark ground. `src/components/field.tsx`
 - HoldButton: a button you must hold for five seconds, with a danger fill that sweeps across while you do. `src/components/hold-button.tsx`
 - IconButton: a 34px button with only an icon and a required label. `src/components/icon-button.tsx`

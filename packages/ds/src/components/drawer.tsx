@@ -36,13 +36,15 @@ function offsetOf(sheet: HTMLElement): number {
 /**
  * The Liber panel. On a wide window it is a card in the layout that slides 24px in from the side
  * while it fades, in 240ms, and goes quicker; closed it is `inert`, so nothing in it can be
- * reached. At 640px and below it becomes a bottom sheet with a grab handle. The sheet follows
+ * reached. At 640px and below it becomes a bottom sheet with a grab handle,
+ * and the page behind it dims under a scrim that fades with it and closes it on a tap. The sheet follows
  * the pointer 1:1, lets go of what the release velocity carries it to, and either springs
  * back or off the bottom. Pulled upward it resists. Grab it again while it is still moving
  * and it carries on from where it is, not from where it was headed.
  */
 export function Drawer({ label, open, onOpenChange, header, footer, children, className, onKeyDown, ...props }: DrawerProps) {
   const sheet = useRef<HTMLElement>(null);
+  const scrim = useRef<HTMLDivElement>(null);
   const flight = useRef<Flight | null>(null);
 
   // Once the sheet is closed in state, hand it back to the stylesheet: it is already where closed puts it.
@@ -51,6 +53,10 @@ export function Drawer({ label, open, onOpenChange, header, footer, children, cl
     if (!element || open) return;
     element.style.translate = "";
     element.style.transition = "";
+    if (scrim.current) {
+      scrim.current.style.opacity = "";
+      scrim.current.style.transition = "";
+    }
   }, [open]);
   useEffect(
     () => () => {
@@ -74,6 +80,16 @@ export function Drawer({ label, open, onOpenChange, header, footer, children, cl
     const place = (value: number) => {
       y = value;
       element.style.translate = `0 ${value}px`;
+      // The scrim lets go of the page as the sheet leaves it.
+      if (scrim.current) scrim.current.style.opacity = String(1 - Math.min(1, Math.max(0, value / height)));
+    };
+    const settle = () => {
+      element.style.translate = "";
+      element.style.transition = "";
+      if (scrim.current) {
+        scrim.current.style.opacity = "";
+        scrim.current.style.transition = "";
+      }
     };
     const fly = (to: number, velocity: number, close: boolean) => {
       let finished = false;
@@ -90,8 +106,7 @@ export function Drawer({ label, open, onOpenChange, header, footer, children, cl
           if (close) {
             onOpenChange(false);
           } else {
-            element.style.translate = "";
-            element.style.transition = "";
+            settle();
           }
         },
       });
@@ -101,6 +116,7 @@ export function Drawer({ label, open, onOpenChange, header, footer, children, cl
     trackPointer(event, {
       onStart: () => {
         element.style.transition = "none";
+        if (scrim.current) scrim.current.style.transition = "none";
         place(start);
       },
       onMove: (_dx, dy) => {
@@ -120,38 +136,49 @@ export function Drawer({ label, open, onOpenChange, header, footer, children, cl
   };
 
   return (
-    <aside
-      ref={sheet}
-      aria-label={label}
-      data-state={open ? "open" : "closed"}
-      inert={!open}
-      onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
-        onKeyDown?.(event);
-        if (event.key === "Escape" && !event.defaultPrevented && event.currentTarget.contains(event.target as Node)) onOpenChange(false);
-      }}
-      className={cn(
-        "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-drawer shadow-raised drawer-motion",
-        "max-sheet:fixed max-sheet:inset-x-0 max-sheet:bottom-0 max-sheet:z-(--z-drawer) max-sheet:h-(--size-sheet) max-sheet:rounded-t-2xl max-sheet:rounded-b-none max-sheet:shadow-floating",
-        className,
-      )}
-      {...props}
-    >
+    <>
       <div
+        ref={scrim}
         aria-hidden="true"
-        onPointerDown={begin}
-        className="hidden h-5 shrink-0 cursor-grab touch-none place-items-center max-sheet:grid"
+        data-state={open ? "open" : "closed"}
+        onClick={() => {
+          onOpenChange(false);
+        }}
+        className="scrim-motion fixed inset-0 z-(--z-drawer) hidden max-sheet:block"
+      />
+      <aside
+        ref={sheet}
+        aria-label={label}
+        data-state={open ? "open" : "closed"}
+        inert={!open}
+        onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
+          onKeyDown?.(event);
+          if (event.key === "Escape" && !event.defaultPrevented && event.currentTarget.contains(event.target as Node)) onOpenChange(false);
+        }}
+        className={cn(
+          "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-drawer shadow-raised drawer-motion",
+          "max-sheet:fixed max-sheet:inset-x-0 max-sheet:bottom-0 max-sheet:z-(--z-drawer) max-sheet:h-(--size-sheet) max-sheet:rounded-t-2xl max-sheet:rounded-b-none max-sheet:shadow-floating",
+          className,
+        )}
+        {...props}
       >
-        <i className="h-1 w-9.5 rounded-full bg-ink-4" />
-      </div>
-      {header ? (
-        <div onPointerDown={begin} className="shrink-0 max-sheet:touch-none">
-          {header}
+        <div
+          aria-hidden="true"
+          onPointerDown={begin}
+          className="hidden h-5 shrink-0 cursor-grab touch-none place-items-center max-sheet:grid"
+        >
+          <i className="h-1 w-9.5 rounded-full bg-ink-4" />
         </div>
-      ) : null}
-      <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain fade-edges focus-visible:-outline-offset-2">
-        {children}
-      </div>
-      {footer ? <div className="shrink-0">{footer}</div> : null}
-    </aside>
+        {header ? (
+          <div onPointerDown={begin} className="shrink-0 max-sheet:touch-none">
+            {header}
+          </div>
+        ) : null}
+        <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain fade-edges focus-visible:-outline-offset-2">
+          {children}
+        </div>
+        {footer ? <div className="shrink-0">{footer}</div> : null}
+      </aside>
+    </>
   );
 }

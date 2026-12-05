@@ -427,6 +427,31 @@ test.describe("Drawer", () => {
       await expect(panel).not.toHaveAttribute("inert", /.*/);
     });
 
+    test("a scrim dims the page behind the sheet, and a tap on it closes the sheet", async ({ page }) => {
+      const { panel } = await openSheet(page);
+      const scrim = page.locator(".scrim-motion");
+      await expect(scrim).toBeVisible();
+      await expect(scrim).toHaveCSS("opacity", "1");
+      await expect(scrim).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      const box = await panel.boundingBox();
+      await page.mouse.click(20, (box?.y ?? 400) / 2);
+      await expect(panel).toHaveAttribute("data-state", "closed");
+      await expect(panel).toBeHidden();
+      await expect(scrim).toBeHidden();
+    });
+
+    test("the scrim goes as the sheet is pulled away", async ({ page }) => {
+      const { x, y } = await openSheet(page);
+      const scrim = page.locator(".scrim-motion");
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 300, { steps: 10 });
+      const dimmed = Number(await scrim.evaluate((node) => getComputedStyle(node).opacity));
+      expect(dimmed).toBeLessThan(0.8);
+      expect(dimmed).toBeGreaterThan(0);
+      await page.mouse.up();
+    });
+
     test("pulling up resists: it moves less than the pointer", async ({ page }) => {
       const { rest, x, y, top } = await openSheet(page);
       await page.mouse.move(x, y);
@@ -439,6 +464,15 @@ test.describe("Drawer", () => {
       await page.mouse.up();
       await expect.poll(rest).toBeCloseTo(top, 0);
     });
+  });
+});
+
+test.describe("Drawer scrim with reduced motion", () => {
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+
+  test("it still fades, in the short reduced time", async ({ page }) => {
+    await open(page, "drawer");
+    await expect(page.locator(".scrim-motion")).toHaveCSS("transition-duration", /0.12s/);
   });
 });
 

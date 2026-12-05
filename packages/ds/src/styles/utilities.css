@@ -154,6 +154,24 @@
   }
 }
 
+/* The dim behind a bottom sheet fades with it, and is not there to be hit once it has faded. */
+@utility scrim-motion {
+  background-color: var(--color-scrim);
+  transition-property: opacity, visibility;
+  transition-timing-function: var(--ease-drawer);
+  &[data-state="open"] {
+    opacity: 1;
+    visibility: visible;
+    transition-duration: var(--transition-duration-drawer), 0s;
+  }
+  &[data-state="closed"] {
+    opacity: 0;
+    visibility: hidden;
+    transition-duration: var(--transition-duration-drawer-out), 0s;
+    transition-delay: 0s, var(--transition-duration-drawer-out);
+  }
+}
+
 /* Scrolling content fades under the header and the footer instead of being cut off. */
 @utility fade-edges {
   mask-image: linear-gradient(
