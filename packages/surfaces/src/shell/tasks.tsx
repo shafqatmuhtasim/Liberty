@@ -1,0 +1,117 @@
+import { useItem } from "@liberty/client";
+import { Button, Check, Field, IconButton, SpaceOrb, cn } from "@liberty/ds";
+import type { Item, SpaceId } from "@liberty/domain";
+import { archive, create, edit } from "@liberty/domain";
+import { ArchiveIcon, PushPinIcon, ShieldWarningIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { useCommit } from "./actions";
+import { Sep, Tag } from "./parts";
+import { orbOf } from "./space-look";
+import { localDay } from "./time";
+
+export type Task = Item<"task">;
+
+export const isOpen = (task: Task) => task.fields.state === "todo" || task.fields.state === "doing";
+
+/** Open first, then done; each in the order they were made. */
+export function byOpenThenId(a: Task, b: Task): number {
+  const open = Number(isOpen(b)) - Number(isOpen(a));
+  if (open !== 0) return open;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+function SpaceMeta({ spaceId }: { spaceId: SpaceId }) {
+  const space = useItem(spaceId);
+  if (!space) return null;
+  return (
+    <>
+      <SpaceOrb space={orbOf(space)} size="xs" />
+      <span>{space.fields.name}</span>
+    </>
+  );
+}
+
+export interface TaskRowProps {
+  readonly task: Task;
+  /** Hide the space when the list already sits in one. */
+  readonly showSpace?: boolean;
+  /** Pinned to today's priority stack, and how to change that. */
+  readonly pinned?: boolean;
+  readonly onPin?: () => void;
+}
+
+/** One task: a check, what it is, where it lives and when, and at the end a pin and a way to archive it. */
+export function TaskRow({ task, showSpace = true, pinned = false, onPin }: TaskRowProps) {
+  const commit = useCommit();
+  const done = task.fields.state === "done";
+  const { title, due } = task.fields;
+  const carried = due !== null && !done && due < localDay();
+  const outside = task.labels.title === "external";
+  const meta: ReactNode[] = [];
+  if (showSpace && task.spaceId) meta.push(<SpaceMeta key="space" spaceId={task.spaceId} />);
+  if (due) meta.push(<span key="due" className="tabular-nums">{carried ? `Carried from ${due}` : `Due ${due}`}</span>);
+  if (task.fields.state === "doing") meta.push(<span key="doing">In progress</span>);
+  return (
+    <li data-done={done} className="arrive flex min-h-15 items-center gap-3.5 border-t border-line py-3 ps-4.5 pe-2.5 first:border-t-0 max-sheet:gap-3 max-sheet:ps-3.5">
+      <Check
+        label={`Mark done: ${title}`}
+        checked={done}
+        onCheckedChange={() => {
+          void commit(done ? `Reopened “${title}”` : `Done: ${title}`, edit(task, { state: done ? "todo" : "done" }));
+        }}
+      />
+      <div className="min-w-0 flex-1">
+        <p className={cn("text-body font-medium wrap-break-word", done && "text-ink-3")}>{title}</p>
+        {meta.length > 0 || outside ? (
+          <p className="mt-0.75 flex flex-wrap items-center gap-x-1.75 gap-y-0.5 text-label text-ink-2">
+            {meta.flatMap((piece, index) => (index === 0 ? [piece] : [<Sep key={`sep-${String(index)}`} />, piece]))}
+            {outside ? <Tag icon={<ShieldWarningIcon size={12} />}>From outside</Tag> : null}
+          </p>
+        ) : null}
+      </div>
+      {onPin && !done ? (
+        <IconButton label={pinned ? `Unpin “${title}” from today` : `Pin “${title}” to today`} pressed={pinned} icon={<PushPinIcon weight={pinned ? "fill" : "regular"} />} onClick={onPin} />
+      ) : null}
+      <IconButton
+        label={`Archive “${title}”`}
+        icon={<ArchiveIcon />}
+        onClick={() => {
+          void commit(`Archived “${title}”`, archive(task));
+        }}
+      />
+    </li>
+  );
+}
+
+/** A one-line form that adds a real task, in a space or loose. */
+export function TaskAdd({ spaceId, placeholder = "Add a task" }: { spaceId: SpaceId | null; placeholder?: string }) {
+  const commit = useCommit();
+  const [text, setText] = useState("");
+  return (
+    <form
+      className="flex items-center gap-2 border-t border-line px-3.5 py-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const title = text.trim();
+        if (!title) return;
+        setText("");
+        void commit(`Added “${title}”`, create("task", spaceId, { title, state: "todo", size: "normal", due: null, parent: null }));
+      }}
+    >
+      <Field
+        label="New task"
+        placeholder={placeholder}
+        autoComplete="off"
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+        }}
+        className="min-w-0 flex-1"
+      />
+      <Button type="submit" variant="secondary" size="sm" disabled={!text.trim()}>
+        Add
+      </Button>
+    </form>
+  );
+}

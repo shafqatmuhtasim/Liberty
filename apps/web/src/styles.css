@@ -1,0 +1,16 @@
+/*
+ * The design system and every surface arrive with @liberty/surfaces, compiled in one Tailwind build that scans
+ * packages/surfaces/src and packages/ds/src. A second `@import "tailwindcss"` here would start another build with
+ * Tailwind's default theme, whose radius and spacing variables would override the system's, so this file only
+ * holds what belongs to the page itself.
+ */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overscroll-behavior: none;
+}

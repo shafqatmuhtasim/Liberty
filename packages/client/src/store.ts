@@ -1,0 +1,547 @@
+import type {
+  AnyItem,
+  AnyOp,
+  CardId,
+  CardMeta,
+  CardView,
+  ChangeSet,
+  CommandId,
+  Decision,
+  Delta,
+  DeviceId,
+  ForgetReport,
+  ForgetTarget,
+  Item,
+  ItemId,
+  ItemReader,
+  KindName,
+  LedgerMessage,
+  LockdownBridge,
+  LockdownStatus,
+  MetricName,
+  MetricSeries,
+  NonEmpty,
+  Outcome,
+  PrivilegedIntent,
+  Proposal,
+  ProposalId,
+  Receipt,
+  Rejection,
+  SpaceId,
+  StreamRef,
+  SyncStatus,
+  Taint,
+  TighteningEdit,
+  TurnEvent,
+  UserInput,
+} from '@liberty/domain';
+import { newItemId } from '@liberty/domain';
+import { applyDelta, emptyReplica, hydrateReplica, overlayItems, type PendingChange, type Replica } from './replica';
+import { createHttpTransport, type FetchLike, type Transport } from './transport';
+import { createIndexedDbVault, type LocalVault } from './vault';
+
+const newCommandId = (): CommandId => newItemId() as unknown as CommandId;
+
+export interface ActiveStep {
+  readonly id: string;
+  readonly label: string;
+  readonly status: 'running' | 'done' | 'error';
+  readonly source?: string;
+  readonly detail?: string;
+}
+
+export interface ActiveTurnState {
+  readonly running: boolean;
+  readonly steps: readonly ActiveStep[];
+  readonly streamingText: string;
+}
+
+export interface Submission {
+  readonly commandId: CommandId;
+  readonly settled: Promise<Outcome>;
+}
+
+export interface ChatChannel {
+  readonly stream: StreamRef;
+  messages(): readonly LedgerMessage[];
+  activeTurn(): ActiveTurnState;
+  loadOlder(): Promise<void>;
+  send(input: Omit<UserInput, 'clientMessageId'>): AsyncIterable<TurnEvent>;
+  pull(card: CardId): Promise<void>;
+  capture(material: { readonly text: string; readonly url: string | null }): AsyncIterable<TurnEvent>;
+  cleanReset(): Promise<void>;
+  taint(): Taint;
+}
+
+export interface LibertyStore extends ItemReader {
+  subscribe(listener: () => void): () => void;
+  proposals(): readonly Proposal[];
+  receipts(): readonly Receipt[];
+  cards(spaceId?: SpaceId): readonly CardMeta[];
+  /** Convenience full card views when available; currently mirrors safe CardMeta. */
+  cardViews?(spaceId?: SpaceId): readonly CardView[];
+  status(): SyncStatus;
+  lockdownState(): LockdownStatus | 'pc_offline';
+  submit(...ops: NonEmpty<AnyOp>): Submission;
+  undo(commandId: CommandId, only?: ItemId): Submission;
+  decide(proposal: ProposalId, decision: Decision): Submission;
+  forget(target: ForgetTarget): Promise<ForgetReport>;
+  resolveReview(item: ItemId, choice: 'keep' | 'delete'): Promise<void>;
+  confirm(intent: PrivilegedIntent): Promise<{ readonly applied: true } | Rejection>;
+  chat(stream: StreamRef): ChatChannel;
+  metric(metric: MetricName, days: number): Promise<MetricSeries>;
+  syncNow(): Promise<void>;
+  dispose(): void;
+  readonly lockdown: LockdownBridge;
+}
+
+export interface CreateStoreOptions {
+  readonly origin: string;
+  readonly deviceId?: DeviceId;
+  readonly shellBridge?: boolean;
+  readonly vault?: LocalVault;
+  readonly transport?: Transport;
+  readonly fetchFn?: FetchLike;
+  readonly autoConnect?: boolean;
+}
+
+function streamKey(stream: StreamRef): string {
+  switch (stream.stream) {
+    case 'companion':
+      return 'companion';
+    case 'space':
+      return `space:${stream.spaceId}`;
+    case 'thread':
+      return `thread:${stream.threadId}`;
+  }
+}
+
+interface InternalChatState {
+  messages: LedgerMessage[];
+  loaded: boolean;
+  taint: Taint;
+  activeTurn: ActiveTurnState;
+}
+
+const IDLE_TURN: ActiveTurnState = { running: false, steps: [], streamingText: '' };
+
+export function createStore(options: CreateStoreOptions): LibertyStore {
+  const deviceId = options.deviceId ?? ('web-local' as DeviceId);
+  const vault = options.vault ?? createIndexedDbVault();
+  const transport =
+    options.transport ??
+    createHttpTransport({
+      origin: options.origin,
+      deviceId,
+      fetchFn: options.fetchFn,
+    });
+
+  let replica: Replica = emptyReplica();
+  let link: SyncStatus['link'] = 'catching_up';
+  let lockdownCache: LockdownStatus | 'pc_offline' = {
+    lock: { state: 'open' },
+    gauntlet: null,
+    integrity: 'ok',
+    enforcers: [],
+  };
+
+  // Cached derived views for React useSyncExternalStore referential stability.
+  let viewItems: ReadonlyMap<ItemId, AnyItem> = replica.confirmedItems;
+  let cachedProposals: readonly Proposal[] = [];
+  let cachedReceipts: readonly Receipt[] = [];
+  let cachedCards: readonly CardMeta[] = [];
+  let cachedStatus: SyncStatus = { link, unsent: 0, at: replica.at };
+  const listCache = new Map<string, readonly unknown[]>();
+
+  const listeners = new Set<() => void>();
+  const chats = new Map<string, InternalChatState>();
+  const chatHandles = new Map<string, ChatChannel>();
+  let stopEvents: (() => void) | null = null;
+  let disposed = false;
+
+  const rebuildCaches = () => {
+    viewItems = overlayItems(replica.confirmedItems, replica.pending);
+    cachedProposals = [...replica.proposals.values()].filter((p) => p.status === 'pending');
+    cachedReceipts = [...replica.receipts.values()].sort((a, b) => b.at - a.at);
+    cachedCards = [...replica.confirmedCards.values()];
+    cachedStatus = { link, unsent: replica.pending.length, at: replica.at };
+    listCache.clear();
+  };
+
+  const emit = () => {
+    rebuildCaches();
+    for (const listener of listeners) listener();
+  };
+
+  const ingestDelta = (delta: Delta) => {
+    const res = applyDelta(replica, delta);
+    if (!res.changed) return;
+    replica = res.replica;
+    if (res.purgedLedgerIds.length > 0) {
+      const dead = new Set(res.purgedLedgerIds);
+      for (const state of chats.values()) {
+        state.messages = state.messages.filter((m) => !dead.has(m.id));
+      }
+    }
+    if (res.persistWrites.length > 0) {
+      void vault.write(res.persistWrites, delta.to).catch(() => {});
+    }
+    if (res.purgedPersistIds.length > 0) {
+      void vault.purge(res.purgedPersistIds, delta.to).catch(() => {});
+    }
+    emit();
+  };
+
+  const refreshLockdown = async () => {
+    const next = await transport.lockdownStatus();
+    lockdownCache = next;
+    emit();
+    return next;
+  };
+
+  const syncNow = async () => {
+    try {
+      const delta = await transport.changes(replica.at);
+      link = 'live';
+      ingestDelta(delta);
+    } catch {
+      link = 'offline';
+      emit();
+    }
+  };
+
+  const bootstrap = async () => {
+    try {
+      const snap = await vault.readAll();
+      if (!disposed && snap.entities.length > 0 && replica.at === 0) {
+        replica = hydrateReplica(snap.entities, snap.at);
+        emit();
+      }
+    } catch {
+      // IndexedDB unavailable; stay in memory.
+    }
+    if (disposed) return;
+    await syncNow();
+    void refreshLockdown();
+    if (!disposed && options.autoConnect !== false) {
+      stopEvents = transport.subscribeDeltas(
+        replica.at,
+        (delta) => ingestDelta(delta),
+        (nextLink) => {
+          if (link !== nextLink) {
+            link = nextLink;
+            emit();
+          }
+        },
+      );
+    }
+  };
+
+  if (options.autoConnect !== false) {
+    void bootstrap();
+  }
+
+  const getChatState = (key: string): InternalChatState => {
+    let state = chats.get(key);
+    if (!state) {
+      state = { messages: [], loaded: false, taint: 'clean', activeTurn: IDLE_TURN };
+      chats.set(key, state);
+    }
+    return state;
+  };
+
+  const updateChatTurn = (state: InternalChatState, ev: TurnEvent) => {
+    switch (ev.ev) {
+      case 'step': {
+        const steps = [...state.activeTurn.steps];
+        const idx = steps.findIndex((s) => s.id === ev.id);
+        const step: ActiveStep = {
+          id: ev.id,
+          label: ev.label,
+          status: ev.status,
+          source: ev.source,
+          detail: ev.detail,
+        };
+        if (idx >= 0) steps[idx] = step;
+        else steps.push(step);
+        state.activeTurn = { ...state.activeTurn, running: true, steps };
+        emit();
+        break;
+      }
+      case 'text':
+        state.activeTurn = {
+          ...state.activeTurn,
+          running: true,
+          streamingText: state.activeTurn.streamingText + ev.delta,
+        };
+        emit();
+        break;
+      case 'done': {
+        const exists = state.messages.some((m) => m.id === ev.message.id);
+        if (!exists) {
+          state.messages = [...state.messages, ev.message];
+        }
+        if (ev.message.label === 'external') {
+          state.taint = 'tainted';
+        }
+        state.activeTurn = IDLE_TURN;
+        emit();
+        void syncNow();
+        break;
+      }
+      case 'interrupted':
+        state.activeTurn = IDLE_TURN;
+        emit();
+        break;
+      case 'outcome':
+        void syncNow();
+        break;
+      case 'backend':
+      case 'part':
+        break;
+    }
+  };
+
+  const lockdown: LockdownBridge = {
+    role: 'remote',
+    status: () => refreshLockdown(),
+    async tighten(edits: NonEmpty<TighteningEdit>) {
+      const result = await transport.lockdownTighten(edits);
+      await refreshLockdown();
+      return result;
+    },
+  };
+
+  const store: LibertyStore = {
+    get<K extends KindName>(id: ItemId<K>): Item<K> | undefined {
+      return viewItems.get(id) as Item<K> | undefined;
+    },
+    list<K extends KindName>(kind: K, spaceId?: SpaceId): readonly Item<K>[] {
+      const key = `${kind}:${spaceId ?? '*'}`;
+      const cached = listCache.get(key);
+      if (cached) return cached as readonly Item<K>[];
+      const out: Item<K>[] = [];
+      for (const item of viewItems.values()) {
+        if (item.kind !== kind) continue;
+        if (item.lifecycle !== 'live') continue;
+        if (spaceId !== undefined && item.spaceId !== spaceId) continue;
+        out.push(item as Item<K>);
+      }
+      listCache.set(key, out);
+      return out;
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    proposals() {
+      return cachedProposals;
+    },
+    receipts() {
+      return cachedReceipts;
+    },
+    cards(spaceId?: SpaceId) {
+      if (spaceId === undefined) return cachedCards;
+      return cachedCards.filter((c) => c.spaceId === spaceId);
+    },
+    status() {
+      return cachedStatus;
+    },
+    lockdownState() {
+      return lockdownCache;
+    },
+    submit(...ops: NonEmpty<AnyOp>): Submission {
+      const commandId = newCommandId();
+      const set: ChangeSet = { commandId, ops };
+      const pendingEntry: PendingChange = { kind: 'change', set, settledAt: null };
+      replica = { ...replica, pending: [...replica.pending, pendingEntry] };
+      emit();
+
+      const settled = (async (): Promise<Outcome> => {
+        try {
+          const outcome = await transport.submit(set);
+          if (outcome.kind === 'committed') {
+            replica = {
+              ...replica,
+              pending: replica.pending.map((p) =>
+                p.set.commandId === commandId ? { ...p, settledAt: outcome.receipt.at } : p,
+              ),
+            };
+            await syncNow();
+            // Guarantee removal if delta caught up or server returned latest version.
+            replica = {
+              ...replica,
+              pending: replica.pending.filter((p) => p.set.commandId !== commandId),
+            };
+            emit();
+          } else {
+            replica = {
+              ...replica,
+              pending: replica.pending.filter((p) => p.set.commandId !== commandId),
+            };
+            emit();
+            await syncNow();
+          }
+          return outcome;
+        } catch {
+          link = 'offline';
+          emit();
+          return { kind: 'rejected', rejection: { why: 'invalid', issues: ['Network offline — change queued locally'] } };
+        }
+      })();
+
+      return { commandId, settled };
+    },
+    undo(targetCommandId, onlyItemId): Submission {
+      const undoCommandId = newCommandId();
+      const settled = (async (): Promise<Outcome> => {
+        const outcome = await transport.undo(targetCommandId, undoCommandId, onlyItemId);
+        await syncNow();
+        return outcome;
+      })();
+      return { commandId: undoCommandId, settled };
+    },
+    decide(proposalId, decision): Submission {
+      const commandId = newCommandId();
+      const settled = (async (): Promise<Outcome> => {
+        const outcome = await transport.decide(proposalId, decision);
+        await syncNow();
+        return outcome;
+      })();
+      return { commandId, settled };
+    },
+    async forget(target: ForgetTarget): Promise<ForgetReport> {
+      // Hide locally immediately for zero-lag UX.
+      if (target.kind === 'ledger') {
+        for (const state of chats.values()) {
+          state.messages = state.messages.filter((m) => m.id !== target.id);
+        }
+        emit();
+      } else {
+        const nextCards = new Map(replica.confirmedCards);
+        nextCards.delete(target.id);
+        replica = { ...replica, confirmedCards: nextCards };
+        void vault.purge([target.id], replica.at).catch(() => {});
+        emit();
+      }
+      const report = await transport.forget(target);
+      await syncNow();
+      return report;
+    },
+    async resolveReview(itemId, choice) {
+      await transport.resolveReview(itemId, choice);
+      await syncNow();
+    },
+    async confirm(intent) {
+      const res = await transport.confirm(intent);
+      await syncNow();
+      return res;
+    },
+    chat(stream: StreamRef): ChatChannel {
+      const key = streamKey(stream);
+      const existing = chatHandles.get(key);
+      if (existing) return existing;
+
+      const state = getChatState(key);
+
+      const loadHistory = async (before: LedgerMessage['id'] | null) => {
+        const rows = await transport.history(stream, before);
+        const existingIds = new Set(state.messages.map((m) => m.id));
+        const fresh = rows.filter((r) => !existingIds.has(r.id));
+        state.messages = before === null ? [...rows] : [...fresh, ...state.messages];
+        state.loaded = true;
+        emit();
+      };
+
+      const channel: ChatChannel = {
+        stream,
+        messages: () => state.messages,
+        activeTurn: () => state.activeTurn,
+        async loadOlder() {
+          const oldest = state.messages[0]?.id ?? null;
+          await loadHistory(oldest);
+        },
+        async *send(input) {
+          const clientMessageId = newCommandId();
+          const fullInput: UserInput = { ...input, clientMessageId };
+          // Optimistically show the user's message immediately.
+          const optimisticMsg: LedgerMessage = {
+            id: (`pending-${clientMessageId}` as unknown) as LedgerMessage['id'],
+            principal: 'user',
+            label: 'user',
+            at: new Date().toISOString() as LedgerMessage['at'],
+            parts: [{ part: 'text', text: input.text }],
+            evidence: [],
+            interrupted: false,
+          };
+          state.messages = [...state.messages, optimisticMsg];
+          state.activeTurn = { running: true, steps: [], streamingText: '' };
+          emit();
+
+          try {
+            for await (const ev of transport.say(stream, fullInput)) {
+              updateChatTurn(state, ev);
+              yield ev;
+            }
+            // Refresh canonical history so optimistic user row is replaced by durable LedgerId.
+            await loadHistory(null);
+          } finally {
+            if (state.activeTurn.running) {
+              state.activeTurn = IDLE_TURN;
+              emit();
+            }
+          }
+        },
+        async pull(card) {
+          await transport.pullCard(stream, card);
+          state.taint = 'tainted';
+          emit();
+          await loadHistory(null);
+        },
+        async *capture(material) {
+          state.taint = 'tainted';
+          state.activeTurn = { running: true, steps: [], streamingText: '' };
+          emit();
+          try {
+            for await (const ev of transport.capture(stream, material)) {
+              updateChatTurn(state, ev);
+              yield ev;
+            }
+            await loadHistory(null);
+          } finally {
+            if (state.activeTurn.running) {
+              state.activeTurn = IDLE_TURN;
+              emit();
+            }
+          }
+        },
+        async cleanReset() {
+          await transport.cleanReset(stream);
+          state.taint = 'clean';
+          state.messages = [];
+          state.activeTurn = IDLE_TURN;
+          emit();
+        },
+        taint: () => state.taint,
+      };
+
+      chatHandles.set(key, channel);
+      return channel;
+    },
+    metric(name, days) {
+      return transport.metric(name, days);
+    },
+    syncNow,
+    dispose() {
+      disposed = true;
+      stopEvents?.();
+      stopEvents = null;
+      listeners.clear();
+    },
+    lockdown,
+  };
+
+  return store;
+}

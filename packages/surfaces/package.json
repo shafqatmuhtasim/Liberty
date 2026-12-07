@@ -1,0 +1,31 @@
+{
+  "name": "@liberty/surfaces",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "dependencies": {
+    "@liberty/client": "workspace:*",
+    "@liberty/domain": "workspace:*",
+    "@liberty/ds": "workspace:*",
+    "@liberty/module-sdk": "workspace:*",
+    "@phosphor-icons/react": "2.1.10",
+    "motion": "14.14.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vitest": "5.1.2"
+  }
+}

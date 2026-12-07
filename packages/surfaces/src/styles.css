@@ -1,0 +1,20 @@
+/* One Tailwind build for the whole app: the design system's theme, its primitives and every surface. */
+@import "@liberty/ds/styles.css";
+
+@source "./";
+@source "../../ds/src";
+
+/* Paper: the canvas itself as a sheet of fine paper, feathered out before the cards start. */
+@utility paper-grain {
+  background-image: var(--texture-grain);
+  background-size: 180px;
+  mix-blend-mode: multiply;
+  opacity: 0.08;
+  mask-image: linear-gradient(180deg, var(--color-ink) 0%, var(--color-ink) 58%, transparent 100%);
+}
+
+/* The app is the whole window: no page scroll and no gutter held back for a scrollbar. */
+html:has([data-app="liberty"]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}

@@ -76,7 +76,7 @@
     "server": {
       "package": "@liberty/server",
       "dir": "apps/server",
-      "deps": ["engine", "liber", "mirror", "modules"],
+      "deps": ["domain", "engine", "liber", "mirror", "modules"],
       "app": true
     }
   },

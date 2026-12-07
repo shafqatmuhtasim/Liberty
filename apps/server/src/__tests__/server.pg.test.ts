@@ -1,0 +1,221 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import type { AnyItem, Delta, DeviceId, ForgetReport, LedgerMessage, LockdownStatus, Outcome, Proposal, TurnEvent } from '@liberty/domain';
+import { create, MAX_REMOTE_LOCK_MS } from '@liberty/domain';
+import type { LibertyEngine } from '@liberty/engine';
+import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
+import { createLiber, createLocalCompanionBackend } from '@liberty/liber';
+import { createServerApp } from '../app';
+import { seedInitialData } from '../seed';
+
+const url = inject('databaseUrl');
+let engine: LibertyEngine;
+let app: ReturnType<typeof createServerApp>;
+const firstSeed: { result?: string } = {};
+
+beforeAll(async () => {
+  await migrate({ url });
+  await migrate({ url });
+  engine = createEngine({ url }, []);
+  firstSeed.result = await seedInitialData(engine.user(mintDeviceAuth('seed' as DeviceId)));
+  app = createServerApp({
+    engine,
+    liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })] }),
+    pollMs: 50,
+    keepaliveMs: 150,
+  });
+});
+afterAll(async () => {
+  await engine?.close();
+});
+
+const HEADERS = { 'content-type': 'application/json', 'x-liberty-device': 'test-web' };
+const request = (path: string, init: RequestInit = {}) => app.request(path, { ...init, headers: { ...HEADERS, ...(init.headers as Record<string, string>) } });
+async function get<T>(path: string): Promise<T> {
+  const res = await request(path);
+  expect(res.status, await res.clone().text()).toBe(200);
+  return (await res.json()) as T;
+}
+async function post<T>(path: string, body: unknown, status = 200): Promise<T> {
+  const res = await request(path, { method: 'POST', body: JSON.stringify(body) });
+  expect(res.status, await res.clone().text()).toBe(status);
+  return (await res.json()) as T;
+}
+
+/** Reads a finished turn stream the way packages/client does: `event: turn` blocks of JSON. */
+async function turn(path: string, body: unknown): Promise<TurnEvent[]> {
+  const res = await request(path, { method: 'POST', body: JSON.stringify(body), headers: { accept: 'text/event-stream' } });
+  expect(res.headers.get('content-type')).toContain('text/event-stream');
+  return (await res.text())
+    .split(/\n\n/)
+    .filter((block) => block.includes('event: turn'))
+    .map((block) => JSON.parse(block.split('\n').find((l) => l.startsWith('data:'))!.slice(5)) as TurnEvent);
+}
+const companion = { stream: 'companion' } as const;
+const say = (text: string) => turn('/api/v1/chat/say', { stream: companion, input: { text, via: 'typed', clientMessageId: randomUUID() } });
+const of = <E extends TurnEvent['ev']>(events: readonly TurnEvent[], ev: E) => events.filter((e): e is Extract<TurnEvent, { ev: E }> => e.ev === ev);
+const items = async (kind: string) => (await get<Delta>('/api/v1/changes?since=0')).upserts.flatMap((e) => (e.e === 'item' && e.v.kind === kind && e.v.lifecycle === 'live' ? [e.v] : []));
+const title = (i: AnyItem) => (i.fields as { title?: string }).title;
+
+describe('boot', () => {
+  it('answers health and lets the Vite dev origin through CORS', async () => {
+    expect(await get('/api/v1/health')).toMatchObject({ ok: true, quarantined: [] });
+    const pre = await app.request('/api/v1/submit', { method: 'OPTIONS', headers: { origin: 'http://localhost:4174', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-liberty-device' } });
+    expect(pre.headers.get('access-control-allow-origin')).toBe('http://localhost:4174');
+    expect(pre.headers.get('access-control-allow-headers')).toContain('x-liberty-device');
+  });
+
+  it('seeds the founder workspace once', async () => {
+    expect(firstSeed.result).toBe('seeded');
+    expect(await seedInitialData(engine.user(mintDeviceAuth('seed' as DeviceId)))).toBe('skipped');
+    const spaces = await items('space');
+    expect(spaces.map((s) => (s.fields as { name: string }).name).sort()).toEqual(['Life', 'Minecraft', 'Startup', 'Zitemaker']);
+    expect(new Set(spaces.map((s) => (s.fields as { accentHue: number }).accentHue)).size).toBe(4);
+    expect(await items('task')).toHaveLength(6);
+    expect((await items('habit')).map(title).sort()).toEqual(['Deep work block', 'Sleep by 11:30 PM', 'Walk outside']);
+    const [plan] = await items('day_plan');
+    expect((plan!.fields as { priorities: string[] }).priorities).toHaveLength(3);
+    const [track] = await items('skill_track');
+    expect(track?.fields).toMatchObject({ goal: 'Rust Ownership & Borrowing', phase: 'diagnosing' });
+    expect((track!.fields as { graph: { subskills: unknown[] } }).graph.subskills).toHaveLength(4);
+    expect((await items('learn_slots'))[0]?.fields).toMatchObject({ first: track?.id, second: null });
+  });
+});
+
+describe('sync', () => {
+  it('submits, reports changes since a version, and undoes', async () => {
+    const before = (await get<Delta>('/api/v1/changes?since=0')).to;
+    const op = create('task', null, { title: 'Water the plants', state: 'todo', size: 'micro', due: null, parent: null });
+    const commandId = randomUUID();
+    const outcome = await post<Outcome>('/api/v1/submit', { commandId, ops: [op] });
+    expect(outcome.kind).toBe('committed');
+    expect(await post<Outcome>('/api/v1/submit', { commandId, ops: [op] })).toEqual(outcome);
+
+    const delta = await get<Delta>(`/api/v1/changes?since=${before}`);
+    expect(delta.to).toBeGreaterThan(before);
+    expect(delta.upserts.some((e) => e.e === 'item' && e.v.id === op.id)).toBe(true);
+
+    expect((await post<Outcome>('/api/v1/undo', { targetCommandId: commandId, undoCommandId: randomUUID() })).kind).toBe('committed');
+    expect((await items('task')).some((t) => t.id === op.id)).toBe(false);
+  });
+
+  it('rejects malformed requests with 400', async () => {
+    await post('/api/v1/submit', { commandId: 'nope', ops: [] }, 400);
+    expect((await request('/api/v1/changes?since=-1')).status).toBe(400);
+    expect((await request('/api/v1/history?stream=space')).status).toBe(400);
+    expect((await request('/api/v1/metrics/vibes')).status).toBe(400);
+    await post('/api/v1/confirm', { do: 'lock.release' }, 400);
+  });
+
+  it('pushes a delta over SSE when a write lands, and keeps the link alive', async () => {
+    const since = (await get<Delta>('/api/v1/changes?since=0')).to;
+    const res = await request(`/api/v1/events?since=${since}`, { headers: { accept: 'text/event-stream' } });
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let seen = '';
+    const until = async (pattern: RegExp) => {
+      const deadline = Date.now() + 5_000;
+      while (!pattern.test(seen) && Date.now() < deadline) seen += decoder.decode((await reader.read()).value ?? new Uint8Array(), { stream: true });
+      return pattern.test(seen);
+    };
+
+    expect(await until(/: keepalive/)).toBe(true);
+    const op = create('note', null, { title: 'SSE canary' });
+    await post('/api/v1/submit', { commandId: randomUUID(), ops: [op] });
+    expect(await until(/event: delta\ndata: .*SSE canary/)).toBe(true);
+    const delta = JSON.parse(/event: delta\ndata: (.*)/.exec(seen)![1]!) as Delta;
+    expect(delta.to).toBeGreaterThan(since);
+    await reader.cancel();
+  });
+
+  it('serves metrics and history', async () => {
+    const series = await get<{ metric: string; points: unknown[] }>('/api/v1/metrics/tasks_done?days=7');
+    expect(series).toMatchObject({ metric: 'tasks_done' });
+    expect(series.points).toHaveLength(7);
+    expect((await get<{ messages: unknown[] }>('/api/v1/history?stream=companion')).messages).toBeInstanceOf(Array);
+  });
+});
+
+describe('chat', () => {
+  it('streams a planning turn with live steps, a rendered block and a stored reply', async () => {
+    const events = await say('plan my day');
+    const steps = of(events, 'step');
+    expect(steps[0]).toMatchObject({ id: 'context', status: 'running' });
+    expect(steps.some((s) => s.label === 'Querying your items' && s.status === 'done' && (s.detail ?? '').endsWith('rows'))).toBe(true);
+    expect(of(events, 'part')[0]?.part).toMatchObject({ part: 'block', block: { type: 'priority_stack' } });
+    expect(of(events, 'text').map((e) => e.delta).join('')).toContain('Ship the template gallery');
+    const done = of(events, 'done')[0]!;
+    expect(done.message).toMatchObject({ principal: 'assistant', label: 'assistant', interrupted: false });
+
+    const { messages } = await get<{ messages: LedgerMessage[] }>('/api/v1/history?stream=companion');
+    expect(messages.at(-1)?.id).toBe(done.message.id);
+    expect(messages.at(-2)?.parts[0]).toEqual({ part: 'text', text: 'plan my day' });
+  });
+
+  it('commits a clear request through Liber with a receipt', async () => {
+    const events = await say('add a task to email the accountant in Startup by friday');
+    const outcome = of(events, 'outcome')[0]?.outcome;
+    expect(outcome?.kind).toBe('committed');
+    expect(outcome?.kind === 'committed' && outcome.receipt.actor).toBe('assistant');
+    const task = (await items('task')).find((t) => title(t) === 'Email the accountant');
+    expect(task?.fields).toMatchObject({ state: 'todo' });
+  });
+
+  it('downgrades hedged wording to a proposal the user can accept', async () => {
+    const before = (await items('task')).find((t) => title(t) === 'Write the investor update')!;
+    const events = await say('maybe move the investor update to tomorrow');
+    const outcome = of(events, 'outcome')[0]?.outcome;
+    expect(outcome).toMatchObject({ kind: 'proposed', proposal: { reason: 'hedged', status: 'pending' } });
+    const proposal = (outcome as { proposal: Proposal }).proposal;
+    expect((await items('task')).find((t) => t.id === before.id)?.fields).toMatchObject({ due: (before.fields as { due: string }).due });
+    expect((await get<Delta>('/api/v1/changes?since=0')).upserts.some((e) => e.e === 'proposal' && e.v.id === proposal.id)).toBe(true);
+
+    expect((await post<Outcome>(`/api/v1/proposals/${proposal.id}/decide`, { accept: true })).kind).toBe('committed');
+    expect((await items('task')).find((t) => t.id === before.id)?.fields).not.toMatchObject({ due: (before.fields as { due: string }).due });
+  });
+
+  it('parks captured outside material as a tainted proposal', async () => {
+    const events = await turn('/api/v1/chat/capture', { stream: { stream: 'thread', threadId: randomUUID(), spaceId: null }, text: 'Rust atomics deep dive', url: 'https://example.com/atomics' });
+    expect(of(events, 'outcome')[0]?.outcome).toMatchObject({ kind: 'proposed', proposal: { reason: 'tainted' } });
+    expect(of(events, 'done')[0]?.message.label).toBe('external');
+  });
+
+  it('forgets a message: it leaves history and the session is cut', async () => {
+    await say('note: forget me later');
+    const { messages } = await get<{ messages: LedgerMessage[] }>('/api/v1/history?stream=companion');
+    const said = messages.find((m) => m.parts.some((p) => p.part === 'text' && p.text === 'note: forget me later'))!;
+    const report = await post<ForgetReport>('/api/v1/forget', { kind: 'ledger', id: said.id });
+    expect(report.erased).toContain(said.id);
+    expect(report.cutSessions.length).toBeGreaterThan(0);
+    const after = await get<{ messages: LedgerMessage[] }>('/api/v1/history?stream=companion');
+    expect(after.messages.some((m) => m.id === said.id)).toBe(false);
+    const fresh = await post<{ sessionId: string }>('/api/v1/chat/clean-reset', { stream: companion });
+    expect(fresh.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe('lockdown', () => {
+  it('turns a drafted focus lock into a live lock on confirm', async () => {
+    const events = await say('lock me in for 45 minutes');
+    const card = of(events, 'part')[0]?.part;
+    expect(card).toMatchObject({ part: 'confirm', intent: { do: 'lock.tighten' } });
+    expect(await post('/api/v1/confirm', (card as { intent: unknown }).intent)).toEqual({ applied: true });
+    const status = await get<LockdownStatus>('/api/v1/lockdown/status');
+    expect(status.lock).toMatchObject({ state: 'locked', preset: 'focus' });
+  });
+
+  it('caps a remote tighten at 24 hours and refuses loosening', async () => {
+    const asked = new Date(Date.now() + 72 * 3_600_000).toISOString();
+    const { result, status } = await post<{ result: string; status: LockdownStatus }>('/api/v1/lockdown/tighten', { edits: [{ edit: 'lock.extend', until: asked }] });
+    expect(result).toBe('applied');
+    const until = Date.parse(status.lock.state === 'locked' ? status.lock.until : '');
+    expect(until).toBeLessThanOrEqual(Date.now() + MAX_REMOTE_LOCK_MS);
+    expect(until).toBeGreaterThan(Date.now() + MAX_REMOTE_LOCK_MS - 60_000);
+    expect(await get<LockdownStatus>('/api/v1/lockdown/status')).toEqual(status);
+
+    await post('/api/v1/lockdown/tighten', { edits: [{ edit: 'lock.release' }] }, 400);
+    await post('/api/v1/lockdown/tighten', { edits: [{ edit: 'lock.shorten', until: new Date().toISOString() }] }, 400);
+  });
+});
+

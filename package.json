@@ -5,12 +5,18 @@
   "packageManager": "pnpm@10.17.0",
   "scripts": {
     "dev": "pnpm --filter @liberty/playground dev",
+    "dev:server": "pnpm --filter @liberty/server dev",
+    "dev:web": "pnpm --filter @liberty/web dev",
     "build": "pnpm --filter @liberty/playground build",
+    "build:web": "pnpm --filter @liberty/web build",
     "lint": "oxlint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @liberty/playground test",
     "test:domain": "pnpm --filter @liberty/domain --filter @liberty/module-sdk test",
     "test:engine": "pnpm --filter @liberty/engine test",
+    "test:client": "pnpm --filter @liberty/client test",
+    "test:liber": "pnpm --filter @liberty/liber test",
+    "test:server": "pnpm --filter @liberty/server test",
     "check:dag": "node scripts/check-dag.mjs",
     "contrast": "node packages/ds/scripts/contrast.mjs"
   },

@@ -1,0 +1,309 @@
+import type { BackendId, EvidenceRef, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, TurnEvent } from '@liberty/domain';
+import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
+import type { SystemPrompt } from './prompt';
+import { buildSystemPrompt } from './prompt';
+import type { ToolHost, ToolName, TurnScope } from './tools';
+import { isToolName, TOOL_TABLE } from './tools';
+
+export type Gear = 'fast' | 'deep';
+export interface ModelRequest {
+  readonly system: SystemPrompt;
+  readonly prefix: EpochPrefix;
+  readonly gear: Gear;
+  readonly session: SessionId;
+}
+export type ModelEvent =
+  | { readonly ev: 'text'; readonly delta: string }
+  | { readonly ev: 'foreign_tool'; readonly name: string }
+  | { readonly ev: 'end' };
+export interface ModelBackend {
+  readonly id: BackendId;
+  /** A backend that trains on inputs cannot be registered. */
+  readonly trainingFree: true;
+  available(): Promise<boolean>;
+  run(request: ModelRequest, tools: ToolHost, signal: AbortSignal): AsyncIterable<ModelEvent>;
+}
+export interface Liber {
+  respond(ticket: TurnTicket, signal: AbortSignal): AsyncIterable<TurnEvent>;
+  /** Backends contained after calling a tool outside LIBER_TOOLS. They sit out until the process restarts. */
+  quarantined(): readonly BackendId[];
+}
+export interface LiberDeps {
+  open(ticket: TurnTicket): LiberPort;
+  readonly backends: NonEmpty<ModelBackend>;
+}
+
+type Interrupt = Extract<TurnEvent, { ev: 'interrupted' }>['why'];
+
+/** The user's words for this turn: the newest `user:` line of the session history. */
+export function latestUserText(prefix: EpochPrefix): string {
+  for (let i = prefix.history.length - 1; i >= 0; i--) {
+    const line = prefix.history[i] ?? '';
+    if (line.startsWith('user: ')) return line.slice('user: '.length);
+  }
+  return '';
+}
+
+const DEEP = /\b(?:plan|planning|strategy|strategi[sz]e|week|priorit\w*|overwhelm\w*|spiral\w*|stuck|lost|anxious|why)\b/i;
+export const chooseGear = (ticket: TurnTicket, prefix: EpochPrefix): Gear => (ticket.cause !== 'user' || DEEP.test(latestUserText(prefix)) ? 'deep' : 'fast');
+
+/** A single-consumer queue that lets tool steps and model events interleave live. */
+class Channel<T> {
+  readonly #items: T[] = [];
+  #waiting: ((r: IteratorResult<T, undefined>) => void) | null = null;
+  #closed = false;
+
+  push(value: T): void {
+    if (this.#closed) return;
+    const waiting = this.#waiting;
+    this.#waiting = null;
+    if (waiting) waiting({ value, done: false });
+    else this.#items.push(value);
+  }
+  close(): void {
+    this.#closed = true;
+    const waiting = this.#waiting;
+    this.#waiting = null;
+    waiting?.({ value: undefined, done: true });
+  }
+  next(): Promise<IteratorResult<T, undefined>> {
+    if (this.#items.length > 0) return Promise.resolve({ value: this.#items.shift() as T, done: false });
+    if (this.#closed) return Promise.resolve({ value: undefined, done: true });
+    return new Promise((resolve) => (this.#waiting = resolve));
+  }
+}
+
+type Pumped = { readonly k: 'turn'; readonly ev: TurnEvent } | { readonly k: 'model'; readonly ev: ModelEvent } | { readonly k: 'failed'; readonly error: unknown };
+
+const READ_ERRORS = /^(?:no such|sql error|session cut|rg does not|.* is (?:a|not a) directory)/;
+const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+function stepLabel(name: ToolName, args: unknown): { readonly label: string; readonly source?: string } {
+  const a = (typeof args === 'object' && args !== null ? args : {}) as Readonly<Record<string, unknown>>;
+  const text = (k: string) => (typeof a[k] === 'string' ? (a[k] as string) : '');
+  switch (name) {
+    case 'ls':
+      return { label: `Listing ${text('path') || 'a folder'}`, source: text('path') };
+    case 'cat':
+      return { label: `Reading ${text('path') || 'a file'}`, source: text('path') };
+    case 'rg':
+      return { label: `Searching for “${clip(text('pattern'), 40)}”`, source: text('path') || '/diary' };
+    case 'sql':
+      return { label: 'Querying your items', source: 'sql' };
+    case 'record':
+      return { label: 'Saving changes', source: 'record' };
+    case 'draft':
+      return { label: 'Drafting a confirm card', source: 'draft' };
+    case 'show': {
+      const block = a['block'] as { type?: unknown } | undefined;
+      return { label: `Rendering ${typeof block?.type === 'string' ? block.type.replaceAll('_', ' ') : 'a block'}`, source: 'show' };
+    }
+    case 'learn_reveal':
+      return { label: 'Revealing the drill', source: 'learn' };
+  }
+}
+
+/** Reads report size, not content: a step detail is chrome, and stored text belongs in the reply. */
+function stepDetail(name: ToolName, result: string): { readonly status: 'done' | 'error'; readonly detail: string } {
+  const first = result.split('\n', 1)[0] ?? '';
+  if (READ_ERRORS.test(first) || /^(?:rejected|draft refused)/.test(first)) return { status: 'error', detail: clip(first, 120) };
+  switch (name) {
+    case 'sql':
+      return { status: 'done', detail: `${Math.max(0, result.split('\n').length - 1)} rows` };
+    case 'ls':
+    case 'cat':
+    case 'rg':
+      return { status: 'done', detail: result.startsWith('(') ? first : `${result.split('\n').length} lines` };
+    default:
+      return { status: 'done', detail: clip(first, 120) };
+  }
+}
+
+const causeOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export function createLiber(deps: LiberDeps): Liber {
+  const contained = new Set<ModelBackend>();
+  const system = buildSystemPrompt();
+
+  async function* respond(ticket: TurnTicket, signal: AbortSignal): AsyncIterable<TurnEvent> {
+    const port = deps.open(ticket);
+    const parts: ReplyPart[] = [];
+    const cites: EvidenceRef[] = [];
+    const citeKeys = new Set<string>();
+    let effects = 0;
+    let why: Interrupt | null = null;
+    let finished = false;
+    let steps = 0;
+
+    const appendText = (delta: string) => {
+      const last = parts.at(-1);
+      if (last?.part === 'text') parts[parts.length - 1] = { part: 'text', text: last.text + delta };
+      else parts.push({ part: 'text', text: delta });
+    };
+    const cite = (refs: readonly SourceRef[]) => {
+      for (const ref of refs) {
+        const key = `${ref.kind}:${ref.id}`;
+        if (!citeKeys.has(key)) {
+          citeKeys.add(key);
+          cites.push(ref);
+        }
+      }
+    };
+    const finish = () => port.finish({ parts, cites, interrupted: why !== null });
+
+    try {
+      yield { ev: 'step', id: 'context', label: 'Reading your brief', status: 'running', source: 'brief' };
+      let prefix: EpochPrefix;
+      try {
+        prefix = await port.prefix();
+      } catch (error) {
+        why = causeOf(error) === 'session_cut' ? 'forgotten' : 'backend_lost';
+        yield { ev: 'step', id: 'context', label: 'Reading your brief', status: 'error', source: 'brief', detail: causeOf(error) };
+        throw error;
+      }
+      const gear = chooseGear(ticket, prefix);
+      yield { ev: 'step', id: 'context', label: 'Reading your brief', status: 'done', source: 'brief', detail: `v${prefix.at} · ${prefix.history.length} messages · ${gear}` };
+      const request: ModelRequest = { system, prefix, gear, session: prefix.session };
+
+      let answered = false;
+      for (const backend of deps.backends) {
+        if (contained.has(backend) || signal.aborted) continue;
+        if (!(await backend.available().catch(() => false))) continue;
+        yield { ev: 'backend', id: backend.id };
+
+        const channel = new Channel<Pumped>();
+        const run = new AbortController();
+        const stop = () => run.abort();
+        signal.addEventListener('abort', stop, { once: true });
+        let live = true;
+
+        const scope: TurnScope = {
+          port,
+          emitPart: (part) => {
+            parts.push(part);
+            channel.push({ k: 'turn', ev: { ev: 'part', part } });
+          },
+          outcome: (outcome: Outcome) => {
+            if (outcome.kind === 'committed' || outcome.kind === 'proposed') effects++;
+            channel.push({ k: 'turn', ev: { ev: 'outcome', outcome } });
+          },
+        };
+        const host: ToolHost = {
+          call: async (name, args, toolCallId) => {
+            if (!live) throw new Error('tool host revoked: this turn has ended');
+            if (!isToolName(name)) {
+              channel.push({ k: 'model', ev: { ev: 'foreign_tool', name: String(name) } });
+              throw new Error(`foreign tool ${String(name)}`);
+            }
+            const id = `step-${++steps}`;
+            const { label, source } = stepLabel(name, args);
+            channel.push({ k: 'turn', ev: { ev: 'step', id, label, status: 'running', ...(source ? { source } : {}) } });
+            if (name === 'record' || name === 'draft') cite(citesOf(args));
+            try {
+              const result: ModelText = await TOOL_TABLE[name](scope, args, toolCallId);
+              channel.push({ k: 'turn', ev: { ev: 'step', id, label, ...stepDetail(name, result), ...(source ? { source } : {}) } });
+              return result;
+            } catch (error) {
+              channel.push({ k: 'turn', ev: { ev: 'step', id, label, status: 'error', detail: clip(causeOf(error), 120), ...(source ? { source } : {}) } });
+              return `error: ${causeOf(error)}` as ModelText;
+            }
+          },
+        };
+
+        void (async () => {
+          try {
+            for await (const ev of backend.run(request, host, run.signal)) {
+              channel.push({ k: 'model', ev });
+              if (ev.ev === 'end') break;
+            }
+          } catch (error) {
+            channel.push({ k: 'failed', error });
+          } finally {
+            channel.close();
+          }
+        })();
+
+        let failed = false;
+        try {
+          for (let r = await channel.next(); !r.done; r = await channel.next()) {
+            const item = r.value;
+            if (item.k === 'turn') {
+              yield item.ev;
+              continue;
+            }
+            if (item.k === 'failed') {
+              failed = true;
+              break;
+            }
+            if (item.ev.ev === 'text') {
+              if (item.ev.delta === '') continue;
+              appendText(item.ev.delta);
+              yield item.ev;
+            } else if (item.ev.ev === 'foreign_tool') {
+              contained.add(backend);
+              why = 'containment';
+              break;
+            } else {
+              break;
+            }
+          }
+        } finally {
+          live = false;
+          signal.removeEventListener('abort', stop);
+          run.abort();
+        }
+
+        if (why === 'containment') {
+          answered = true;
+          break;
+        }
+        if (signal.aborted) {
+          why = 'cancelled';
+          answered = true;
+          break;
+        }
+        if (!failed) {
+          answered = true;
+          break;
+        }
+        if (effects > 0) {
+          why = 'backend_lost';
+          answered = true;
+          break;
+        }
+      }
+      if (!answered) why = signal.aborted ? 'cancelled' : 'backend_lost';
+
+      const reply = await finish();
+      finished = true;
+      if ('why' in reply) {
+        yield { ev: 'interrupted', why: 'forgotten' };
+        return;
+      }
+      if (why !== null) yield { ev: 'interrupted', why };
+      yield { ev: 'done', message: reply };
+    } catch {
+      if (!finished) {
+        finished = true;
+        const reply = await finish().catch(() => null);
+        yield { ev: 'interrupted', why: reply !== null && 'why' in reply ? 'forgotten' : (why ?? 'backend_lost') };
+      }
+    } finally {
+      if (!finished) await finish().catch(() => undefined);
+    }
+  }
+
+  return {
+    respond,
+    quarantined: () => deps.backends.filter((b) => contained.has(b)).map((b) => b.id),
+  };
+}
+
+function citesOf(args: unknown): SourceRef[] {
+  const raw = typeof args === 'object' && args !== null ? (args as { cites?: unknown }).cites : undefined;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (c): c is SourceRef =>
+      typeof c === 'object' && c !== null && typeof (c as SourceRef).id === 'string' && ['ledger', 'card', 'item'].includes((c as SourceRef).kind),
+  );
+}

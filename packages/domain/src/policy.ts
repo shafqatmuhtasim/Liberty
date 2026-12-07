@@ -205,6 +205,14 @@ export interface UserInput {
 export type BackendId = 'pc_agy_acp' | 'vps_cloud';
 export type TurnEvent =
   | { readonly ev: 'backend'; readonly id: BackendId }
+  | {
+      readonly ev: 'step';
+      readonly id: string;
+      readonly label: string;
+      readonly status: 'running' | 'done' | 'error';
+      readonly source?: string;
+      readonly detail?: string;
+    }
   | { readonly ev: 'text'; readonly delta: string }
   | { readonly ev: 'part'; readonly part: ReplyPart }
   | { readonly ev: 'outcome'; readonly outcome: Outcome }
