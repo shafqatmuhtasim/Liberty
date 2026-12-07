@@ -9,6 +9,8 @@
     "lint": "oxlint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @liberty/playground test",
+    "test:domain": "pnpm --filter @liberty/domain --filter @liberty/module-sdk test",
+    "check:dag": "node scripts/check-dag.mjs",
     "contrast": "node packages/ds/scripts/contrast.mjs"
   },
   "devDependencies": {

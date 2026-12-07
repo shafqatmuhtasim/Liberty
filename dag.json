@@ -1,0 +1,95 @@
+{
+  "description": "The workspace dependency DAG from docs/architecture/module-map.md §2. scripts/check-dag.mjs fails the build when any package.json, import, or exports map disagrees.",
+  "nodes": {
+    "domain": {
+      "package": "@liberty/domain",
+      "dir": "packages/domain",
+      "deps": [],
+      "exports": ["."],
+      "pure": true,
+      "externalDeps": ["zod"]
+    },
+    "module-sdk": {
+      "package": "@liberty/module-sdk",
+      "dir": "packages/module-sdk",
+      "deps": ["domain"],
+      "exports": ["."],
+      "pure": true,
+      "externalDeps": []
+    },
+    "engine": {
+      "package": "@liberty/engine",
+      "dir": "packages/engine",
+      "deps": ["domain", "module-sdk"],
+      "exports": [".", "./ports"]
+    },
+    "liber": {
+      "package": "@liberty/liber",
+      "dir": "packages/liber",
+      "deps": ["domain", "engine"],
+      "exports": ["."],
+      "importOnly": { "engine": ["./ports"] }
+    },
+    "mirror": {
+      "package": "@liberty/mirror",
+      "dir": "packages/mirror",
+      "deps": ["module-sdk", "engine"],
+      "exports": ["."],
+      "importOnly": { "engine": ["./ports"] }
+    },
+    "client": {
+      "package": "@liberty/client",
+      "dir": "packages/client",
+      "deps": ["domain"],
+      "exports": ["."]
+    },
+    "ds": {
+      "package": "@liberty/ds",
+      "dir": "packages/ds",
+      "deps": [],
+      "exports": [".", "./styles.css", "./tokens.css"]
+    },
+    "surfaces": {
+      "package": "@liberty/surfaces",
+      "dir": "packages/surfaces",
+      "deps": ["domain", "client", "ds", "module-sdk"],
+      "exports": ["."]
+    },
+    "modules": {
+      "package": "@liberty/module-*",
+      "dir": "modules",
+      "deps": ["module-sdk", "ds"],
+      "exports": [".", "./web", "./server"]
+    },
+    "playground": {
+      "package": "@liberty/playground",
+      "dir": "apps/playground",
+      "deps": ["ds", "surfaces"],
+      "app": true
+    },
+    "web": {
+      "package": "@liberty/web",
+      "dir": "apps/web",
+      "deps": ["surfaces", "client", "modules"],
+      "app": true
+    },
+    "server": {
+      "package": "@liberty/server",
+      "dir": "apps/server",
+      "deps": ["engine", "liber", "mirror", "modules"],
+      "app": true
+    }
+  },
+  "onlyIn": {
+    "pg": ["engine"],
+    "drizzle-orm": ["engine"],
+    "postgres": ["engine"]
+  },
+  "forbiddenInPure": {
+    "packages": ["react", "react-dom", "pg", "drizzle-orm", "postgres", "hono", "ws", "idb", "undici", "axios", "node-fetch", "better-sqlite3", "@types/node"],
+    "globals": ["fetch", "XMLHttpRequest", "WebSocket", "indexedDB", "localStorage", "sessionStorage", "document", "window", "process", "require"]
+  },
+  "sealed": {
+    "unsealExternalText": ["domain", "engine", "surfaces"]
+  }
+}
