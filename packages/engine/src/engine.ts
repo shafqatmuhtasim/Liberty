@@ -1,0 +1,368 @@
+import type {
+  CardId,
+  CommandId,
+  DeviceId,
+  EvidenceRef,
+  Instant,
+  Item,
+  KindName,
+  LedgerMessage,
+  LiberDraftable,
+  Rejection,
+  SessionId,
+  SourceRef,
+  StreamRef,
+  TurnId,
+} from '@liberty/domain';
+import { clampRemoteTighten, nudgeGate, parseTighteningEdits, scoreUrgency, sealExternalText, unsealExternalText } from '@liberty/domain';
+import type { ModuleContract } from '@liberty/module-sdk';
+import { compileBrief } from './brief';
+import type { ItemRow, KindRegistry, LedgerRow } from './codec';
+import { ITEM_COLUMNS, kindRegistry, LEDGER_COLUMNS, modelText, partsText, streamKey, toItem, toMessage, uuidv5 } from './codec';
+import { commit, decideProposal, undo } from './commit';
+import { Db } from './db/pool';
+import type { Sql, Tx } from './db/pool';
+import { forgetTx, purgeItems, suppressionKey } from './forget';
+import type { RootSources } from './lineage';
+import { cardRoots, resolveRoots, writeDerives } from './lineage';
+import type { ConnectorPort, DeviceAuth, DevicePort, Engine, LiberPort, LiberReply, TurnTicket, UserPort } from './ports';
+import { appendLedger, assertTicket, liveTurn, mintTicket, openSession, recordRead, sessionTaint, taintSession } from './session';
+import { changesSince, metricSeries } from './sync';
+import { createVfs } from './vfs';
+
+const SIGNAL_NAMESPACE = '6f1c2a52-4f0e-4e8b-9a43-3f0d2b7c9e11';
+const RAW_TTL = "interval '14 days'";
+const HISTORY_PAGE = 50;
+
+const issued = new WeakSet<object>();
+/** Called by the server's auth middleware once a device has proven itself. */
+export function mintDeviceAuth(device: DeviceId): DeviceAuth {
+  const auth = Object.freeze({ device }) as DeviceAuth;
+  issued.add(auth);
+  return auth;
+}
+function assertAuth(auth: DeviceAuth): void {
+  if (!issued.has(auth)) throw new TypeError('DeviceAuth was not minted by mintDeviceAuth');
+}
+
+const now = (): Instant => new Date().toISOString() as Instant;
+const EVIDENCE_TABLE = { ledger: 'ledger_active', card: 'mirror_cards', item: 'items' } as const satisfies Record<SourceRef['kind'], string>;
+
+async function finishTurn(tx: Tx, ticket: TurnTicket, reply: LiberReply): Promise<LedgerMessage | Rejection> {
+  const turn = await liveTurn(tx, ticket);
+  if (!turn) return { why: 'session_cut' };
+  if (turn.finished) {
+    const [stored] = await tx.rows<LedgerRow>(`SELECT ${LEDGER_COLUMNS} FROM ledger_active WHERE id = $1`, [turn.replyLedgerId]);
+    return stored ? toMessage(stored) : { why: 'session_cut' };
+  }
+  // A paraphrase cannot launder taint: everything said in a tainted session is external.
+  const label = (await sessionTaint(tx, ticket.session)) === 'tainted' ? 'external' : 'assistant';
+  const evidence: { ref: EvidenceRef; verified: boolean }[] = [];
+  for (const ref of reply.cites) {
+    const verified = ref.kind === 'metric' || (await tx.rows(`SELECT 1 FROM ${EVIDENCE_TABLE[ref.kind]} WHERE id = $1`, [ref.id])).length > 0;
+    evidence.push({ ref, verified });
+  }
+  const sources = reply.cites.filter((c): c is SourceRef => c.kind !== 'metric');
+  const roots = (await resolveRoots(tx, { cites: sources, prompt: turn.userLedgerId, session: ticket.session, writtenText: partsText(reply.parts) }, false)) as RootSources;
+  const row = await appendLedger(tx, ticket.session, turn.stream, { principal: 'assistant', label, parts: reply.parts, interrupted: reply.interrupted, evidence });
+  await writeDerives(tx, 'ledger', row.id, roots);
+  await tx.rows('UPDATE turns SET finished = true, reply_ledger_id = $2 WHERE id = $1', [ticket.turn, row.id]);
+  tx.feed('ledger', row.id, 'upsert');
+  return { id: row.id, principal: 'assistant', label, at: row.at as Instant, parts: reply.parts, evidence, interrupted: reply.interrupted };
+}
+
+const DRAFTABLE: ReadonlySet<string> = new Set(['trigger.put', 'trigger.remove', 'outbox.send', 'policy.put', 'lock.tighten'] satisfies LiberDraftable['do'][]);
+
+function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
+  assertTicket(ticket);
+  const alive = async (sql: Sql) => (await sql.rows('SELECT 1 FROM sessions WHERE id = $1 AND cut_at IS NULL', [ticket.session])).length > 0;
+  return {
+    turn: ticket.turn,
+    vfs: createVfs(db, ticket.session, alive),
+
+    prefix: () =>
+      db.mutate(async (tx) => {
+        const turn = await liveTurn(tx, ticket);
+        if (!turn) throw new Error('session_cut');
+        const rows = await tx.rows<LedgerRow & { content: string }>(`SELECT ${LEDGER_COLUMNS}, content FROM ledger_active WHERE session_id = $1 ORDER BY at, id`, [ticket.session]);
+        await recordRead(tx, ticket.session, rows);
+        return {
+          session: ticket.session,
+          at: tx.base,
+          brief: await compileBrief(tx, turn.stream, tx.base),
+          history: rows.map((r) => modelText(`${r.principal}${r.label === 'external' ? ' [external]' : ''}: ${r.content}`)),
+        };
+      }),
+
+    item: <K extends KindName>(id: Parameters<LiberPort['item']>[0]) =>
+      db.mutate(async (tx) => {
+        const [row] = await tx.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE id = $1`, [id]);
+        if (!row) throw new Error(`no such item: ${id}`);
+        if (Object.values(row.labels).includes('external')) await taintSession(tx, ticket.session);
+        return toItem(row) as unknown as Item<K>;
+      }),
+
+    submit: (write) =>
+      db.mutate((tx) =>
+        commit(tx, kinds, { commandId: uuidv5(ticket.turn, write.toolCallId) as CommandId, ops: write.ops }, { by: 'liber', ticket, stance: write.stance, cites: write.cites }),
+      ),
+
+    draft: (intent, cites) =>
+      db.mutate(async (tx) => {
+        if (!(await liveTurn(tx, ticket))) return { why: 'session_cut' } as const;
+        if ((await sessionTaint(tx, ticket.session)) === 'tainted') return { why: 'needs_ui_confirmation' } as const;
+        if (!DRAFTABLE.has(intent.do)) return { why: 'invalid', issues: [`${intent.do} cannot be drafted`] } as const;
+        if (intent.do === 'lock.tighten') {
+          const parsed = parseTighteningEdits(intent.edits);
+          if ('issues' in parsed) return { why: 'invalid', issues: parsed.issues } as const;
+        }
+        const roots = await resolveRoots(tx, { cites, prompt: null, session: ticket.session, writtenText: '' }, true);
+        if (roots === 'source_forgotten') return { why: 'source_forgotten' } as const;
+        return { part: 'confirm', intent } as const;
+      }),
+
+    finish: (reply) => db.mutate((tx) => finishTurn(tx, ticket, reply)),
+  };
+}
+
+function userPort(db: Db, kinds: KindRegistry): UserPort {
+  return {
+    say: (stream, input) =>
+      db.mutate(async (tx) => {
+        const turnId = input.clientMessageId as unknown as TurnId;
+        const [replay] = await tx.rows<{ session_id: SessionId }>('SELECT session_id FROM turns WHERE id = $1', [turnId]);
+        if (replay) return mintTicket(turnId, replay.session_id, 'user');
+        const session = await openSession(tx, stream);
+        const row = await appendLedger(tx, session, stream, { principal: 'user', label: 'user', parts: [{ part: 'text', text: input.text }] });
+        await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause) VALUES ($1, $2, $3, $4)', [turnId, session, row.id, JSON.stringify('user')]);
+        tx.feed('ledger', row.id, 'upsert');
+        return mintTicket(turnId, session, 'user');
+      }),
+
+    submit: (set) => db.mutate((tx) => commit(tx, kinds, set, { by: 'user' })),
+    undo: (target, undoId, only) => db.mutate((tx) => undo(tx, kinds, target, undoId, only)),
+    decide: (proposal, decision) => db.mutate((tx) => decideProposal(tx, kinds, proposal, decision)),
+    forget: (target) => db.mutate((tx) => forgetTx(tx, target)),
+
+    resolveReview: (item, choice) =>
+      db.mutate(async (tx) => {
+        if (choice === 'delete') return purgeItems(tx, [item]);
+        await tx.rows('UPDATE items SET needs_review = false, version = version + 1 WHERE id = $1 AND needs_review', [item]);
+        tx.feed('item', item, 'upsert');
+      }),
+
+    pullCard: (stream, card) =>
+      db.mutate(async (tx) => {
+        const [c] = await tx.rows<{ subject: string; summary: string | null }>('SELECT subject, summary FROM mirror_cards WHERE id = $1 FOR KEY SHARE', [card]);
+        if (!c) throw new Error(`no such card: ${card}`);
+        const session = await openSession(tx, stream);
+        const row = await appendLedger(tx, session, stream, {
+          principal: 'external',
+          label: 'external',
+          parts: [{ part: 'quoted', card, text: sealExternalText(c.summary ?? c.subject) }],
+        });
+        await writeDerives(tx, 'ledger', row.id, cardRoots(card));
+        await recordRead(tx, session, [{ id: row.id, label: 'external' }]);
+        tx.feed('ledger', row.id, 'upsert');
+      }),
+
+    capture: (stream, material) =>
+      db.mutate(async (tx) => {
+        const session = await openSession(tx, stream);
+        const text = material.url === null ? material.text : `${material.text}\n${material.url}`;
+        const row = await appendLedger(tx, session, stream, { principal: 'external', label: 'external', parts: [{ part: 'text', text }] });
+        await recordRead(tx, session, [{ id: row.id, label: 'external' }]);
+        const turnId = uuidv5(row.id, 'capture') as TurnId;
+        await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause) VALUES ($1, $2, $3, $4)', [turnId, session, row.id, JSON.stringify('user')]);
+        tx.feed('ledger', row.id, 'upsert');
+        return mintTicket(turnId, session, 'user');
+      }),
+
+    cleanReset: (stream) =>
+      db.mutate(async (tx) => {
+        await tx.rows('UPDATE sessions SET ended_at = now() WHERE stream_key = $1 AND ended_at IS NULL', [streamKey(stream)]);
+        return openSession(tx, stream);
+      }),
+
+    confirm: (intent) =>
+      db.mutate(async (tx) => {
+        switch (intent.do) {
+          case 'trigger.put':
+            await tx.rows('INSERT INTO triggers (id, spec) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET spec = EXCLUDED.spec', [intent.trigger.id, intent.trigger]);
+            break;
+          case 'trigger.remove':
+            await tx.rows('DELETE FROM triggers WHERE id = $1', [intent.id]);
+            break;
+          case 'outbox.send':
+            await tx.rows('INSERT INTO outbox (connector, reply_to, text) VALUES ($1, $2, $3)', [intent.message.connector, intent.message.replyTo, intent.message.text]);
+            break;
+          case 'policy.put':
+            await tx.rows('INSERT INTO policy (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [intent.key, JSON.stringify(intent.value)]);
+            break;
+          case 'connector.put':
+            await tx.rows(
+              'INSERT INTO connector_state (connector, config) VALUES ($1, $2) ON CONFLICT (connector) DO UPDATE SET config = EXCLUDED.config',
+              [intent.connector, JSON.stringify(intent.config)],
+            );
+            break;
+        }
+        return { applied: true } as const;
+      }),
+
+    relayTighten: (edits) =>
+      db.mutate(async (tx) => {
+        const parsed = parseTighteningEdits(edits);
+        if ('issues' in parsed) throw new TypeError(parsed.issues.join('; '));
+        await tx.rows('INSERT INTO lockdown_relay (edits) VALUES ($1)', [JSON.stringify(clampRemoteTighten(parsed, now()))]);
+        return 'queued_for_pc' as const;
+      }),
+
+    history: (stream, before) =>
+      db.read(async (sql) => {
+        const rows = await sql.rows<LedgerRow>(
+          `SELECT ${LEDGER_COLUMNS} FROM ledger_active WHERE stream_key = $1
+             AND ($2::uuid IS NULL OR (at, id) < (SELECT at, id FROM ledger_active WHERE id = $2))
+           ORDER BY at DESC, id DESC LIMIT ${HISTORY_PAGE}`,
+          [streamKey(stream), before],
+        );
+        return rows.reverse().map(toMessage);
+      }),
+
+    changes: (since) => db.read((sql) => changesSince(sql, kinds, since)),
+    metric: (metric, days) => db.read((sql) => metricSeries(sql, metric, days)),
+  };
+}
+
+function connectorPort(db: Db, def: Parameters<Engine['connector']>[0]): ConnectorPort {
+  return {
+    cursor: () => db.read(async (sql) => (await sql.rows<{ cursor: string | null }>('SELECT cursor FROM connector_state WHERE connector = $1', [def.id]))[0]?.cursor ?? null),
+
+    ingest: (deltas, nextCursor) =>
+      db.mutate(async (tx) => {
+        const [state] = await tx.rows<{ config: unknown }>('SELECT config FROM connector_state WHERE connector = $1', [def.id]);
+        const spaces = def.spaceMapping(state?.config ?? null);
+        const at = now();
+        const needSummary = new Map<string, CardId>();
+        for (const d of deltas) {
+          const key = suppressionKey(tx, def.id, d.externalId);
+          if ((await tx.rows('SELECT 1 FROM mirror_suppressions WHERE opaque_key = $1', [key])).length > 0) continue;
+          if (d.deleted) {
+            const [gone] = await tx.rows<{ id: CardId }>('SELECT id FROM mirror_cards WHERE source = $1 AND external_id = $2', [def.id, d.externalId]);
+            if (gone) await forgetTx(tx, { kind: 'card', id: gone.id });
+            continue;
+          }
+          const scored = scoreUrgency(def.urgencyRules, d.facts, at);
+          const [card] = await tx.rows<{ id: CardId; summary: string | null }>(
+            `INSERT INTO mirror_cards (source, external_id, revision, route_key, space_id, sender, subject, urgency, rule, event, ref)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+             ON CONFLICT (source, external_id) DO UPDATE SET
+               summary = CASE WHEN mirror_cards.revision = EXCLUDED.revision THEN mirror_cards.summary END,
+               revision = EXCLUDED.revision, route_key = EXCLUDED.route_key, space_id = EXCLUDED.space_id, sender = EXCLUDED.sender,
+               subject = EXCLUDED.subject, urgency = EXCLUDED.urgency, rule = EXCLUDED.rule, event = EXCLUDED.event, ref = EXCLUDED.ref
+             RETURNING id, summary`,
+            [
+              def.id,
+              d.externalId,
+              d.revision,
+              d.routeKey,
+              spaces.get(d.routeKey) ?? null,
+              unsealExternalText(d.sender),
+              unsealExternalText(d.subject),
+              scored.urgency,
+              scored.rule,
+              d.event === null ? null : JSON.stringify(d.event),
+              d.externalId,
+            ],
+          );
+          await tx.rows(
+            `INSERT INTO mirror_raw (card_id, raw, expires_at) VALUES ($1, $2, now() + ${RAW_TTL})
+             ON CONFLICT (card_id) DO UPDATE SET raw = EXCLUDED.raw, expires_at = EXCLUDED.expires_at`,
+            [card!.id, unsealExternalText(d.raw)],
+          );
+          tx.feed('card', card!.id, 'upsert');
+          if (card!.summary === null) needSummary.set(d.externalId, card!.id);
+        }
+        await tx.rows('DELETE FROM mirror_raw WHERE expires_at < now()');
+        await tx.rows(
+          'INSERT INTO connector_state (connector, cursor) VALUES ($1, $2) ON CONFLICT (connector) DO UPDATE SET cursor = EXCLUDED.cursor',
+          [def.id, nextCursor],
+        );
+        return needSummary;
+      }),
+
+    attachSummary: (card, summary) =>
+      db.mutate(async (tx) => {
+        const updated = await tx.rows('UPDATE mirror_cards SET summary = $2 WHERE id = $1 AND source = $3 RETURNING id', [card, unsealExternalText(summary), def.id]);
+        if (updated.length > 0) tx.feed('card', card, 'upsert');
+      }),
+  };
+}
+
+function devicePort(db: Db, auth: DeviceAuth): DevicePort {
+  return {
+    report: async (signal, context) => {
+      const verdict = nudgeGate(signal, context, now());
+      if (!verdict.deliver) return null;
+      return db.mutate(async (tx) => {
+        const fired = await tx.rows('INSERT INTO trigger_fire (trigger_id, occurrence_key) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1', ['signal', verdict.occurrence]);
+        if (fired.length === 0) return null;
+        const stream: StreamRef = { stream: 'companion' };
+        const session = await openSession(tx, stream);
+        const row = await appendLedger(tx, session, stream, { principal: 'os', label: 'os', parts: [{ part: 'text', text: `signal ${JSON.stringify(signal)}` }] });
+        const turnId = uuidv5(SIGNAL_NAMESPACE, verdict.occurrence) as TurnId;
+        await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause) VALUES ($1, $2, $3, $4)', [turnId, session, row.id, JSON.stringify(signal)]);
+        tx.feed('ledger', row.id, 'upsert');
+        return mintTicket(turnId, session, signal);
+      });
+    },
+
+    /** Upsert REPLACES the device's day, so a re-sent day never double-counts. */
+    aggregate: (day) =>
+      db.mutate(async (tx) => {
+        if (day.device !== auth.device) throw new TypeError('a device may only report its own aggregates');
+        await tx.rows(
+          'INSERT INTO day_aggregates (device, day, seconds) VALUES ($1, $2, $3) ON CONFLICT (device, day) DO UPDATE SET seconds = EXCLUDED.seconds',
+          [day.device, day.day, JSON.stringify(day.seconds)],
+        );
+      }),
+
+    replicateLockdown: (status) =>
+      db.mutate(async (tx) => {
+        await tx.rows('INSERT INTO lockdown_replica (status) VALUES ($1) ON CONFLICT (singleton) DO UPDATE SET status = EXCLUDED.status, at = now()', [JSON.stringify(status)]);
+      }),
+  };
+}
+
+export interface DbConfig {
+  readonly url: string;
+  /** Login for role liber_ro. Defaults to `url` with the user swapped for liber_ro and no password. */
+  readonly readOnlyUrl?: string;
+}
+export interface LibertyEngine extends Engine {
+  close(): Promise<void>;
+}
+
+function readOnlyUrlOf(url: string): string {
+  const u = new URL(url);
+  u.username = 'liber_ro';
+  u.password = '';
+  return u.toString();
+}
+
+export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): LibertyEngine {
+  const store = new Db(db.url, db.readOnlyUrl ?? readOnlyUrlOf(db.url));
+  const kinds = kindRegistry(modules);
+  return {
+    user: (auth) => {
+      assertAuth(auth);
+      return userPort(store, kinds);
+    },
+    liber: (ticket) => liberPort(store, kinds, ticket),
+    connector: (def) => connectorPort(store, def),
+    device: (auth) => {
+      assertAuth(auth);
+      return devicePort(store, auth);
+    },
+    close: () => store.close(),
+  };
+}
