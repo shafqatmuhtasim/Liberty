@@ -1,19 +1,38 @@
 import { Pill, Presence, cn, useSheet } from "@liberty/ds";
 import { useEffect } from "react";
-import { Banner } from "./banner";
+import { SCENERY } from "../scenery/images";
 import { useCommands } from "./commands";
 import { LiberDrawer } from "./liber-drawer";
-import { LockChip, LockTakeover } from "./lock-takeover";
-import { Rail } from "./rail";
-import { RoomView } from "./room-view";
-import { useToday } from "./today-context";
+import { Night } from "./night";
+import { PhoneDock } from "./phone-dock";
+import { RoomScreen } from "./room-screen";
+import { Sidebar } from "./sidebar";
+import { DrawerHost } from "./drawer-host";
+import { useDrawer, useToday } from "./today-context";
 import { TodayProvider } from "./today-provider";
 
 function Screen() {
   const { state, api } = useToday();
+  const drawer = useDrawer();
   const commands = useCommands();
-  const covered = state.lock?.show ?? false;
   const phone = useSheet();
+  const dark = state.room === "lockdown";
+
+  // Decode every picture once the screen is idle, so choosing a scene never decodes one in the middle of its fade.
+  useEffect(() => {
+    const warm = () => {
+      for (const image of SCENERY) {
+        if (!image.src) continue;
+        const picture = new Image();
+        picture.src = image.src;
+        void picture.decode().catch(() => undefined);
+      }
+    };
+    const handle = window.setTimeout(warm, 600);
+    return () => {
+      window.clearTimeout(handle);
+    };
+  }, []);
 
   useEffect(() => {
     const before = document.title;
@@ -24,44 +43,43 @@ function Screen() {
   }, []);
 
   return (
-    <div data-app="today" className="fixed inset-0 bg-canvas">
-      <div
-        inert={covered}
-        className={cn(
-          "grid h-dvh gap-x-2 py-2 pe-2",
-          state.drawer ? "grid-cols-[var(--container-rail)_minmax(0,1fr)_var(--container-drawer)]" : "grid-cols-[var(--container-rail)_minmax(0,1fr)_0] gap-x-0",
-          "max-sheet:grid-cols-1 max-sheet:grid-rows-[minmax(0,1fr)_auto] max-sheet:gap-y-1 max-sheet:ps-2 max-sheet:pb-0",
-        )}
-      >
-        <Rail commands={commands} />
-        <main className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl bg-surface shadow-raised max-sheet:row-start-1">
-          <div key={state.room} className="scenery-in @container/horizon h-full overflow-y-auto scrollbar-quiet">
-            <Banner />
-            <div className="mx-auto max-w-room px-9 pt-5.5 pb-20 @max-room-narrow/horizon:px-5">
-              <RoomView />
-            </div>
+    <div data-app="today" data-mode={dark ? "lockdown" : undefined} className="fixed inset-0 isolate overflow-hidden bg-rail text-ink">
+      {dark ? <Night /> : null}
+      <div className="flex h-dvh py-2.5 pe-2.5 max-sheet:p-0">
+        <Sidebar commands={commands} />
+        <main
+          className={cn(
+            "relative flex min-w-0 flex-1 overflow-hidden rounded-3xl shadow-frame max-sheet:rounded-none max-sheet:shadow-none",
+            dark ? "bg-[color-mix(in_srgb,var(--color-lock-night)_28%,transparent)]" : "bg-canvas",
+          )}
+        >
+          <div key={state.room} className="scenery-in @container/horizon min-w-0 flex-1 overflow-y-auto scrollbar-quiet">
+            <RoomScreen />
           </div>
-          {state.drawer || phone ? null : (
+          <div className={cn("shrink-0 overflow-hidden max-sheet:contents", drawer ? "w-(--container-drawer)" : "w-0")}>
+            <LiberDrawer />
+          </div>
+          {drawer || phone ? null : (
             <div className="arrive absolute end-5.5 bottom-5.5">
               <Pill as="button" variant="solid" leading={<Presence size="sm" />} onClick={api.openChat}>
                 Liber
               </Pill>
             </div>
           )}
+          {phone ? <PhoneDock /> : null}
         </main>
-        <LiberDrawer />
       </div>
-      <LockTakeover />
-      <LockChip />
     </div>
   );
 }
 
-/** The Horizon Today screen: the whole app, full-screen, outside the docs. */
+/** The Today screen: the whole app, full-screen, outside the docs. */
 export function TodayApp() {
   return (
-    <TodayProvider>
-      <Screen />
-    </TodayProvider>
+    <DrawerHost>
+      <TodayProvider>
+        <Screen />
+      </TodayProvider>
+    </DrawerHost>
   );
 }

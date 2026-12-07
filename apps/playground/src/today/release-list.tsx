@@ -18,7 +18,7 @@ export function ReleaseList() {
                 dispatch({ type: "tick", id });
               }}
             />
-            <span className={cn(done && "text-ink-3 line-through")}>{label}</span>
+            <span className={cn(done && "text-ink-3")}>{label}</span>
           </li>
         );
       })}

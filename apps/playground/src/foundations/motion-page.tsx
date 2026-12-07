@@ -5,32 +5,80 @@ import { bezier, durationMs, durationTokens, easeTokens } from "./tokens";
 
 const EASE_USE: Readonly<Record<string, string>> = {
   out: "Entrances, press release, popovers.",
-  "in-out": "Things that move on screen, like the segmented thumb.",
+  detent: "Anything the user caused: a fast start, a soft landing, no overshoot.",
+  "in-out": "Things that move on screen, like the curtain.",
   drawer: "The Liber drawer and sheets.",
-  standard: "Quiet state changes.",
-  settle: "The check's tick: fast start, soft landing, no overshoot.",
+  standard: "Quiet state changes and the scene fading in.",
+  settle: "The check's tick and the switch: a critically damped spring.",
 };
 
+/** The four materials of the motion grammar, each with the duration tokens that belong to it. */
+const MATERIALS = [
+  {
+    title: "1 · Tactile detent",
+    note: "A press, a hover, a tick: crisp, critically damped, 140ms at most, never a bounce. The more often you see it, the less it moves.",
+    names: ["press", "hover", "tick", "check", "copy", "lift", "lift-out"],
+  },
+  {
+    title: "2 · Weighted hardware",
+    note: "Things with mass. The meter fills one cell after the next, the knob has weight and follows your hand, the hold is a clock, and Lockdown arrives as a curtain.",
+    names: ["meter", "switch", "hold", "hold-release", "curtain"],
+  },
+  {
+    title: "3 · Interruptible spatial transitions",
+    note: "A panel arrives from where it lives, on transitions that retarget from wherever they are, so changing your mind halfway is smooth. A command bar is the exception: from a key it is instant.",
+    names: ["popover-in", "popover-out", "popover-exit", "toast-in", "toast-out", "drawer", "drawer-out", "thumb", "receipt", "arrive", "tip", "tip-out", "bar", "swell", "ring", "reduced", "enter"],
+  },
+  {
+    title: "4 · Quiet ambient presence",
+    note: "The few things that are always on: a live ping, Liber breathing, a scene fading in. Slow and small, only a scale, a rotate, an opacity or the light on a line, and still under reduced motion.",
+    names: ["fade", "breathe", "orbit", "orbit-think", "watch", "ping", "dots", "wave", "pulse", "matrix", "bloom", "shimmer-calm", "shimmer-steady"],
+  },
+] as const;
+
 const DURATION_USE: Readonly<Record<string, string>> = {
-  press: "Press shrink to 0.96.",
+  press: "A press squeezes to 0.97.",
   hover: "Hover wash and colour.",
+  tick: "A counter digit changes.",
+  check: "The check's tick materialises.",
+  copy: "The copy icon swaps to a tick.",
+  lift: "A card lifts on hover.",
+  "lift-out": "It settles back.",
+  meter: "One meter cell fades up, nine milliseconds after the last.",
+  switch: "The breaker's knob travels.",
+  hold: "The hold-to-unlock fill sweeps, like a clock.",
+  "hold-release": "It snaps back when you let go.",
+  curtain: "Lockdown's curtain.",
   "popover-in": "A popover opens.",
   "popover-out": "A popover closes, shorter than it opened.",
+  "popover-exit": "A card leaves a list.",
   "toast-in": "A toast arrives.",
   "toast-out": "A toast leaves.",
   drawer: "The drawer slides 24px and fades.",
+  "drawer-out": "It leaves faster.",
   thumb: "The segmented thumb.",
-  reduced: "The fade used instead of motion.",
-  enter: "The staged page entrance, the one slow thing.",
-  check: "The check's tick.",
+  receipt: "A proposal folds into a receipt.",
+  arrive: "A new line arrives 6px below its place.",
   tip: "A tooltip arrives.",
   "tip-out": "A tooltip leaves.",
-  tick: "A counter digit changes.",
+  bar: "A command bar opened by a click: as near instant as a pointer can tell.",
+  swell: "Liber's avatar swells.",
   ring: "A progress ring fills.",
+  reduced: "The fade used instead of motion.",
+  enter: "The staged page entrance, the one slow thing.",
+  fade: "A new scene fades in over the old.",
+  breathe: "Liber listening takes a breath.",
+  orbit: "Petals turning while it listens.",
+  "orbit-think": "Petals turning while it thinks.",
+  watch: "Liber watching with you: one turn in forty seconds.",
+  ping: "The live dot's ping.",
   dots: "One loop of the loading dots.",
-  lift: "The command bar, when a click opened it.",
-  "lift-out": "The command bar leaves.",
-  copy: "The copy icon swaps to a tick.",
+  wave: "One loop of the waveform.",
+  pulse: "Done: a ring that fades out.",
+  matrix: "The dot matrix advances one column.",
+  bloom: "Liber thinking: each petal swells in turn.",
+  "shimmer-calm": "The light crosses a line you are reading.",
+  "shimmer-steady": "The light crosses a short wait.",
 };
 
 const CYCLE_MS = 3200;
@@ -58,16 +106,18 @@ function useSlide(easing: string, duration: number) {
     const trackEl = track.current;
     const dotEl = dot.current;
     if (!trackEl || !dotEl || reduced) return;
+    const ms = Math.max(duration, 16);
     let animation: Animation | undefined;
     const start = () => {
       animation?.cancel();
-      const distance = trackEl.clientWidth - dotEl.offsetWidth - dotEl.offsetLeft * 2;
+      const pad = parseFloat(getComputedStyle(trackEl).paddingLeft) || 4;
+      const distance = Math.max(0, trackEl.clientWidth - dotEl.offsetWidth - pad * 2);
       animation = dotEl.animate(
         [
           { transform: "translateX(0)", easing, offset: 0 },
           { transform: `translateX(${distance}px)`, offset: 1 },
         ],
-        { duration, endDelay: HOLD_MS, iterations: Infinity, direction: "alternate" },
+        { duration: ms, endDelay: HOLD_MS, iterations: Infinity, direction: "alternate" },
       );
     };
     start();
@@ -84,22 +134,22 @@ function useSlide(easing: string, duration: number) {
 function Track({ label, easing, duration }: { label: string; easing: string; duration: number }) {
   const { track, dot } = useSlide(easing, duration);
   return (
-    <div ref={track} className="flex rounded-full bg-sunken p-1" role="img" aria-label={label}>
-      <div ref={dot} className="size-5 rounded-full bg-ink" />
+    <div ref={track} className="relative flex overflow-hidden rounded-full bg-sunken p-1" role="img" aria-label={label}>
+      <div ref={dot} className="size-5 shrink-0 rounded-full bg-ink" />
     </div>
   );
 }
 
-const OUT = easeTokens.find((token) => token.name === "out")?.value ?? "ease-out";
+const OUT = easeTokens.find((token) => token.name === "detent")?.value ?? "ease-out";
 
 export function MotionPage() {
   const reduced = useReducedMotion();
   return (
     <>
-      <DocSection title="Principles" description="Transform and opacity, never everything at once. Exits are quicker than entrances, and every motion has a still fallback.">
+      <DocSection title="Principles" description="Four materials of motion. Transform and opacity, never everything at once. Exits are quicker than entrances, and every motion has a still fallback.">
         <ul className="grid gap-x-12 gap-y-6 sm:grid-cols-2">
           <li className="flex flex-col gap-1">
-            <h3 className="text-body font-bold text-ink">Press shrinks to 0.96</h3>
+            <h3 className="text-body font-bold text-ink">Press squeezes to 0.97</h3>
             <p className="text-body text-ink-3">Feedback lands on press, never on release.</p>
           </li>
           <li className="flex flex-col gap-1">
@@ -120,7 +170,7 @@ export function MotionPage() {
         </ul>
       </DocSection>
 
-      <DocSection title="Easing" description="Each dot travels out and back on its own curve.">
+      <DocSection title="Easing" description="Each dot travels out and back on its own curve. detent is the strong ease-out of anything the user caused.">
         <ul className="grid gap-4 md:grid-cols-2">
           {easeTokens.map(({ name, value }) => (
             <li key={name} className="flex flex-col gap-4 rounded-xl border border-line p-5">
@@ -138,20 +188,25 @@ export function MotionPage() {
         </ul>
       </DocSection>
 
-      <DocSection title="Durations" description="Under 300ms, except the staged page entrance. Each dot below moves for exactly its duration, on ease-out.">
-        <ul className="divide-y divide-line rounded-xl border border-line">
-          {durationTokens.map(({ name, value }) => (
-            <li key={name} className="grid items-center gap-x-6 gap-y-2 px-5 py-4 md:grid-cols-12">
-              <span className="text-label font-medium text-ink md:col-span-3">duration-{name}</span>
-              <span className="text-label text-ink-2 tabular-nums md:col-span-2">{value}</span>
-              <span className="text-label text-ink-3 md:col-span-4">{DURATION_USE[name] ?? ""}</span>
-              <div className="md:col-span-3">
-                <Track label={`duration-${name} demo`} easing={OUT} duration={durationMs(value)} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </DocSection>
+      {MATERIALS.map((material) => (
+        <DocSection key={material.title} title={material.title} description={material.note}>
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {material.names.map((name) => {
+              const value = durationTokens.find((token) => token.name === name)?.value ?? "0ms";
+              return (
+                <li key={name} className="grid items-center gap-x-6 gap-y-2 px-5 py-4 md:grid-cols-12">
+                  <span className="text-label font-medium text-ink md:col-span-3">duration-{name}</span>
+                  <span className="text-label text-ink-2 tabular-nums md:col-span-2">{value}</span>
+                  <span className="text-label text-ink-3 md:col-span-4">{DURATION_USE[name] ?? ""}</span>
+                  <div className="md:col-span-3">
+                    <Track label={`duration-${name} demo`} easing={OUT} duration={Math.min(durationMs(value), 3000)} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </DocSection>
+      ))}
     </>
   );
 }

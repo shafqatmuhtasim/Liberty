@@ -1,0 +1,4111 @@
+{
+ "hard_failures": [],
+ "views": {
+  "desktop": {
+   "fonts": {
+    "computed_stacks": {
+     "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 310
+    },
+    "font_styles": {
+     "normal": 310
+    },
+    "rendered_faces": {
+     "Inter": 2076
+    },
+    "banned_stacks": [],
+    "non_normal_styles": {},
+    "non_inter_glyphs": {}
+   },
+   "text": {
+    "count": 87,
+    "min_wcag": {
+     "text": "from anywhere",
+     "size": 11.5,
+     "weight": 400,
+     "wcag": 5.01,
+     "need": 4.5,
+     "apca": 72.7,
+     "need_lc": 60,
+     "disabled": false
+    },
+    "min_apca": {
+     "text": "0 of 3",
+     "size": 12.5,
+     "weight": 500,
+     "wcag": 8.0,
+     "need": 4.5,
+     "apca": 71.8,
+     "need_lc": 60,
+     "disabled": false
+    },
+    "wcag_fails": [],
+    "apca_fails": [],
+    "disabled": [],
+    "all": [
+     {
+      "text": "Liberty",
+      "size": 15,
+      "weight": 500,
+      "wcag": 16.97,
+      "need": 4.5,
+      "apca": 101.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Search or tell Liber",
+      "size": 13,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Ctrl K",
+      "size": 11,
+      "weight": 500,
+      "wcag": 7.28,
+      "need": 4.5,
+      "apca": 82.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Inbox",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "3",
+      "size": 12,
+      "weight": 500,
+      "wcag": 6.61,
+      "need": 4.5,
+      "apca": 76.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Learn",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Lockdown",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Off",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Spaces",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Zitemaker",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Startup",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Life",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Settings",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today",
+      "size": 13,
+      "weight": 500,
+      "wcag": 11.01,
+      "need": 4.5,
+      "apca": 74.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Monday, 7 December",
+      "size": 13,
+      "weight": 400,
+      "wcag": 8.15,
+      "need": 4.5,
+      "apca": 72.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "08:41",
+      "size": 13,
+      "weight": 400,
+      "wcag": 8.6,
+      "need": 4.5,
+      "apca": 76.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Good morning.",
+      "size": 34,
+      "weight": 500,
+      "wcag": 13.2,
+      "need": 3.0,
+      "apca": 85.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Short night. Three things today, and the scary o",
+      "size": 15,
+      "weight": 400,
+      "wcag": 9.61,
+      "need": 4.5,
+      "apca": 82.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Low battery",
+      "size": 13,
+      "weight": 600,
+      "wcag": 17.12,
+      "need": 4.5,
+      "apca": 102.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Normal",
+      "size": 13,
+      "weight": 500,
+      "wcag": 6.67,
+      "need": 4.5,
+      "apca": 76.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Full send",
+      "size": 13,
+      "weight": 500,
+      "wcag": 6.64,
+      "need": 4.5,
+      "apca": 76.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Last night",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "01:20 \u2013 07:10",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "5h 50m",
+      "size": 22,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "of 8h",
+      "size": 13,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Three things",
+      "size": 15,
+      "weight": 500,
+      "wcag": 13.81,
+      "need": 4.5,
+      "apca": 88.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "0 of 3",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 8.0,
+      "need": 4.5,
+      "apca": 71.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Fix the vanishing shop signs",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "about 90 min",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Back from Saturday",
+      "size": 12,
+      "weight": 500,
+      "wcag": 7.03,
+      "need": 4.5,
+      "apca": 80.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Start",
+      "size": 13,
+      "weight": 500,
+      "wcag": 12.56,
+      "need": 4.5,
+      "apca": 99.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Reply to Nadia about the landing page",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Zitemaker",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "10 min",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Open draft",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.71,
+      "need": 4.5,
+      "apca": 96.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Gym, push day",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Life",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "18:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "While Claude Code works",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tracing the sign save path in VaultShop",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "03:12",
+      "size": 13,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "files read",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "14",
+      "size": 12,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "\u00b7",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "edits",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "3",
+      "size": 12,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "live",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Refill your water",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "1 min",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Answer one Discord ticket",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "2 min",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "GitHub",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "vaultshop",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Mirror",
+      "size": 11.5,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "8m",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tests failed on main",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "persistsSignsAfterRestart expected 4 signs, foun",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Pull into chat",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.71,
+      "need": 4.5,
+      "apca": 96.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Done",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "in #support",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "2 new tickets",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 16.97,
+      "need": 4.5,
+      "apca": 101.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "31m",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Liber",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Looking at Today with you",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today, 07:52",
+      "size": 11.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Morning. You were up until 01:20, so I kept toda",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Moved from to",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "gym",
+      "size": 13,
+      "weight": 500,
+      "wcag": 16.97,
+      "need": 4.5,
+      "apca": 101.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "17:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "18:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Undo",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "ugh the sign bug is lowkey scaring me",
+      "size": 14,
+      "weight": 400,
+      "wcag": 16.12,
+      "need": 4.5,
+      "apca": 98.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "It's probably one listener saving too early. The",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tests failed on main",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Shrink it to 5 min",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.71,
+      "need": 4.5,
+      "apca": 96.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Not yet",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "From a Discord message, so I'm asking first",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Add \u201cSigns vanish after restart\u201d to Minecraft",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "New VaultShop 2.4 task, linked to the failing te",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Add task",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 12.38,
+      "need": 4.5,
+      "apca": 99.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Dismiss",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Ramble to Liber",
+      "size": 14,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "from anywhere",
+      "size": 11.5,
+      "weight": 400,
+      "wcag": 5.01,
+      "need": 4.5,
+      "apca": 72.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Alt Space",
+      "size": 11,
+      "weight": 500,
+      "wcag": 7.28,
+      "need": 4.5,
+      "apca": 82.7,
+      "need_lc": 60,
+      "disabled": false
+     }
+    ]
+   },
+   "controls": {
+    ".check": {
+     "min": 3.42,
+     "n": 5,
+     "required_3_to_1": true
+    },
+    ".meter i.on": {
+     "min": 3.78,
+     "n": 17,
+     "required_3_to_1": true
+    },
+    ".btn.primary": {
+     "min": 9.08,
+     "n": 2,
+     "required_3_to_1": true
+    },
+    ".send": {
+     "min": 11.96,
+     "n": 1,
+     "required_3_to_1": true
+    },
+    ".btn.soft": {
+     "min": 1.07,
+     "n": 3,
+     "required_3_to_1": false
+    },
+    ".matrix": {
+     "min": 1.17,
+     "n": 1,
+     "required_3_to_1": false
+    }
+   },
+   "chroma": {
+    "neutral_pct": 98.56,
+    "terracotta_pct": 0.66,
+    "other_chromatic_pct": 0.78
+   },
+   "errors": []
+  },
+  "mood-dusk": {
+   "fonts": {
+    "computed_stacks": {
+     "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 310
+    },
+    "font_styles": {
+     "normal": 310
+    },
+    "rendered_faces": {
+     "Inter": 2076
+    },
+    "banned_stacks": [],
+    "non_normal_styles": {},
+    "non_inter_glyphs": {}
+   },
+   "text": {
+    "count": 87,
+    "min_wcag": {
+     "text": "from anywhere",
+     "size": 11.5,
+     "weight": 400,
+     "wcag": 5.01,
+     "need": 4.5,
+     "apca": 72.7,
+     "need_lc": 60,
+     "disabled": false
+    },
+    "min_apca": {
+     "text": "0 of 3",
+     "size": 12.5,
+     "weight": 500,
+     "wcag": 6.59,
+     "need": 4.5,
+     "apca": 61.3,
+     "need_lc": 60,
+     "disabled": false
+    },
+    "wcag_fails": [],
+    "apca_fails": [],
+    "disabled": [],
+    "all": [
+     {
+      "text": "Liberty",
+      "size": 15,
+      "weight": 500,
+      "wcag": 16.97,
+      "need": 4.5,
+      "apca": 101.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Search or tell Liber",
+      "size": 13,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Ctrl K",
+      "size": 11,
+      "weight": 500,
+      "wcag": 7.28,
+      "need": 4.5,
+      "apca": 82.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Inbox",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "3",
+      "size": 12,
+      "weight": 500,
+      "wcag": 6.61,
+      "need": 4.5,
+      "apca": 76.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Learn",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Lockdown",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Off",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Spaces",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Zitemaker",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Startup",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Life",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Settings",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today",
+      "size": 13,
+      "weight": 500,
+      "wcag": 10.29,
+      "need": 4.5,
+      "apca": 71.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Monday, 7 December",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.57,
+      "need": 4.5,
+      "apca": 68.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "08:41",
+      "size": 13,
+      "weight": 400,
+      "wcag": 8.06,
+      "need": 4.5,
+      "apca": 72.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Good morning.",
+      "size": 34,
+      "weight": 500,
+      "wcag": 12.47,
+      "need": 3.0,
+      "apca": 81.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Short night. Three things today, and the scary o",
+      "size": 15,
+      "weight": 400,
+      "wcag": 8.71,
+      "need": 4.5,
+      "apca": 76.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Low battery",
+      "size": 13,
+      "weight": 600,
+      "wcag": 17.12,
+      "need": 4.5,
+      "apca": 102.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Normal",
+      "size": 13,
+      "weight": 500,
+      "wcag": 6.58,
+      "need": 4.5,
+      "apca": 75.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Full send",
+      "size": 13,
+      "weight": 500,
+      "wcag": 6.58,
+      "need": 4.5,
+      "apca": 75.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Last night",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "01:20 \u2013 07:10",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "5h 50m",
+      "size": 22,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "of 8h",
+      "size": 13,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Three things",
+      "size": 15,
+      "weight": 500,
+      "wcag": 11.91,
+      "need": 4.5,
+      "apca": 79.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "0 of 3",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 6.59,
+      "need": 4.5,
+      "apca": 61.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Fix the vanishing shop signs",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "about 90 min",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Back from Saturday",
+      "size": 12,
+      "weight": 500,
+      "wcag": 7.03,
+      "need": 4.5,
+      "apca": 80.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Start",
+      "size": 13,
+      "weight": 500,
+      "wcag": 12.56,
+      "need": 4.5,
+      "apca": 99.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Reply to Nadia about the landing page",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Zitemaker",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "10 min",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Open draft",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.71,
+      "need": 4.5,
+      "apca": 96.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Gym, push day",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Life",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "18:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "While Claude Code works",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tracing the sign save path in VaultShop",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "03:12",
+      "size": 13,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "files read",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "14",
+      "size": 12,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "\u00b7",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "edits",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "3",
+      "size": 12,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "live",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Refill your water",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "1 min",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Answer one Discord ticket",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "2 min",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "GitHub",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "vaultshop",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Mirror",
+      "size": 11.5,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "8m",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tests failed on main",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "persistsSignsAfterRestart expected 4 signs, foun",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Pull into chat",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.71,
+      "need": 4.5,
+      "apca": 96.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Done",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "in #support",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "2 new tickets",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 16.97,
+      "need": 4.5,
+      "apca": 101.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "31m",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Liber",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Looking at Today with you",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today, 07:52",
+      "size": 11.5,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Morning. You were up until 01:20, so I kept toda",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Moved from to",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "gym",
+      "size": 13,
+      "weight": 500,
+      "wcag": 16.97,
+      "need": 4.5,
+      "apca": 101.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "17:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "18:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Undo",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "ugh the sign bug is lowkey scaring me",
+      "size": 14,
+      "weight": 400,
+      "wcag": 16.12,
+      "need": 4.5,
+      "apca": 98.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "It's probably one listener saving too early. The",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tests failed on main",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Shrink it to 5 min",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.71,
+      "need": 4.5,
+      "apca": 96.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Not yet",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "From a Discord message, so I'm asking first",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Add \u201cSigns vanish after restart\u201d to Minecraft",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "New VaultShop 2.4 task, linked to the failing te",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Add task",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 12.38,
+      "need": 4.5,
+      "apca": 99.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Dismiss",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Ramble to Liber",
+      "size": 14,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "from anywhere",
+      "size": 11.5,
+      "weight": 400,
+      "wcag": 5.01,
+      "need": 4.5,
+      "apca": 72.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Alt Space",
+      "size": 11,
+      "weight": 500,
+      "wcag": 7.28,
+      "need": 4.5,
+      "apca": 82.7,
+      "need_lc": 60,
+      "disabled": false
+     }
+    ]
+   },
+   "controls": {
+    ".check": {
+     "min": 3.42,
+     "n": 5,
+     "required_3_to_1": true
+    },
+    ".meter i.on": {
+     "min": 3.78,
+     "n": 17,
+     "required_3_to_1": true
+    },
+    ".btn.primary": {
+     "min": 9.08,
+     "n": 2,
+     "required_3_to_1": true
+    },
+    ".send": {
+     "min": 11.96,
+     "n": 1,
+     "required_3_to_1": true
+    },
+    ".btn.soft": {
+     "min": 1.07,
+     "n": 3,
+     "required_3_to_1": false
+    },
+    ".matrix": {
+     "min": 1.17,
+     "n": 1,
+     "required_3_to_1": false
+    }
+   },
+   "chroma": {
+    "neutral_pct": 98.6,
+    "terracotta_pct": 0.66,
+    "other_chromatic_pct": 0.75
+   },
+   "errors": []
+  },
+  "mood-paper": {
+   "fonts": {
+    "computed_stacks": {
+     "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 311
+    },
+    "font_styles": {
+     "normal": 311
+    },
+    "rendered_faces": {
+     "Inter": 2076
+    },
+    "banned_stacks": [],
+    "non_normal_styles": {},
+    "non_inter_glyphs": {}
+   },
+   "text": {
+    "count": 87,
+    "min_wcag": {
+     "text": "from anywhere",
+     "size": 11.5,
+     "weight": 400,
+     "wcag": 4.88,
+     "need": 4.5,
+     "apca": 70.9,
+     "need_lc": 60,
+     "disabled": false
+    },
+    "min_apca": {
+     "text": "from anywhere",
+     "size": 11.5,
+     "weight": 400,
+     "wcag": 4.88,
+     "need": 4.5,
+     "apca": 70.9,
+     "need_lc": 60,
+     "disabled": false
+    },
+    "wcag_fails": [],
+    "apca_fails": [],
+    "disabled": [],
+    "all": [
+     {
+      "text": "Liberty",
+      "size": 15,
+      "weight": 500,
+      "wcag": 16.97,
+      "need": 4.5,
+      "apca": 101.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Search or tell Liber",
+      "size": 13,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Ctrl K",
+      "size": 11,
+      "weight": 500,
+      "wcag": 7.28,
+      "need": 4.5,
+      "apca": 82.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Inbox",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "3",
+      "size": 12,
+      "weight": 500,
+      "wcag": 6.61,
+      "need": 4.5,
+      "apca": 76.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Learn",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Lockdown",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Off",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Spaces",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Zitemaker",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Startup",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Life",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Settings",
+      "size": 14,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today",
+      "size": 13,
+      "weight": 500,
+      "wcag": 17.12,
+      "need": 4.5,
+      "apca": 102.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Monday, 7 December",
+      "size": 13,
+      "weight": 400,
+      "wcag": 11.49,
+      "need": 4.5,
+      "apca": 94.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "08:41",
+      "size": 13,
+      "weight": 400,
+      "wcag": 11.5,
+      "need": 4.5,
+      "apca": 94.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Good morning.",
+      "size": 34,
+      "weight": 500,
+      "wcag": 16.82,
+      "need": 3.0,
+      "apca": 100.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Short night. Three things today, and the scary o",
+      "size": 15,
+      "weight": 400,
+      "wcag": 11.3,
+      "need": 4.5,
+      "apca": 93.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Low battery",
+      "size": 13,
+      "weight": 600,
+      "wcag": 16.83,
+      "need": 4.5,
+      "apca": 100.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Normal",
+      "size": 13,
+      "weight": 500,
+      "wcag": 6.55,
+      "need": 4.5,
+      "apca": 75.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Full send",
+      "size": 13,
+      "weight": 500,
+      "wcag": 6.55,
+      "need": 4.5,
+      "apca": 75.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Last night",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "01:20 \u2013 07:10",
+      "size": 12,
+      "weight": 500,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "5h 50m",
+      "size": 22,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "of 8h",
+      "size": 13,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Three things",
+      "size": 15,
+      "weight": 500,
+      "wcag": 16.67,
+      "need": 4.5,
+      "apca": 100.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "0 of 3",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 11.29,
+      "need": 4.5,
+      "apca": 93.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Fix the vanishing shop signs",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "about 90 min",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Back from Saturday",
+      "size": 12,
+      "weight": 500,
+      "wcag": 6.85,
+      "need": 4.5,
+      "apca": 78.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Start",
+      "size": 13,
+      "weight": 500,
+      "wcag": 12.58,
+      "need": 4.5,
+      "apca": 99.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Reply to Nadia about the landing page",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Zitemaker",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "10 min",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Open draft",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.43,
+      "need": 4.5,
+      "apca": 95.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Gym, push day",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Life",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "18:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "While Claude Code works",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tracing the sign save path in VaultShop",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "03:12",
+      "size": 13,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "files read",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "14",
+      "size": 12,
+      "weight": 500,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "\u00b7",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "edits",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "3",
+      "size": 12,
+      "weight": 500,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "live",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Refill your water",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "1 min",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Answer one Discord ticket",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "2 min",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "GitHub",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "vaultshop",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Mirror",
+      "size": 11.5,
+      "weight": 500,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "8m",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tests failed on main",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "persistsSignsAfterRestart expected 4 signs, foun",
+      "size": 13.5,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Pull into chat",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.43,
+      "need": 4.5,
+      "apca": 95.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Done",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "in #support",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.22,
+      "need": 4.5,
+      "apca": 82.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "2 new tickets",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 16.54,
+      "need": 4.5,
+      "apca": 99.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "31m",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 4.92,
+      "need": 4.5,
+      "apca": 71.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Liber",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Looking at Today with you",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today, 07:52",
+      "size": 11.5,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Morning. You were up until 01:20, so I kept toda",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Moved from to",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.22,
+      "need": 4.5,
+      "apca": 82.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "gym",
+      "size": 13,
+      "weight": 500,
+      "wcag": 16.54,
+      "need": 4.5,
+      "apca": 99.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "17:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.22,
+      "need": 4.5,
+      "apca": 82.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "18:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.22,
+      "need": 4.5,
+      "apca": 82.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Undo",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.22,
+      "need": 4.5,
+      "apca": 82.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "ugh the sign bug is lowkey scaring me",
+      "size": 14,
+      "weight": 400,
+      "wcag": 15.7,
+      "need": 4.5,
+      "apca": 96.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "It's probably one listener saving too early. The",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tests failed on main",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.22,
+      "need": 4.5,
+      "apca": 82.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Shrink it to 5 min",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 15.43,
+      "need": 4.5,
+      "apca": 95.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Not yet",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "From a Discord message, so I'm asking first",
+      "size": 12,
+      "weight": 400,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Add \u201cSigns vanish after restart\u201d to Minecraft",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "New VaultShop 2.4 task, linked to the failing te",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.22,
+      "need": 4.5,
+      "apca": 82.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Add task",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 12.56,
+      "need": 4.5,
+      "apca": 99.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Dismiss",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.53,
+      "need": 4.5,
+      "apca": 85.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Ramble to Liber",
+      "size": 14,
+      "weight": 400,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "from anywhere",
+      "size": 11.5,
+      "weight": 400,
+      "wcag": 4.88,
+      "need": 4.5,
+      "apca": 70.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Alt Space",
+      "size": 11,
+      "weight": 500,
+      "wcag": 7.16,
+      "need": 4.5,
+      "apca": 81.5,
+      "need_lc": 60,
+      "disabled": false
+     }
+    ]
+   },
+   "controls": {
+    ".check": {
+     "min": 3.38,
+     "n": 5,
+     "required_3_to_1": true
+    },
+    ".meter i.on": {
+     "min": 3.75,
+     "n": 17,
+     "required_3_to_1": true
+    },
+    ".btn.primary": {
+     "min": 9.05,
+     "n": 2,
+     "required_3_to_1": true
+    },
+    ".send": {
+     "min": 11.83,
+     "n": 1,
+     "required_3_to_1": true
+    },
+    ".btn.soft": {
+     "min": 1.07,
+     "n": 3,
+     "required_3_to_1": false
+    },
+    ".matrix": {
+     "min": 1.18,
+     "n": 1,
+     "required_3_to_1": false
+    }
+   },
+   "chroma": {
+    "neutral_pct": 98.59,
+    "terracotta_pct": 0.66,
+    "other_chromatic_pct": 0.76
+   },
+   "errors": []
+  },
+  "mobile": {
+   "fonts": {
+    "computed_stacks": {
+     "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 147
+    },
+    "font_styles": {
+     "normal": 147
+    },
+    "rendered_faces": {
+     "Inter": 576
+    },
+    "banned_stacks": [],
+    "non_normal_styles": {},
+    "non_inter_glyphs": {}
+   },
+   "text": {
+    "count": 33,
+    "min_wcag": {
+     "text": "Ramble to Liber",
+     "size": 14,
+     "weight": 400,
+     "wcag": 5.05,
+     "need": 4.5,
+     "apca": 73.3,
+     "need_lc": 60,
+     "disabled": false
+    },
+    "min_apca": {
+     "text": "08:41",
+     "size": 13,
+     "weight": 400,
+     "wcag": 7.98,
+     "need": 4.5,
+     "apca": 71.6,
+     "need_lc": 60,
+     "disabled": false
+    },
+    "wcag_fails": [],
+    "apca_fails": [],
+    "disabled": [],
+    "all": [
+     {
+      "text": "Claude Code",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 16.36,
+      "need": 4.5,
+      "apca": 99.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "03:12",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.13,
+      "need": 4.5,
+      "apca": 81.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Monday, 7 December",
+      "size": 13,
+      "weight": 400,
+      "wcag": 8.28,
+      "need": 4.5,
+      "apca": 73.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "08:41",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.98,
+      "need": 4.5,
+      "apca": 71.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Good morning.",
+      "size": 30,
+      "weight": 500,
+      "wcag": 12.88,
+      "need": 3.0,
+      "apca": 83.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Short night. Three things today, and the scary o",
+      "size": 14.5,
+      "weight": 400,
+      "wcag": 9.13,
+      "need": 4.5,
+      "apca": 79.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "5h 50m",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "last night",
+      "size": 12,
+      "weight": 400,
+      "wcag": 5.28,
+      "need": 4.5,
+      "apca": 76.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Low",
+      "size": 13,
+      "weight": 600,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Normal",
+      "size": 13,
+      "weight": 500,
+      "wcag": 6.48,
+      "need": 4.5,
+      "apca": 75.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Full send",
+      "size": 13,
+      "weight": 500,
+      "wcag": 6.5,
+      "need": 4.5,
+      "apca": 75.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Three things",
+      "size": 15,
+      "weight": 500,
+      "wcag": 14.03,
+      "need": 4.5,
+      "apca": 89.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "0 of 3",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 9.24,
+      "need": 4.5,
+      "apca": 80.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Fix the vanishing shop signs",
+      "size": 14.5,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "90 min",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Start",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 12.93,
+      "need": 4.5,
+      "apca": 99.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Reply to Nadia",
+      "size": 14.5,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Zitemaker Draft ready",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Gym, push day",
+      "size": 14.5,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 104.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Life",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "18:00",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 7.73,
+      "need": 4.5,
+      "apca": 86.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Moved to",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "gym",
+      "size": 13,
+      "weight": 500,
+      "wcag": 16.97,
+      "need": 4.5,
+      "apca": 101.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "18:00",
+      "size": 13,
+      "weight": 400,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Undo",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 7.41,
+      "need": 4.5,
+      "apca": 83.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Ramble to Liber",
+      "size": 14,
+      "weight": 400,
+      "wcag": 5.05,
+      "need": 4.5,
+      "apca": 73.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today",
+      "size": 11,
+      "weight": 500,
+      "wcag": 17.27,
+      "need": 4.5,
+      "apca": 102.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Spaces",
+      "size": 11,
+      "weight": 500,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Inbox",
+      "size": 11,
+      "weight": 500,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "3",
+      "size": 10,
+      "weight": 500,
+      "wcag": 17.72,
+      "need": 4.5,
+      "apca": 106.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Learn",
+      "size": 11,
+      "weight": 500,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Lockdown",
+      "size": 11,
+      "weight": 500,
+      "wcag": 5.14,
+      "need": 4.5,
+      "apca": 74.4,
+      "need_lc": 60,
+      "disabled": false
+     }
+    ]
+   },
+   "controls": {
+    ".check": {
+     "min": 3.42,
+     "n": 3,
+     "required_3_to_1": true
+    },
+    ".meter i.on": {
+     "min": 3.55,
+     "n": 17,
+     "required_3_to_1": true
+    },
+    ".btn.primary": {
+     "min": 10.21,
+     "n": 1,
+     "required_3_to_1": true
+    }
+   },
+   "chroma": {
+    "neutral_pct": 99.02,
+    "terracotta_pct": 0.76,
+    "other_chromatic_pct": 0.22
+   },
+   "errors": []
+  },
+  "lockdown": {
+   "fonts": {
+    "computed_stacks": {
+     "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 270
+    },
+    "font_styles": {
+     "normal": 270
+    },
+    "rendered_faces": {
+     "Inter": 2024
+    },
+    "banned_stacks": [],
+    "non_normal_styles": {},
+    "non_inter_glyphs": {}
+   },
+   "text": {
+    "count": 75,
+    "min_wcag": {
+     "text": ":12",
+     "size": 136,
+     "weight": 200,
+     "wcag": 6.93,
+     "need": 3.0,
+     "apca": 47.9,
+     "need_lc": 45,
+     "disabled": false
+    },
+    "min_apca": {
+     "text": ":12",
+     "size": 136,
+     "weight": 200,
+     "wcag": 6.93,
+     "need": 3.0,
+     "apca": 47.9,
+     "need_lc": 45,
+     "disabled": false
+    },
+    "wcag_fails": [],
+    "apca_fails": [],
+    "disabled": [
+     {
+      "text": "Keep going",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 9.52,
+      "need": 4.5,
+      "apca": 63.9,
+      "need_lc": 60,
+      "disabled": true
+     }
+    ],
+    "all": [
+     {
+      "text": "Liberty",
+      "size": 15,
+      "weight": 500,
+      "wcag": 18.33,
+      "need": 4.5,
+      "apca": 100.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Search or tell Liber",
+      "size": 13,
+      "weight": 400,
+      "wcag": 9.31,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Ctrl K",
+      "size": 11,
+      "weight": 500,
+      "wcag": 10.34,
+      "need": 4.5,
+      "apca": 75.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Today",
+      "size": 14,
+      "weight": 400,
+      "wcag": 13.07,
+      "need": 4.5,
+      "apca": 78.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Inbox",
+      "size": 14,
+      "weight": 400,
+      "wcag": 10.17,
+      "need": 4.5,
+      "apca": 64.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Held",
+      "size": 12,
+      "weight": 400,
+      "wcag": 10.1,
+      "need": 4.5,
+      "apca": 64.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Learn",
+      "size": 14,
+      "weight": 400,
+      "wcag": 13.03,
+      "need": 4.5,
+      "apca": 78.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Lockdown",
+      "size": 14,
+      "weight": 500,
+      "wcag": 15.82,
+      "need": 4.5,
+      "apca": 99.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Spaces",
+      "size": 12,
+      "weight": 500,
+      "wcag": 10.11,
+      "need": 4.5,
+      "apca": 64.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Zitemaker",
+      "size": 14,
+      "weight": 400,
+      "wcag": 9.99,
+      "need": 4.5,
+      "apca": 64.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft",
+      "size": 14,
+      "weight": 400,
+      "wcag": 12.77,
+      "need": 4.5,
+      "apca": 78.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "In focus",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.82,
+      "need": 4.5,
+      "apca": 64.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Startup",
+      "size": 14,
+      "weight": 400,
+      "wcag": 9.94,
+      "need": 4.5,
+      "apca": 64.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Life",
+      "size": 14,
+      "weight": 400,
+      "wcag": 9.92,
+      "need": 4.5,
+      "apca": 64.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Lockdown",
+      "size": 13,
+      "weight": 500,
+      "wcag": 18.19,
+      "need": 4.5,
+      "apca": 100.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "still tracing",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 12.66,
+      "need": 4.5,
+      "apca": 78.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Claude Code",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 17.67,
+      "need": 4.5,
+      "apca": 100.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "41:08",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 12.66,
+      "need": 4.5,
+      "apca": 78.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Locked in",
+      "size": 14,
+      "weight": 600,
+      "wcag": 14.25,
+      "need": 4.5,
+      "apca": 98.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Minecraft \u00b7 VaultShop sign fix",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 11.18,
+      "need": 4.5,
+      "apca": 76.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "2:49",
+      "size": 136,
+      "weight": 200,
+      "wcag": 17.76,
+      "need": 3.0,
+      "apca": 100.5,
+      "need_lc": 45,
+      "disabled": false
+     },
+     {
+      "text": ":12",
+      "size": 136,
+      "weight": 200,
+      "wcag": 6.93,
+      "need": 3.0,
+      "apca": 47.9,
+      "need_lc": 45,
+      "disabled": false
+     },
+     {
+      "text": "Opens by itself at . You threw the switch at , m",
+      "size": 15,
+      "weight": 400,
+      "wcag": 12.49,
+      "need": 4.5,
+      "apca": 78.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "12:30",
+      "size": 15,
+      "weight": 500,
+      "wcag": 17.65,
+      "need": 4.5,
+      "apca": 100.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "09:41",
+      "size": 15,
+      "weight": 400,
+      "wcag": 12.47,
+      "need": 4.5,
+      "apca": 78.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "34",
+      "size": 15,
+      "weight": 400,
+      "wcag": 12.41,
+      "need": 4.5,
+      "apca": 77.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "09:41",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.72,
+      "need": 4.5,
+      "apca": 64.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Now 10:15",
+      "size": 12,
+      "weight": 500,
+      "wcag": 17.24,
+      "need": 4.5,
+      "apca": 100.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "12:30",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.02,
+      "need": 4.5,
+      "apca": 63.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Held",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 12.47,
+      "need": 4.5,
+      "apca": 78.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "X",
+      "size": 13.5,
+      "weight": 500,
+      "wcag": 17.41,
+      "need": 4.5,
+      "apca": 100.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tried twice",
+      "size": 12,
+      "weight": 400,
+      "wcag": 11.37,
+      "need": 4.5,
+      "apca": 72.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "YouTube",
+      "size": 13.5,
+      "weight": 500,
+      "wcag": 17.38,
+      "need": 4.5,
+      "apca": 100.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Quiet",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.71,
+      "need": 4.5,
+      "apca": 64.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Steam and games",
+      "size": 13.5,
+      "weight": 500,
+      "wcag": 16.82,
+      "need": 4.5,
+      "apca": 100.0,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Quiet",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.39,
+      "need": 4.5,
+      "apca": 63.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Adult sites",
+      "size": 13.5,
+      "weight": 500,
+      "wcag": 17.04,
+      "need": 4.5,
+      "apca": 100.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Quiet",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.31,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "You asked to open X",
+      "size": 13,
+      "weight": 500,
+      "wcag": 17.03,
+      "need": 4.5,
+      "apca": 100.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Folding early goes in your weekly review",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 12.2,
+      "need": 4.5,
+      "apca": 77.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Cool down",
+      "size": 12,
+      "weight": 400,
+      "wcag": 12.31,
+      "need": 4.5,
+      "apca": 77.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Confess",
+      "size": 12,
+      "weight": 500,
+      "wcag": 16.99,
+      "need": 4.5,
+      "apca": 100.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Liber's turn",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.44,
+      "need": 4.5,
+      "apca": 63.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Hold for seconds",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.51,
+      "need": 4.5,
+      "apca": 63.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "10",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.52,
+      "need": 4.5,
+      "apca": 63.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Type it word for word. Paste is off.",
+      "size": 13,
+      "weight": 400,
+      "wcag": 12.21,
+      "need": 4.5,
+      "apca": 77.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "the shop signs I promised to fix today.",
+      "size": 15,
+      "weight": 400,
+      "wcag": 9.68,
+      "need": 4.5,
+      "apca": 62.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "I am choosing the timeline over",
+      "size": 15,
+      "weight": 400,
+      "wcag": 18.11,
+      "need": 4.5,
+      "apca": 100.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Never mind, stay locked in",
+      "size": 15,
+      "weight": 600,
+      "wcag": 15.32,
+      "need": 4.5,
+      "apca": 92.8,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Finish the sentence to keep going",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.51,
+      "need": 4.5,
+      "apca": 63.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Keep going",
+      "size": 12.5,
+      "weight": 500,
+      "wcag": 9.52,
+      "need": 4.5,
+      "apca": 63.9,
+      "need_lc": 60,
+      "disabled": true
+     },
+     {
+      "text": "Liber",
+      "size": 14,
+      "weight": 500,
+      "wcag": 17.87,
+      "need": 4.5,
+      "apca": 100.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Holding the line with you",
+      "size": 12,
+      "weight": 400,
+      "wcag": 12.8,
+      "need": 4.5,
+      "apca": 78.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "This week",
+      "size": 13,
+      "weight": 500,
+      "wcag": 16.72,
+      "need": 4.5,
+      "apca": 99.9,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "kept, folded",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 11.97,
+      "need": 4.5,
+      "apca": 77.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "4",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 11.97,
+      "need": 4.5,
+      "apca": 77.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "1",
+      "size": 12.5,
+      "weight": 400,
+      "wcag": 11.97,
+      "need": 4.5,
+      "apca": 77.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tue",
+      "size": 11,
+      "weight": 400,
+      "wcag": 9.32,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Wed",
+      "size": 11,
+      "weight": 400,
+      "wcag": 9.32,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Thu",
+      "size": 11,
+      "weight": 400,
+      "wcag": 9.34,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Fri",
+      "size": 11,
+      "weight": 400,
+      "wcag": 9.34,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Sat",
+      "size": 11,
+      "weight": 400,
+      "wcag": 9.34,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Sun",
+      "size": 11,
+      "weight": 400,
+      "wcag": 9.34,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Mon",
+      "size": 11,
+      "weight": 400,
+      "wcag": 16.36,
+      "need": 4.5,
+      "apca": 99.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Thursday you folded 22 minutes in. Today you're ",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.26,
+      "need": 4.5,
+      "apca": 63.6,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "34",
+      "size": 12,
+      "weight": 400,
+      "wcag": 9.34,
+      "need": 4.5,
+      "apca": 63.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "09:41",
+      "size": 11.5,
+      "weight": 400,
+      "wcag": 9.84,
+      "need": 4.5,
+      "apca": 64.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Locked until 12:30. Claude Code's updates still ",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.45,
+      "need": 4.5,
+      "apca": 100.3,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "SignStore saves before the chunk loads. Drafting",
+      "size": 13,
+      "weight": 400,
+      "wcag": 11.49,
+      "need": 4.5,
+      "apca": 77.2,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Claude Code found it",
+      "size": 13,
+      "weight": 500,
+      "wcag": 16.07,
+      "need": 4.5,
+      "apca": 99.5,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "10:14",
+      "size": 11.5,
+      "weight": 400,
+      "wcag": 9.79,
+      "need": 4.5,
+      "apca": 64.1,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "open X for 5 min, I need to check something",
+      "size": 14,
+      "weight": 400,
+      "wcag": 13.88,
+      "need": 4.5,
+      "apca": 97.7,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Check what, exactly? Say it and I'll find it for",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.63,
+      "need": 4.5,
+      "apca": 100.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "You're 34 minutes into a fix that's nearly done.",
+      "size": 14,
+      "weight": 400,
+      "wcag": 17.63,
+      "need": 4.5,
+      "apca": 100.4,
+      "need_lc": 60,
+      "disabled": false
+     },
+     {
+      "text": "Tell Liber what's pulling you",
+      "size": 14,
+      "weight": 400,
+      "wcag": 9.09,
+      "need": 4.5,
+      "apca": 63.4,
+      "need_lc": 60,
+      "disabled": false
+     }
+    ]
+   },
+   "controls": {
+    ".tape .cells i.on": {
+     "min": 3.88,
+     "n": 11,
+     "required_3_to_1": true
+    },
+    ".send": {
+     "min": 14.76,
+     "n": 1,
+     "required_3_to_1": true
+    },
+    ".btn.stay": {
+     "min": 14.23,
+     "n": 1,
+     "required_3_to_1": true
+    },
+    ".knob": {
+     "min": 3.27,
+     "n": 1,
+     "required_3_to_1": true
+    },
+    ".field": {
+     "min": 3.92,
+     "n": 1,
+     "required_3_to_1": true
+    },
+    ".week .days i.kept": {
+     "min": 4.49,
+     "n": 4,
+     "required_3_to_1": true
+    },
+    ".week .days i.fold": {
+     "min": 4.31,
+     "n": 1,
+     "required_3_to_1": true
+    },
+    ".week .days i.now": {
+     "min": 4.23,
+     "n": 1,
+     "required_3_to_1": true
+    }
+   },
+   "chroma": {
+    "neutral_pct": 99.46,
+    "terracotta_pct": 0.47,
+    "other_chromatic_pct": 0.07
+   },
+   "errors": []
+  }
+ }
+}

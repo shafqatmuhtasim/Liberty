@@ -11,7 +11,7 @@ export function ReceiptPage() {
     <>
       <Section
         title="States"
-        note="Done: ink text with a cobalt check. Undone: the line goes quiet, says so, and offers Redo with a counter-clockwise arrow. The ghost button is 28px in a 36px pill with 4px of padding: concentric."
+        note="Done: ink text with an emerald tick. Undone: the line goes quiet, says so, and offers Redo with a counter-clockwise arrow. The ghost button is 28px in a 36px row with 4px of padding: concentric."
         code={`<Receipt onAction={undo}>Cut today to two small things</Receipt>
 <Receipt state="undone" onAction={redo}>Cut today to two small things</Receipt>`}
       >

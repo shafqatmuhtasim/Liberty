@@ -57,7 +57,7 @@ export function CodeBlock({ code }: { code: string }) {
     <div className="relative bg-surface">
       <pre
         tabIndex={0}
-        className="overflow-x-auto px-5 py-4 pe-16 font-mono text-code text-ink-2 -outline-offset-2"
+        className="overflow-x-auto px-5 py-4 pe-16 font-sans text-code text-ink-2 -outline-offset-2"
       >
         <code>
           {tokenize(source).map((token, index) => (

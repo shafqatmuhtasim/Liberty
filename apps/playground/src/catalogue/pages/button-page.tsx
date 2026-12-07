@@ -37,7 +37,7 @@ export function ButtonPage() {
     <>
       <Section
         title="Variants and states"
-        note="Hover only answers on a fine pointer. Pressed shrinks to 0.96 and is forced here with data-force, so the real styles draw it."
+        note="Hover only answers on a fine pointer. Pressed shrinks to 0.97 and is forced here with data-force, so the real styles draw it."
         code={`<Button variant="primary">Label</Button>
 <Button variant="secondary">Label</Button>
 <Button variant="ghost">Label</Button>

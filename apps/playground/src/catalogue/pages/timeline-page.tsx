@@ -6,7 +6,7 @@ export function TimelinePage() {
     <>
       <Section
         title="Past, now and future"
-        note="A rail runs through every marker. Past rows are muted, the now row is cobalt and a little bolder."
+        note="A rail runs through every marker. Past rows are muted, the now row is terracotta and a little bolder."
         code={`<Timeline label="Your day">
   <TimelineItem state="past" time="08:15" title="Review pull requests" note="Zitemaker" />
   <TimelineItem state="now" time="09:41" title="Now" />

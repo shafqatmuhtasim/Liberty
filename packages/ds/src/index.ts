@@ -19,6 +19,7 @@ export type { CheckProps } from "./components/check";
 export { CommandBar, CommandBarField, CommandBarPanel } from "./components/command-bar";
 export type {
   CommandBarFieldProps,
+  CommandBarFieldSize,
   CommandBarProps,
   CommandGroup,
   CommandItem,
@@ -26,21 +27,27 @@ export type {
   CommandTrailing,
 } from "./components/command-bar";
 export { Counter } from "./components/counter";
-export type { CounterProps, CounterSize } from "./components/counter";
+export type { CounterProps, CounterSize, CounterTone } from "./components/counter";
 export { Dot } from "./components/dot";
 export type { DotProps, DotVariant } from "./components/dot";
+export { DotMatrix } from "./components/dot-matrix";
+export type { DotMatrixProps } from "./components/dot-matrix";
 export { Field } from "./components/field";
 export type { FieldProps, FieldVariant } from "./components/field";
 export { HoldButton } from "./components/hold-button";
-export type { HoldButtonProps } from "./components/hold-button";
+export type { HoldButtonProps, HoldButtonSize } from "./components/hold-button";
 export { IconButton } from "./components/icon-button";
 export type { IconButtonProps } from "./components/icon-button";
 export { Kbd } from "./components/kbd";
 export type { KbdProps, KbdVariant } from "./components/kbd";
 export { Mark } from "./components/mark";
 export type { MarkBrand, MarkProps, MarkTone } from "./components/mark";
+export { Meter } from "./components/meter";
+export type { MeterLabels, MeterProps, MeterSize } from "./components/meter";
 export { Monogram } from "./components/monogram";
 export type { MonogramProps, MonogramSize } from "./components/monogram";
+export { NavItem } from "./components/nav-item";
+export type { NavItemLayout, NavItemProps } from "./components/nav-item";
 export { Pill } from "./components/pill";
 export type { PillProps, PillVariant } from "./components/pill";
 export { RailItem } from "./components/rail-item";
@@ -49,6 +56,10 @@ export { Ring } from "./components/ring";
 export type { RingProps, RingSize } from "./components/ring";
 export { Segmented } from "./components/segmented";
 export type { SegmentedOption, SegmentedProps, SegmentedVariant } from "./components/segmented";
+export { SlideSwitch } from "./components/slide-switch";
+export type { SlideSwitchProps } from "./components/slide-switch";
+export { SpaceOrb } from "./components/space-orb";
+export type { SpaceName, SpaceOrbProps, SpaceOrbSize, SpaceOrbSpec } from "./components/space-orb";
 export { Swatch } from "./components/swatch";
 export type { SwatchProps } from "./components/swatch";
 export { Tile } from "./components/tile";
@@ -76,7 +87,9 @@ export { Receipt } from "./components/receipt";
 export type { ReceiptProps, ReceiptState, ReceiptTone } from "./components/receipt";
 export { Scenery, SceneryPicker, SceneryTitle } from "./components/scenery";
 export type { SceneryChoice, SceneryGroup, SceneryInk, SceneryPickerProps, SceneryProps, SceneryTitleProps } from "./components/scenery";
+export { TextShimmer } from "./components/text-shimmer";
+export type { TextShimmerProps, TextShimmerSpeed } from "./components/text-shimmer";
 export { Thought } from "./components/thought";
-export type { ThoughtProps } from "./components/thought";
+export type { ThoughtProps, ThoughtReveal, ThoughtStep, ThoughtStepStatus } from "./components/thought";
 export { Toast, Toaster, dismissToast, toast } from "./components/toast";
 export type { ToastAction, ToastOptions, ToastProps } from "./components/toast";

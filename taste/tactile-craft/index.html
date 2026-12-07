@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Tactile Craft</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root { --canvas: #e5e5e7; --canvas-ink: #6e6e73; }
+  :root {
+    --taste-outer: #d9d9d9;
+    --taste-ground: #fcfcfc;
+    --taste-card: #ffffff;
+    --taste-ink: #1b1b1b;
+    --taste-ink-soft: #5d5d5d;
+    --taste-ink-muted: #76767c;
+    --taste-line: rgb(0 0 0 / 0.08);
+    --taste-warm: #d9795a;
+    --taste-warm-track: #ece9e6;
+    --taste-sans: 'Inter', system-ui, sans-serif;
+    --taste-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · TACTILE CRAFT
+Source:   User reference (Minimal inbox with beveled dark pill, terracotta meter, feathered sky art) · captured 2026-12-07
+          source.png is the reference: not committed, remove it before sharing
+Feels:    quiet white craft elevated by physical hardware details: beveled obsidian pills, warm meters, feathered sky art
+Rules:    - 87% light neutral shell (#fcfcfc / #ffffff) framing surgical warm accent #d9795a (≤5% area)
+          - Primary pill uses #1b1b1b gradient + 1px inset top specular rgb(255 255 255 / 0.24) + subtle shadow
+          - Hardware meters use 3px×22px vertical pill ticks spaced 4px apart on #ece9e6 inactive tracks
+          - Editorial banners feather softly into #ffffff over bottom 35% so art never boxes off the UI
+          - Hairlines stay 1px rgb(0 0 0 / 0.08) with 14px card corners and 9999px action pills
+Swaps:    Custom sans → Inter (400, 500, 600): closest open geometric-humanist sans
+Avoid:    flat lifeless black buttons without specular depth, hard-edged dark photo banners, loud chrome
+-->
+
+<template id="source" data-name="Source · tactile minimal inbox (1500×2000)" data-w="400">
+  <style>
+    :host { display: block; background: var(--taste-card); font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    .cap { padding: 10px 14px; border-top: 1px solid var(--taste-line); }
+  </style>
+  <img src="source.png" alt="Original tactile minimal inbox reference">
+  <div class="cap">1500×2000 px · Beveled CTA, warm segmented meter &amp; feathered banner ref</div>
+</template>
+
+<template id="palette" data-name="Palette · quiet white shell and terracotta hardware spark" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 24px; }
+    .strip { display: flex; height: 96px; border-radius: 12px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .keys i { display: block; width: 14px; height: 14px; border-radius: 4px; margin-bottom: 6px; outline: 1px solid var(--taste-line); }
+    .role { color: var(--taste-ink-soft); font-size: 12px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:67;background:#ffffff"></div>
+      <div style="flex:20;background:#fcfcfc"></div>
+      <div style="flex:5;background:#dbe7f2"></div>
+      <div style="flex:4;background:#d9795a"></div>
+      <div style="flex:2;background:#5d5d5d"></div>
+      <div style="flex:2;background:#1b1b1b"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#ffffff"></i>#ffffff<div class="role">cards &amp; rows · 67%</div></div>
+      <div><i style="background:#fcfcfc"></i>#fcfcfc<div class="role">canvas &amp; rail · 20%</div></div>
+      <div><i style="background:#dbe7f2"></i>#dbe7f2<div class="role">feathered sky tint · 5%</div></div>
+      <div><i style="background:#d9795a"></i>#d9795a<div class="role">hardware meter · 4%</div></div>
+      <div><i style="background:#5d5d5d"></i>#5d5d5d<div class="role">secondary ink · 2%</div></div>
+      <div><i style="background:#1b1b1b"></i>#1b1b1b<div class="role">beveled CTA &amp; ink · 2%</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Inter crisp editorial-instrument mix" data-w="540">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 24px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; }
+    .aa { font-size: 96px; line-height: 0.85; letter-spacing: -0.04em; font-weight: 500; }
+    .set { font-size: 14px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 18px; border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--taste-line); font-size: 18px; letter-spacing: -0.015em; }
+    .weights span { font-size: 12px; font-weight: 400; color: var(--taste-ink-muted); }
+    .name { grid-column: 1 / -1; margin-top: 12px; font-size: 12px; color: var(--taste-ink-muted); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="weights">
+      <div style="font-weight:500">Focus streak 14 days <span>500 · pill labels, card titles</span></div>
+      <div style="font-weight:400">Focus streak 14 days <span>400 · summaries, timestamps</span></div>
+    </div>
+    <div class="name">Inter (400, 500) · tabular figures on live counters</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · calm density with clear anchors" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 200px; align-items: baseline; gap: 20px; padding: 14px 24px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 22px; }
+    .row:last-child { padding-bottom: 22px; }
+    .label { font-size: 12px; color: var(--taste-ink-muted); text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row"><span style="font:500 20px/26px var(--taste-sans);letter-spacing:-0.02em">Daily signal rhythm</span><span class="label">section · 500 · 20/26 · -0.02em</span></div>
+  <div class="row"><span style="font:500 14px/20px var(--taste-sans);letter-spacing:-0.01em">Weekly rhythm · 18 of 20</span><span class="label">meter · 500 · 14/20 · -0.01em</span></div>
+  <div class="row"><span style="font:400 13.5px/20px var(--taste-sans);color:var(--taste-ink-soft)">Calm surfaces let one warm instrument carry the room.</span><span class="label">body · 400 · 13.5/20 · 0</span></div>
+  <div class="row"><span style="font:400 12px/16px var(--taste-sans);color:var(--taste-ink-muted)">05.16 · 3 items pending</span><span class="label">stamp · 400 · 12/16 · tabular</span></div>
+</template>
+
+<template id="signature" data-name="Signature · hardware meter and feathered sky header" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); padding: 24px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .meter-card { background: #fff; border: 1px solid var(--taste-line); border-radius: 14px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .left { display: flex; align-items: center; gap: 12px; }
+    .dot { width: 28px; height: 28px; border-radius: 99px; background: radial-gradient(circle at 35% 30%, #f5b49b, #d9795a); }
+    .title { font: 500 14px/18px var(--taste-sans); color: var(--taste-ink); }
+    .sub { font: 400 12px/16px var(--taste-sans); color: var(--taste-ink-muted); }
+    .ticks { display: flex; gap: 4px; align-items: center; }
+    .ticks i { display: block; width: 4px; height: 22px; border-radius: 2px; background: var(--taste-warm); }
+    .ticks i.off { background: var(--taste-warm-track); }
+    .art-card { position: relative; background: #fff; border: 1px solid var(--taste-line); border-radius: 16px; overflow: hidden; }
+    .sky { height: 112px; padding: 22px 20px; position: relative;
+      background:
+        radial-gradient(60% 90% at 78% 28%, rgb(255 255 255 / 0.92) 0%, transparent 65%),
+        radial-gradient(45% 80% at 32% 75%, rgb(164 217 174 / 0.45) 0%, transparent 70%),
+        linear-gradient(180deg, #98cdf2 0%, #d9ecfa 62%, #ffffff 100%); }
+    .sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 58%, #ffffff 100%); }
+    .sky h3 { position: relative; z-index: 1; margin: 0; font: 500 17px/22px var(--taste-sans); letter-spacing: -0.02em; color: var(--taste-ink); }
+    .sky p { position: relative; z-index: 1; margin: 4px 0 0; font: 400 13px/18px var(--taste-sans); color: var(--taste-ink-soft); }
+  </style>
+  <div class="stack">
+    <div class="meter-card">
+      <div class="left"><div class="dot"></div><div><div class="title">Deep Focus</div><div class="sub">18 / 22 blocks</div></div></div>
+      <div class="ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i></div>
+    </div>
+    <div class="art-card">
+      <div class="sky">
+        <h3>Clear morning window</h3>
+        <p>Two hours protected before your first call.</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="bevel-pill" data-name="Button · beveled obsidian pill and quiet pills" data-w="540">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); }
+    .row { display: flex; gap: 12px; padding: 24px; align-items: center; flex-wrap: wrap; }
+    button { font: 500 13.5px/1 var(--taste-sans); letter-spacing: -0.01em; border-radius: 9999px; padding: 10px 18px; cursor: pointer; border: 0; transition: transform 140ms var(--taste-ease), filter 140ms; }
+    .bevel { color: #fff; background: linear-gradient(180deg, #323236 0%, #171719 100%);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 2px 5px rgb(0 0 0 / 0.18), 0 0 0 1px #111; }
+    .bevel:hover, .bevel.h { filter: brightness(1.12); }
+    .bevel:active, .bevel.p { transform: scale(0.97); }
+    .soft { color: var(--taste-ink); background: #f4f4f5; box-shadow: inset 0 0 0 1px var(--taste-line); }
+    .soft:hover { background: #ebebee; }
+    button:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="row">
+    <button class="bevel" type="button">Continue</button>
+    <button class="bevel h" type="button">Hover</button>
+    <button class="bevel p" type="button">Press</button>
+    <button class="soft" type="button">Inbox · 14</button>
+  </div>
+</template>
+
+<template id="application" data-name="Application · habit rhythm instrument card" data-w="500">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); padding: 24px; }
+    .card { background: #fff; border: 1px solid var(--taste-line); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .top { display: flex; justify-content: space-between; align-items: baseline; }
+    .name { font: 500 14px/18px var(--taste-sans); color: var(--taste-ink); }
+    .meta { font: 400 12px/16px var(--taste-sans); color: var(--taste-ink-muted); font-variant-numeric: tabular-nums; }
+    .bar { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
+    .bar i { display: block; height: 20px; border-radius: 4px; background: var(--taste-warm); }
+    .bar i.gap { background: var(--taste-warm-track); }
+    .act { align-self: start; font: 500 12.5px/1 var(--taste-sans); color: #fff; border: 0; border-radius: 9999px; padding: 8px 14px; cursor: pointer;
+      background: linear-gradient(180deg, #323236 0%, #171719 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24); }
+    .act:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
+  </style>
+  <div class="card">
+    <div class="top"><span class="name">Sleep before 00:30</span><span class="meta">11 of 14 nights</span></div>
+    <div class="bar"><i></i><i></i><i class="gap"></i><i></i><i></i><i></i><i></i><i class="gap"></i><i></i><i></i><i></i><i class="gap"></i><i></i><i></i></div>
+    <button class="act" type="button">Log tonight</button>
+  </div>
+</template>
+</body>
+</html>

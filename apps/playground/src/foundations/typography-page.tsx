@@ -4,45 +4,42 @@ import type { ReactNode } from "react";
 import { Chip, DocSection } from "../shell/doc-section";
 import { textToken, textTokenNames } from "./tokens";
 
-type Family = "sans" | "serif" | "pixel" | "mono";
+type Family = "sans" | "counter";
 
 interface Spec {
   family: Family;
-  weight?: "bold";
+  weight?: "bold" | "medium";
   sample: string;
   usage: string;
 }
 
-const SERIF_NOTE = "App only: the room greeting and room titles";
-const PIXEL_NOTE = "Live counters only";
+const TITLE_NOTE = "A room's greeting and titles, in Inter at medium weight";
 
-/** How each token is shown and what it is for. Every token in the stylesheet needs a line here. */
+/** How each token is shown and what it is for. Every token in the stylesheet needs a line here. Everything is Inter. */
 const SPECS: Readonly<Record<string, Spec>> = {
   micro: { family: "sans", sample: "Key caps and badges, 0123456789", usage: "Key caps, badge counts and tiny meta." },
   caption: { family: "sans", sample: "Timeline times and quiet meta, 11:42", usage: "Timeline times and the label under a specimen." },
   label: { family: "sans", sample: "Meta, hints and small controls", usage: "Meta text: hints, table headers, the line under a title and small controls." },
-  "body-sm": { family: "sans", sample: "Buttons, timeline titles and list rows", usage: "Buttons, timeline titles and list rows." },
-  body: { family: "sans", sample: "Default interface text, set in Inter", usage: "Default text for the interface, and Liber's lines." },
-  "body-lg": { family: "sans", sample: "Fields and the longest lines", usage: "Fields on Lockdown, navigation and card titles." },
-  lead: { family: "sans", sample: "The longer line under a heading", usage: "The longer line under a heading and under the greeting." },
+  "body-sm": { family: "sans", sample: "Buttons, timeline titles and list rows", usage: "Buttons, navigation rows, Liber's lines and list rows." },
+  body: { family: "sans", sample: "Default interface text, set in Inter", usage: "Default text for the interface, and the title of a row." },
+  "body-lg": { family: "sans", sample: "Fields and the longest lines", usage: "Fields and card titles." },
+  lead: { family: "sans", sample: "The longer line under a heading", usage: "The longer line under a heading." },
   subtitle: { family: "sans", sample: "One line under the page title", usage: "The line under a docs page title." },
   heading: { family: "sans", weight: "bold", sample: "Section heading", usage: "Section headings. Semibold, tracking -0.02em." },
   display: { family: "sans", weight: "bold", sample: "Page title", usage: "Page titles. Semibold, tracking -0.03em." },
-  code: { family: "mono", sample: "<Button variant=\"primary\" />", usage: "Code blocks and inline snippets, in the system monospace." },
-  "title-sm": { family: "serif", sample: "A quiet morning", usage: SERIF_NOTE },
-  title: { family: "serif", sample: "Three things matter today", usage: SERIF_NOTE },
-  "title-lg": { family: "serif", sample: "Good morning", usage: SERIF_NOTE },
-  headline: { family: "serif", sample: "Your week, softened", usage: SERIF_NOTE },
-  hero: { family: "serif", sample: "Today", usage: SERIF_NOTE },
-  counter: { family: "pixel", sample: "24:58", usage: PIXEL_NOTE },
-  "counter-xl": { family: "pixel", sample: "09:41", usage: PIXEL_NOTE },
+  code: { family: "sans", sample: "<Button variant=\"primary\" />", usage: "Code blocks and inline snippets, in Inter like everything else." },
+  "title-sm": { family: "sans", weight: "medium", sample: "A quiet morning", usage: TITLE_NOTE },
+  title: { family: "sans", weight: "medium", sample: "Three things today", usage: `${TITLE_NOTE}, on a phone` },
+  "title-lg": { family: "sans", weight: "medium", sample: "Good morning.", usage: "The Today greeting and every room title" },
+  headline: { family: "sans", weight: "medium", sample: "Your week, softened", usage: TITLE_NOTE },
+  hero: { family: "sans", weight: "medium", sample: "Today", usage: TITLE_NOTE },
+  counter: { family: "counter", sample: "24:58", usage: "Live counters, with tabular figures" },
+  "counter-xl": { family: "counter", sample: "2:49:12", usage: "The Lockdown clock, set light at 136px" },
 };
 
 const FAMILY_CLASS: Readonly<Record<Family, string>> = {
   sans: "font-sans",
-  serif: "font-serif",
-  pixel: "font-pixel",
-  mono: "font-mono",
+  counter: "font-sans tabular-nums",
 };
 
 /** A class per token, written whole so the stylesheet scanner finds it. */
@@ -96,15 +93,11 @@ function Heading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 
 function Example({ row }: { row: Row }) {
   const { spec } = row;
-  const serif = spec.family === "serif";
-  if (spec.family === "pixel") {
+  if (spec.family === "counter") {
     return <Counter value={spec.sample} size={row.name === "counter-xl" ? "xl" : "md"} />;
   }
   return (
-    <p
-      {...(serif ? { "data-serif-specimen": "" } : {})}
-      className={cn(FAMILY_CLASS[spec.family], SIZE_CLASS[row.name], spec.weight && "font-bold", "min-w-0 text-ink")}
-    >
+    <p className={cn(FAMILY_CLASS[spec.family], SIZE_CLASS[row.name], spec.weight === "bold" && "font-bold", spec.weight === "medium" && "font-medium", "min-w-0 text-ink")}>
       {spec.sample}
     </p>
   );

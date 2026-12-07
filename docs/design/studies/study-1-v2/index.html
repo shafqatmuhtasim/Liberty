@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en" data-mood="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liberty Instrument v2</title>
+<link rel="stylesheet" href="../shared/inter.css">
+<link rel="stylesheet" href="../shared/craft.css">
+<script src="../shared/icons.js"></script>
+<script src="../shared/interact.js"></script>
+<script>
+/* mood: dawn (default) | dusk | paper. shot=1 hides the reviewer switcher. */
+(function(){var q=new URLSearchParams(location.search),m=q.get('mood');
+  if(m&&/^(dawn|dusk|paper)$/.test(m))document.documentElement.dataset.mood=m;
+  if(q.get('shot')==='1')document.documentElement.dataset.shot='1'})();
+</script>
+<style>
+/* ───────────────────────── Study 1 v2 · Instrument ─────────────────────────
+   Calm zinc ladder and hairlines, unchanged. What's new:
+   · one painted place (art/dawn, art/dusk, art/night) feathered into the canvas;
+   · instruments get real material: recessed wells, dot-matrix fills, knurled metal;
+   · Lockdown is the same ridgeline after dark, built around one physical switch. */
+:root{
+  --rail:#FAFAFA; --canvas:#FCFCFC; --card:#FFFFFF; --sunk:#F4F4F5; --sunk2:#EDEDEF;
+  --ink:#18181B; --ink2:#52525B; --ink3:#6B6B74; --ring:#8A8A93; --ink-art:#36363C;
+  --line:rgb(24 24 27 / .075); --line2:rgb(24 24 27 / .12);
+  --terra:#D9795A; --terra-hi:#CF6C4A; --terra-mid:#C4623F; --terra-lo:#B65533; --terra-ink:#A4472A; --terra-soft:#F6E4DC;
+  --live:#2F9E6A; --off:#E3E3E7;
+  --lift:0 1px 2px rgb(24 24 27 / .04), 0 2px 8px -2px rgb(24 24 27 / .05);
+  --float:0 1px 1px rgb(24 24 27 / .04), 0 10px 30px -10px rgb(24 24 27 / .16);
+  --r-nav:8px; --r-row:12px; --r-card:16px; --r-frame:28px; --focus:#18181B;
+  /* film grain, used only inside materials (pills, wells, paper mood), never as a page overlay */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* dot-matrix screen printed into instrument fills */
+  --dots:radial-gradient(circle at 50% 50%,rgb(90 30 10 / .11) 0 .65px,transparent 1.05px);
+  --plate:url(art/dawn.jpg);
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-feature-settings:'calt' 1; -webkit-font-smoothing:antialiased;
+  color:var(--ink); letter-spacing:-0.006em;
+}
+html[data-mood=dusk]{--plate:url(art/dusk.jpg)}
+html[data-mood=paper]{--plate:none}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--rail)}
+body{font-size:14px;line-height:1.45;overflow:hidden}
+i,em,cite,var,dfn,address{font-style:normal}
+button,input,kbd,code,samp,pre,textarea,select{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0}
+.ph{flex:none;display:block}
+.num{font-variant-numeric:tabular-nums}
+:is(.label,.meta,.date,.chip,.key,small,.hint,.scale,.daysep,.from,.ro,.sync,.note,.why,.agentpill,.mini em){letter-spacing:0}
+.view{display:none}
+html[data-view=desktop] #desktop, html[data-view=mobile] #mobile, html[data-view=lockdown] #lockdown{display:flex}
+html[data-view=lockdown], html[data-view=lockdown] body{background:#07080B}
+html[data-view=mobile], html[data-view=mobile] body{background:var(--canvas)}
+
+/* ── shared atoms ── */
+.mark{width:20px;height:20px;color:var(--ink)}
+.mark svg{width:100%;height:100%;display:block}
+.orb{width:14px;height:14px;border-radius:50%;flex:none;position:relative;
+  background:radial-gradient(circle at 32% 28%,rgb(255 255 255 / .85) 0 12%,transparent 46%),
+             radial-gradient(circle at 68% 78%,var(--o2),transparent 72%),var(--o1);
+  box-shadow:inset 0 0 0 .5px rgb(0 0 0 / .12),0 1px 2px rgb(0 0 0 / .08)}
+.orb.z{--o1:#8FB7E3;--o2:#3E6FB0}
+.orb.m{--o1:#A6C98C;--o2:#4C7A3A}
+.orb.s{--o1:#F0B38C;--o2:#C2612F}
+.orb.l{--o1:#D7B9D9;--o2:#8A5E95}
+.key{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:500;color:var(--ink2);
+  background:linear-gradient(180deg,#fff,#F6F6F7);box-shadow:inset 0 0 0 1px var(--line2),0 1px 0 rgb(24 24 27 / .16);font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;position:relative;isolation:isolate}
+/* charcoal pill: bevel, a lit top edge and a little film grain in the material */
+.btn.primary,.send{color:#FAFAFA;background:linear-gradient(180deg,#3A3A41 0%,#222227 52%,#18181C 100%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .18),inset 0 -1px 0 rgb(0 0 0 / .4),0 0 0 1px #111113,0 1px 2px rgb(0 0 0 / .2),0 6px 12px -6px rgb(0 0 0 / .4)}
+.btn.primary::before,.send::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--grain);opacity:.22;mix-blend-mode:soft-light;z-index:-1;pointer-events:none}
+.btn.primary .ph{color:#FAFAFA}
+.btn.soft{background:linear-gradient(180deg,#F7F7F8,#EFEFF1);color:var(--ink);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px var(--line),0 1px 1px rgb(24 24 27 / .05)}
+.btn.ghost{color:var(--ink2);padding:0 10px}
+.btn.sm{height:28px;padding:0 12px;font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:var(--sunk);color:var(--ink2);font-size:12px;font-weight:500;box-shadow:inset 0 0 0 1px var(--line)}
+/* checks: a shallow recessed cup that takes a charcoal fill when done */
+.check{width:20px;height:20px;border-radius:50%;flex:none;background:linear-gradient(180deg,#F1F1F3,#FFFFFF 70%);
+  box-shadow:inset 0 0 0 1.5px var(--ring),inset 0 2px 3px rgb(24 24 27 / .10)}
+.dot{width:6px;height:6px;border-radius:50%;flex:none}
+.label{font-size:12px;color:var(--ink3);font-weight:500;letter-spacing:0}
+
+/* segmented hardware meter, seated in a recessed well */
+.well{padding:3px;border-radius:7px;background:linear-gradient(180deg,#ECECEF,#F5F5F6);
+  box-shadow:inset 0 1px 2px rgb(24 24 27 / .12),inset 0 0 0 1px rgb(24 24 27 / .05),0 1px 0 #fff}
+.meter{display:flex;gap:2px;align-items:stretch;height:20px}
+.meter i{flex:1;border-radius:2px;background:linear-gradient(180deg,#E6E6EA,#DCDCE1);box-shadow:inset 0 1px 0 rgb(255 255 255 / .7)}
+.meter i.on{background:var(--dots) 0 0/3px 3px,linear-gradient(180deg,var(--terra-hi),var(--terra-mid) 45%,var(--terra-lo));
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(120 40 20 / .18)}
+.meter i.part{background:var(--dots) 0 0/3px 3px,linear-gradient(90deg,var(--terra-mid) 0 var(--p),#DEDEE2 var(--p))}
+
+/* ───────────────────────── Desktop ───────────────────────── */
+#desktop{height:100vh;padding-block:10px;padding-inline:0 10px}
+.side{width:236px;flex:none;display:flex;flex-direction:column;padding-block:8px 6px;padding-inline:14px 12px}
+.brand{display:flex;align-items:center;gap:9px;height:40px;padding:0 6px}
+.brand b{font-size:15px;font-weight:500;letter-spacing:-0.015em;flex:1}
+.iconbtn{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--ink3)}
+.search{margin:10px 0 14px;display:flex;align-items:center;gap:8px;height:34px;padding-block:0;padding-inline:10px 6px;border-radius:10px;background:var(--card);
+  box-shadow:inset 0 0 0 1px var(--line),0 1px 1px rgb(0 0 0 / .02);color:var(--ink3);font-size:13px}
+.search .grow{flex:1}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:var(--r-nav);color:var(--ink2);font-size:14px;text-decoration:none}
+.nav a .ph{color:var(--ink3)}
+.nav a.on{background:var(--card);color:var(--ink);font-weight:500;box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgb(0 0 0 / .04)}
+.nav a.on .ph{color:var(--ink)}
+.nav a em{font-style:normal;margin-inline-start:auto;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.nav a em.badge{min-width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--sunk2);color:var(--ink2);font-weight:500}
+.side h6{font-size:12px;font-weight:500;color:var(--ink3);padding:0 10px;margin:22px 0 6px;display:flex;align-items:center;justify-content:space-between}
+.side h6 .ph{color:var(--ink3)}
+.nav a .orb{margin:0 1px}
+.side .foot{margin-top:auto;display:flex;flex-direction:column;gap:1px}
+
+.frame{flex:1;display:flex;min-width:0;background:var(--canvas);border-radius:var(--r-frame);position:relative;
+  box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0 / .03),0 8px 24px -12px rgb(0 0 0 / .06);overflow:hidden}
+
+.today{flex:1;min-width:0;position:relative;padding:0 40px 28px;display:flex;flex-direction:column;overflow:hidden}
+/* the atmosphere: a painted place, full strength at the top, dissolving into the canvas
+   before any card starts, so the UI never sits on a dark or busy patch */
+.sky{position:absolute;inset:0 0 auto 0;height:440px;pointer-events:none;
+  background:var(--plate) 50% 0/max(100%,980px) auto no-repeat;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 58%,rgb(0 0 0 / .6) 76%,rgb(0 0 0 / .15) 90%,transparent 100%);
+          mask-image:linear-gradient(180deg,#000 0%,#000 58%,rgb(0 0 0 / .6) 76%,rgb(0 0 0 / .15) 90%,transparent 100%)}
+/* a breath of canvas where the reading starts keeps the zinc calm in charge */
+.sky::after{content:"";position:absolute;inset:0;background:
+  radial-gradient(46% 34% at 22% 40%,rgb(252 252 252 / .5),rgb(252 252 252 / 0) 100%),
+  radial-gradient(20% 18% at 2% 4%,rgb(252 252 252 / .45),rgb(252 252 252 / 0) 100%),
+  linear-gradient(180deg,rgb(252 252 252 / 0) 34%,rgb(252 252 252 / .3) 62%,rgb(252 252 252 / .72))}
+html[data-mood=paper] .sky{background:none;-webkit-mask-image:none;mask-image:none}
+html[data-mood=paper] .sky::after{background:radial-gradient(120% 70% at 30% 0%,#FFFFFF 0%,rgb(255 255 255 / 0) 70%)}
+/* zero-photo mode: the canvas itself becomes a sheet of fine paper */
+html[data-mood=paper] .frame{background:#FBFBFA}
+html[data-mood=paper] .frame::before{content:"";position:absolute;inset:0;background:var(--grain);background-size:180px;opacity:.07;mix-blend-mode:multiply;pointer-events:none;z-index:3}
+html[data-mood=paper] #mobile::before{content:"";position:absolute;inset:0;background:var(--grain);background-size:180px;opacity:.07;mix-blend-mode:multiply;pointer-events:none;z-index:30}
+
+.topbar{position:relative;display:flex;align-items:center;gap:10px;height:56px;color:var(--ink2);font-size:13px}
+.topbar .crumb{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:500}
+.topbar .sp{flex:1}
+.agentpill{display:inline-flex;align-items:center;gap:8px;height:30px;padding-block:0;padding-inline:10px 12px;border-radius:999px;background:rgb(255 255 255 / .82);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgb(0 0 0 / .03);font-size:12.5px;color:var(--ink2)}
+.agentpill b{font-weight:500;color:var(--ink)}
+.live{position:relative;width:8px;height:8px;flex:none}
+.live::before,.live::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--live)}
+.live::after{animation:ping 2.4s cubic-bezier(.2,.6,.3,1) infinite;opacity:.4}
+@keyframes ping{0%{transform:scale(1);opacity:.45}80%,100%{transform:scale(2.6);opacity:0}}
+
+.hero{position:relative;display:flex;align-items:flex-end;gap:32px;padding:34px 0 30px}
+.hero .copy{flex:1}
+.date{font-size:13px;color:var(--ink-art);display:flex;gap:8px;align-items:center}
+.date i{width:3px;height:3px;border-radius:50%;background:var(--ink3)}
+h1{font-size:34px;line-height:1.1;font-weight:500;letter-spacing:-0.028em;margin:10px 0 8px}
+.hero p{font-size:15px;color:var(--ink-art);max-width:420px}
+.energy{margin-top:20px;display:inline-flex;padding:3px;border-radius:999px;background:rgb(237 237 239 / .86);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 2px rgb(0 0 0 / .08),inset 0 0 0 1px rgb(24 24 27 / .04),0 1px 0 rgb(255 255 255 / .8)}
+.energy button{display:flex;align-items:center;gap:6px;height:30px;padding:0 14px;border-radius:999px;font-size:13px;color:var(--ink2);font-weight:500}
+.energy button.on,.menergy button.on{color:var(--ink);font-weight:600}
+.energy .ph{color:currentColor}
+
+.sleep{width:288px;flex:none;background:var(--card);border-radius:var(--r-card);padding:16px 16px 14px;box-shadow:inset 0 0 0 1px var(--line),var(--float)}
+.sleep .row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.sleep .big{font-size:22px;font-weight:500;letter-spacing:-0.02em}
+.sleep .big small{font-size:13px;color:var(--ink3);font-weight:400;letter-spacing:0;margin-inline-start:6px}
+.sleep .scale{display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
+
+.sechead{position:relative;display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px}
+.sechead h2{font-size:15px;font-weight:500;letter-spacing:-0.01em}
+.sechead span{font-size:12.5px;color:var(--ink-art);font-weight:500}
+.things{position:relative;background:var(--card);border-radius:var(--r-card);box-shadow:inset 0 0 0 1px var(--line),var(--lift);overflow:hidden}
+.thing{display:flex;align-items:center;gap:14px;padding-block:15px;padding-inline:18px 16px;min-height:68px}
+.thing+.thing{box-shadow:inset 0 1px 0 var(--line)}
+.thing .t{flex:1;min-width:0}
+.thing .t b{display:block;font-size:15px;font-weight:500;letter-spacing:-0.012em}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin-top:3px;font-size:13px;color:var(--ink2)}
+.meta > *{white-space:nowrap}
+.meta .sep{width:2px;height:2px;border-radius:50%;background:#A1A1AA}
+.thing .when{font-size:13px;color:var(--ink2)}
+
+.pair{position:relative;display:grid;grid-template-columns:1.08fr 1fr;gap:14px;margin-top:22px}
+.card{background:var(--card);border-radius:var(--r-card);box-shadow:inset 0 0 0 1px var(--line),var(--lift);padding:16px}
+.card .head{display:flex;align-items:center;gap:10px}
+.tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(180deg,#F7F7F8,#EFEFF1);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px var(--line);color:var(--ink)}
+.card .head .t{flex:1;min-width:0}
+.card .head b{display:block;font-size:14px;font-weight:500}
+.card .head small{display:block;font-size:12.5px;color:var(--ink2)}
+.card .time{font-size:13px;font-weight:500;color:var(--ink)}
+/* the coding agent's activity, drawn on a dot-matrix display */
+.matrix{position:relative;margin:14px 0 6px;padding:7px 8px;border-radius:9px;background:linear-gradient(180deg,#EDEDF0,#F6F6F7);
+  box-shadow:inset 0 1px 3px rgb(24 24 27 / .12),inset 0 0 0 1px rgb(24 24 27 / .05),0 1px 0 #fff}
+.matrix canvas{display:block;width:100%;height:30px}
+.matrix::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgb(255 255 255 / .45),rgb(255 255 255 / 0) 40%)}
+.trace{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink3)}
+.trace .sp{flex:1}
+.trace b{font-weight:500;color:var(--ink2)}
+.minis{margin-top:8px}
+.mini{display:flex;align-items:center;gap:10px;height:36px;font-size:13.5px}
+.mini .check{width:18px;height:18px}
+.mini .grow{flex:1}
+.mini em{font-style:normal;font-size:12.5px;color:var(--ink3)}
+
+/* Mirror Cards are inert copies of outside content: source chrome, the content, actions. Nothing of Liber's. */
+.mirror .src{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2)}
+.mirror .src .sp{flex:1}
+.ro{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:500;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line2)}
+.mirror h3{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;letter-spacing:-0.012em;margin:12px 0 4px}
+.mirror h3 .dot{background:var(--terra);box-shadow:0 0 0 3px var(--terra-soft)}
+.mirror p{font-size:13.5px;color:var(--ink2)}
+.mirror .acts{display:flex;gap:6px;margin-top:14px}
+.mirror .next{display:flex;align-items:center;gap:8px;margin:16px -16px -16px;padding:12px 16px;background:var(--rail);border-radius:0 0 var(--r-card) var(--r-card);box-shadow:inset 0 1px 0 var(--line);font-size:12.5px;color:var(--ink2)}
+.mirror .next b{font-weight:500;color:var(--ink)}
+.mirror .next .sp{flex:1}
+
+/* Liber drawer */
+.liber{width:376px;flex:none;background:var(--card);box-shadow:-1px 0 0 var(--line);display:flex;flex-direction:column;position:relative;z-index:1}
+.lhead{display:flex;align-items:center;gap:10px;height:64px;padding-block:0;padding-inline:18px 14px;}
+.presence{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(180deg,#F8F8F9,#EEEEF0);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px var(--line);position:relative}
+.presence .mark{width:18px;height:18px}
+[data-state=watching] .presence .mark{animation:turn 40s linear infinite}
+.presence::after{content:"";position:absolute;inset-inline-end:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:var(--terra);box-shadow:0 0 0 2px var(--card)}
+@keyframes turn{to{transform:rotate(360deg)}}
+.lhead .t{flex:1}
+.lhead b{display:block;font-size:14px;font-weight:500}
+.lhead small{display:block;font-size:12px;color:var(--ink2)}
+.stream{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:16px 18px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 48px);mask-image:linear-gradient(180deg,transparent 0,#000 48px)}
+.daysep{align-self:center;font-size:11.5px;color:var(--ink3);margin-bottom:2px}
+.msg{font-size:14px;line-height:1.5;color:var(--ink);max-width:310px}
+.msg.me{align-self:flex-end;background:var(--sunk);padding:9px 14px;border-radius:18px;border-end-end-radius:6px;box-shadow:inset 0 0 0 1px var(--line)}
+.from{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);margin-bottom:4px}
+.from .mark{width:12px;height:12px;color:var(--ink2)}
+.cite{display:inline-flex;align-items:center;gap:6px;margin-top:8px;height:26px;padding-block:0;padding-inline:8px 10px;border-radius:8px;font-size:12px;color:var(--ink2);background:var(--rail);box-shadow:inset 0 0 0 1px var(--line)}
+.cite .dot{width:5px;height:5px;background:var(--terra)}
+.receipt{display:flex;align-items:center;gap:10px;padding-block:8px;padding-inline:12px 6px;border-radius:12px;background:var(--rail);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--ink2)}
+.receipt .ok{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(180deg,#3AAE78,#268A5B);box-shadow:inset 0 1px 0 rgb(255 255 255 / .3),0 0 0 .5px rgb(0 0 0 / .15)}
+.receipt .grow{flex:1}
+.receipt b{font-weight:500;color:var(--ink)}
+.chips{display:flex;gap:6px;margin-top:10px}
+.proposal{border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2),var(--float);padding:14px}
+.proposal .why{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.proposal b{display:block;font-size:14px;font-weight:500;margin:8px 0 10px;letter-spacing:-0.01em}
+.diff{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--rail);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;color:var(--ink2);margin-bottom:12px}
+.diff .plus{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;background:var(--terra-soft);color:var(--terra-ink)}
+.proposal .acts{display:flex;gap:6px}
+.composer{margin:0 10px 10px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2),var(--float);padding-block:12px 8px;padding-inline:14px 8px}
+.composer .ph-text{font-size:14px;color:var(--ink3);height:24px}
+.composer .bar{display:flex;align-items:center;gap:4px;margin-top:8px;color:var(--ink3)}
+.composer .bar .sp{flex:1}
+.send{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;position:relative;isolation:isolate}
+.hint{display:flex;justify-content:center;gap:6px;align-items:center;font-size:11.5px;color:var(--ink3);margin:0 0 12px}
+
+/* ───────────────────────── Mobile ───────────────────────── */
+#mobile{flex-direction:column;height:100vh;position:relative;overflow:hidden;background:var(--canvas)}
+#mobile .sky{height:430px;background-size:cover;background-position:50% 100%}
+.mtop{position:relative;display:flex;align-items:center;gap:10px;height:52px;padding:6px 18px 0}
+.mtop .mark{width:22px;height:22px}
+.mtop .sp{flex:1}
+.mhero{position:relative;padding:14px 20px 0}
+.mhero h1{font-size:30px;margin:6px 0 6px}
+.mhero p{font-size:14.5px;color:var(--ink-art)}
+.msleep{position:relative;margin:18px 16px 0;display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line),var(--float)}
+.msleep .well{flex:1}
+.msleep .meter{height:16px}
+.msleep b{font-size:15px;font-weight:500;white-space:nowrap}
+.msleep small{display:block;font-size:12px;color:var(--ink3);font-weight:400}
+.menergy{position:relative;margin:12px 16px 0;display:flex;padding:3px;border-radius:999px;background:rgb(237 237 239 / .9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 2px rgb(0 0 0 / .08),inset 0 0 0 1px rgb(24 24 27 / .04)}
+.menergy button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;height:36px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink2)}
+.msec{position:relative;padding:22px 16px 0}
+.msec .things .thing{padding:13px 14px;min-height:60px;gap:12px}
+.msec .things .thing b{font-size:14.5px}
+.msec .meta{font-size:12.5px}
+.mdock{position:absolute;inset-inline:0;bottom:0;z-index:5;background:linear-gradient(180deg,rgb(252 252 252 / 0),var(--canvas) 26px);padding:30px 12px 0}
+.mliber{background:var(--card);border-radius:22px;box-shadow:inset 0 0 0 1px var(--line2),0 -2px 30px -8px rgb(0 0 0 / .14);padding:10px}
+.mliber .receipt{margin-bottom:8px}
+.mcomp{display:flex;align-items:center;gap:10px;height:46px;padding-block:0;padding-inline:8px 4px;border-radius:14px;background:var(--rail);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink3);font-size:14px}
+.mcomp .presence{width:30px;height:30px;border-radius:9px}
+.mcomp .presence .mark{width:15px;height:15px}
+.mcomp .grow{flex:1}
+.mcomp .iconbtn{width:40px;height:40px}
+.tabs{display:flex;justify-content:space-around;height:72px;padding:8px 4px 18px}
+.tabs a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--ink3);min-width:60px;position:relative}
+.tabs a.on{color:var(--ink)}
+.tabs a .badge{position:absolute;top:-3px;inset-inline-end:12px;min-width:16px;height:16px;border-radius:8px;background:var(--ink);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+
+/* ───────────────────────── Lockdown · the same ridgeline after dark ───────────────────────── */
+#lockdown{height:100vh;width:100%;position:relative;padding-block:10px;padding-inline:0 10px;isolation:isolate;
+  --rail:#0B0C10;--canvas:#101116;--card:#17181E;--sunk:#1F2027;--sunk2:#272830;
+  --ink:#F4F4F5;--ink2:#D0D0D7;--ink3:#B8B8C2;--line:rgb(255 255 255 / .07);--line2:rgb(255 255 255 / .12);
+  --ember:#F07A50;--ember-hi:#FF9A72;--ember-lo:#C9532E;--focus:#F4F4F5;color:var(--ink)}
+.night{position:absolute;inset:0;z-index:-2;background:url(art/night.jpg) 62% 100%/cover no-repeat}
+/* the room is darker where you read and opens up toward the horizon */
+.night::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,rgb(5 6 9 / .72) 0,rgb(5 6 9 / .3) 236px,rgb(5 6 9 / 0) 50%,rgb(5 6 9 / .45) 100%),
+             linear-gradient(180deg,rgb(5 6 9 / .2),rgb(5 6 9 / 0) 40%,rgb(5 6 9 / .1) 100%)}
+#lockdown .side .nav a{color:var(--ink2)}
+#lockdown .nav a .ph{color:var(--ink3)}
+#lockdown .nav a.dim{color:var(--ink3)}
+#lockdown .nav a.dim .orb{filter:saturate(.3) brightness(.7)}
+#lockdown .nav a.on{background:rgb(255 255 255 / .07);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgb(255 255 255 / .05)}
+#lockdown .nav a.on .ph{color:var(--ink)}
+#lockdown .nav a .led{margin-inline-start:auto}
+#lockdown .search{background:rgb(255 255 255 / .05);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink3)}
+#lockdown .key{background:rgb(255 255 255 / .06);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line2)}
+#lockdown .mark{color:var(--ink)}
+#lockdown .frame{background:rgb(9 10 14 / .28);box-shadow:0 0 0 1px rgb(255 255 255 / .07),inset 0 1px 0 rgb(255 255 255 / .04),0 30px 80px -30px rgb(0 0 0 / .8)}
+.led{width:7px;height:7px;border-radius:50%;flex:none;background:radial-gradient(circle at 40% 35%,#FFD2BE 0 18%,var(--ember) 55%,var(--ember-lo));
+  box-shadow:0 0 0 1px rgb(0 0 0 / .5),0 0 8px 1px rgb(240 122 80 / .55),0 0 18px 2px rgb(240 122 80 / .22)}
+
+.room{flex:1;min-width:0;position:relative;padding:0 48px 30px;display:flex;flex-direction:column}
+.room .topbar{color:var(--ink2)}
+.room .agentpill{background:rgb(16 17 22 / .6);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink2)}
+.room .agentpill b{color:var(--ink)}
+.ends{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}
+
+.vow{margin-top:30px}
+/* the one physical control: a thrown slide-breaker in a machined plate */
+.plate{display:inline-flex;align-items:center;gap:14px;padding-block:6px;padding-inline:6px 16px;border-radius:16px;
+  background:linear-gradient(180deg,rgb(40 41 49 / .9),rgb(20 21 26 / .9));
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .1),inset 0 0 0 1px rgb(255 255 255 / .05),0 0 0 1px rgb(0 0 0 / .6),0 14px 30px -14px rgb(0 0 0 / .9)}
+.slot{position:relative;width:92px;height:34px;border-radius:11px;background:linear-gradient(180deg,#050609,#0D0E12);
+  box-shadow:inset 0 2px 5px rgb(0 0 0 / .9),inset 0 0 0 1px rgb(255 255 255 / .04),0 1px 0 rgb(255 255 255 / .06)}
+.slot .led{position:absolute;inset-inline-start:11px;top:13.5px}
+.slot .tick{position:absolute;top:10px;bottom:10px;width:1px;background:rgb(255 255 255 / .1)}
+.knob{position:absolute;inset-block:3px;inset-inline-end:3px;width:44px;border-radius:8px;
+  background:repeating-linear-gradient(90deg,rgb(255 255 255 / .1) 0 1px,rgb(0 0 0 / .16) 1px 3px),linear-gradient(180deg,#8E8F99,#73747E 55%,#62636C);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .38),inset 0 -1px 0 rgb(0 0 0 / .3),0 3px 6px rgb(0 0 0 / .7)}
+.plate .st b{display:block;font-size:14px;font-weight:600;letter-spacing:-0.01em}
+.plate .st small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}
+
+.clock{margin-top:18px;font-size:136px;line-height:.92;font-weight:200;letter-spacing:-0.055em;font-variant-numeric:tabular-nums;color:var(--ink);
+  text-shadow:0 0 60px rgb(255 160 120 / .10)}
+.clock span{color:#9A9AA6}
+.sub{margin-top:14px;font-size:15px;color:var(--ink2)}
+.sub b{color:var(--ink);font-weight:500}
+
+/* session tape: three-minute cells; the lit stretch is time already given */
+.tape{margin-top:26px}
+.tape .bed{position:relative;padding:5px;border-radius:10px;background:linear-gradient(180deg,#07080B,#0F1015);
+  box-shadow:inset 0 2px 6px rgb(0 0 0 / .85),inset 0 0 0 1px rgb(255 255 255 / .05),0 1px 0 rgb(255 255 255 / .07)}
+.tape .cells{display:flex;gap:2px;height:22px}
+.tape .cells i{flex:1;border-radius:2px;background:radial-gradient(circle,rgb(255 255 255 / .07) 0 .6px,transparent 1px) 0 0/3px 3px,#1B1C22;box-shadow:inset 0 1px 0 rgb(255 255 255 / .04)}
+.tape .cells i.on{background:radial-gradient(circle,rgb(60 14 0 / .28) 0 .7px,transparent 1.1px) 0 0/3px 3px,linear-gradient(180deg,var(--ember-hi),var(--ember) 50%,var(--ember-lo));
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),0 0 10px -1px rgb(240 122 80 / .55)}
+.tape .needle{position:absolute;top:-6px;bottom:-6px;width:2px;border-radius:1px;background:#FFE6DA;box-shadow:0 0 8px rgb(255 160 120 / .8)}
+.tape .scale{position:relative;height:18px;margin-top:8px;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.tape .scale span{position:absolute;top:0}
+.tape .scale .now{color:var(--ink);font-weight:500;transform:translateX(-50%)}
+
+/* held at the door: one machined strip, not four chips */
+.held{margin-top:24px;display:grid;grid-template-columns:auto repeat(4,1fr);align-items:stretch;border-radius:14px;
+  background:rgb(14 15 20 / .62);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgb(255 255 255 / .04)}
+.held > div{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:10px 14px;min-height:56px}
+.held > div + div{box-shadow:inset 1px 0 0 var(--line)}
+.held .hl{flex-direction:row;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);padding-inline:14px 16px}
+.held b{font-size:13.5px;font-weight:500}
+.held small{font-size:12px;color:var(--ink3)}
+.held small.hot{color:#FFB79C}
+
+/* the gauntlet: four stations; the way back is always the big button */
+.gaunt{margin-top:auto;border-radius:20px;padding:18px 20px 20px;background:rgb(16 17 22 / .74);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2);
+  box-shadow:inset 0 0 0 1px var(--line2),inset 0 1px 0 rgb(255 255 255 / .07),0 30px 60px -30px rgb(0 0 0 / .9)}
+.gtop{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--ink2)}
+.gtop b{font-weight:500;color:var(--ink);font-size:13px}
+.gtop .sp{flex:1}
+.stations{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.stn{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink3)}
+.stn i{height:4px;border-radius:2px;background:#2A2B33}
+.stn.done{color:var(--ink2)}
+.stn.done i{background:#8E8E99}
+.stn.now{color:var(--ink);font-weight:500}
+.stn.now i{background:linear-gradient(90deg,var(--ember) 0 46%,#2A2B33 46%);box-shadow:0 0 8px -2px rgb(240 122 80 / .6)}
+.confess{margin-top:16px;font-size:13px;color:var(--ink2)}
+.field{margin-top:8px;padding:13px 14px;border-radius:12px;background:#08090C;box-shadow:inset 0 0 0 1.5px rgb(255 255 255 / .44),inset 0 3px 4px -1px rgb(0 0 0 / .8);font-size:15px;color:#B4B4BE;line-height:1.4}
+.field u{text-decoration:none;color:var(--ink)}
+.field .caret{display:inline-block;width:2px;height:17px;background:var(--ember);vertical-align:-3px;margin-inline:1px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.gacts{display:flex;align-items:center;gap:12px;margin-top:16px}
+.gacts .sp{flex:1}
+.btn.stay{height:44px;padding-inline:18px 22px;font-size:15px;font-weight:600;color:#141417;gap:9px;
+  background:linear-gradient(180deg,#FFFFFF,#ECECEF 60%,#E2E2E6);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgb(0 0 0 / .12),0 0 0 1px rgb(0 0 0 / .6),0 8px 22px -6px rgb(255 255 255 / .18),0 6px 14px -6px rgb(0 0 0 / .8)}
+.btn.stay .ph{color:#141417}
+.btn.onward{height:36px;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2);cursor:not-allowed}
+.gnote{font-size:12px;color:var(--ink3)}
+
+#lockdown .liber{background:rgb(12 13 17 / .72);-webkit-backdrop-filter:blur(28px) saturate(1.1);backdrop-filter:blur(28px) saturate(1.1);box-shadow:-1px 0 0 var(--line)}
+#lockdown .presence{background:linear-gradient(180deg,#26272E,#1A1B21);box-shadow:inset 0 1px 0 rgb(255 255 255 / .08),inset 0 0 0 1px var(--line)}
+#lockdown .presence::after{background:var(--ember);box-shadow:0 0 0 2px #121318,0 0 8px rgb(240 122 80 / .6)}
+#lockdown .msg.me{background:#24252C;box-shadow:inset 0 0 0 1px var(--line)}
+#lockdown .from .mark{color:var(--ink2)}
+.relay{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgb(255 255 255 / .035);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--ink2)}
+.relay .tile{width:26px;height:26px;border-radius:8px;background:#1F2027;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+.relay b{display:block;color:var(--ink);font-weight:500}
+.week{margin:2px 14px 0;padding:14px;border-radius:14px;background:rgb(255 255 255 / .035);box-shadow:inset 0 0 0 1px var(--line)}
+.week .row{display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;color:var(--ink2)}
+.week .row b{font-size:13px;font-weight:500;color:var(--ink)}
+.week .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.week .days span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--ink3)}
+.week .days i{width:100%;height:26px;border-radius:5px;background:#1B1C22;box-shadow:inset 0 1px 2px rgb(0 0 0 / .6),inset 0 0 0 1px rgb(255 255 255 / .04)}
+.week .days i.kept{background:radial-gradient(circle,rgb(255 255 255 / .1) 0 .6px,transparent 1px) 0 0/3px 3px,linear-gradient(180deg,#868792,#6E6F79);box-shadow:inset 0 1px 0 rgb(255 255 255 / .22)}
+.week .days i.fold{background:#1B1C22;box-shadow:inset 0 0 0 1.5px rgb(255 183 156 / .55)}
+.week .days i.now{background:radial-gradient(circle,rgb(60 14 0 / .25) 0 .7px,transparent 1.1px) 0 0/3px 3px,linear-gradient(180deg,var(--ember-hi),var(--ember) 50%,var(--ember-lo));box-shadow:inset 0 1px 0 rgb(255 255 255 / .3),0 0 10px -2px rgb(240 122 80 / .6)}
+.week .days span.cur{color:var(--ink)}
+.week .foot{margin-top:12px;font-size:12px;color:var(--ink3)}
+#lockdown .composer{background:rgb(23 24 30 / .9);box-shadow:inset 0 0 0 1px var(--line2),0 10px 30px -10px rgb(0 0 0 / .7)}
+#lockdown .send{color:#141417;background:linear-gradient(180deg,#FFFFFF,#E4E4E7);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(0 0 0 / .6)}
+#lockdown .send::before{display:none}
+#lockdown .iconbtn{color:var(--ink3)}
+
+/* reviewer switcher (hidden in renders) */
+.switch{position:fixed;inset-inline-start:50%;bottom:14px;transform:translateX(-50%);z-index:50;display:flex;gap:2px;padding:3px;border-radius:999px;
+  background:rgb(24 24 27 / .86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 24px -8px rgb(0 0 0 / .5)}
+.switch a{height:28px;padding:0 12px;display:flex;align-items:center;border-radius:999px;color:#D4D4D8;font-size:12px;font-weight:500;text-decoration:none}
+.switch a.on{background:#FAFAFA;color:#18181B}
+.switch hr{width:1px;border:0;background:rgb(255 255 255 / .15);margin:6px 3px}
+html[data-shot='1'] .switch{display:none}
+
+@media (hover:hover) and (pointer:fine){
+  .nav a:not(.on):hover{background:rgb(24 24 27 / .04);color:var(--ink)}
+  .iconbtn:hover{background:var(--sunk);color:var(--ink)}
+  .btn.ghost:hover{background:var(--sunk);color:var(--ink)}
+  .btn.soft:hover{background:linear-gradient(180deg,#F2F2F4,#E9E9EC)}
+  .btn.primary:hover{background:linear-gradient(180deg,#43434B 0%,#29292F 52%,#1C1C20 100%)}
+  #lockdown .nav a:not(.on):hover{background:rgb(255 255 255 / .05)}
+  .btn.stay:hover{background:linear-gradient(180deg,#FFFFFF,#F3F3F5 60%,#E8E8EB)}
+}
+/* done state: muted, never struck through */
+.is-done .check{background:linear-gradient(180deg,#34343A,#1B1B1F);box-shadow:inset 0 1px 0 rgb(255 255 255 / .18),0 0 0 1px #111113;color:#FAFAFA}
+.is-done .t b,.is-done .grow{color:var(--ink3)}
+.energy .seg-thumb,.menergy .seg-thumb{background:linear-gradient(180deg,#FFFFFF,#FAFAFA);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgb(0 0 0 / .12),0 1px 2px rgb(0 0 0 / .1),0 3px 8px -3px rgb(0 0 0 / .14)}
+.btn .ph-play{margin-inline-start:1px}
+#mobile .btn.sm{height:36px;padding-inline:14px}
+#mobile .mtop{padding-top:max(6px,env(safe-area-inset-top))}
+#mobile .tabs{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════════ DESKTOP ═════════════════════════ -->
+<div class="view" id="desktop">
+  <aside class="side" aria-label="Liberty">
+    <div class="brand"><span class="mark" data-mark="liberty"></span><b>Liberty</b><span class="iconbtn" data-i="SidebarSimple"></span></div>
+    <div class="search"><span data-i="MagnifyingGlass:regular:15"></span><span class="grow">Search or tell Liber</span><kbd class="key">Ctrl K</kbd></div>
+    <nav class="nav">
+      <a class="on" href="#" aria-current="page" data-i="SunHorizon:fill:17">Today</a>
+      <a href="#" data-i="Tray:regular:17">Inbox<em class="badge">3</em></a>
+      <a href="#" data-i="GraduationCap:regular:17">Learn</a>
+      <a href="?view=lockdown" data-i="LockSimple:regular:17">Lockdown<em>Off</em></a>
+    </nav>
+    <h6>Spaces <span data-i="Plus:regular:14"></span></h6>
+    <nav class="nav">
+      <a href="#"><span class="orb z"></span>Zitemaker</a>
+      <a href="#"><span class="orb m"></span>Minecraft</a>
+      <a href="#"><span class="orb s"></span>Startup</a>
+      <a href="#"><span class="orb l"></span>Life</a>
+    </nav>
+    <div class="foot">
+      <nav class="nav"><a href="#" data-i="GearSix:regular:17">Settings</a></nav>
+    </div>
+  </aside>
+
+  <main class="frame">
+    <section class="today">
+      <div class="sky" data-art></div>
+      <div class="topbar">
+        <span class="crumb" data-i="SunHorizon:regular:16">Today</span>
+      </div>
+
+      <div class="hero">
+        <div class="copy">
+          <div class="date"><span>Monday, 7 December</span><i></i><span class="num">08:41</span></div>
+          <h1>Good morning.</h1>
+          <p>Short night. Three things today, and the scary one goes first.</p>
+          <div class="energy" aria-label="Energy" data-seg data-thumb>
+            <button class="on" data-i="BatteryLow:regular:16">Low battery</button>
+            <button data-i="BatteryMedium:regular:16">Normal</button>
+            <button data-i="BatteryFull:regular:16">Full send</button>
+          </div>
+        </div>
+        <div class="sleep">
+          <div class="row"><div class="label">Last night</div><div class="label num">01:20 – 07:10</div></div>
+          <div class="big num">5h 50m<small>of 8h</small></div>
+          <div class="well" style="margin-top:12px"><div class="meter" id="sleepMeter"></div></div>
+        </div>
+      </div>
+
+      <div data-tally><div class="sechead"><h2>Three things</h2><span class="num" data-count>0 of 3</span></div>
+      <div class="things">
+        <div class="thing">
+          <span class="check"></span>
+          <div class="t"><b>Fix the vanishing shop signs</b>
+            <div class="meta"><span class="orb m"></span>Minecraft<span class="sep"></span><span class="num">about 90 min</span>
+              <span class="chip" style="margin-inline-start:4px" data-i="ArrowCounterClockwise:regular:12">Back from Saturday</span></div></div>
+          <button class="btn primary" data-i="Play:fill:13">Start</button>
+        </div>
+        <div class="thing">
+          <span class="check"></span>
+          <div class="t"><b>Reply to Nadia about the landing page</b>
+            <div class="meta"><span class="orb z"></span>Zitemaker<span class="sep"></span><span class="num">10 min</span></div></div>
+          <button class="btn soft sm">Open draft</button>
+        </div>
+        <div class="thing">
+          <span class="check"></span>
+          <div class="t"><b>Gym, push day</b>
+            <div class="meta"><span class="orb l"></span>Life</div></div>
+          <span class="when num">18:00</span>
+        </div>
+      </div></div>
+
+      <div class="pair">
+        <div class="card">
+          <div class="head">
+            <span class="tile" data-i="Terminal:regular:17"></span>
+            <div class="t"><b>While Claude Code works</b><small>Tracing the sign save path in VaultShop</small></div>
+            <span class="time num" id="agentClock">03:12</span>
+          </div>
+          <div class="matrix" aria-label="Claude Code activity, last two minutes"><canvas id="matrix"></canvas></div>
+          <div class="trace"><span><b class="num">14</b> files read</span><span>·</span><span><b class="num">3</b> edits</span><span class="sp"></span><span>live</span><span class="live"></span></div>
+          <div class="minis">
+            <div class="mini"><span class="check"></span><span class="grow">Refill your water</span><em class="num">1 min</em></div>
+            <div class="mini"><span class="check"></span><span class="grow">Answer one Discord ticket</span><em class="num">2 min</em></div>
+          </div>
+        </div>
+
+        <div class="card mirror">
+          <div class="src"><span data-i="GithubLogo:regular:16"></span>GitHub<span style="color:var(--ink3)">vaultshop</span><span class="sp"></span><span class="ro" data-i="Eye:regular:12">Mirror</span><span class="num" style="color:var(--ink3)">8m</span></div>
+          <h3><span class="dot"></span>Tests failed on main</h3>
+          <p>persistsSignsAfterRestart expected 4 signs, found 0.</p>
+          <div class="acts"><button class="btn soft sm" data-i="ChatCircle:regular:14">Pull into chat</button><button class="btn ghost sm">Done</button></div>
+          <div class="next"><span data-i="DiscordLogo:regular:15"></span><b>2 new tickets</b> in #support<span class="sp"></span><span class="num" style="color:var(--ink3)">31m</span></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="liber" aria-label="Liber" data-state="watching">
+      <div class="lhead">
+        <span class="presence"><span class="mark" data-mark="liber"></span></span>
+        <div class="t"><b>Liber</b><small>Looking at Today with you</small></div>
+        <span class="iconbtn" data-i="ClockCounterClockwise"></span><span class="iconbtn" data-i="SidebarSimple"></span>
+      </div>
+      <div class="stream">
+        <div class="daysep num">Today, 07:52</div>
+        <div><div class="from" aria-label="Liber"><span class="mark" data-mark="liber"></span></div>
+          <div class="msg">Morning. You were up until 01:20, so I kept today to three things.</div></div>
+        <div class="receipt" data-undo="Gym is back at <span class=&quot;num&quot;>17:00</span>"><span class="ok" data-i="Check:bold:11"></span><span class="grow rtext">Moved <b>gym</b> from <span class="num">17:00</span> to <span class="num">18:00</span></span><button class="btn ghost sm" data-i="ArrowCounterClockwise:regular:13">Undo</button></div>
+        <div class="msg me">ugh the sign bug is lowkey scaring me</div>
+        <div><div class="from" aria-label="Liber"><span class="mark" data-mark="liber"></span></div>
+          <div class="msg">It's probably one listener saving too early. The red test on main is the same bug, so one fix clears both.</div>
+          <span class="cite"><span class="dot"></span>Tests failed on main</span>
+          <div class="chips"><button class="btn soft sm" data-i="Scissors:regular:13">Shrink it to 5 min</button><button class="btn ghost sm">Not yet</button></div></div>
+        <div class="proposal">
+          <div class="why" data-i="ShieldCheck:regular:14">From a Discord message, so I'm asking first</div>
+          <b>Add “Signs vanish after restart” to Minecraft</b>
+          <div class="diff"><span class="plus" data-i="Plus:bold:10"></span>New VaultShop 2.4 task, linked to the failing test</div>
+          <div class="acts"><button class="btn primary sm">Add task</button><button class="btn ghost sm">Dismiss</button></div>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="ph-text">Ramble to Liber</div>
+        <div class="bar"><span class="iconbtn" data-i="Paperclip:regular:17"></span><span class="iconbtn" data-i="Waveform:regular:17"></span><span class="sp"></span><span class="iconbtn" data-i="Microphone:regular:17"></span><span class="send" data-i="ArrowUp:bold:15"></span></div>
+      </div>
+      <div class="hint"><kbd class="key">Alt Space</kbd>from anywhere</div>
+    </aside>
+  </main>
+</div>
+
+<!-- ═════════════════════════ MOBILE ═════════════════════════ -->
+<div class="view" id="mobile">
+  <div class="sky" data-art></div>
+  <div class="mtop"><span class="mark" data-mark="liberty"></span><span class="sp"></span>
+    <span class="agentpill"><span class="live"></span><b>Claude Code</b><span class="num">03:12</span></span></div>
+  <div class="mhero">
+    <div class="date"><span>Monday, 7 December</span><i></i><span class="num">08:41</span></div>
+    <h1>Good morning.</h1>
+    <p>Short night. Three things today, and the scary one goes first.</p>
+  </div>
+  <div class="msleep"><b class="num">5h 50m<small>last night</small></b><div class="well"><div class="meter" id="sleepMeterM"></div></div></div>
+  <div class="menergy" aria-label="Energy" data-seg data-thumb><button class="on" data-i="BatteryLow:regular:15">Low</button><button data-i="BatteryMedium:regular:15">Normal</button><button data-i="BatteryFull:regular:15">Full send</button></div>
+  <div class="msec">
+    <div data-tally><div class="sechead"><h2>Three things</h2><span class="num" data-count>0 of 3</span></div>
+    <div class="things">
+      <div class="thing"><span class="check"></span><div class="t"><b>Fix the vanishing shop signs</b>
+        <div class="meta"><span class="orb m"></span>Minecraft<span class="sep"></span><span class="num">90 min</span></div></div>
+        <button class="btn primary sm" data-i="Play:fill:12">Start</button></div>
+      <div class="thing"><span class="check"></span><div class="t"><b>Reply to Nadia</b>
+        <div class="meta"><span class="orb z"></span>Zitemaker<span class="sep"></span>Draft ready</div></div></div>
+      <div class="thing"><span class="check"></span><div class="t"><b>Gym, push day</b>
+        <div class="meta"><span class="orb l"></span>Life<span class="sep"></span><span class="num">18:00</span></div></div></div>
+    </div></div>
+  </div>
+  <div class="mdock">
+    <div class="mliber">
+      <div class="receipt" data-undo="Gym is back at <span class=&quot;num&quot;>17:00</span>"><span class="ok" data-i="Check:bold:11"></span><span class="grow rtext">Moved <b>gym</b> to <span class="num">18:00</span></span><button class="btn ghost sm">Undo</button></div>
+      <div class="mcomp"><span class="presence"><span class="mark" data-mark="liber"></span></span><span class="grow">Ramble to Liber</span><span class="iconbtn" data-i="Microphone:regular:18"></span></div>
+    </div>
+    <nav class="tabs">
+      <a class="on" href="#" data-i="SunHorizon:fill:22">Today</a>
+      <a href="#" data-i="SquaresFour:regular:22">Spaces</a>
+      <a href="#" data-i="Tray:regular:22">Inbox<span class="badge num">3</span></a>
+      <a href="#" data-i="GraduationCap:regular:22">Learn</a>
+      <a href="?view=lockdown" data-i="LockSimple:regular:22">Lockdown</a>
+    </nav>
+  </div>
+</div>
+
+<!-- ═════════════════════════ LOCKDOWN ═════════════════════════ -->
+<div class="view" id="lockdown">
+  <div class="night" data-art></div>
+  <aside class="side" aria-label="Liberty">
+    <div class="brand"><span class="mark" data-mark="liberty"></span><b>Liberty</b><span class="iconbtn" data-i="SidebarSimple"></span></div>
+    <div class="search"><span data-i="MagnifyingGlass:regular:15"></span><span class="grow">Search or tell Liber</span><kbd class="key">Ctrl K</kbd></div>
+    <nav class="nav">
+      <a href="?view=desktop" data-i="SunHorizon:regular:17">Today</a>
+      <a class="dim" href="#" data-i="Tray:regular:17">Inbox<em>Held</em></a>
+      <a href="#" data-i="GraduationCap:regular:17">Learn</a>
+      <a class="on" href="#" aria-current="page" data-i="LockSimple:fill:17">Lockdown<span class="led" aria-label="On"></span></a>
+    </nav>
+    <h6>Spaces</h6>
+    <nav class="nav">
+      <a class="dim" href="#"><span class="orb z"></span>Zitemaker</a>
+      <a href="#"><span class="orb m"></span>Minecraft<em>In focus</em></a>
+      <a class="dim" href="#"><span class="orb s"></span>Startup</a>
+      <a class="dim" href="#"><span class="orb l"></span>Life</a>
+    </nav>
+  </aside>
+  <main class="frame">
+    <section class="room">
+      <div class="topbar"><span class="crumb" data-i="LockSimple:regular:16">Lockdown</span><span class="sp"></span>
+        <span class="agentpill"><span class="live"></span><b>Claude Code</b>still tracing<span class="num">41:08</span></span></div>
+
+      <div class="vow">
+        <div class="plate" role="switch" aria-checked="true" aria-label="Lockdown breaker, on">
+          <span class="slot"><span class="led"></span><span class="tick" style="inset-inline-start:30px"></span><span class="knob"></span></span>
+          <span class="st"><b>Locked in</b><small><span class="orb m" style="width:11px;height:11px"></span>Minecraft · VaultShop sign fix</small></span>
+        </div>
+        <div class="clock" aria-label="2 hours 49 minutes 12 seconds left">2:49<span>:12</span></div>
+        <p class="sub">Opens by itself at <b class="num">12:30</b>. You threw the switch at <span class="num">09:41</span>, <span class="num">34</span> minutes ago.</p>
+        <div class="tape">
+          <div class="bed"><div class="cells" id="tape"></div><span class="needle" id="needle"></span></div>
+          <div class="scale" id="tapeScale"><span class="num" style="inset-inline-start:0">09:41</span><span class="now num" id="nowLbl">Now 10:15</span><span class="num" style="inset-inline-end:0">12:30</span></div>
+        </div>
+      </div>
+
+      <div class="held" aria-label="Held until 12:30">
+        <div class="hl"><span data-i="HandPalm:regular:16"></span>Held</div>
+        <div><b>X</b><small class="hot">Tried twice</small></div>
+        <div><b>YouTube</b><small>Quiet</small></div>
+        <div><b>Steam and games</b><small>Quiet</small></div>
+        <div><b>Adult sites</b><small>Quiet</small></div>
+      </div>
+
+      <div class="gaunt" role="group" aria-label="Unlock gauntlet">
+        <div class="gtop"><b>You asked to open X</b><span class="sp"></span><span>Folding early goes in your weekly review</span></div>
+        <div class="stations">
+          <div class="stn done"><i></i>Cool down</div>
+          <div class="stn now"><i></i>Confess</div>
+          <div class="stn"><i></i>Liber's turn</div>
+          <div class="stn"><i></i><span>Hold for <span class="num">10</span> seconds</span></div>
+        </div>
+        <div class="confess">Type it word for word. Paste is off.</div>
+        <div class="field"><u>I am choosing the timeline over</u><span class="caret"></span>the shop signs I promised to fix today.</div>
+        <div class="gacts">
+          <button class="btn stay" data-i="LockSimple:fill:17">Never mind, stay locked in</button>
+          <span class="sp"></span>
+          <span class="gnote">Finish the sentence to keep going</span>
+          <button class="btn onward sm" aria-disabled="true">Keep going</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="liber" aria-label="Liber">
+      <div class="lhead">
+        <span class="presence"><span class="mark" data-mark="liber"></span></span>
+        <div class="t"><b>Liber</b><small>Holding the line with you</small></div>
+        <span class="iconbtn" data-i="SidebarSimple"></span>
+      </div>
+      <div class="week" aria-label="Locks this week">
+        <div class="row"><b>This week</b><span><span class="num">4</span> kept, <span class="num">1</span> folded</span></div>
+        <div class="days">
+          <span><i class="kept"></i>Tue</span><span><i class="kept"></i>Wed</span><span><i class="fold"></i>Thu</span><span><i class="kept"></i>Fri</span><span><i class="kept"></i>Sat</span><span><i></i>Sun</span><span class="cur"><i class="now"></i>Mon</span>
+        </div>
+        <div class="foot">Thursday you folded 22 minutes in. Today you're at <span class="num">34</span>.</div>
+      </div>
+      <div class="stream">
+        <div class="daysep num">09:41</div>
+        <div><div class="from" aria-label="Liber"><span class="mark" data-mark="liber"></span></div>
+          <div class="msg">Locked until 12:30. Claude Code's updates still come through, everything else waits.</div></div>
+        <div class="relay"><span class="tile" data-i="Terminal:regular:14"></span><div><b>Claude Code found it</b>SignStore saves before the chunk loads. Drafting a fix now.</div></div>
+        <div class="daysep num">10:14</div>
+        <div class="msg me">open X for 5 min, I need to check something</div>
+        <div><div class="from" aria-label="Liber"><span class="mark" data-mark="liber"></span></div>
+          <div class="msg">Check what, exactly? Say it and I'll find it for you, no feed attached.</div></div>
+        <div><div class="from" aria-label="Liber"><span class="mark" data-mark="liber"></span></div>
+          <div class="msg">You're 34 minutes into a fix that's nearly done. X will still be there at 12:30.</div></div>
+      </div>
+      <div class="composer">
+        <div class="ph-text">Tell Liber what's pulling you</div>
+        <div class="bar"><span class="sp"></span><span class="iconbtn" data-i="Microphone:regular:17"></span><span class="send" data-i="ArrowUp:bold:15"></span></div>
+      </div>
+      <div style="height:4px"></div>
+    </aside>
+  </main>
+</div>
+
+<nav class="switch" aria-label="Study views">
+  <a data-v="desktop" href="?view=desktop">Today</a><a data-v="mobile" href="?view=mobile">Phone</a><a data-v="lockdown" href="?view=lockdown">Lockdown</a>
+  <hr><a data-m="dawn" href="#">Dawn</a><a data-m="dusk" href="#">Golden hour</a><a data-m="paper" href="#">Paper</a>
+</nav>
+
+<script>
+function meter(id,n,filled,partial){var el=document.getElementById(id);if(!el)return;var h='';for(var i=0;i<n;i++){
+  if(i<filled)h+='<i class="on"></i>';else if(i===filled&&partial)h+='<i class="part" style="--p:'+partial+'%"></i>';else h+='<i></i>'}el.innerHTML=h}
+meter('sleepMeter',24,17,50);   /* 5h50m of 8h, 20 min per segment */
+meter('sleepMeterM',24,17,50);
+
+/* session tape: 09:41 → 12:30 is 169 min, 3 min per cell; 34 min elapsed */
+(function(){var n=56,el=document.getElementById('tape'),h='';var lit=Math.floor(34/169*n);for(var i=0;i<n;i++)h+='<i'+(i<lit?' class="on"':'')+'></i>';el.innerHTML=h;
+  function place(){var bed=el.parentNode,f=34/169,x=5+(bed.clientWidth-10)*f;document.getElementById('needle').style.insetInlineStart=(x-1)+'px';
+    var lbl=document.getElementById('nowLbl');lbl.style.insetInlineStart=Math.max(x,70)+'px'}
+  place();addEventListener('resize',place);if(document.fonts)document.fonts.ready.then(place)})();
+
+/* dot-matrix activity display: one column per second of Claude Code tool activity */
+(function(){var cv=document.getElementById('matrix');if(!cv)return;var ctx=cv.getContext('2d'),rows=7,pitch=4.4,data=[],seed=11;
+  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  function next(t){var burst=Math.sin(t*0.21)*0.5+0.5,v=Math.round((burst*0.7+rnd()*0.45)*rows);return Math.max(1,Math.min(rows,v))}
+  var cols=0,t=0;
+  function size(){var r=Math.max(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;ctx.setTransform(r,0,0,r,0,0);
+    cols=Math.floor(w/pitch);while(data.length<cols)data.unshift(next(t++));data=data.slice(-cols);draw()}
+  function draw(){var w=cv.clientWidth,h=cv.clientHeight,ry=h/rows;ctx.clearRect(0,0,w,h);
+    for(var c=0;c<cols;c++){var v=data[c],age=c/cols;for(var r=0;r<rows;r++){var on=(rows-r)<=v;
+      ctx.beginPath();ctx.arc(c*pitch+pitch/2,r*ry+ry/2,1.25,0,7);
+      ctx.fillStyle=on?(age>0.7?'#D46F4F':'rgba(212,111,79,'+(0.5+0.5*age)+')'):'#DEDEE3';ctx.fill()}}}
+  size();addEventListener('resize',size);
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.shot==='1';
+  if(!still)setInterval(function(){data.push(next(t++));data.shift();draw()},600)})();
+
+/* reviewer switcher */
+(function(){var q=new URLSearchParams(location.search),v=document.documentElement.dataset.view,m=document.documentElement.dataset.mood;
+  document.querySelectorAll('.switch [data-v]').forEach(function(a){a.classList.toggle('on',a.dataset.v===v);var u=new URLSearchParams(q);u.set('view',a.dataset.v);a.href='?'+u})
+  document.querySelectorAll('.switch [data-m]').forEach(function(a){a.classList.toggle('on',a.dataset.m===m);var u=new URLSearchParams(q);u.set('mood',a.dataset.m);a.href='?'+u})})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7873 @@
+{
+ "desktop": {
+  "errors": [],
+  "rendered": {
+   "Inter": 2076
+  },
+  "fam": {
+   "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 310
+  },
+  "styles": {
+   "normal": 310
+  },
+  "texts": [
+   {
+    "text": "Liberty",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      49,
+      28.125,
+      48.875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Search or tell Liber",
+    "cls": "grow",
+    "color": "rgb(107, 107, 116)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      47,
+      76.578125,
+      113.8125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Ctrl K",
+    "cls": "key",
+    "color": "rgb(82, 82, 91)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      182.46875,
+      77.03125,
+      29.53125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today",
+    "cls": "on",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      123.84375,
+      40.46875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Inbox",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      158.84375,
+      35.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "3",
+    "cls": "badge",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      200.15625,
+      160.296875,
+      7.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Learn",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      193.84375,
+      37.359375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Lockdown",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      228.84375,
+      67.359375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Off",
+    "cls": "em",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      196.6875,
+      230.296875,
+      17.3125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Spaces",
+    "cls": "h6",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      24,
+      278,
+      41.96875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Zitemaker",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      308.234375,
+      64.875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      343.234375,
+      62.03125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Startup",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      378.234375,
+      47.75,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Life",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      413.234375,
+      23.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Settings",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      857.84375,
+      53.1875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today",
+    "cls": "crumb",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      300,
+      29.578125,
+      37.546875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Monday, 7 December",
+    "cls": "span",
+    "color": "rgb(54, 54, 60)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      101,
+      131.234375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "08:41",
+    "cls": "num",
+    "color": "rgb(54, 54, 60)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      426.234375,
+      101,
+      37.21875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Good morning.",
+    "cls": "h1",
+    "color": "rgb(24, 24, 27)",
+    "size": 34,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      126.84375,
+      229.375,
+      41
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Short night. Three things today, and the scary o",
+    "cls": "p",
+    "color": "rgb(54, 54, 60)",
+    "size": 15,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      175.234375,
+      388.640625,
+      19
+     ],
+     [
+      276,
+      196.984375,
+      31.40625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Low battery",
+    "cls": "on",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 600,
+    "opacity": 1,
+    "rects": [
+     [
+      315,
+      247.3125,
+      73.578125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Normal",
+    "cls": "button",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      438.578125,
+      247.3125,
+      44.515625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Full send",
+    "cls": "button",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      533.09375,
+      247.3125,
+      54.703125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Last night",
+    "cls": "label",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      742,
+      161.453125,
+      56.328125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "01:20 – 07:10",
+    "cls": "label num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      916.90625,
+      161.453125,
+      81.09375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "5h 50m",
+    "cls": "big num",
+    "color": "rgb(24, 24, 27)",
+    "size": 22,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      742,
+      191.84375,
+      78.8125,
+      26
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "of 8h",
+    "cls": "small",
+    "color": "rgb(107, 107, 116)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      826.8125,
+      199.84375,
+      32.21875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Three things",
+    "cls": "h2",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      278,
+      304.734375,
+      88.46875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "0 of 3",
+    "cls": "num",
+    "color": "rgb(54, 54, 60)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      977.359375,
+      307.734375,
+      34.640625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Fix the vanishing shop signs",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      351.484375,
+      197.625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      377.8125,
+      58.40625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "about 90 min",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      423.40625,
+      377.8125,
+      81.0625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Back from Saturday",
+    "cls": "chip",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      540.46875,
+      378.53125,
+      112.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Start",
+    "cls": "btn primary",
+    "color": "rgb(250, 250, 250)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      954.53125,
+      365.4375,
+      29.46875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Reply to Nadia about the landing page",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      428.234375,
+      265.5625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Zitemaker",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      452.984375,
+      61.046875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "10 min",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      426.046875,
+      452.984375,
+      42.578125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Open draft",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      923.296875,
+      440.96875,
+      62.703125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Gym, push day",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      501.828125,
+      104.8125,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Life",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      526.578125,
+      22.515625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "18:00",
+    "cls": "when num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      961.265625,
+      514.203125,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "While Claude Code works",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      334,
+      598.421875,
+      170.21875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tracing the sign save path in VaultShop",
+    "cls": "small",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      334,
+      618.71875,
+      233.296875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "03:12",
+    "cls": "time num",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      599.203125,
+      608.203125,
+      36.71875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "files read",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      307.359375,
+      700.84375,
+      54.796875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "14",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      292,
+      700.84375,
+      15.359375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "·",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      368.15625,
+      700.84375,
+      3.375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "edits",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      385.21875,
+      700.84375,
+      30.203125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "3",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      377.53125,
+      700.84375,
+      7.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "live",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      602.984375,
+      700.84375,
+      18.9375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Refill your water",
+    "cls": "grow",
+    "color": "rgb(24, 24, 27)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      320,
+      734.453125,
+      101.484375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "1 min",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      603.09375,
+      735.171875,
+      32.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Answer one Discord ticket",
+    "cls": "grow",
+    "color": "rgb(24, 24, 27)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      320,
+      770.453125,
+      164.96875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "2 min",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      603.09375,
+      771.171875,
+      32.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "GitHub",
+    "cls": "src",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      705.921875,
+      599.359375,
+      40.203125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "vaultshop",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      754.125,
+      599.359375,
+      56.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Mirror",
+    "cls": "ro",
+    "color": "rgb(82, 82, 91)",
+    "size": 11.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      930.515625,
+      600.078125,
+      33.609375,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "8m",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      979.125,
+      599.359375,
+      18.875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tests failed on main",
+    "cls": "h3",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      695.921875,
+      630.421875,
+      139.296875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "persistsSignsAfterRestart expected 4 signs, foun",
+    "cls": "p",
+    "color": "rgb(82, 82, 91)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      681.921875,
+      656.171875,
+      315.03125,
+      16
+     ],
+     [
+      681.921875,
+      675.734375,
+      11.875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Pull into chat",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      713.921875,
+      714.234375,
+      75.609375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Done",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      819.53125,
+      714.234375,
+      31.0625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "in #support",
+    "cls": "next",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      790.609375,
+      765.296875,
+      66.578125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "2 new tickets",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      704.921875,
+      765.296875,
+      77.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "31m",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      971.125,
+      765.296875,
+      26.875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Liber",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1114,
+      24.15625,
+      33.265625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Looking at Today with you",
+    "cls": "small",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1114,
+      44.453125,
+      148.5,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today, 07:52",
+    "cls": "daysep num",
+    "color": "rgb(107, 107, 116)",
+    "size": 11.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1205.84375,
+      200.390625,
+      72.3125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Morning. You were up until 01:20, so I kept toda",
+    "cls": "msg",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      248.0625,
+      276.734375,
+      17
+     ],
+     [
+      1072,
+      269.0625,
+      138.234375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Moved from to",
+    "cls": "grow rtext",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1112,
+      313.640625,
+      44.96875,
+      16
+     ],
+     [
+      1183.765625,
+      313.640625,
+      35.421875,
+      16
+     ],
+     [
+      1255.921875,
+      313.640625,
+      18.859375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "gym",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1156.96875,
+      313.640625,
+      26.796875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "17:00",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1219.1875,
+      313.640625,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "18:00",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1274.78125,
+      313.640625,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Undo",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1362.328125,
+      314,
+      31.671875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "ugh the sign bug is lowkey scaring me",
+    "cls": "msg me",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1148.375,
+      367.0625,
+      249.625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "It's probably one listener saving too early. The",
+    "cls": "msg",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      425.0625,
+      301.140625,
+      17
+     ],
+     [
+      1072,
+      446.0625,
+      283.734375,
+      17
+     ],
+     [
+      1072,
+      467.0625,
+      76.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tests failed on main",
+    "cls": "cite",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1091,
+      499.359375,
+      111.171875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Shrink it to 5 min",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1103,
+      536,
+      98.1875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Not yet",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1231.1875,
+      536,
+      42.46875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "From a Discord message, so I'm asking first",
+    "cls": "why",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1106,
+      585.0625,
+      247.46875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Add “Signs vanish after restart” to Minecraft",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1086,
+      610.453125,
+      289.640625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "New VaultShop 2.4 task, linked to the failing te",
+    "cls": "diff",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1119.328125,
+      648.75,
+      255.5625,
+      15
+     ],
+     [
+      1119.328125,
+      666.875,
+      21.5625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Add task",
+    "cls": "btn primary sm",
+    "color": "rgb(250, 250, 250)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1098,
+      709.9375,
+      51.921875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Dismiss",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1179.921875,
+      709.9375,
+      45.953125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Ramble to Liber",
+    "cls": "ph-text",
+    "color": "rgb(107, 107, 116)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1078,
+      775,
+      101.78125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "from anywhere",
+    "cls": "hint",
+    "color": "rgb(107, 107, 116)",
+    "size": 11.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1235.296875,
+      860.65625,
+      81.90625,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Alt Space",
+    "cls": "key",
+    "color": "rgb(82, 82, 91)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1172.796875,
+      860.03125,
+      50.5,
+      14
+     ]
+    ],
+    "disabled": false
+   }
+  ],
+  "controls": [
+   {
+    "sel": ".check",
+    "i": 0,
+    "box": [
+     294,
+     363.859375,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 1,
+    "box": [
+     294,
+     439.03125,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 2,
+    "box": [
+     294,
+     512.625,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 3,
+    "box": [
+     292,
+     734.234375,
+     18,
+     18
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 4,
+    "box": [
+     292,
+     770.234375,
+     18,
+     18
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 0,
+    "box": [
+     745,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 1,
+    "box": [
+     755.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 2,
+    "box": [
+     766,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 3,
+    "box": [
+     776.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 4,
+    "box": [
+     787,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 5,
+    "box": [
+     797.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 6,
+    "box": [
+     808,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 7,
+    "box": [
+     818.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 8,
+    "box": [
+     829,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 9,
+    "box": [
+     839.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 10,
+    "box": [
+     850,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 11,
+    "box": [
+     860.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 12,
+    "box": [
+     871,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 13,
+    "box": [
+     881.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 14,
+    "box": [
+     892,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 15,
+    "box": [
+     902.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 16,
+    "box": [
+     913,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".btn.primary",
+    "i": 0,
+    "box": [
+     920.53125,
+     357.859375,
+     77.46875,
+     32
+    ]
+   },
+   {
+    "sel": ".btn.primary",
+    "i": 1,
+    "box": [
+     1086,
+     704,
+     75.921875,
+     28
+    ]
+   },
+   {
+    "sel": ".send",
+    "i": 0,
+    "box": [
+     1378,
+     806,
+     34,
+     34
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 0,
+    "box": [
+     911.296875,
+     435.03125,
+     86.703125,
+     28
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 1,
+    "box": [
+     681.921875,
+     708.296875,
+     119.609375,
+     28
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 2,
+    "box": [
+     1072,
+     530.0625,
+     141.1875,
+     28
+    ]
+   },
+   {
+    "sel": ".matrix",
+    "i": 0,
+    "box": [
+     292,
+     649.84375,
+     343.921875,
+     44
+    ]
+   }
+  ]
+ },
+ "mood-dusk": {
+  "errors": [],
+  "rendered": {
+   "Inter": 2076
+  },
+  "fam": {
+   "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 310
+  },
+  "styles": {
+   "normal": 310
+  },
+  "texts": [
+   {
+    "text": "Liberty",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      49,
+      28.125,
+      48.875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Search or tell Liber",
+    "cls": "grow",
+    "color": "rgb(107, 107, 116)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      47,
+      76.578125,
+      113.8125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Ctrl K",
+    "cls": "key",
+    "color": "rgb(82, 82, 91)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      182.46875,
+      77.03125,
+      29.53125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today",
+    "cls": "on",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      123.84375,
+      40.46875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Inbox",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      158.84375,
+      35.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "3",
+    "cls": "badge",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      200.15625,
+      160.296875,
+      7.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Learn",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      193.84375,
+      37.359375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Lockdown",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      228.84375,
+      67.359375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Off",
+    "cls": "em",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      196.6875,
+      230.296875,
+      17.3125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Spaces",
+    "cls": "h6",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      24,
+      278,
+      41.96875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Zitemaker",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      308.234375,
+      64.875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      343.234375,
+      62.03125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Startup",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      378.234375,
+      47.75,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Life",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      413.234375,
+      23.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Settings",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      857.84375,
+      53.1875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today",
+    "cls": "crumb",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      300,
+      29.578125,
+      37.546875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Monday, 7 December",
+    "cls": "span",
+    "color": "rgb(54, 54, 60)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      101,
+      131.234375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "08:41",
+    "cls": "num",
+    "color": "rgb(54, 54, 60)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      426.234375,
+      101,
+      37.21875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Good morning.",
+    "cls": "h1",
+    "color": "rgb(24, 24, 27)",
+    "size": 34,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      126.84375,
+      229.375,
+      41
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Short night. Three things today, and the scary o",
+    "cls": "p",
+    "color": "rgb(54, 54, 60)",
+    "size": 15,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      175.234375,
+      388.640625,
+      19
+     ],
+     [
+      276,
+      196.984375,
+      31.40625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Low battery",
+    "cls": "on",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 600,
+    "opacity": 1,
+    "rects": [
+     [
+      315,
+      247.3125,
+      73.578125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Normal",
+    "cls": "button",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      438.578125,
+      247.3125,
+      44.515625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Full send",
+    "cls": "button",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      533.09375,
+      247.3125,
+      54.703125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Last night",
+    "cls": "label",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      742,
+      161.453125,
+      56.328125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "01:20 – 07:10",
+    "cls": "label num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      916.90625,
+      161.453125,
+      81.09375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "5h 50m",
+    "cls": "big num",
+    "color": "rgb(24, 24, 27)",
+    "size": 22,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      742,
+      191.84375,
+      78.8125,
+      26
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "of 8h",
+    "cls": "small",
+    "color": "rgb(107, 107, 116)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      826.8125,
+      199.84375,
+      32.21875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Three things",
+    "cls": "h2",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      278,
+      304.734375,
+      88.46875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "0 of 3",
+    "cls": "num",
+    "color": "rgb(54, 54, 60)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      977.359375,
+      307.734375,
+      34.640625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Fix the vanishing shop signs",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      351.484375,
+      197.625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      377.8125,
+      58.40625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "about 90 min",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      423.40625,
+      377.8125,
+      81.0625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Back from Saturday",
+    "cls": "chip",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      540.46875,
+      378.53125,
+      112.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Start",
+    "cls": "btn primary",
+    "color": "rgb(250, 250, 250)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      954.53125,
+      365.4375,
+      29.46875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Reply to Nadia about the landing page",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      428.234375,
+      265.5625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Zitemaker",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      452.984375,
+      61.046875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "10 min",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      426.046875,
+      452.984375,
+      42.578125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Open draft",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      923.296875,
+      440.96875,
+      62.703125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Gym, push day",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      501.828125,
+      104.8125,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Life",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      526.578125,
+      22.515625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "18:00",
+    "cls": "when num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      961.265625,
+      514.203125,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "While Claude Code works",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      334,
+      598.421875,
+      170.21875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tracing the sign save path in VaultShop",
+    "cls": "small",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      334,
+      618.71875,
+      233.296875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "03:12",
+    "cls": "time num",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      599.203125,
+      608.203125,
+      36.71875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "files read",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      307.359375,
+      700.84375,
+      54.796875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "14",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      292,
+      700.84375,
+      15.359375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "·",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      368.15625,
+      700.84375,
+      3.375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "edits",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      385.21875,
+      700.84375,
+      30.203125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "3",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      377.53125,
+      700.84375,
+      7.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "live",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      602.984375,
+      700.84375,
+      18.9375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Refill your water",
+    "cls": "grow",
+    "color": "rgb(24, 24, 27)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      320,
+      734.453125,
+      101.484375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "1 min",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      603.09375,
+      735.171875,
+      32.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Answer one Discord ticket",
+    "cls": "grow",
+    "color": "rgb(24, 24, 27)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      320,
+      770.453125,
+      164.96875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "2 min",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      603.09375,
+      771.171875,
+      32.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "GitHub",
+    "cls": "src",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      705.921875,
+      599.359375,
+      40.203125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "vaultshop",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      754.125,
+      599.359375,
+      56.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Mirror",
+    "cls": "ro",
+    "color": "rgb(82, 82, 91)",
+    "size": 11.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      930.515625,
+      600.078125,
+      33.609375,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "8m",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      979.125,
+      599.359375,
+      18.875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tests failed on main",
+    "cls": "h3",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      695.921875,
+      630.421875,
+      139.296875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "persistsSignsAfterRestart expected 4 signs, foun",
+    "cls": "p",
+    "color": "rgb(82, 82, 91)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      681.921875,
+      656.171875,
+      315.03125,
+      16
+     ],
+     [
+      681.921875,
+      675.734375,
+      11.875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Pull into chat",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      713.921875,
+      714.234375,
+      75.609375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Done",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      819.53125,
+      714.234375,
+      31.0625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "in #support",
+    "cls": "next",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      790.609375,
+      765.296875,
+      66.578125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "2 new tickets",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      704.921875,
+      765.296875,
+      77.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "31m",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      971.125,
+      765.296875,
+      26.875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Liber",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1114,
+      24.15625,
+      33.265625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Looking at Today with you",
+    "cls": "small",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1114,
+      44.453125,
+      148.5,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today, 07:52",
+    "cls": "daysep num",
+    "color": "rgb(107, 107, 116)",
+    "size": 11.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1205.84375,
+      200.390625,
+      72.3125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Morning. You were up until 01:20, so I kept toda",
+    "cls": "msg",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      248.0625,
+      276.734375,
+      17
+     ],
+     [
+      1072,
+      269.0625,
+      138.234375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Moved from to",
+    "cls": "grow rtext",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1112,
+      313.640625,
+      44.96875,
+      16
+     ],
+     [
+      1183.765625,
+      313.640625,
+      35.421875,
+      16
+     ],
+     [
+      1255.921875,
+      313.640625,
+      18.859375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "gym",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1156.96875,
+      313.640625,
+      26.796875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "17:00",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1219.1875,
+      313.640625,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "18:00",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1274.78125,
+      313.640625,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Undo",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1362.328125,
+      314,
+      31.671875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "ugh the sign bug is lowkey scaring me",
+    "cls": "msg me",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1148.375,
+      367.0625,
+      249.625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "It's probably one listener saving too early. The",
+    "cls": "msg",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      425.0625,
+      301.140625,
+      17
+     ],
+     [
+      1072,
+      446.0625,
+      283.734375,
+      17
+     ],
+     [
+      1072,
+      467.0625,
+      76.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tests failed on main",
+    "cls": "cite",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1091,
+      499.359375,
+      111.171875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Shrink it to 5 min",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1103,
+      536,
+      98.1875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Not yet",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1231.1875,
+      536,
+      42.46875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "From a Discord message, so I'm asking first",
+    "cls": "why",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1106,
+      585.0625,
+      247.46875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Add “Signs vanish after restart” to Minecraft",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1086,
+      610.453125,
+      289.640625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "New VaultShop 2.4 task, linked to the failing te",
+    "cls": "diff",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1119.328125,
+      648.75,
+      255.5625,
+      15
+     ],
+     [
+      1119.328125,
+      666.875,
+      21.5625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Add task",
+    "cls": "btn primary sm",
+    "color": "rgb(250, 250, 250)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1098,
+      709.9375,
+      51.921875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Dismiss",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1179.921875,
+      709.9375,
+      45.953125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Ramble to Liber",
+    "cls": "ph-text",
+    "color": "rgb(107, 107, 116)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1078,
+      775,
+      101.78125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "from anywhere",
+    "cls": "hint",
+    "color": "rgb(107, 107, 116)",
+    "size": 11.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1235.296875,
+      860.65625,
+      81.90625,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Alt Space",
+    "cls": "key",
+    "color": "rgb(82, 82, 91)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1172.796875,
+      860.03125,
+      50.5,
+      14
+     ]
+    ],
+    "disabled": false
+   }
+  ],
+  "controls": [
+   {
+    "sel": ".check",
+    "i": 0,
+    "box": [
+     294,
+     363.859375,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 1,
+    "box": [
+     294,
+     439.03125,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 2,
+    "box": [
+     294,
+     512.625,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 3,
+    "box": [
+     292,
+     734.234375,
+     18,
+     18
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 4,
+    "box": [
+     292,
+     770.234375,
+     18,
+     18
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 0,
+    "box": [
+     745,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 1,
+    "box": [
+     755.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 2,
+    "box": [
+     766,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 3,
+    "box": [
+     776.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 4,
+    "box": [
+     787,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 5,
+    "box": [
+     797.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 6,
+    "box": [
+     808,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 7,
+    "box": [
+     818.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 8,
+    "box": [
+     829,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 9,
+    "box": [
+     839.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 10,
+    "box": [
+     850,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 11,
+    "box": [
+     860.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 12,
+    "box": [
+     871,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 13,
+    "box": [
+     881.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 14,
+    "box": [
+     892,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 15,
+    "box": [
+     902.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 16,
+    "box": [
+     913,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".btn.primary",
+    "i": 0,
+    "box": [
+     920.53125,
+     357.859375,
+     77.46875,
+     32
+    ]
+   },
+   {
+    "sel": ".btn.primary",
+    "i": 1,
+    "box": [
+     1086,
+     704,
+     75.921875,
+     28
+    ]
+   },
+   {
+    "sel": ".send",
+    "i": 0,
+    "box": [
+     1378,
+     806,
+     34,
+     34
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 0,
+    "box": [
+     911.296875,
+     435.03125,
+     86.703125,
+     28
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 1,
+    "box": [
+     681.921875,
+     708.296875,
+     119.609375,
+     28
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 2,
+    "box": [
+     1072,
+     530.0625,
+     141.1875,
+     28
+    ]
+   },
+   {
+    "sel": ".matrix",
+    "i": 0,
+    "box": [
+     292,
+     649.84375,
+     343.921875,
+     44
+    ]
+   }
+  ]
+ },
+ "mood-paper": {
+  "errors": [],
+  "rendered": {
+   "Inter": 2076
+  },
+  "fam": {
+   "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 311
+  },
+  "styles": {
+   "normal": 311
+  },
+  "texts": [
+   {
+    "text": "Liberty",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      49,
+      28.125,
+      48.875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Search or tell Liber",
+    "cls": "grow",
+    "color": "rgb(107, 107, 116)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      47,
+      76.578125,
+      113.8125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Ctrl K",
+    "cls": "key",
+    "color": "rgb(82, 82, 91)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      182.46875,
+      77.03125,
+      29.53125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today",
+    "cls": "on",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      123.84375,
+      40.46875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Inbox",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      158.84375,
+      35.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "3",
+    "cls": "badge",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      200.15625,
+      160.296875,
+      7.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Learn",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      193.84375,
+      37.359375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Lockdown",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      228.84375,
+      67.359375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Off",
+    "cls": "em",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      196.6875,
+      230.296875,
+      17.3125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Spaces",
+    "cls": "h6",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      24,
+      278,
+      41.96875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Zitemaker",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      308.234375,
+      64.875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      343.234375,
+      62.03125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Startup",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      378.234375,
+      47.75,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Life",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      413.234375,
+      23.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Settings",
+    "cls": "a",
+    "color": "rgb(82, 82, 91)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      857.84375,
+      53.1875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today",
+    "cls": "crumb",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      300,
+      29.578125,
+      37.546875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Monday, 7 December",
+    "cls": "span",
+    "color": "rgb(54, 54, 60)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      101,
+      131.234375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "08:41",
+    "cls": "num",
+    "color": "rgb(54, 54, 60)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      426.234375,
+      101,
+      37.21875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Good morning.",
+    "cls": "h1",
+    "color": "rgb(24, 24, 27)",
+    "size": 34,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      126.84375,
+      229.375,
+      41
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Short night. Three things today, and the scary o",
+    "cls": "p",
+    "color": "rgb(54, 54, 60)",
+    "size": 15,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      276,
+      175.234375,
+      388.640625,
+      19
+     ],
+     [
+      276,
+      196.984375,
+      31.40625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Low battery",
+    "cls": "on",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 600,
+    "opacity": 1,
+    "rects": [
+     [
+      315,
+      247.3125,
+      73.578125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Normal",
+    "cls": "button",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      438.578125,
+      247.3125,
+      44.515625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Full send",
+    "cls": "button",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      533.09375,
+      247.3125,
+      54.703125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Last night",
+    "cls": "label",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      742,
+      161.453125,
+      56.328125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "01:20 – 07:10",
+    "cls": "label num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      916.90625,
+      161.453125,
+      81.09375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "5h 50m",
+    "cls": "big num",
+    "color": "rgb(24, 24, 27)",
+    "size": 22,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      742,
+      191.84375,
+      78.8125,
+      26
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "of 8h",
+    "cls": "small",
+    "color": "rgb(107, 107, 116)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      826.8125,
+      199.84375,
+      32.21875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Three things",
+    "cls": "h2",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      278,
+      304.734375,
+      88.46875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "0 of 3",
+    "cls": "num",
+    "color": "rgb(54, 54, 60)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      977.359375,
+      307.734375,
+      34.640625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Fix the vanishing shop signs",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      351.484375,
+      197.625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      377.8125,
+      58.40625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "about 90 min",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      423.40625,
+      377.8125,
+      81.0625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Back from Saturday",
+    "cls": "chip",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      540.46875,
+      378.53125,
+      112.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Start",
+    "cls": "btn primary",
+    "color": "rgb(250, 250, 250)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      954.53125,
+      365.4375,
+      29.46875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Reply to Nadia about the landing page",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      428.234375,
+      265.5625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Zitemaker",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      452.984375,
+      61.046875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "10 min",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      426.046875,
+      452.984375,
+      42.578125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Open draft",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      923.296875,
+      440.96875,
+      62.703125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Gym, push day",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      328,
+      501.828125,
+      104.8125,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Life",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      349,
+      526.578125,
+      22.515625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "18:00",
+    "cls": "when num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      961.265625,
+      514.203125,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "While Claude Code works",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      334,
+      598.421875,
+      170.21875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tracing the sign save path in VaultShop",
+    "cls": "small",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      334,
+      618.71875,
+      233.296875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "03:12",
+    "cls": "time num",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      599.203125,
+      608.203125,
+      36.71875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "files read",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      307.359375,
+      700.84375,
+      54.796875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "14",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      292,
+      700.84375,
+      15.359375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "·",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      368.15625,
+      700.84375,
+      3.375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "edits",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      385.21875,
+      700.84375,
+      30.203125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "3",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      377.53125,
+      700.84375,
+      7.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "live",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      602.984375,
+      700.84375,
+      18.9375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Refill your water",
+    "cls": "grow",
+    "color": "rgb(24, 24, 27)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      320,
+      734.453125,
+      101.484375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "1 min",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      603.09375,
+      735.171875,
+      32.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Answer one Discord ticket",
+    "cls": "grow",
+    "color": "rgb(24, 24, 27)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      320,
+      770.453125,
+      164.96875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "2 min",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      603.09375,
+      771.171875,
+      32.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "GitHub",
+    "cls": "src",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      705.921875,
+      599.359375,
+      40.203125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "vaultshop",
+    "cls": "span",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      754.125,
+      599.359375,
+      56.828125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Mirror",
+    "cls": "ro",
+    "color": "rgb(82, 82, 91)",
+    "size": 11.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      930.515625,
+      600.078125,
+      33.609375,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "8m",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      979.125,
+      599.359375,
+      18.875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tests failed on main",
+    "cls": "h3",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      695.921875,
+      630.421875,
+      139.296875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "persistsSignsAfterRestart expected 4 signs, foun",
+    "cls": "p",
+    "color": "rgb(82, 82, 91)",
+    "size": 13.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      681.921875,
+      656.171875,
+      315.03125,
+      16
+     ],
+     [
+      681.921875,
+      675.734375,
+      11.875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Pull into chat",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      713.921875,
+      714.234375,
+      75.609375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Done",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      819.53125,
+      714.234375,
+      31.0625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "in #support",
+    "cls": "next",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      790.609375,
+      765.296875,
+      66.578125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "2 new tickets",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      704.921875,
+      765.296875,
+      77.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "31m",
+    "cls": "num",
+    "color": "rgb(107, 107, 116)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      971.125,
+      765.296875,
+      26.875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Liber",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1114,
+      24.15625,
+      33.265625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Looking at Today with you",
+    "cls": "small",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1114,
+      44.453125,
+      148.5,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today, 07:52",
+    "cls": "daysep num",
+    "color": "rgb(107, 107, 116)",
+    "size": 11.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1205.84375,
+      200.390625,
+      72.3125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Morning. You were up until 01:20, so I kept toda",
+    "cls": "msg",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      248.0625,
+      276.734375,
+      17
+     ],
+     [
+      1072,
+      269.0625,
+      138.234375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Moved from to",
+    "cls": "grow rtext",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1112,
+      313.640625,
+      44.96875,
+      16
+     ],
+     [
+      1183.765625,
+      313.640625,
+      35.421875,
+      16
+     ],
+     [
+      1255.921875,
+      313.640625,
+      18.859375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "gym",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1156.96875,
+      313.640625,
+      26.796875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "17:00",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1219.1875,
+      313.640625,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "18:00",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1274.78125,
+      313.640625,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Undo",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1362.328125,
+      314,
+      31.671875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "ugh the sign bug is lowkey scaring me",
+    "cls": "msg me",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1148.375,
+      367.0625,
+      249.625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "It's probably one listener saving too early. The",
+    "cls": "msg",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      425.0625,
+      301.140625,
+      17
+     ],
+     [
+      1072,
+      446.0625,
+      283.734375,
+      17
+     ],
+     [
+      1072,
+      467.0625,
+      76.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tests failed on main",
+    "cls": "cite",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1091,
+      499.359375,
+      111.171875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Shrink it to 5 min",
+    "cls": "btn soft sm",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1103,
+      536,
+      98.1875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Not yet",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1231.1875,
+      536,
+      42.46875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "From a Discord message, so I'm asking first",
+    "cls": "why",
+    "color": "rgb(82, 82, 91)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1106,
+      585.0625,
+      247.46875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Add “Signs vanish after restart” to Minecraft",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1086,
+      610.453125,
+      289.640625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "New VaultShop 2.4 task, linked to the failing te",
+    "cls": "diff",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1119.328125,
+      648.75,
+      255.5625,
+      15
+     ],
+     [
+      1119.328125,
+      666.875,
+      21.5625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Add task",
+    "cls": "btn primary sm",
+    "color": "rgb(250, 250, 250)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1098,
+      709.9375,
+      51.921875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Dismiss",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1179.921875,
+      709.9375,
+      45.953125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Ramble to Liber",
+    "cls": "ph-text",
+    "color": "rgb(107, 107, 116)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1078,
+      775,
+      101.78125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "from anywhere",
+    "cls": "hint",
+    "color": "rgb(107, 107, 116)",
+    "size": 11.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1235.296875,
+      860.65625,
+      81.90625,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Alt Space",
+    "cls": "key",
+    "color": "rgb(82, 82, 91)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1172.796875,
+      860.03125,
+      50.5,
+      14
+     ]
+    ],
+    "disabled": false
+   }
+  ],
+  "controls": [
+   {
+    "sel": ".check",
+    "i": 0,
+    "box": [
+     294,
+     363.859375,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 1,
+    "box": [
+     294,
+     439.03125,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 2,
+    "box": [
+     294,
+     512.625,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 3,
+    "box": [
+     292,
+     734.234375,
+     18,
+     18
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 4,
+    "box": [
+     292,
+     770.234375,
+     18,
+     18
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 0,
+    "box": [
+     745,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 1,
+    "box": [
+     755.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 2,
+    "box": [
+     766,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 3,
+    "box": [
+     776.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 4,
+    "box": [
+     787,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 5,
+    "box": [
+     797.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 6,
+    "box": [
+     808,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 7,
+    "box": [
+     818.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 8,
+    "box": [
+     829,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 9,
+    "box": [
+     839.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 10,
+    "box": [
+     850,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 11,
+    "box": [
+     860.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 12,
+    "box": [
+     871,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 13,
+    "box": [
+     881.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 14,
+    "box": [
+     892,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 15,
+    "box": [
+     902.5,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 16,
+    "box": [
+     913,
+     236.734375,
+     8.5,
+     20
+    ]
+   },
+   {
+    "sel": ".btn.primary",
+    "i": 0,
+    "box": [
+     920.53125,
+     357.859375,
+     77.46875,
+     32
+    ]
+   },
+   {
+    "sel": ".btn.primary",
+    "i": 1,
+    "box": [
+     1086,
+     704,
+     75.921875,
+     28
+    ]
+   },
+   {
+    "sel": ".send",
+    "i": 0,
+    "box": [
+     1378,
+     806,
+     34,
+     34
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 0,
+    "box": [
+     911.296875,
+     435.03125,
+     86.703125,
+     28
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 1,
+    "box": [
+     681.921875,
+     708.296875,
+     119.609375,
+     28
+    ]
+   },
+   {
+    "sel": ".btn.soft",
+    "i": 2,
+    "box": [
+     1072,
+     530.0625,
+     141.1875,
+     28
+    ]
+   },
+   {
+    "sel": ".matrix",
+    "i": 0,
+    "box": [
+     292,
+     649.84375,
+     343.921875,
+     44
+    ]
+   }
+  ]
+ },
+ "mobile": {
+  "errors": [],
+  "rendered": {
+   "Inter": 576
+  },
+  "fam": {
+   "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 147
+  },
+  "styles": {
+   "normal": 147
+  },
+  "texts": [
+   {
+    "text": "Claude Code",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      239.09375,
+      20.9375,
+      77.125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "03:12",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      324.21875,
+      20.9375,
+      35.78125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Monday, 7 December",
+    "cls": "span",
+    "color": "rgb(54, 54, 60)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      20,
+      67,
+      131.234375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "08:41",
+    "cls": "num",
+    "color": "rgb(54, 54, 60)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      170.234375,
+      67,
+      37.21875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Good morning.",
+    "cls": "h1",
+    "color": "rgb(24, 24, 27)",
+    "size": 30,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      20,
+      88.84375,
+      202.390625,
+      36
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Short night. Three things today, and the scary o",
+    "cls": "p",
+    "color": "rgb(54, 54, 60)",
+    "size": 14.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      20,
+      131.84375,
+      338.21875,
+      17
+     ],
+     [
+      20,
+      152.859375,
+      67.640625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "5h 50m",
+    "cls": "num",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      30,
+      202.875,
+      54.96875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "last night",
+    "cls": "small",
+    "color": "rgb(107, 107, 116)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      30,
+      224.625,
+      51.515625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Low",
+    "cls": "on",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 600,
+    "opacity": 1,
+    "rects": [
+     [
+      75.3125,
+      277.59375,
+      25.703125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Normal",
+    "cls": "button",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      183.234375,
+      277.59375,
+      44.515625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Full send",
+    "cls": "button",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      295.484375,
+      277.59375,
+      54.703125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Three things",
+    "cls": "h2",
+    "color": "rgb(24, 24, 27)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      18,
+      330.015625,
+      88.46875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "0 of 3",
+    "cls": "num",
+    "color": "rgb(54, 54, 60)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      337.359375,
+      333.015625,
+      34.640625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Fix the vanishing shop signs",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      62,
+      375.765625,
+      191.03125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      83,
+      398.78125,
+      56.15625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "90 min",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      155.15625,
+      398.78125,
+      40.9375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Start",
+    "cls": "btn primary sm",
+    "color": "rgb(250, 250, 250)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      317.6875,
+      386.765625,
+      28.3125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Reply to Nadia",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      62,
+      443.90625,
+      97.671875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Zitemaker Draft ready",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      83,
+      466.921875,
+      58.6875,
+      15
+     ],
+     [
+      157.6875,
+      466.921875,
+      66.21875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Gym, push day",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 14.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      62,
+      512.046875,
+      101.3125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Life",
+    "cls": "meta",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      83,
+      535.0625,
+      21.65625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "18:00",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      120.65625,
+      535.0625,
+      35.78125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Moved to",
+    "cls": "grow rtext",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      62,
+      673.578125,
+      44.96875,
+      16
+     ],
+     [
+      133.765625,
+      673.578125,
+      18.859375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "gym",
+    "cls": "b",
+    "color": "rgb(24, 24, 27)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      106.96875,
+      673.578125,
+      26.796875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "18:00",
+    "cls": "num",
+    "color": "rgb(82, 82, 91)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      152.625,
+      673.578125,
+      36.734375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Undo",
+    "cls": "btn ghost sm",
+    "color": "rgb(82, 82, 91)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      316.328125,
+      673.9375,
+      31.671875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Ramble to Liber",
+    "cls": "grow",
+    "color": "rgb(107, 107, 116)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      70,
+      729.84375,
+      101.78125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today",
+    "cls": "on",
+    "color": "rgb(24, 24, 27)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      35.9375,
+      805,
+      31.703125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Spaces",
+    "cls": "a",
+    "color": "rgb(107, 107, 116)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      104.171875,
+      805,
+      38.421875,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Inbox",
+    "cls": "a",
+    "color": "rgb(107, 107, 116)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      180.765625,
+      805,
+      28.46875,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "3",
+    "cls": "badge num",
+    "color": "rgb(255, 255, 255)",
+    "size": 10,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      201.796875,
+      778.75,
+      6.390625,
+      12
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Learn",
+    "cls": "a",
+    "color": "rgb(107, 107, 116)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      251.796875,
+      805,
+      29.578125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Lockdown",
+    "cls": "a",
+    "color": "rgb(107, 107, 116)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      311.515625,
+      805,
+      53.359375,
+      14
+     ]
+    ],
+    "disabled": false
+   }
+  ],
+  "controls": [
+   {
+    "sel": ".check",
+    "i": 0,
+    "box": [
+     30,
+     384.828125,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 1,
+    "box": [
+     30,
+     452.96875,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".check",
+    "i": 2,
+    "box": [
+     30,
+     521.109375,
+     20,
+     20
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 0,
+    "box": [
+     101.96875,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 1,
+    "box": [
+     112.671875,
+     213.4375,
+     8.71875,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 2,
+    "box": [
+     123.390625,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 3,
+    "box": [
+     134.09375,
+     213.4375,
+     8.71875,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 4,
+    "box": [
+     144.8125,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 5,
+    "box": [
+     155.515625,
+     213.4375,
+     8.71875,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 6,
+    "box": [
+     166.234375,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 7,
+    "box": [
+     176.9375,
+     213.4375,
+     8.71875,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 8,
+    "box": [
+     187.65625,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 9,
+    "box": [
+     198.359375,
+     213.4375,
+     8.71875,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 10,
+    "box": [
+     209.078125,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 11,
+    "box": [
+     219.78125,
+     213.4375,
+     8.71875,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 12,
+    "box": [
+     230.5,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 13,
+    "box": [
+     241.203125,
+     213.4375,
+     8.71875,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 14,
+    "box": [
+     251.921875,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 15,
+    "box": [
+     262.625,
+     213.4375,
+     8.71875,
+     16
+    ]
+   },
+   {
+    "sel": ".meter i.on",
+    "i": 16,
+    "box": [
+     273.34375,
+     213.4375,
+     8.703125,
+     16
+    ]
+   },
+   {
+    "sel": ".btn.primary",
+    "i": 0,
+    "box": [
+     284.6875,
+     376.828125,
+     75.3125,
+     36
+    ]
+   }
+  ]
+ },
+ "lockdown": {
+  "errors": [],
+  "rendered": {
+   "Inter": 2024
+  },
+  "fam": {
+   "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif": 270
+  },
+  "styles": {
+   "normal": 270
+  },
+  "texts": [
+   {
+    "text": "Liberty",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      49,
+      28.125,
+      48.875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Search or tell Liber",
+    "cls": "grow",
+    "color": "rgb(184, 184, 194)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      47,
+      76.578125,
+      113.8125,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Ctrl K",
+    "cls": "key",
+    "color": "rgb(208, 208, 215)",
+    "size": 11,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      182.46875,
+      77.03125,
+      29.53125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Today",
+    "cls": "a",
+    "color": "rgb(208, 208, 215)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      123.84375,
+      39.96875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Inbox",
+    "cls": "dim",
+    "color": "rgb(184, 184, 194)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      158.84375,
+      35.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Held",
+    "cls": "em",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      188.203125,
+      160.296875,
+      25.796875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Learn",
+    "cls": "a",
+    "color": "rgb(208, 208, 215)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      193.84375,
+      37.359375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Lockdown",
+    "cls": "on",
+    "color": "rgb(244, 244, 245)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      51,
+      228.84375,
+      68.109375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Spaces",
+    "cls": "h6",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      24,
+      278,
+      41.96875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Zitemaker",
+    "cls": "dim",
+    "color": "rgb(184, 184, 194)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      308.234375,
+      64.875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft",
+    "cls": "a",
+    "color": "rgb(208, 208, 215)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      343.234375,
+      62.03125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "In focus",
+    "cls": "em",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      169.65625,
+      344.6875,
+      44.34375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Startup",
+    "cls": "dim",
+    "color": "rgb(184, 184, 194)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      378.234375,
+      47.75,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Life",
+    "cls": "dim",
+    "color": "rgb(184, 184, 194)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      50,
+      413.234375,
+      23.859375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Lockdown",
+    "cls": "crumb",
+    "color": "rgb(244, 244, 245)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      308,
+      29.578125,
+      63.1875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "still tracing",
+    "cls": "agentpill",
+    "color": "rgb(208, 208, 215)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      885.890625,
+      29.9375,
+      64.328125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Claude Code",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      800.765625,
+      29.9375,
+      77.125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "41:08",
+    "cls": "num",
+    "color": "rgb(208, 208, 215)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      958.21875,
+      29.9375,
+      35.78125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Locked in",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 14,
+    "weight": 600,
+    "opacity": 1,
+    "rects": [
+     [
+      396,
+      103,
+      63.765625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Minecraft · VaultShop sign fix",
+    "cls": "small",
+    "color": "rgb(208, 208, 215)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      413,
+      123.296875,
+      173.234375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "2:49",
+    "cls": "clock",
+    "color": "rgb(244, 244, 245)",
+    "size": 136,
+    "weight": 200,
+    "opacity": 1,
+    "rects": [
+     [
+      284,
+      144.421875,
+      270.171875,
+      165
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": ":12",
+    "cls": "span",
+    "color": "rgb(154, 154, 166)",
+    "size": 136,
+    "weight": 200,
+    "opacity": 1,
+    "rects": [
+     [
+      554.171875,
+      144.421875,
+      189.796875,
+      165
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Opens by itself at . You threw the switch at , m",
+    "cls": "sub",
+    "color": "rgb(208, 208, 215)",
+    "size": 15,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      284,
+      304.53125,
+      126.125,
+      19
+     ],
+     [
+      452.5625,
+      304.53125,
+      175.84375,
+      19
+     ],
+     [
+      670.875,
+      304.53125,
+      8.359375,
+      19
+     ],
+     [
+      698.5,
+      304.53125,
+      94.0625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "12:30",
+    "cls": "num",
+    "color": "rgb(244, 244, 245)",
+    "size": 15,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      410.125,
+      304.53125,
+      42.4375,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "09:41",
+    "cls": "num",
+    "color": "rgb(208, 208, 215)",
+    "size": 15,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      628.40625,
+      304.53125,
+      42.46875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "34",
+    "cls": "num",
+    "color": "rgb(208, 208, 215)",
+    "size": 15,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      679.234375,
+      304.53125,
+      19.265625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "09:41",
+    "cls": "num",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      284,
+      392.28125,
+      34.359375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Now 10:15",
+    "cls": "now num",
+    "color": "rgb(244, 244, 245)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      400.421875,
+      392.28125,
+      63.625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "12:30",
+    "cls": "num",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      971.640625,
+      392.28125,
+      34.359375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Held",
+    "cls": "hl",
+    "color": "rgb(208, 208, 215)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      322,
+      454.1875,
+      26.875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "X",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 13.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      378.875,
+      444.28125,
+      9.375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tried twice",
+    "cls": "hot",
+    "color": "rgb(255, 183, 156)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      378.875,
+      464.84375,
+      63.015625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "YouTube",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 13.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      539.15625,
+      444.28125,
+      55.359375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Quiet",
+    "cls": "small",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      539.15625,
+      464.84375,
+      30.109375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Steam and games",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 13.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      699.4375,
+      444.28125,
+      114.015625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Quiet",
+    "cls": "small",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      699.4375,
+      464.84375,
+      30.109375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Adult sites",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 13.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      859.71875,
+      444.28125,
+      67.015625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Quiet",
+    "cls": "small",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      859.71875,
+      464.84375,
+      30.109375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "You asked to open X",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      304,
+      632.921875,
+      125.265625,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Folding early goes in your weekly review",
+    "cls": "span",
+    "color": "rgb(208, 208, 215)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      749.890625,
+      633.28125,
+      236.109375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Cool down",
+    "cls": "stn done",
+    "color": "rgb(208, 208, 215)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      304,
+      673.765625,
+      59.8125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Confess",
+    "cls": "stn now",
+    "color": "rgb(244, 244, 245)",
+    "size": 12,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      476,
+      673.765625,
+      46.8125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Liber's turn",
+    "cls": "stn",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      648,
+      673.765625,
+      63.53125,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Hold for seconds",
+    "cls": "span",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      820,
+      673.765625,
+      48.0625,
+      15
+     ],
+     [
+      883.4375,
+      673.765625,
+      50.765625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "10",
+    "cls": "num",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      868.0625,
+      673.765625,
+      15.375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Type it word for word. Paste is off.",
+    "cls": "confess",
+    "color": "rgb(208, 208, 215)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      304,
+      707.15625,
+      206.609375,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "the shop signs I promised to fix today.",
+    "cls": "field",
+    "color": "rgb(180, 180, 190)",
+    "size": 15,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      539.8125,
+      747,
+      265.40625,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "I am choosing the timeline over",
+    "cls": "u",
+    "color": "rgb(244, 244, 245)",
+    "size": 15,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      318,
+      747,
+      217.8125,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Never mind, stay locked in",
+    "cls": "btn stay",
+    "color": "rgb(20, 20, 23)",
+    "size": 15,
+    "weight": 600,
+    "opacity": 1,
+    "rects": [
+     [
+      348,
+      808.125,
+      188.546875,
+      19
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Finish the sentence to keep going",
+    "cls": "gnote",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      695.5,
+      810.296875,
+      187.890625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Keep going",
+    "cls": "btn onward sm",
+    "color": "rgb(184, 184, 194)",
+    "size": 12.5,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      907.390625,
+      809.9375,
+      66.609375,
+      15
+     ]
+    ],
+    "disabled": true
+   },
+   {
+    "text": "Liber",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 14,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1114,
+      24.15625,
+      33.265625,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Holding the line with you",
+    "cls": "small",
+    "color": "rgb(208, 208, 215)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1114,
+      44.453125,
+      139.6875,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "This week",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1082,
+      91,
+      62.296875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "kept, folded",
+    "cls": "span",
+    "color": "rgb(208, 208, 215)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1318.171875,
+      92,
+      35.578125,
+      15
+     ],
+     [
+      1361.765625,
+      92,
+      40.234375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "4",
+    "cls": "num",
+    "color": "rgb(208, 208, 215)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1310.15625,
+      92,
+      8.015625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "1",
+    "cls": "num",
+    "color": "rgb(208, 208, 215)",
+    "size": 12.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1353.75,
+      92,
+      8.015625,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tue",
+    "cls": "span",
+    "color": "rgb(184, 184, 194)",
+    "size": 11,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1093.671875,
+      153.125,
+      18.921875,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Wed",
+    "cls": "span",
+    "color": "rgb(184, 184, 194)",
+    "size": 11,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1137.84375,
+      153.125,
+      23.15625,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Thu",
+    "cls": "span",
+    "color": "rgb(184, 184, 194)",
+    "size": 11,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1185.78125,
+      153.125,
+      19.828125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Fri",
+    "cls": "span",
+    "color": "rgb(184, 184, 194)",
+    "size": 11,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1235.59375,
+      153.125,
+      12.796875,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Sat",
+    "cls": "span",
+    "color": "rgb(184, 184, 194)",
+    "size": 11,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1280,
+      153.125,
+      16.546875,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Sun",
+    "cls": "span",
+    "color": "rgb(184, 184, 194)",
+    "size": 11,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1324.671875,
+      153.125,
+      19.78125,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Mon",
+    "cls": "cur",
+    "color": "rgb(244, 244, 245)",
+    "size": 11,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1369.46875,
+      153.125,
+      22.75,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Thursday you folded 22 minutes in. Today you're ",
+    "cls": "foot",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1082,
+      182.0625,
+      289.484375,
+      15
+     ],
+     [
+      1386.859375,
+      182.0625,
+      3.375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "34",
+    "cls": "num",
+    "color": "rgb(184, 184, 194)",
+    "size": 12,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1371.484375,
+      182.0625,
+      15.375,
+      15
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "09:41",
+    "cls": "daysep num",
+    "color": "rgb(184, 184, 194)",
+    "size": 11.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1225.53125,
+      355.125,
+      32.921875,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Locked until 12:30. Claude Code's updates still ",
+    "cls": "msg",
+    "color": "rgb(244, 244, 245)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      402.796875,
+      303.515625,
+      17
+     ],
+     [
+      1072,
+      423.796875,
+      240.578125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "SignStore saves before the chunk loads. Drafting",
+    "cls": "div",
+    "color": "rgb(208, 208, 215)",
+    "size": 13,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1114.796875,
+      484.640625,
+      243.765625,
+      16
+     ],
+     [
+      1114.796875,
+      503.484375,
+      109.171875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Claude Code found it",
+    "cls": "b",
+    "color": "rgb(244, 244, 245)",
+    "size": 13,
+    "weight": 500,
+    "opacity": 1,
+    "rects": [
+     [
+      1114.796875,
+      465.796875,
+      129.046875,
+      16
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "10:14",
+    "cls": "daysep num",
+    "color": "rgb(184, 184, 194)",
+    "size": 11.5,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1225.53125,
+      544.328125,
+      32.921875,
+      14
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "open X for 5 min, I need to check something",
+    "cls": "msg me",
+    "color": "rgb(244, 244, 245)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1116,
+      585,
+      215.875,
+      17
+     ],
+     [
+      1116,
+      606,
+      68.453125,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Check what, exactly? Say it and I'll find it for",
+    "cls": "msg",
+    "color": "rgb(244, 244, 245)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      664,
+      287.546875,
+      17
+     ],
+     [
+      1072,
+      685,
+      146.34375,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "You're 34 minutes into a fix that's nearly done.",
+    "cls": "msg",
+    "color": "rgb(244, 244, 245)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1072,
+      734,
+      303.4375,
+      17
+     ],
+     [
+      1072,
+      755,
+      176.796875,
+      17
+     ]
+    ],
+    "disabled": false
+   },
+   {
+    "text": "Tell Liber what's pulling you",
+    "cls": "ph-text",
+    "color": "rgb(184, 184, 194)",
+    "size": 14,
+    "weight": 400,
+    "opacity": 1,
+    "rects": [
+     [
+      1078,
+      803,
+      181.078125,
+      17
+     ]
+    ],
+    "disabled": false
+   }
+  ],
+  "controls": [
+   {
+    "sel": ".tape .cells i.on",
+    "i": 0,
+    "box": [
+     289,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 1,
+    "box": [
+     301.75,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 2,
+    "box": [
+     314.5,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 3,
+    "box": [
+     327.25,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 4,
+    "box": [
+     340,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 5,
+    "box": [
+     352.75,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 6,
+    "box": [
+     365.5,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 7,
+    "box": [
+     378.25,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 8,
+    "box": [
+     391,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 9,
+    "box": [
+     403.75,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".tape .cells i.on",
+    "i": 10,
+    "box": [
+     416.5,
+     356.28125,
+     10.75,
+     22
+    ]
+   },
+   {
+    "sel": ".send",
+    "i": 0,
+    "box": [
+     1378,
+     834,
+     34,
+     34
+    ]
+   },
+   {
+    "sel": ".btn.stay",
+    "i": 0,
+    "box": [
+     304,
+     796,
+     254.546875,
+     44
+    ]
+   },
+   {
+    "sel": ".knob",
+    "i": 0,
+    "box": [
+     335,
+     107.203125,
+     44,
+     28
+    ]
+   },
+   {
+    "sel": ".field",
+    "i": 0,
+    "box": [
+     304,
+     733,
+     682,
+     47
+    ]
+   },
+   {
+    "sel": ".week .days i.kept",
+    "i": 0,
+    "box": [
+     1082,
+     121.125,
+     42.28125,
+     26
+    ]
+   },
+   {
+    "sel": ".week .days i.kept",
+    "i": 1,
+    "box": [
+     1128.28125,
+     121.125,
+     42.28125,
+     26
+    ]
+   },
+   {
+    "sel": ".week .days i.kept",
+    "i": 2,
+    "box": [
+     1220.84375,
+     121.125,
+     42.296875,
+     26
+    ]
+   },
+   {
+    "sel": ".week .days i.kept",
+    "i": 3,
+    "box": [
+     1267.140625,
+     121.125,
+     42.28125,
+     26
+    ]
+   },
+   {
+    "sel": ".week .days i.fold",
+    "i": 0,
+    "box": [
+     1174.5625,
+     121.125,
+     42.28125,
+     26
+    ]
+   },
+   {
+    "sel": ".week .days i.now",
+    "i": 0,
+    "box": [
+     1359.703125,
+     121.125,
+     42.28125,
+     26
+    ]
+   }
+  ]
+ }
+}

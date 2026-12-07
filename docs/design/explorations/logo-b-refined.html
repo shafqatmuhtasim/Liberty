@@ -1,0 +1,836 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f4f4f5; color: #18181b; font-family: 'Inter', system-ui, sans-serif; padding: 34px; -webkit-font-smoothing: antialiased; }
+  .header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 24px; }
+  .header h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.025em; }
+  .header p { font-size: 13px; color: #71717a; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .col { background: #ffffff; border: 1px solid rgba(0,0,0,0.08); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 18px; }
+  .title { font-size: 15.5px; font-weight: 600; letter-spacing: -0.02em; }
+  .note { font-size: 12.5px; color: #5d5d5d; line-height: 1.45; margin-top: 4px; }
+  .hero-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hero-box { background: #fcfcfc; border: 1px solid rgba(0,0,0,0.06); border-radius: 14px; padding: 20px 16px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .hero-box svg { width: 92px; height: 92px; color: #18181b; }
+  .hero-box span { font-size: 11px; color: #71717a; font-weight: 500; }
+  .lockup { display: flex; align-items: center; justify-content: space-between; background: #fcfcfc; border: 1px solid rgba(0,0,0,0.06); border-radius: 14px; padding: 14px 18px; }
+  .lockup-l { display: flex; align-items: center; gap: 10px; }
+  .lockup-l svg { width: 28px; height: 28px; color: #18181b; }
+  .lockup-l b { font-size: 19px; font-weight: 500; letter-spacing: -0.03em; color: #18181b; }
+  .lockup-r { display: flex; align-items: center; gap: 7px; }
+  .lockup-r svg { width: 19px; height: 19px; color: #52525b; }
+  .lockup-r span { font-size: 13px; font-weight: 500; color: #52525b; }
+  .section-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #71717a; margin-bottom: 8px; }
+  .matrix { display: flex; flex-direction: column; gap: 6px; }
+  .surf-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 10px; border: 1px solid transparent; }
+  .surf-name { font-size: 11px; width: 108px; opacity: 0.72; flex-shrink: 0; }
+  .scales { display: flex; align-items: center; gap: 12px; }
+  .scale-pair { display: flex; align-items: center; gap: 5px; }
+  .squint-row { display: flex; align-items: center; justify-content: space-between; background: #fcfcfc; border: 1px solid rgba(0,0,0,0.06); border-radius: 12px; padding: 12px 16px; }
+  .blur-pair { display: flex; align-items: center; gap: 18px; filter: blur(1.2px); }
+  .aura-row { display: flex; align-items: center; gap: 16px; background: #fafafa; border: 1px solid rgba(0,0,0,0.06); border-radius: 14px; padding: 14px 16px; }
+  .squircle { width: 74px; height: 74px; border-radius: 20px; display: grid; place-items: center; position: relative; overflow: hidden; box-shadow: 0 8px 20px -6px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.45); flex-shrink: 0; }
+  .squircle::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(0,0,0,0.06) 1px, transparent 0); background-size: 3px 3px; opacity: 0.35; pointer-events: none; }
+  .squircle svg { width: 46px; height: 46px; position: relative; z-index: 1; }
+  .avatar-orb { width: 42px; height: 42px; border-radius: 9999px; display: grid; place-items: center; box-shadow: 0 4px 12px -4px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.45); flex-shrink: 0; }
+  .avatar-orb svg { width: 24px; height: 24px; }
+  .aura-meta { font-size: 11.5px; color: #5d5d5d; line-height: 1.4; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>Direction B Refined — Tighter Petals &amp; OpenAI-Lineage Geometric Cohesion</h1>
+    <p>3 tight hexagonal rosette studies (B1, B2, B3) · tested at 16px–92px on light &amp; obsidian surfaces</p>
+  </div>
+  <div class="grid">
+    
+      <div class="col">
+        <div>
+          <div class="title">B1 · Tight Woven Bloom</div>
+          <div class="note">B's sculpted crescent petals pulled tight into a unified 6-petal rosette — crisp negative channels, zero scatter, effortless at 16px.</div>
+        </div>
+        <div class="hero-pair">
+          <div class="hero-box"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg><span>Liberty (OS)</span></div>
+          <div class="hero-box"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg><span>Liber (Companion)</span></div>
+        </div>
+        <div class="lockup">
+          <div class="lockup-l"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg><b>Liberty</b></div>
+          <div class="lockup-r"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg><span>Liber</span></div>
+        </div>
+        <div>
+          <div class="section-label">16 · 24 · 32 · 44px Scale Matrix</div>
+          <div class="matrix">
+            
+              <div class="surf-row" style="background:#ffffff;color:#18181b;border-color:#e4e4e7">
+                <span class="surf-name">White #FFFFFF</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#fcfcfc;color:#18181b;border-color:#e4e4e7">
+                <span class="surf-name">Airy #FCFCFC</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#0f0f11;color:#f4f4f4;border-color:#27272a">
+                <span class="surf-name">Lockdown #0F0F11</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#202020;color:#ffffff;border-color:#323236">
+                <span class="surf-name">Win Dark #202020</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Silhouette Squint Test (blur 1.2px)</div>
+          <div class="squint-row">
+            <div class="blur-pair" style="color:#18181b">
+              <div style="width:32px;height:32px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+              <div style="width:32px;height:32px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+              <div style="width:50px;height:50px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+              <div style="width:50px;height:50px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+            </div>
+            <span style="font-size:11px;color:#71717a">Unified mass</span>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">App Icon &amp; Liber Orb Preview</div>
+          <div class="aura-row">
+            <div class="squircle" style="background:radial-gradient(120% 120% at 22% 18%, #58d5f7 0%, #98dcfa 42%, #e6f0fb 78%, #f8f5f0 100%);color:#ffffff"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/>
+      </g>
+    </svg></div>
+            <div class="avatar-orb" style="background:radial-gradient(120% 120% at 22% 18%, #58d5f7 0%, #98dcfa 42%, #e6f0fb 78%, #f8f5f0 100%);color:#ffffff"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/>
+      </g>
+    </svg></div>
+            <div class="aura-meta"><b>Icon tile &amp; 24px orb</b><br/>Works on sky aura, iridescent glass, or pure obsidian.</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="col">
+        <div>
+          <div class="title">B2 · Woven Hex Knot (OpenAI-lineage)</div>
+          <div class="note">6 interlocking uniform-stroke tangent loops forming a crisp hexagonal core — pure OpenAI geometric lineage with airy poise.</div>
+        </div>
+        <div class="hero-pair">
+          <div class="hero-box"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg><span>Liberty (OS)</span></div>
+          <div class="hero-box"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg><span>Liber (Companion)</span></div>
+        </div>
+        <div class="lockup">
+          <div class="lockup-l"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg><b>Liberty</b></div>
+          <div class="lockup-r"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg><span>Liber</span></div>
+        </div>
+        <div>
+          <div class="section-label">16 · 24 · 32 · 44px Scale Matrix</div>
+          <div class="matrix">
+            
+              <div class="surf-row" style="background:#ffffff;color:#18181b;border-color:#e4e4e7">
+                <span class="surf-name">White #FFFFFF</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#fcfcfc;color:#18181b;border-color:#e4e4e7">
+                <span class="surf-name">Airy #FCFCFC</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#0f0f11;color:#f4f4f4;border-color:#27272a">
+                <span class="surf-name">Lockdown #0F0F11</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#202020;color:#ffffff;border-color:#323236">
+                <span class="surf-name">Win Dark #202020</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Silhouette Squint Test (blur 1.2px)</div>
+          <div class="squint-row">
+            <div class="blur-pair" style="color:#18181b">
+              <div style="width:32px;height:32px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+              <div style="width:32px;height:32px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+              <div style="width:50px;height:50px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+              <div style="width:50px;height:50px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+            </div>
+            <span style="font-size:11px;color:#71717a">Unified mass</span>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">App Icon &amp; Liber Orb Preview</div>
+          <div class="aura-row">
+            <div class="squircle" style="background:radial-gradient(115% 115% at 18% 15%, #ffffff 0%, #d4f4ee 36%, #b6e3fb 70%, #d8cdfa 100%);color:#141416"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(60 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(120 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(180 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(240 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/><path transform="rotate(300 32 32)" d="M26.8 25.0 L26.8 14.2 A8.6 8.6 0 0 1 42.6 9.8 A8.6 8.6 0 0 1 41.0 21.8 L32.2 26.9"/></g></svg></div>
+            <div class="avatar-orb" style="background:radial-gradient(115% 115% at 18% 15%, #ffffff 0%, #d4f4ee 36%, #b6e3fb 70%, #d8cdfa 100%);color:#141416"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(120 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/><path transform="rotate(240 32 32)" d="M26.5 28.0 L26.5 15.2 A9.8 9.8 0 0 1 44.8 11.2 A9.8 9.8 0 0 1 40.6 25.4 L32.4 30.1"/></g></svg></div>
+            <div class="aura-meta"><b>Icon tile &amp; 24px orb</b><br/>Works on sky aura, iridescent glass, or pure obsidian.</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="col">
+        <div>
+          <div class="title">B3 · Sculpted Iris Bloom</div>
+          <div class="note">Solid bold 6-petal rosette separated by crisp sweeping negative-space arcs around a luminous hexagonal core — maximum 16px punch.</div>
+        </div>
+        <div class="hero-pair">
+          <div class="hero-box"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg><span>Liberty (OS)</span></div>
+          <div class="hero-box"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg><span>Liber (Companion)</span></div>
+        </div>
+        <div class="lockup">
+          <div class="lockup-l"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg><b>Liberty</b></div>
+          <div class="lockup-r"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg><span>Liber</span></div>
+        </div>
+        <div>
+          <div class="section-label">16 · 24 · 32 · 44px Scale Matrix</div>
+          <div class="matrix">
+            
+              <div class="surf-row" style="background:#ffffff;color:#18181b;border-color:#e4e4e7">
+                <span class="surf-name">White #FFFFFF</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#fcfcfc;color:#18181b;border-color:#e4e4e7">
+                <span class="surf-name">Airy #FCFCFC</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#0f0f11;color:#f4f4f4;border-color:#27272a">
+                <span class="surf-name">Lockdown #0F0F11</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+              <div class="surf-row" style="background:#202020;color:#ffffff;border-color:#323236">
+                <span class="surf-name">Win Dark #202020</span>
+                <div class="scales">
+                  
+                    <div class="scale-pair">
+                      <div style="width:16px;height:16px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:16px;height:16px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:24px;height:24px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:24px;height:24px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:32px;height:32px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:32px;height:32px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                    <div class="scale-pair">
+                      <div style="width:44px;height:44px;display:grid;place-items:center"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+                      <div style="width:44px;height:44px;display:grid;place-items:center;opacity:0.88"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+                    </div>
+                  
+                </div>
+              </div>
+            
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Silhouette Squint Test (blur 1.2px)</div>
+          <div class="squint-row">
+            <div class="blur-pair" style="color:#18181b">
+              <div style="width:32px;height:32px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+              <div style="width:32px;height:32px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+              <div style="width:50px;height:50px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+              <div style="width:50px;height:50px"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+            </div>
+            <span style="font-size:11px;color:#71717a">Unified mass</span>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">App Icon &amp; Liber Orb Preview</div>
+          <div class="aura-row">
+            <div class="squircle" style="background:radial-gradient(115% 115% at 20% 20%, #1c1c20 0%, #2a2a30 55%, #111113 100%);color:#ffffff"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(60 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(120 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(180 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(240 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/><path transform="rotate(300 32 32)" d="M28.6 24.4 C24.6 21.8 22.8 16.0 25.4 10.6 C29.8 6.4 37.8 6.6 42.4 11.4 C43.4 16.8 39.2 22.8 33.8 24.6 C31.8 25.2 29.8 25.2 28.6 24.4 Z"/>
+      </g>
+    </svg></div>
+            <div class="avatar-orb" style="background:radial-gradient(115% 115% at 20% 20%, #1c1c20 0%, #2a2a30 55%, #111113 100%);color:#ffffff"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g fill="currentColor">
+        <path transform="rotate(0 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(90 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(180 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/><path transform="rotate(270 32 32)" d="M27.8 25.4 C23.2 22.4 21.4 15.8 24.8 9.8 C30.4 5.8 39.0 6.8 43.4 12.6 C44.2 18.4 39.4 24.2 33.6 25.8 C31.4 26.4 29.2 26.3 27.8 25.4 Z"/>
+      </g>
+    </svg></div>
+            <div class="aura-meta"><b>Icon tile &amp; 24px orb</b><br/>Works on sky aura, iridescent glass, or pure obsidian.</div>
+          </div>
+        </div>
+      </div>
+    
+  </div>
+</body>
+</html>

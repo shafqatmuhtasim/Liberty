@@ -25,7 +25,7 @@ export function Subhead({ children }: { children: ReactNode }) {
   return <h3 className="text-body font-bold text-ink">{children}</h3>;
 }
 
-/** An inline chip for a token or class name: small Geist on a soft fill. */
+/** An inline chip for a token or class name: small Inter on a soft fill. */
 export function Chip({ children }: { children: ReactNode }) {
   return <code className="inline-block rounded-2xs bg-wash px-1.5 py-0.5 font-sans text-label font-medium text-ink-2 tabular-nums">{children}</code>;
 }

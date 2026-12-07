@@ -80,7 +80,7 @@ export function CommandBarPage() {
 
       <Section
         title="Live"
-        note="Click the field and the bar lifts in over 180ms. Focus it and press Enter, or press Ctrl K or Alt+Space anywhere on this site, and it is there at once. Arrow keys move, Enter chooses, Escape closes."
+        note="Click the field and the bar fades in over 40ms, which is as near instant as a pointer can tell. Focus it and press Enter, or press Ctrl K or Alt+Space anywhere on this site, and it is there at once. Arrow keys move, Enter chooses, Escape closes."
         code={`<CommandBar label="Jump to" placeholder="Search Liberty" groups={groups} hotkeys={false}>
   <CommandBarField>Search Liberty</CommandBarField>
 </CommandBar>`}
@@ -103,11 +103,12 @@ export function CommandBarPage() {
             { name: "label", type: "string (required)", description: "Names the dialog for screen readers." },
             { name: "groups", type: "{ heading, items }[] (required)", description: "Each item has a label, an onSelect, and optionally keywords, a hint and current." },
             { name: "placeholder / emptyText", type: "string", description: "The field's hint and the line shown when nothing matches." },
-            { name: "children", type: "ReactElement", description: "The trigger, usually a CommandBarField. Clicking it opens the bar with a lift; Enter on it opens it instantly." },
+            { name: "children", type: "ReactElement", description: "The trigger, usually a CommandBarField. Clicking it opens the bar with a 40ms fade; Enter on it opens it instantly." },
             { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open) => void", description: "Controlled or uncontrolled." },
             { name: "origin", type: '"keyboard" | "pointer"', description: "How a bar opened from outside should appear. A trigger or a shortcut sets it by itself." },
             { name: "trailing", type: "{ heading, label(text), onSelect(text), icon? }", description: "One more choice at the end whenever the field holds text, such as \"Tell Liber: …\". It ranks below every match, so Enter still runs the best match." },
             { name: "hotkeys", type: "boolean", description: "Listen for Ctrl K and Alt+Space. Default on. Turn it off on every bar but one." },
+            { name: "CommandBarField", type: "{ shortcut?, size?: \"md\" | \"sm\" }", description: "The search field that is really a button. sm is 34px with a hairline, for a sidebar." },
             { name: "CommandBarPanel", type: "label, groups, query?", description: "The field and list without the dialog, for specimens." },
           ]}
         />

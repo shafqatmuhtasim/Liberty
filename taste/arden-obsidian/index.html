@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Arden Obsidian</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<style>
+  :root { --canvas: #141414; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1); }
+  :root {
+    --taste-shell: #0f0f11;
+    --taste-ground: #161618;
+    --taste-mist: #20272f;
+    --taste-surface: #28292d;
+    --taste-composer: #202022;
+    --taste-ink: #f4f4f4;
+    --taste-ink-soft: #adadad;
+    --taste-ink-muted: #7c7f84;
+    --taste-line: rgb(255 255 255 / 0.08);
+    --taste-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --taste-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · ARDEN OBSIDIAN
+Source:   User reference (Arden atmospheric dark chat + organic space orbs) · captured 2026-12-07
+          source.png is the reference: not committed, remove it before sharing
+Feels:    quiet atmospheric obsidian; subtle mist gradient and fine grain, translucent bubbles, organic space orbs
+Rules:    - Shell #0f0f11 framing #161618 canvas that shifts gently toward #20272f mist with subtle film grain
+          - Translucent cards #28292d with 1px top/edge hairline rgb(255 255 255 / 0.08), never bright white borders
+          - Primary text #f4f4f4 (never pure #ffffff wash), secondary #adadad, metadata #7c7f84
+          - Floating pill composer #202022 at radius 9999px hovering cleanly at the bottom of the stream
+          - Spaces identified by 24px organic gradient orbs rather than flat letter badges
+Swaps:    SF Pro → Inter (400, 500): SF Pro is Apple-platform licensed
+Avoid:    neon purple/pink cyberpunk glows, flat dead #000 cards, screaming saturated user bubbles
+-->
+
+<template id="source" data-name="Source · atmospheric dark companion (2000×1176)" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-shell); font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    .cap { padding: 10px 14px; border-top: 1px solid var(--taste-line); }
+  </style>
+  <img src="source.png" alt="Original Arden atmospheric dark chat reference">
+  <div class="cap">2000×1176 px · Atmospheric mist, frosted bubbles, floating pill &amp; Space orbs</div>
+</template>
+
+<template id="palette" data-name="Palette · obsidian shell, slate mist and soft ink" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-shell); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 24px; }
+    .strip { display: flex; height: 96px; border-radius: 12px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .keys i { display: block; width: 14px; height: 14px; border-radius: 4px; margin-bottom: 6px; outline: 1px solid var(--taste-line); }
+    .role { color: var(--taste-ink-soft); font-size: 12px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:48;background:#161618"></div>
+      <div style="flex:24;background:#20272f"></div>
+      <div style="flex:12;background:#0f0f11"></div>
+      <div style="flex:8;background:#28292d"></div>
+      <div style="flex:5;background:#adadad"></div>
+      <div style="flex:3;background:#f4f4f4"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#161618"></i>#161618<div class="role">canvas · 48%</div></div>
+      <div><i style="background:#20272f"></i>#20272f<div class="role">atmospheric mist · 24%</div></div>
+      <div><i style="background:#0f0f11"></i>#0f0f11<div class="role">outer rail · 12%</div></div>
+      <div><i style="background:#28292d"></i>#28292d<div class="role">frosted bubble · 8%</div></div>
+      <div><i style="background:#adadad"></i>#adadad<div class="role">secondary ink · 5%</div></div>
+      <div><i style="background:#f4f4f4"></i>#f4f4f4<div class="role">primary ink · 3%</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Inter soft-contrast dark reading" data-w="540">
+  <style>
+    :host { display: block; background: var(--taste-shell); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 24px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; }
+    .aa { font-size: 96px; line-height: 0.85; letter-spacing: -0.04em; font-weight: 500; }
+    .set { font-size: 14px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 18px; border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--taste-line); font-size: 18px; letter-spacing: -0.015em; }
+    .weights span { font-size: 12px; font-weight: 400; color: var(--taste-ink-muted); }
+    .name { grid-column: 1 / -1; margin-top: 12px; font-size: 12px; color: var(--taste-ink-muted); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="weights">
+      <div style="font-weight:500">Stay locked in tonight <span>500 · room titles, emphasis</span></div>
+      <div style="font-weight:400">Stay locked in tonight <span>400 · calm dialogue, lists</span></div>
+    </div>
+    <div class="name">Inter (open swap for SF Pro) · antialiased on obsidian</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · conversational dark hierarchy" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-shell); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 200px; align-items: baseline; gap: 20px; padding: 14px 24px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 22px; }
+    .row:last-child { padding-bottom: 22px; }
+    .label { font-size: 12px; color: var(--taste-ink-muted); text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row"><span style="font:500 22px/28px var(--taste-sans);letter-spacing:-0.02em">Deep Work · 1h 42m left</span><span class="label">heading · 500 · 22/28 · -0.02em</span></div>
+  <div class="row"><span style="font:500 14px/20px var(--taste-sans)">Zitemaker · Client Sprint</span><span class="label">space · 500 · 14/20 · 0</span></div>
+  <div class="row"><span style="font:400 13.5px/21px var(--taste-sans);color:#d4d4d8">One listener saves too early. Want only the first five minutes?</span><span class="label">reply · 400 · 13.5/21 · 0</span></div>
+  <div class="row"><span style="font:400 11.5px/16px var(--taste-sans);color:var(--taste-ink-muted)">Dec 2, 1:36 PM</span><span class="label">stamp · 400 · 11.5/16 · 0</span></div>
+</template>
+
+<template id="signature" data-name="Signature · atmospheric mist canvas and floating composer" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .room { position: relative; padding: 28px; display: flex; flex-direction: column; gap: 16px;
+      background:
+        radial-gradient(85% 95% at 80% 90%, #24303c 0%, transparent 65%),
+        radial-gradient(60% 70% at 20% 10%, #1c1d22 0%, #141416 100%); }
+    .room::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background-image: radial-gradient(rgb(255 255 255 / 0.04) 1px, transparent 0); background-size: 3px 3px; }
+    .bubble { position: relative; z-index: 1; max-width: 440px; background: rgb(40 41 45 / 0.86); border: 1px solid var(--taste-line);
+      border-radius: 16px; padding: 14px 16px; font-size: 13.5px; line-height: 20px; color: #e4e4e7; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06); }
+    .meta { position: absolute; right: 10px; top: -12px; background: #26272b; border: 1px solid var(--taste-line); border-radius: 9999px;
+      padding: 3px 9px; font-size: 11px; color: var(--taste-ink-soft); }
+    .composer { position: relative; z-index: 1; background: rgb(32 32 34 / 0.92); border: 1px solid var(--taste-line); border-radius: 9999px;
+      padding: 10px 12px 10px 18px; display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+    .composer span { font-size: 13px; color: var(--taste-ink-muted); }
+    .up { width: 28px; height: 28px; border-radius: 99px; border: 1px solid var(--taste-line); background: #2a2a2e; color: #e4e4e7; display: grid; place-items: center; cursor: pointer; }
+    .up:focus-visible { outline: 2px solid #f4f4f4; outline-offset: 2px; }
+  </style>
+  <div class="room">
+    <div class="bubble">
+      <div class="meta">1:36 PM</div>
+      You started this lock to finish the save-path bug. Stay in the editor for ten more minutes.
+    </div>
+    <div class="composer">
+      <span>Message Liber</span>
+      <button class="up" type="button" aria-label="Send">↑</button>
+    </div>
+  </div>
+</template>
+
+<template id="space-orbs" data-name="Element · organic Space orbs in rail" data-w="420">
+  <style>
+    :host { display: block; background: var(--taste-shell); font-family: var(--taste-sans); padding: 16px; }
+    .item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; color: var(--taste-ink-soft); transition: background-color 140ms var(--taste-ease); }
+    .item.on { background: rgb(255 255 255 / 0.08); color: var(--taste-ink); }
+    .orb { width: 28px; height: 28px; border-radius: 99px; flex-shrink: 0; box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.35); }
+    .t { font: 500 13.5px/18px var(--taste-sans); }
+    .s { font: 400 12px/16px var(--taste-sans); color: var(--taste-ink-muted); }
+    @media (prefers-reduced-motion: reduce) { .item { transition: none; } }
+  </style>
+  <div class="item on"><span class="orb" style="background:radial-gradient(circle at 30% 25%, #fff 0%, #98cdf2 42%, #29496b 100%)"></span><div><div class="t">Zitemaker</div><div class="s">Client landing page draft ready</div></div></div>
+  <div class="item"><span class="orb" style="background:radial-gradient(circle at 30% 25%, #e5ffcf 0%, #68c98a 45%, #1d4a36 100%)"></span><div><div class="t">Minecraft</div><div class="s">VaultShop 2.4 save listener</div></div></div>
+  <div class="item"><span class="orb" style="background:radial-gradient(circle at 30% 25%, #ffe6d5 0%, #e08a66 45%, #5c2818 100%)"></span><div><div class="t">Life</div><div class="s">Gym moved to 18:00</div></div></div>
+</template>
+
+<template id="application" data-name="Application · Lockdown cooldown panel" data-w="500">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); padding: 24px; color: var(--taste-ink); }
+    .card { background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+    .tag { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #e07b5c; font-weight: 500; }
+    h3 { margin: 0; font: 500 18px/24px var(--taste-sans); letter-spacing: -0.02em; }
+    p { margin: 0; font: 400 13px/19px var(--taste-sans); color: var(--taste-ink-soft); }
+    button { align-self: start; font: 500 13px/1 var(--taste-sans); background: #f4f4f4; color: #111; border: 0; border-radius: 9999px; padding: 10px 18px; cursor: pointer; }
+    button:focus-visible { outline: 2px solid #f4f4f4; outline-offset: 2px; }
+  </style>
+  <div class="card">
+    <div class="tag">Lockdown Active · 45s Cooldown</div>
+    <h3>You lasted 14 minutes.</h3>
+    <p>You locked in to finish the VaultShop save fix before opening X.</p>
+    <button type="button">Never mind, stay locked in</button>
+  </div>
+</template>
+</body>
+</html>

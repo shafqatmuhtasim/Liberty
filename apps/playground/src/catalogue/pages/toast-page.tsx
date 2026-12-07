@@ -11,7 +11,7 @@ export function ToastPage() {
     <>
       <Section
         title="States"
-        note="A deep cobalt pill with a message and, when there is one, an action. The action is a 28px pill on a soft wash, 8px in from the end."
+        note="A deep charcoal pill with a message and, when there is one, an action. The action is a 28px pill on a soft wash, 8px in from the end."
         code={`<Toast>Copied #0a1a5c</Toast>
 <Toast action={{ label: "Undo", onAction: undo }}>Cleared</Toast>`}
       >
@@ -29,7 +29,7 @@ export function ToastPage() {
 
       <Section
         title="Live"
-        note="Toasts appear at the top centre of the window, 8px above their place, settling down in 260ms. They close after 4.2 seconds unless the pointer or focus is on one, or the tab is hidden, and a new toast takes the place of the one showing."
+        note="Toasts appear at the top centre of the window, 8px above their place, settling down in 240ms. They close after 4.2 seconds unless the pointer or focus is on one, or the tab is hidden, and a new toast takes the place of the one showing."
         code={`// Mount <Toaster /> once, near the root of the app.
 toast("Copied #0a1a5c");
 

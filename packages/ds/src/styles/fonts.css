@@ -1,33 +1,10 @@
-/* Faces. Upright only: no italic files exist and none are synthesised (see base.css).
-   Inter is the OFL-licensed variable face (latin, weights 100 to 900); its licence sits beside it in inter-OFL.txt. */
+/* One face: Inter, upright only. No other family, no italics, no synthesised styles (see base.css).
+   Inter is the OFL-licensed variable face (latin, weights 100 to 900); its licence sits beside it in inter-OFL.txt.
+   Times, counters, durations and shortcuts are the same Inter with tabular figures. */
 @font-face {
   font-family: "Inter";
   font-weight: 100 900;
   font-style: normal;
   font-display: block;
   src: url("../assets/fonts/inter-variable.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Lib Serif Display";
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-  src: url("../assets/fonts/serif-display-regular.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Lib Serif Display";
-  font-weight: 500;
-  font-style: normal;
-  font-display: block;
-  src: url("../assets/fonts/serif-display-medium.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Geist Pixel";
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-  src: url("../assets/fonts/geist-pixel.woff2") format("woff2");
 }

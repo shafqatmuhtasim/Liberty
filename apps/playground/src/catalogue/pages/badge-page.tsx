@@ -13,7 +13,7 @@ export function BadgePage() {
     <>
       <Section
         title="Counts"
-        note="Pink with ink figures, the second ink as a fill. Tabular, so 11 and 88 are the same width."
+        note="A small charcoal pill with pale Inter figures. Colour is for meaning, so a count carries none. Tabular, so 11 and 88 are the same width."
         code={`<Badge count={3} surface="raised" />
 <Badge count={99} surface="raised" />
 <Badge count={140} surface="raised" /> {/* shows 99+ */}`}
@@ -58,7 +58,7 @@ export function BadgePage() {
           rows={[
             { name: "count", type: "number (required)", description: "The figure." },
             { name: "max", type: "number", description: "Above this the badge shows max+. Default 99." },
-            { name: "surface", type: '"canvas" | "surface" | "raised"', description: "What the badge sits on, for the ring. Default canvas." },
+            { name: "surface", type: '"rail" | "canvas" | "surface" | "raised"', description: "What the badge sits on, for the ring: rail for the sidebar. Default canvas." },
           ]}
         />
       </Section>

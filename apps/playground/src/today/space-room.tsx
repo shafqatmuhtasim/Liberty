@@ -21,7 +21,7 @@ function Extra({ space }: { space: SpaceId }) {
         <ol>
           {ROADMAP.map(([when, what]) => (
             <li key={when} className="grid grid-cols-[3rem_1fr] gap-2.5 py-2 text-body-sm">
-              <span className={when === "Now" ? "pt-0.5 text-caption font-bold text-accent" : "pt-0.5 text-caption text-ink-3"}>{when}</span>
+              <span className={when === "Now" ? "pt-0.5 text-caption font-bold text-accent-text" : "pt-0.5 text-caption text-ink-3"}>{when}</span>
               {what}
             </li>
           ))}

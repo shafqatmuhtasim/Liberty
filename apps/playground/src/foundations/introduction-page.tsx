@@ -19,9 +19,9 @@ function ColorVisual() {
 }
 
 const SPECIMENS = [
-  { name: "Inter", family: "font-sans", note: "Everything you read" },
-  { name: "Geist Pixel", family: "font-pixel", note: "Live counters only" },
-  { name: "Serif", family: "font-serif", note: "The greeting only" },
+  { name: "Light", className: "font-extralight" },
+  { name: "Regular", className: "font-normal" },
+  { name: "Medium", className: "font-medium" },
 ] as const;
 
 function TypeVisual() {
@@ -29,12 +29,7 @@ function TypeVisual() {
     <div className="grid w-full max-w-sm grid-cols-3 divide-x divide-line rounded-xl bg-surface" aria-hidden="true">
       {SPECIMENS.map((specimen) => (
         <div key={specimen.name} className="flex flex-col items-center gap-3 px-2 py-6">
-          <span
-            {...(specimen.name === "Serif" ? { "data-serif-specimen": "" } : {})}
-            className={cn("text-display leading-none text-ink", specimen.family)}
-          >
-            Aa
-          </span>
+          <span className={cn("font-sans text-display leading-none text-ink tabular-nums", specimen.className)}>Aa</span>
           <span className="text-caption font-medium text-ink-2">{specimen.name}</span>
         </div>
       ))}
@@ -65,14 +60,14 @@ function ComponentVisual() {
   );
 }
 
-const PICTURES = ["natural-falls", "halftone-peak", "mesh-ember", "natural-cabin", "mesh-night"] as const;
+const PICTURES = ["dawn", "natural-falls", "dusk", "natural-cabin", "night"] as const;
 const PICTURE_SIZE = ["h-20 w-14", "h-24 w-16", "h-28 w-20", "h-24 w-16", "h-20 w-14"] as const;
 
 function SceneryVisual() {
   return (
     <div className="flex items-center" aria-hidden="true">
       {PICTURES.map((id, index) => (
-        <img key={id} src={sceneryById(id).src} alt="" className={cn("-ms-3 rounded-xl object-cover shadow-raised first:ms-0", PICTURE_SIZE[index])} />
+        <img key={id} src={sceneryById(id).thumb} alt="" className={cn("-ms-3 rounded-xl object-cover shadow-raised first:ms-0", PICTURE_SIZE[index])} />
       ))}
     </div>
   );
@@ -106,12 +101,12 @@ function Cell({ path, title, line, children }: CellProps) {
 }
 
 const PRINCIPLES = [
-  { title: "Two inks on paper", line: "Cobalt and fluoro pink on off-white. There is no black, no grey text and no green, amber or red. Lockdown's dark night is a state, never a theme." },
-  { title: "Inter first", line: "One typeface for the interface and for Liber, who speaks in a bubble. The serif is kept for the room greeting." },
-  { title: "Soft, not outlined", line: "Shape comes from white on paper, pale tints and soft cobalt shadows. A ring appears only where a control needs 3:1." },
+  { title: "A calm zinc ladder, one accent", line: "A rail, a canvas and white cards, charcoal ink, and a single terracotta accent that is earned: a live fill, a meter, a mirror dot. Lockdown is the same room after dark, a state and never a theme." },
+  { title: "Inter for everything", line: "One typeface for every word and figure: the interface, Liber's lines, counters and code. No serif, no monospace, no italics." },
+  { title: "Made of something", line: "Hairlines first and a whisper of lift second, then real materials: a bevelled charcoal pill, a recessed well, a knurled knob. A texture lives inside a material and never over a page." },
   { title: "Tokens, not values", line: "A colour, length or timing is written once, in the tokens, and named everywhere else." },
   { title: "Every state shown", line: "Rest, hover, pressed, focus, disabled and loading each have a specimen." },
-  { title: "Quiet motion", line: "Transform and opacity, under 300ms, with a still fallback for reduced motion." },
+  { title: "Four materials of motion", line: "A tactile detent, weighted hardware, interruptible spatial transitions and quiet ambient presence. Transform and opacity, with a still fallback for reduced motion." },
 ] as const;
 
 const SETUP = `import "@liberty/ds/styles.css";
@@ -129,16 +124,16 @@ export function IntroductionPage() {
   return (
     <>
       <section aria-label="Overview" className="grid border-t border-line md:grid-cols-2">
-        <Cell path="/colors" title="Colors" line="Cobalt and pink ink on paper. Warmth arrives with the scenery.">
+        <Cell path="/colors" title="Colors" line="A calm zinc ladder and one terracotta accent, with Lockdown after dark.">
           <ColorVisual />
         </Cell>
-        <Cell path="/typography" title="Typeface" line="Inter for the interface and a pixel face for live numbers.">
+        <Cell path="/typography" title="Typeface" line="Inter for every word and figure, in four weights.">
           <TypeVisual />
         </Cell>
         <Cell path="/component/button" title="Components" line="Small primitives, with every state shown.">
           <ComponentVisual />
         </Cell>
-        <Cell path="/scenery" title="Scenery" line="Ten pictures give each room its colour.">
+        <Cell path="/scenery" title="Scenery" line="A painted ridgeline at three hours, three photographs and a clean sheet.">
           <SceneryVisual />
         </Cell>
       </section>

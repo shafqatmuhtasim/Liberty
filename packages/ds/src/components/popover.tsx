@@ -12,7 +12,7 @@ export type PopoverSize = "sm" | "md";
 /** How it was opened. A key shows it at once; a pointer gets the scale from the trigger. */
 export type PopoverOrigin = "keyboard" | "pointer";
 
-/** Concentric: a 26px panel round 6px of padding round rows of 20. */
+/** Concentric: a 22px panel round 6px of padding round rows of 16. */
 const PANEL = "rounded-2xl bg-raised p-1.5 text-ink shadow-floating";
 
 const SIZE: Readonly<Record<PopoverSize, string>> = {
@@ -64,8 +64,8 @@ export interface PopoverProps {
 }
 
 /**
- * A popover that grows out of its trigger: it scales from 0.96 about the point Radix works out,
- * in 190ms, and leaves in 130ms. Every state change is a transition, so closing it while it is
+ * A popover that grows out of its trigger: it scales from 0.97 about the point Radix works out,
+ * in 160ms, and leaves in 110ms. Every state change is a transition, so closing it while it is
  * still opening reverses it from where it got to. Opened by keyboard it appears at once. Escape
  * closes it and focus goes back to the trigger.
  */

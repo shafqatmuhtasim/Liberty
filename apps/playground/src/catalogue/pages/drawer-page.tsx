@@ -15,7 +15,7 @@ export function DrawerPage() {
     <>
       <Section
         title="Panel"
-        note="A card in the layout that slides 24px in from the side while it fades, in 240ms on the drawer curve, and leaves in 190ms. Closed it is inert: nothing in it takes focus or is read. The body scrolls under soft fades. Escape inside it closes it."
+        note="A card in the layout that slides 24px in from the side while it fades, in 280ms on the drawer curve, and leaves in 200ms. Closed it is inert: nothing in it takes focus or is read. The body scrolls under soft fades. Escape inside it closes it."
         code={`<Drawer
   label="Liber"
   open={open}
@@ -92,7 +92,7 @@ export function DrawerPage() {
                   Moved gym from 17:00 to 18:00
                 </Receipt>
                 <Message from="user">ugh the sign bug is lowkey scaring me</Message>
-                <Thought seconds={4} avatar={<Presence size="sm" />} />
+                <Thought seconds={4} />
                 <Message
                   from="liber"
                   replies={
@@ -151,6 +151,8 @@ export function DrawerPage() {
             { name: "open / onOpenChange", type: "boolean / (open) => void (required)", description: "Controlled. onOpenChange(false) is called on Escape inside the panel and when a sheet is dismissed." },
             { name: "header", type: "ReactNode", description: "The top row, with a name and a close button. On a phone it is also somewhere to grab the sheet." },
             { name: "footer", type: "ReactNode", description: "The row at the bottom, such as a Composer." },
+            { name: "flush", type: "boolean", description: "A panel that sits flush in a frame: square corners and a hairline on its start edge, not a raised card." },
+            { name: "glass", type: "boolean", description: "A translucent panel that lets the scene behind it through, for Lockdown." },
             { name: "children", type: "ReactNode (required)", description: "The scrolling body, with soft fades at its top and bottom." },
           ]}
         />

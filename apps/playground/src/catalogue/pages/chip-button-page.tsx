@@ -8,7 +8,7 @@ export function ChipButtonPage() {
     <>
       <Section
         title="States"
-        note="A quick reply: a pale cobalt pill, 32px tall, with cobalt type. It deepens on hover, shrinks to 0.96 on press and fades when disabled."
+        note="A quick reply: a quiet hairline pill, 32px tall, with ink type. It takes a pale veil on hover, shrinks to 0.97 on press and fades when disabled."
         code={`<ChipButton>Shrink it</ChipButton>
 <ChipButton disabled>Not yet</ChipButton>`}
       >

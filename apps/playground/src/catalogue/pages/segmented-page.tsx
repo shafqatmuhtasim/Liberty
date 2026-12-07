@@ -32,7 +32,7 @@ export function SegmentedPage() {
     <>
       <Section
         title="Each option"
-        note="A pale cobalt track with a white pill thumb that slides under the label. Columns share the width of the widest label. Click, or Tab in and use the arrow keys: the choice follows focus."
+        note="A recessed well with a white pill thumb that slides under the label. Columns share the width of the widest label. Click, or Tab in and use the arrow keys: the choice follows focus."
         code={`<Segmented
   label="Energy today"
   options={[

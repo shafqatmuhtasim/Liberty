@@ -2,10 +2,10 @@ import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 import { Mark } from "./mark";
 
-export type PresenceState = "idle" | "thinking" | "listening" | "done";
+export type PresenceState = "idle" | "thinking" | "listening" | "watching" | "done";
 export type PresenceSize = "sm" | "md" | "lg" | "xl";
 
-/** Sizes are tokens: 24, 30, 44 and 72px. */
+/** Sizes are tokens: 24, 32, 44 and 72px. */
 const SIZE: Readonly<Record<PresenceSize, string>> = {
   sm: "size-(--size-avatar-sm)",
   md: "size-(--size-avatar-md)",
@@ -15,18 +15,20 @@ const SIZE: Readonly<Record<PresenceSize, string>> = {
 
 export interface PresenceProps extends Omit<ComponentProps<"span">, "children" | "role" | "aria-hidden" | "aria-label"> {
   /**
-   * idle: at rest. thinking: the mark breathes. listening: the whole avatar takes a slow breath.
-   * done: one cobalt ring that fades out.
+   * idle: at rest. watching: Liber is looking at the page with you, the petals turn once in forty seconds.
+   * thinking: the three petals bloom in turn while the mark turns gently. listening: the whole avatar takes a slow breath.
+   * done: one emerald ring that fades out.
    */
   state?: PresenceState;
   size?: PresenceSize;
 }
 
 /**
- * Liber's avatar: the cobalt Liber mark on a white circle with a soft shadow, and what Liber is
- * doing. Thinking is never a spinner: the mark swells a little and dims, then comes back. With
- * reduced motion the mark holds still and the avatar wears a pale halo instead. It is decoration:
- * say the state in text beside it.
+ * Liber's avatar: the three-petal B1 bloom on a quiet squircle tile, and what Liber is doing. It is ambient,
+ * never a spinner: the petals bloom one after another, or turn about the middle. Everything is a scale,
+ * a rotate or an opacity, so none of it touches layout.
+ * With reduced motion the bloom holds still and a pale halo says "thinking". It is decoration: say the state in
+ * text beside it.
  */
 export function Presence({ state = "idle", size = "md", className, ...props }: PresenceProps) {
   return (
@@ -34,22 +36,31 @@ export function Presence({ state = "idle", size = "md", className, ...props }: P
       data-state={state}
       aria-hidden="true"
       className={cn(
-        "group/presence relative inline-grid shrink-0 place-items-center rounded-full bg-raised text-accent shadow-avatar",
+        "group/presence relative inline-grid shrink-0 place-items-center rounded-(--radius-avatar) material-tile",
         "transition-[scale] duration-swell ease-out",
         "data-[state=thinking]:scale-(--presence-scale) data-[state=listening]:animate-breathe",
-        "motion-reduce:data-[state=thinking]:shadow-halo",
         SIZE[size],
         className,
       )}
       {...props}
     >
-      <span className="block w-(--size-avatar-mark) group-data-[state=thinking]/presence:animate-think">
-        <Mark brand="liber" />
+      <span className="block w-(--size-avatar-mark) text-ink">
+        <span
+          className={cn(
+            "block",
+            "group-data-[state=thinking]/presence:animate-orbit-think",
+            "group-data-[state=listening]/presence:animate-orbit",
+            "group-data-[state=watching]/presence:animate-watch",
+          )}
+        >
+          {state === "thinking" ? <Mark brand="liber" motion="bloom" /> : <Mark brand="liber" />}
+        </span>
       </span>
       <span
         className={cn(
-          "pointer-events-none absolute -inset-0.5 rounded-full opacity-0 ring-2 ring-positive",
-          "group-data-[state=done]/presence:animate-pulse-ring motion-reduce:group-data-[state=done]/presence:opacity-100",
+          "pointer-events-none absolute -inset-0.5 rounded-[inherit] opacity-0 ring-2",
+          "group-data-[state=done]/presence:animate-pulse-ring group-data-[state=done]/presence:ring-positive motion-reduce:group-data-[state=done]/presence:opacity-100",
+          "ring-accent-soft motion-reduce:group-data-[state=thinking]/presence:opacity-100",
         )}
       />
     </span>

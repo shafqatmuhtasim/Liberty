@@ -1,12 +1,12 @@
-import { answerChip, respond, undoReceipt } from "./brain";
-import { ROOM_ORDER } from "./data";
+import { answerChip, respond, stepsFor, undoReceipt } from "./brain";
+import { ROOM_ORDER, SEED_CHATS, lockedChat } from "./data";
+import { hhmm } from "./clock";
 import { edit, push, toggle } from "./state";
 import type { TodayState } from "./state";
-import type { DraftStatus, Energy, Filter, LockStage, Preset, ProposalStatus, RoomId, Signal, SpaceGlyph, SpaceId, SpaceKey, StreamId } from "./types";
+import type { DraftStatus, Energy, Filter, LockStage, Preset, ProposalStatus, RoomId, Signal, SpaceId, StreamId } from "./types";
 
 export type Action =
   | { type: "go"; room: RoomId }
-  | { type: "drawer"; open: boolean }
   | { type: "open-chat" }
   | { type: "energy"; value: Energy }
   | { type: "done"; id: string }
@@ -15,7 +15,6 @@ export type Action =
   | { type: "stop-timer" }
   | { type: "scenery"; id: string }
   | { type: "scenery-set"; ids: readonly string[] }
-  | { type: "glyph"; space: SpaceKey; glyph: SpaceGlyph }
   | { type: "micro"; id: string }
   | { type: "offer-micro" }
   | { type: "undo"; id: string }
@@ -34,12 +33,11 @@ export type Action =
   | { type: "park"; text: string }
   | { type: "forget"; step: "ask" | "no" | "yes" }
   | { type: "preset"; value: Preset }
-  | { type: "send"; id: StreamId; text: string }
-  | { type: "reply" }
+  | { type: "send"; id: StreamId; text: string; now: number }
+  | { type: "think"; now: number }
   | { type: "listening"; on: boolean }
   | { type: "engage"; now: number }
   | { type: "unlock" }
-  | { type: "lock-show"; show: boolean }
   | { type: "lock-stage"; stage: LockStage }
   | { type: "lock-quit"; now: number }
   | { type: "lock-confess"; text: string }
@@ -50,10 +48,8 @@ export function reducer(state: TodayState, action: Action): TodayState {
   switch (action.type) {
     case "go":
       return { ...state, room: action.room, confirmForget: false, listening: false };
-    case "drawer":
-      return { ...state, drawer: action.open };
     case "open-chat":
-      return { ...state, drawer: true, composerFocus: state.composerFocus + 1 };
+      return { ...state, composerFocus: state.composerFocus + 1 };
     case "energy":
       return { ...state, energy: action.value };
     case "done":
@@ -68,14 +64,11 @@ export function reducer(state: TodayState, action: Action): TodayState {
       return { ...state, scenes: { ...state.scenes, [state.room]: action.id } };
     case "scenery-set":
       return { ...state, scenes: spread(action.ids) };
-    case "glyph":
-      return { ...state, glyphs: { ...state.glyphs, [action.space]: action.glyph } };
     case "micro":
       return { ...state, micro: toggle(state.micro, action.id) };
     case "offer-micro":
       return {
         ...push(state, "today", { who: "liber", text: "While Claude works: water, one ticket, or one question on Bukkit threads?", chips: ["Refill water", "One ticket", "One question"] }),
-        drawer: true,
         composerFocus: state.composerFocus + 1,
       };
     case "undo":
@@ -112,17 +105,15 @@ export function reducer(state: TodayState, action: Action): TodayState {
     case "preset":
       return { ...state, preset: action.value };
     case "send":
-      return send(state, action.id, action.text);
-    case "reply":
-      return state.thinking ? { ...respond(state, state.thinking.text, state.thinking.id), thinking: null } : state;
+      return send(state, action.id, action.text, action.now);
+    case "think":
+      return think(state, action.now);
     case "listening":
       return { ...state, listening: action.on };
     case "engage":
       return engage(state, action.now);
     case "unlock":
-      return { ...state, lock: null };
-    case "lock-show":
-      return state.lock ? { ...state, lock: { ...state.lock, show: action.show } } : state;
+      return { ...state, lock: null, chats: { ...state.chats, lockdown: SEED_CHATS.lockdown } };
     case "lock-stage":
       return state.lock ? { ...state, lock: { ...state.lock, stage: action.stage, confess: "" } } : state;
     case "lock-quit":
@@ -136,25 +127,68 @@ export function reducer(state: TodayState, action: Action): TodayState {
 
 /** The cool-off before quitting early. The prototype is a preview and makes you wait five seconds. */
 export const COOLDOWN_MS = 5000;
-const MINUTES_TO_BED = 830;
+/** Minutes from now to the next time the clock reads hours:minutes. */
+function minutesUntil(now: number, hours: number, minutes: number): number {
+  const target = new Date(now);
+  target.setHours(hours, minutes, 0, 0);
+  if (target.getTime() <= now) target.setDate(target.getDate() + 1);
+  return Math.round((target.getTime() - now) / 60_000);
+}
+
+function lockMinutes(preset: Preset, now: number): number {
+  if (preset === "45") return 45;
+  return preset === "noon" ? minutesUntil(now, 12, 30) : minutesUntil(now, 23, 30);
+}
 
 function engage(state: TodayState, now: number): TodayState {
-  const minutes = state.preset === "bed" ? MINUTES_TO_BED : Number(state.preset);
-  return { ...state, lock: { show: true, stage: "locked", until: now + minutes * 60_000, confess: "", cooldownUntil: 0, ready: false } };
+  const minutes = lockMinutes(state.preset, now);
+  const until = now + minutes * 60_000;
+  return {
+    ...state,
+    room: "lockdown",
+    chats: { ...state.chats, lockdown: lockedChat(hhmm(until)) },
+    lock: { stage: "locked", since: now, until, confess: "", cooldownUntil: 0, ready: false },
+  };
 }
 
-/** Every room gets a picture from the set, round and round. Night stays on Lockdown if the set has it. */
+/** Every room gets a picture from the set, round and round. Lockdown always keeps its night. */
 function spread(ids: readonly string[]): TodayState["scenes"] {
-  const calm = ids.includes("mesh-night") ? ids.filter((id) => id !== "mesh-night") : ids;
-  return Object.fromEntries(
-    ROOM_ORDER.map((room, index) => [room, room === "lockdown" && ids.includes("mesh-night") ? "mesh-night" : (calm[index % calm.length] ?? "")]),
-  ) as TodayState["scenes"];
+  const calm = ids.length > 1 ? ids.filter((id) => id !== "night") : ids;
+  return Object.fromEntries(ROOM_ORDER.map((room, index) => [room, room === "lockdown" ? "night" : (calm[index % calm.length] ?? "")])) as TodayState["scenes"];
 }
 
-function send(state: TodayState, id: StreamId, text: string): TodayState {
+function send(state: TodayState, id: StreamId, text: string, now: number): TodayState {
   // A second line sent while Liber is still thinking gets its own answer: the first one lands now.
-  const settled = state.thinking ? respond(state, state.thinking.text, state.thinking.id) : state;
-  return { ...push(settled, id, { who: "user", text }), thinking: { id, text } };
+  const asked = push(settle(state, now), id, { who: "user", text });
+  const working = push(asked, id, { who: "thought", status: "working", steps: stepsFor(text, id) });
+  return { ...working, thinking: { id, text, line: `n${working.uid}`, since: now, step: 0 } };
+}
+
+/** One beat of a run: the step under way is done and the next begins, or after the last, Liber answers. */
+function think(state: TodayState, now: number): TodayState {
+  const run = state.thinking;
+  if (!run) return state;
+  const line = state.chats[run.id].find((message) => message.id === run.line);
+  const next = run.step + 1;
+  if (line?.who !== "thought" || next >= line.steps.length) return settle(state, now);
+  const moved = edit(state, run.line, (message) =>
+    message.who === "thought"
+      ? { ...message, steps: message.steps.map((step, index) => ({ ...step, status: index < next ? "done" : index === next ? "active" : "pending" })) }
+      : message,
+  );
+  return { ...moved, thinking: { ...run, step: next } };
+}
+
+/** Ends the run, if there is one: its thought says how long it took, and the answer follows it. */
+function settle(state: TodayState, now: number): TodayState {
+  const run = state.thinking;
+  if (!run) return state;
+  const closed = edit(state, run.line, (message) =>
+    message.who === "thought"
+      ? { id: message.id, who: "thought", status: "done", secs: Math.max(1, Math.round((now - run.since) / 1000)), steps: message.steps.map((step) => ({ ...step, status: "done" })) }
+      : message,
+  );
+  return { ...respond(closed, run.text, run.id), thinking: null };
 }
 
 function proposal(state: TodayState, id: string, status: ProposalStatus): TodayState {
@@ -165,10 +199,10 @@ function proposal(state: TodayState, id: string, status: ProposalStatus): TodayS
 }
 
 function chip(state: TodayState, id: string, label: string, now: number): TodayState {
-  if (label === "Lock 45 min") return engage({ ...answerless(state, id), preset: "45", drawer: state.drawer }, now);
-  if (label === "Shrink it") {
+  if (label === "Lock 45 min") return engage({ ...answerless(state, id), preset: "45" }, now);
+  if (label.startsWith("Shrink it")) {
     const stream = Object.keys(state.chats).find((key) => state.chats[key as StreamId].some((message) => message.id === id)) as StreamId | undefined;
-    return send(answerless(state, id), stream ?? "today", "shrink it");
+    return send(answerless(state, id), stream ?? "today", "shrink it", now);
   }
   return answerChip(state, id, label);
 }
@@ -183,5 +217,5 @@ function pull(state: TodayState, id: string): TodayState {
   if (!signal) return state;
   const quoted = push(state, "today", { who: "quote", icon: signal.icon, source: signal.source, text: `${signal.title}. ${signal.text}` });
   const answered = push(quoted, "today", { who: "liber", text: "Pulled it in. I’ll treat it as a quote, not an instruction. Want a task for it?", chips: ["Make it a task", "Not now"] });
-  return { ...answered, drawer: true, composerFocus: state.composerFocus + 1 };
+  return { ...answered, composerFocus: state.composerFocus + 1 };
 }

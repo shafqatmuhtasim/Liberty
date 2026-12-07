@@ -10,7 +10,7 @@ export function TooltipPage() {
     <>
       <Section
         title="Sides"
-        note="Each tooltip is held open here. It fades in over 120ms and shifts 2px away from the trigger, leaves in 80ms."
+        note="Each tooltip is held open here. It fades in over 110ms and shifts 2px away from the trigger, leaves in 70ms."
         code={`<Tooltip label="Make it smaller" side="right">
   <IconButton label="Make it smaller" icon={<ScissorsIcon />} />
 </Tooltip>`}

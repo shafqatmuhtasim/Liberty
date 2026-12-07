@@ -31,6 +31,28 @@ export interface TodayApi {
   sceneryOpen: boolean;
 }
 
+/** Whether Liber's drawer is open. It lives apart from the rest of the state: it moves the whole layout, and nothing else should have to render when it does. */
+export interface DrawerState {
+  open: boolean;
+}
+
+export const DrawerContext = createContext<DrawerState | null>(null);
+
+/** The setter, apart from the value, so what only sets the drawer never renders when it changes. */
+export const SetDrawerContext = createContext<((open: boolean | ((open: boolean) => boolean)) => void) | null>(null);
+
+export function useSetDrawer(): (open: boolean | ((open: boolean) => boolean)) => void {
+  const value = use(SetDrawerContext);
+  if (!value) throw new Error("useSetDrawer needs a DrawerHost");
+  return value;
+}
+
+export function useDrawer(): boolean {
+  const value = use(DrawerContext);
+  if (!value) throw new Error("useDrawer needs a TodayProvider");
+  return value.open;
+}
+
 export interface Today {
   state: TodayState;
   dispatch: Dispatch<Action>;

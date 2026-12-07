@@ -6,8 +6,8 @@ import { cn } from "../lib/cn";
 export type SegmentedVariant = "sunken" | "glass";
 
 const VARIANT: Readonly<Record<SegmentedVariant, string>> = {
-  sunken: "bg-sunken-active",
-  glass: "bg-glass shadow-glass backdrop-blur-glass",
+  sunken: "material-well",
+  glass: "bg-glass shadow-well backdrop-blur-glass",
 };
 
 export interface SegmentedOption {
@@ -31,10 +31,11 @@ export interface SegmentedProps {
 }
 
 /**
- * One choice from a few, as a single object: a thumb slides under the label rather than each
- * option lighting up. Columns are as wide as the widest label, so the thumb is always one column.
- * Arrow keys move focus and the choice with it, as in a radio group.
- * Track, thumb and options are all pills, with 4px between track and thumb: concentric.
+ * One choice from a few, as a single object: a crisp white pill thumb sits in a recessed well and slides under
+ * the label rather than each option lighting up. Columns are as wide as the widest label, so the thumb is always
+ * one column and the label never changes weight. The thumb is a `translate` transition on the strong ease-out,
+ * so choosing again mid-slide retargets from where it is. Arrow keys move focus and the choice with it, as in a
+ * radio group. Track, thumb and options are all pills, with 4px between track and thumb: concentric.
  */
 export function Segmented({ label, options, value, defaultValue, onValueChange, variant = "sunken", className }: SegmentedProps) {
   const first = options[0]?.value ?? "";
@@ -64,8 +65,8 @@ export function Segmented({ label, options, value, defaultValue, onValueChange, 
       <span
         aria-hidden="true"
         className={cn(
-          "absolute inset-y-1 start-1 w-[calc((100%-var(--spacing)*2)/var(--seg-count))] rounded-full bg-raised shadow-thumb",
-          "translate-x-[calc(var(--seg-index)*100%)] transition-[translate] duration-thumb ease-in-out",
+          "absolute inset-y-1 start-1 w-[calc((100%-var(--spacing)*2)/var(--seg-count))] rounded-full material-thumb",
+          "translate-x-[calc(var(--seg-index)*100%)] transition-[translate] duration-thumb ease-detent",
         )}
       />
       {options.map(({ value: optionValue, label: optionLabel, ariaLabel, ...data }) => (

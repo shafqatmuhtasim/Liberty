@@ -1,34 +1,37 @@
-import { cn } from "@liberty/ds";
+import { Button, Card, Check, DotMatrix, Meter, Segmented, SlideSwitch, cn } from "@liberty/ds";
 import { DocSection, Subhead } from "../shell/doc-section";
 import { colorValue, radiusPx, radiusTokens } from "./tokens";
 
 const SURFACES = [
-  { name: "canvas", className: "bg-canvas", use: "Behind the frame; the rail sits here." },
-  { name: "surface", className: "bg-surface", use: "The main page panel." },
-  { name: "raised", className: "bg-raised", use: "Cards and popovers." },
-  { name: "sunken", className: "bg-sunken", use: "Wells, columns and Liber's bubbles." },
+  { name: "rail", className: "bg-rail", use: "The sidebar and the page behind the frame." },
+  { name: "canvas", className: "bg-canvas", use: "The framed page every room sits on." },
+  { name: "raised", className: "bg-raised", use: "Cards, popovers and the Liber drawer." },
+  { name: "sunken", className: "bg-sunken", use: "Pale insets and your own bubble." },
 ] as const;
 
 const RADII = [
+  { name: "2xs", className: "rounded-2xs" },
   { name: "xs", className: "rounded-xs" },
   { name: "sm", className: "rounded-sm" },
   { name: "md", className: "rounded-md" },
   { name: "lg", className: "rounded-lg" },
   { name: "xl", className: "rounded-xl" },
   { name: "2xl", className: "rounded-2xl" },
+  { name: "3xl", className: "rounded-3xl" },
   { name: "full", className: "rounded-full" },
 ] as const;
 
 const SHADOWS = [
   { name: "raised", className: "shadow-raised", use: "Cards and rows resting on the page." },
   { name: "lifted", className: "shadow-lifted", use: "Hover, the composer, a card being held." },
-  { name: "floating", className: "shadow-floating", use: "Popovers, the command bar and toasts." },
+  { name: "floating", className: "shadow-floating", use: "Popovers, the command bar and the composer." },
+  { name: "frame", className: "shadow-frame", use: "The inset frame of the app." },
 ] as const;
 
 export function MaterialsPage() {
   return (
     <>
-      <DocSection title="Surfaces" description="Paper in four layers. Shape comes from white on paper and a pale cobalt tint, never from an outline.">
+      <DocSection title="Surfaces" description="A calm zinc ladder in four layers. Shape comes from a 1px hairline first and a whisper of lift second, so a card reads as a card without ever looking outlined.">
         <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
           {SURFACES.map((surface) => (
             <li key={surface.name} className="flex flex-col gap-3">
@@ -43,7 +46,45 @@ export function MaterialsPage() {
         </ul>
       </DocSection>
 
-      <DocSection title="Hairlines" description="One pixel, in cobalt at a low alpha, so it sits correctly on any surface. Components do not use them: only the page structure of these docs does.">
+      <DocSection title="Materials" description="Things that are made of something. A bevelled charcoal pill with a lit top edge, a quiet soft pill, a recessed well that a meter, a switch or a field sits in, and a knurled metal knob.">
+        <div className="grid gap-8 rounded-xl bg-canvas p-6 sm:grid-cols-2 sm:p-8">
+          <figure className="flex flex-col items-start gap-3">
+            <Button variant="primary">Start</Button>
+            <figcaption className="text-caption text-ink-3">Charcoal: bevel, lit edge, grain</figcaption>
+          </figure>
+          <figure className="flex flex-col items-start gap-3">
+            <Button variant="secondary">Open draft</Button>
+            <figcaption className="text-caption text-ink-3">Soft: a faint top-lit gradient and a lip</figcaption>
+          </figure>
+          <figure className="flex flex-col items-start gap-3">
+            <Segmented label="Energy material" options={[{ value: "a", label: "Low" }, { value: "b", label: "Normal" }]} defaultValue="b" />
+            <figcaption className="text-caption text-ink-3">Well: recessed, with a white thumb</figcaption>
+          </figure>
+          <figure className="flex flex-col items-start gap-3">
+            <Check label="Material, done" defaultChecked />
+            <figcaption className="text-caption text-ink-3">Cup: shallow, filled with charcoal</figcaption>
+          </figure>
+          <figure className="flex w-full min-w-0 flex-col items-start gap-3 sm:col-span-2">
+            <Meter label="Material, meter" value={72.9} className="w-full max-w-md" />
+            <figcaption className="text-caption text-ink-3">Instrument cells: dot-screen terracotta in a well</figcaption>
+          </figure>
+          <figure className="flex w-full min-w-0 flex-col items-start gap-3">
+            <DotMatrix label="Material, dot matrix" paused className="w-full max-w-md" />
+            <figcaption className="text-caption text-ink-3">Dot matrix: lit terracotta dots on grey</figcaption>
+          </figure>
+          <figure className="flex flex-col items-start gap-3">
+            <SlideSwitch label="Material, breaker" />
+            <figcaption className="text-caption text-ink-3">Plate, slot and knurled knob</figcaption>
+          </figure>
+          <Card className="sm:col-span-2" variant="inset" padding="sm">
+            <Card>
+              <p className="text-label text-ink-2">A raised card inside an inset: 16 inside 6 inside 22.</p>
+            </Card>
+          </Card>
+        </div>
+      </DocSection>
+
+      <DocSection title="Hairlines" description="One pixel, in charcoal at a low alpha, so it sits correctly on any surface. Most components draw theirs as an inset ring in the shadow, so it never changes their size.">
         <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
           <li className="flex flex-col gap-3">
             <div className="h-px bg-line" />
@@ -64,7 +105,7 @@ export function MaterialsPage() {
         </ul>
       </DocSection>
 
-      <DocSection title="Radii" description="Seven steps, from a key cap to a pill. 20 is a card, 26 a panel, 13 the tile of a monogram.">
+      <DocSection title="Radii" description="Nine steps, from a key cap to a pill. 6 is a key, 8 a nav row, 12 a row or a field, 14 a proposal, 16 a card, 18 a bubble, 22 a drawer or sheet and 28 the frame.">
         <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
           {RADII.map(({ name, className }) => {
             const value = radiusTokens.find((token) => token.name === name)?.value ?? "";
@@ -85,18 +126,18 @@ export function MaterialsPage() {
         <div className="flex flex-wrap items-center gap-10">
           <div className="flex flex-col gap-3">
             <div className="w-fit rounded-2xl bg-sunken p-1.5">
-              <div className="grid h-20 w-44 place-items-center rounded-xl bg-raised text-caption text-ink-3 shadow-raised">20 inside 6 inside 26</div>
+              <div className="grid h-20 w-44 place-items-center rounded-xl bg-raised text-caption text-ink-3 shadow-raised">16 inside 6 inside 22</div>
             </div>
           </div>
           <div className="flex flex-col gap-3">
-            <div className="w-fit rounded-2xl bg-sunken p-2">
-              <div className="grid h-20 w-44 place-items-center rounded-lg bg-raised text-caption text-ink-3 shadow-raised">18 inside 8 inside 26</div>
+            <div className="w-fit rounded-3xl bg-sunken p-3">
+              <div className="grid h-20 w-44 place-items-center rounded-lg bg-raised text-caption text-ink-3 shadow-raised">16 inside 12 inside 28</div>
             </div>
           </div>
         </div>
       </DocSection>
 
-      <DocSection title="Elevation" description="Three soft shadows, each a tight cobalt-night contact shadow under a wide, pale cobalt glow. No 1px rings. With increased contrast a cobalt outline appears.">
+      <DocSection title="Elevation" description="Four shadows, each a hairline ring first and a short, crisp drop second. Nothing blurs wider than 30px, and in Lockdown a lift is an outline and a tight black drop, never a glow. With increased contrast the ring gets stronger.">
         <div className="flex flex-col gap-4">
           <Subhead>Shadows</Subhead>
           <ul className="grid gap-6 rounded-xl bg-surface p-6 sm:grid-cols-3 sm:p-8">

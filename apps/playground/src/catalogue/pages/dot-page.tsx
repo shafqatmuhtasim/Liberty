@@ -14,7 +14,7 @@ export function DotPage() {
     <>
       <Section
         title="Variants"
-        note="7px. Positive is the same cobalt as accent, and attention is pink, so colour is never the only signal: a dot sits beside words or carries a label."
+        note="7px. Attention is terracotta, positive is emerald and live pings slowly, so colour is never the only signal: a dot sits beside words or carries a label."
         code={`<Dot variant="attention" />
 <Dot variant="accent" />
 <Dot variant="positive" />
@@ -37,7 +37,8 @@ export function DotPage() {
       <Section title="Props">
         <Props
           rows={[
-            { name: "variant", type: '"attention" | "accent" | "positive" | "live"', description: "Default accent. live adds a soft halo." },
+            { name: "variant", type: '"attention" | "accent" | "positive" | "live"', description: "Default accent. live is emerald with a slow ping, paused under reduced motion." },
+            { name: "halo", type: "boolean", description: "A soft ring of the accent round it: the mark of a mirror card." },
             { name: "label", type: "string", description: "Makes it an image with this name. Without it the dot is decoration." },
           ]}
         />

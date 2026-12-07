@@ -8,7 +8,7 @@ export type TooltipSide = "top" | "right" | "bottom" | "left";
 
 /**
  * Wrap the app once. The first tooltip waits 260ms; while one was open a moment ago, its
- * neighbours open at once, so sweeping along a rail feels like one continuous label.
+ * neighbours open at once and without an animation, so sweeping along a rail feels like one continuous label.
  */
 export function TooltipProvider({ children }: Pick<ComponentProps<typeof RadixTooltip.Provider>, "children">) {
   return (
@@ -40,7 +40,7 @@ export function Tooltip({ label, shortcut, side = "top", open, children }: Toolt
           sideOffset={8}
           collisionPadding={8}
           className={cn(
-            "z-(--z-tooltip) flex items-center gap-2 rounded-xs bg-toast px-2.25 py-1.25 text-caption font-medium text-ink-inverse shadow-tooltip select-none tooltip-motion",
+            "z-(--z-tooltip) flex items-center gap-2 rounded-xs bg-toast px-2.25 py-1.25 text-caption font-medium text-toast-ink shadow-tooltip select-none tooltip-motion",
           )}
         >
           {label}

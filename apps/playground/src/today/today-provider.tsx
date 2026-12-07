@@ -1,33 +1,37 @@
-import { SHEET_QUERY, toast } from "@liberty/ds";
+import { toast } from "@liberty/ds";
 import { startTransition, useEffect, useReducer, useState } from "react";
 import type { ReactNode } from "react";
 import { planIds } from "./brain";
+import { hhmm } from "./clock";
 import { streamFor } from "./data";
 import { COLUMNS } from "./room-data";
 import { reducer } from "./reducer";
-import type { Action } from "./reducer";
 import { initialState } from "./state";
-import { TodayContext } from "./today-context";
+import { TodayContext, useSetDrawer } from "./today-context";
 import type { TodayApi } from "./today-context";
 import type { SpaceId, StreamId } from "./types";
 
-/** How long Liber takes to answer, in milliseconds. */
-const THINK_MS = 1100;
+/** The rooms that wait outside the door while Lockdown is on. */
+const HELD_ROOMS: readonly string[] = ["inbox", "zitemaker", "startup", "life"];
+
+/** How long Liber spends on each step before it answers, in milliseconds. */
+const STEP_MS = 700;
 const FOCUS_MS = 25 * 60 * 1000;
 /** What a voice ramble comes out as, since there is no microphone here. */
 const RAMBLE = "ugh i am so tired today, make it smaller";
 
 export function TodayProvider({ children }: { children: ReactNode }) {
   // On a phone the drawer is a sheet over the page, so it starts closed there.
-  const [state, dispatch] = useReducer(reducer, undefined, () => initialState(Date.now(), !matchMedia(SHEET_QUERY).matches));
+  const [state, dispatch] = useReducer(reducer, undefined, () => initialState(Date.now()));
+  const setDrawer = useSetDrawer();
   const [sceneryOpen, setSceneryOpen] = useState(false);
 
   const thinking = state.thinking;
   useEffect(() => {
     if (!thinking) return;
     const timer = window.setTimeout(() => {
-      dispatch({ type: "reply" });
-    }, THINK_MS);
+      dispatch({ type: "think", now: Date.now() });
+    }, STEP_MS);
     return () => {
       window.clearTimeout(timer);
     };
@@ -68,39 +72,50 @@ export function TodayProvider({ children }: { children: ReactNode }) {
     };
   }, [cooling]);
 
-  /** The drawer moves the whole layout, so React renders it in slices and the frames between stay on time. */
-  const later = (action: Action) => {
-    startTransition(() => {
-      dispatch(action);
-    });
-  };
+  // Anything that asks the composer to take focus also needs the drawer open.
+  const asked = state.composerFocus;
+  useEffect(() => {
+    if (asked > 0) startTransition(() => { setDrawer(true); });
+  }, [asked]);
 
   const api: TodayApi = {
     go: (room) => {
+      // While you are locked in, what is held does not open: you stay where you are, and are told.
+      if (state.lock && HELD_ROOMS.includes(room)) {
+        toast(`Held until ${hhmm(state.lock.until)}. Everything else waits.`);
+        return;
+      }
       dispatch({ type: "go", room });
     },
     toggleDrawer: () => {
-      later({ type: "drawer", open: !state.drawer });
+      startTransition(() => {
+        setDrawer((open) => !open);
+      });
     },
     closeDrawer: () => {
-      later({ type: "drawer", open: false });
+      startTransition(() => {
+        setDrawer(false);
+      });
     },
     openChat: () => {
-      later({ type: "open-chat" });
+      startTransition(() => {
+        setDrawer(true);
+        dispatch({ type: "open-chat" });
+      });
     },
     send: (text: string, id: StreamId) => {
-      dispatch({ type: "send", id, text });
+      dispatch({ type: "send", id, text, now: Date.now() });
     },
     tell: (text) => {
       startTransition(() => {
-        dispatch({ type: "drawer", open: true });
-        dispatch({ type: "send", id: streamFor(state.room), text });
+        setDrawer(true);
+        dispatch({ type: "send", id: streamFor(state.room), text, now: Date.now() });
       });
     },
     setListening: (on, id) => {
       dispatch({ type: "listening", on });
       // Turning the microphone off, or pressing send while it is on, ends the ramble: Liber hears it.
-      if (!on && state.listening) dispatch({ type: "send", id, text: RAMBLE });
+      if (!on && state.listening) dispatch({ type: "send", id, text: RAMBLE, now: Date.now() });
     },
     toggleDone: (id) => {
       const finishing = !state.done.includes(id) && planIds(state.energy).every((each) => each === id || state.done.includes(each));

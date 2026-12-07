@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Badge } from "./badge";
 import { Monogram } from "./monogram";
+import type { SpaceOrbSpec } from "./space-orb";
 import { Tooltip } from "./tooltip";
 import type { TooltipSide } from "./tooltip";
 
@@ -16,10 +17,12 @@ export interface RailItemProps extends Omit<ComponentProps<"button">, "children"
   activeIcon?: ReactNode;
   /** The glyph of the tile in place of an icon, such as the letter of a space. */
   children?: ReactNode;
-  /** This is the page you are on: a solid cobalt tile, aria-current="page". */
+  /** This is the page you are on: a charcoal tile (a lit orb for a space), aria-current="page". */
   current?: boolean;
   /** For a toggle (show or hide a panel) rather than a place. */
   pressed?: boolean;
+  /** A space as its own luminous orb instead of a lettered tile: a built-in space by name, or a hue in degrees. */
+  orb?: SpaceOrbSpec;
   /** A tile is for a place. A tool, such as search, is a bare icon on a round wash. */
   tile?: boolean;
   /** A count in the corner. Pair it with `badgeLabel` so the count is spoken. */
@@ -36,8 +39,8 @@ export interface RailItemProps extends Omit<ComponentProps<"button">, "children"
 }
 
 /**
- * 44px rail button holding a 38px tile: a pale tint with a cobalt glyph, solid cobalt for the room you
- * are in or a tile that is pressed. A tool takes no tile, only a round wash on hover. At 640px and below the rail is a bottom bar:
+ * 44px rail button holding a 38px tile: a quiet tile with an ink glyph, charcoal for the room you
+ * are in or a tile that is pressed, or a space's own orb. A tool takes no tile, only a round wash on hover. At 640px and below the rail is a bottom bar:
  * each item keeps its 44px height and shares the width.
  */
 export function RailItem({
@@ -47,6 +50,7 @@ export function RailItem({
   children,
   current,
   pressed,
+  orb,
   tile = true,
   badge,
   badgeLabel,
@@ -70,14 +74,14 @@ export function RailItem({
       className={cn(
         "group/rail relative grid size-11 shrink-0 place-items-center rounded-full",
         "max-sheet:size-auto max-sheet:h-11 max-sheet:min-w-0 max-sheet:flex-1",
-        "transition-[scale,background-color,color] duration-press ease-out press:scale-96",
-        tile ? "" : "text-ink-3 hover-fine:bg-wash hover-fine:text-ink aria-pressed:bg-accent-soft aria-pressed:text-accent",
+        "detent",
+        tile ? "" : "text-ink-3 hover-fine:bg-wash hover-fine:text-ink aria-pressed:bg-wash-2 aria-pressed:text-ink",
         className,
       )}
       {...props}
     >
       {tile ? (
-        <Monogram size="md" current={current === true || pressed === true} className="max-sheet:size-(--size-mono-bar)">
+        <Monogram size="md" current={current === true || pressed === true} className="max-sheet:size-(--size-monogram-bar)" {...(orb === undefined ? {} : { orb })}>
           {glyph}
         </Monogram>
       ) : (

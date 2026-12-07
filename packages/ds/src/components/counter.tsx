@@ -2,17 +2,22 @@ import { useState } from "react";
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
-export type CounterSize = "md" | "xl";
+export type CounterSize = "md" | "lg" | "xl";
+export type CounterTone = "default" | "quiet";
 
+/** md is a 13px figure in a row. lg is a 20px figure on its own line. xl is Lockdown's clock: 136px, set light, tight, in the same Inter. */
 const SIZE: Readonly<Record<CounterSize, string>> = {
-  md: "text-counter",
-  xl: "text-counter-xl max-sheet:text-counter-lg",
+  md: "text-counter font-medium",
+  lg: "text-subtitle font-medium",
+  xl: "text-counter-xl font-extralight max-sheet:text-counter-phone",
 };
 
 export interface CounterProps extends Omit<ComponentProps<"span">, "children" | "role" | "aria-label"> {
   /** What is shown, such as "12:04" or "3". Characters that change tick in. */
   value: string;
   size?: CounterSize;
+  /** quiet is a shade softer, for the seconds of a clock whose hours and minutes are what you wait for. */
+  tone?: CounterTone;
   /** Names the counter for screen readers. Without it, the value is read. */
   label?: string;
 }
@@ -25,10 +30,10 @@ function changedAt(before: string, after: string): ReadonlySet<number> {
 }
 
 /**
- * A live number in Geist Pixel. Figures are tabular, so a tick never moves its neighbours.
- * A character that changes drops in 2px and fades up; the rest stay still.
+ * A live number in Inter with tabular figures, so a tick never moves its neighbours. A character that changes
+ * drops in 2px and fades up; the rest stay still.
  */
-export function Counter({ value, size = "md", label, className, ...props }: CounterProps) {
+export function Counter({ value, size = "md", tone = "default", label, className, ...props }: CounterProps) {
   const [shown, setShown] = useState(value);
   const [ticking, setTicking] = useState<ReadonlySet<number>>(new Set());
   if (shown !== value) {
@@ -39,7 +44,7 @@ export function Counter({ value, size = "md", label, className, ...props }: Coun
     <span
       role="timer"
       aria-label={label ?? value}
-      className={cn("inline-flex whitespace-pre font-pixel tabular-nums", SIZE[size], className)}
+      className={cn("inline-flex whitespace-pre font-sans tabular-nums", SIZE[size], tone === "quiet" && "text-ink-3", className)}
       {...props}
     >
       {[...value].map((char, index) => (

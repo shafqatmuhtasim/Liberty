@@ -1,16 +1,17 @@
-import { Presence, Segmented } from "@liberty/ds";
+import { Mark, Presence, Segmented } from "@liberty/ds";
 import type { PresenceState } from "@liberty/ds";
 import { useState } from "react";
 import { Props, Section, Specimen, SpecimenRow, Stage } from "../parts";
 
 const STATES: readonly { state: PresenceState; line: string }[] = [
   { state: "idle", line: "At rest." },
-  { state: "thinking", line: "The mark swells and dims, gently." },
+  { state: "thinking", line: "The petals bloom in turn." },
   { state: "listening", line: "A slow breath." },
-  { state: "done", line: "One cobalt ring, once." },
+  { state: "watching", line: "Looking at the page with you: the petals turn once in forty seconds." },
+  { state: "done", line: "One emerald ring, once." },
 ];
 
-const LABEL: Readonly<Record<PresenceState, string>> = { idle: "Idle", thinking: "Thinking", listening: "Listening", done: "Done" };
+const LABEL: Readonly<Record<PresenceState, string>> = { idle: "Idle", thinking: "Thinking", listening: "Listening", watching: "Watching", done: "Done" };
 
 export function PresencePage() {
   const [state, setState] = useState<PresenceState>("idle");
@@ -18,7 +19,7 @@ export function PresencePage() {
     <>
       <Section
         title="States"
-        note="Liber's avatar is the cobalt Liber mark on a white circle with a soft shadow. Thinking is never a spinner: the mark swells a little and dims, then comes back, over 1.4 seconds. With reduced motion the mark holds still and the avatar wears a pale halo."
+        note="Liber's avatar is the three-petal B1 bloom on a quiet squircle tile, with a small terracotta lamp that says Liber is with you. Nothing here is a spinner: thinking blooms the three petals one after another while the mark turns gently, listening takes a slow breath, watching turns it once in forty seconds. With reduced motion the bloom holds still and a pale halo says thinking."
         code={`<Presence state="idle" size="xl" />
 <Presence state="thinking" size="xl" />
 <Presence state="listening" size="xl" />
@@ -38,8 +39,43 @@ export function PresencePage() {
       </Section>
 
       <Section
+        title="Bloom"
+        note="While Liber thinks, each petal swells and brightens in turn, a third of a cycle after the one before, as a calm wave round the middle. Every petal is its own layer, so it is only a scale and an opacity. With reduced motion all three rest, whole and still."
+        code={`<Presence state="thinking" size="xl" />
+
+<span className="block size-12">
+  <Mark brand="liber" motion="bloom" />
+</span>`}
+      >
+        <Stage tone="raised">
+          <SpecimenRow>
+            <Specimen label="In the avatar, blooming and turning">
+              <Presence state="thinking" size="xl" />
+            </Specimen>
+            <Specimen label="The mark alone, blooming">
+              <span className="block size-18 text-ink">
+                <Mark brand="liber" motion="bloom" label="Liber, working" />
+              </span>
+            </Specimen>
+            <Specimen label="At rest">
+              <span className="block size-18 text-ink">
+                <Mark brand="liber" label="Liber, at rest" />
+              </span>
+            </Specimen>
+          </SpecimenRow>
+        </Stage>
+        <Stage tone="lockdown">
+          <SpecimenRow>
+            <Specimen label="In Lockdown" dark>
+              <Presence state="thinking" size="xl" />
+            </Specimen>
+          </SpecimenRow>
+        </Stage>
+      </Section>
+
+      <Section
         title="Sizes"
-        note="24px beside a line of text and in a pill, 30px in the panel header, 44px and 72px for a larger welcome."
+        note="24px beside a line of text and in a pill, 32px in the panel header, 44px and 72px for a larger welcome."
         code={`<Presence size="sm" />
 <Presence size="md" />
 <Presence size="lg" />
@@ -83,8 +119,8 @@ export function PresencePage() {
       <Section title="Props">
         <Props
           rows={[
-            { name: "state", type: '"idle" | "thinking" | "listening" | "done"', description: "What Liber is doing. Default idle. It sets data-state on the root." },
-            { name: "size", type: '"sm" | "md" | "lg" | "xl"', description: "24, 30, 44 or 72px. The mark is 62% of the circle. Default md." },
+            { name: "state", type: '"idle" | "thinking" | "listening" | "watching" | "done"', description: "What Liber is doing. Default idle. It sets data-state on the root." },
+            { name: "size", type: '"sm" | "md" | "lg" | "xl"', description: "24, 32, 44 or 72px. The bloom is 58% of the tile. Default md." },
           ]}
         />
       </Section>

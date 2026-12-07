@@ -24,5 +24,5 @@ export const SHEET_DISMISS_SHARE = 0.3;
 /** Pixels of the sheet's height over which a pull upward resists, for the rubber band. */
 export const SHEET_STRETCH = 80;
 
-/** How long a HoldButton must be held before it confirms, in milliseconds. Mirrors --transition-duration-hold. */
-export const HOLD_MS = 5000;
+/** How long a HoldButton must be held before it confirms by default, in milliseconds. Mirrors --transition-duration-hold. */
+export const HOLD_MS = 10000;

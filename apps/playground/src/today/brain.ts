@@ -1,3 +1,4 @@
+import type { ThoughtStep } from "@liberty/ds";
 import { PLAN } from "./data";
 import { add, edit, push, streamOf } from "./state";
 import type { TodayState } from "./state";
@@ -9,25 +10,80 @@ export function setEnergy(state: TodayState, next: Energy, id: StreamId): TodayS
   return push({ ...state, energy: next }, id, { who: "receipt", text: "Cut today to two small things", effect: "energy", prev, next });
 }
 
-export function respond(state: TodayState, text: string, id: StreamId): TodayState {
+/** What a line you sent is asking for. */
+type Intent = "held" | "tired" | "lock" | "shrink" | "plan" | "sleep" | "note";
+
+function intentOf(text: string, id: StreamId): Intent {
+  if (id === "lockdown") return "held";
   const t = text.toLowerCase();
-  if (/tired|low|exhaust|drained|smaller today/.test(t)) {
-    return push(setEnergy(state, "low", id), id, { who: "liber", text: "Done. Two small things. The rest can wait without complaining." });
+  if (/tired|low|exhaust|drained|smaller today/.test(t)) return "tired";
+  if (/\block/.test(t)) return "lock";
+  if (/shrink|five|5 min|scar|stuck|start/.test(t)) return "shrink";
+  if (/plan|today|schedule/.test(t)) return "plan";
+  return /sleep|habit|week/.test(t) ? "sleep" : "note";
+}
+
+type Look = Pick<ThoughtStep, "label" | "source">;
+
+/** What Liber does before it answers, for each thing you can ask. */
+const LOOKS: Readonly<Record<Intent, readonly Look[]>> = {
+  held: [
+    { label: "Checked what the lock is holding", source: "Lockdown" },
+    { label: "Kept the feeds shut" },
+  ],
+  tired: [
+    { label: "Checked sleep log (5h 50m)", source: "Sleep log" },
+    { label: "Weighed what can wait", source: "Today’s plan" },
+    { label: "Trimmed the day to what matters" },
+  ],
+  lock: [
+    { label: "Looked at what pulls you", source: "Lockdown" },
+    { label: "Picked a short session" },
+  ],
+  shrink: [
+    { label: "Read the failing test", source: "GitHub · vaultshop" },
+    { label: "Found the smallest way in", source: "ShopSignListener" },
+    { label: "Sized it to five minutes" },
+  ],
+  plan: [
+    { label: "Checked sleep log (5h 50m)", source: "Sleep log" },
+    { label: "Read what is due", source: "Calendar" },
+    { label: "Put the hard one early" },
+  ],
+  sleep: [
+    { label: "Opened the sleep log", source: "Sleep log" },
+    { label: "Compared the last seven nights" },
+  ],
+  note: [
+    { label: "Read what you wrote" },
+    { label: "Checked it against open tasks", source: "Minecraft" },
+  ],
+};
+
+/** The steps of a run that has just begun: the first under way, the rest waiting. */
+export function stepsFor(text: string, id: StreamId): readonly ThoughtStep[] {
+  return LOOKS[intentOf(text, id)].map((look, index) => ({ ...look, id: `s${index}`, status: index === 0 ? "active" : "pending" }));
+}
+
+export function respond(state: TodayState, text: string, id: StreamId): TodayState {
+  switch (intentOf(text, id)) {
+    case "held":
+      return push(state, id, { who: "liber", text: "I’m here. Say what you need from it and I’ll bring it to you, no feed attached." });
+    case "tired":
+      return push(setEnergy(state, "low", id), id, { who: "liber", text: "Done. Two small things. The rest can wait without complaining." });
+    case "lock":
+      return push(state, id, { who: "liber", text: "Want the 45 minute lock? X, Reddit and games go dark.", chips: ["Lock 45 min", "Not now"] });
+    case "shrink": {
+      const next = push({ ...state, shrunk: add(state.shrunk, "plugin") }, id, { who: "liber", text: "First five minutes: open ShopSignListener and read only the save method. No fixing yet." });
+      return push(next, id, { who: "receipt", text: "Added a five-minute first step", effect: "shrink" });
+    }
+    case "plan":
+      return push(push(state, id, { who: "liber", text: "Here’s the shape of it." }), id, { who: "block", kind: "plan" });
+    case "sleep":
+      return push(push(state, id, { who: "block", kind: "sleep" }), id, { who: "liber", text: "Friday was the short one. Tonight is the cheap fix." });
+    case "note":
+      return push(state, id, { who: "liber", text: "Got it. Want that as a task, or just a note?", chips: ["Make it a task", "Just a note"] });
   }
-  if (/\block/.test(t)) {
-    return push(state, id, { who: "liber", text: "Want the 45 minute lock? X, Reddit and games go dark.", chips: ["Lock 45 min", "Not now"] });
-  }
-  if (/shrink|five|5 min|scar|stuck|start/.test(t)) {
-    const next = push({ ...state, shrunk: add(state.shrunk, "plugin") }, id, { who: "liber", text: "First five minutes: open ShopSignListener and read only the save method. No fixing yet." });
-    return push(next, id, { who: "receipt", text: "Added a five-minute first step", effect: "shrink" });
-  }
-  if (/plan|today|schedule/.test(t)) {
-    return push(push(state, id, { who: "liber", text: "Here’s the shape of it." }), id, { who: "block", kind: "plan" });
-  }
-  if (/sleep|habit|week/.test(t)) {
-    return push(push(state, id, { who: "block", kind: "sleep" }), id, { who: "liber", text: "Friday was the short one. Tonight is the cheap fix." });
-  }
-  return push(state, id, { who: "liber", text: "Got it. Want that as a task, or just a note?", chips: ["Make it a task", "Just a note"] });
 }
 
 const CHIP_REPLIES: Readonly<Record<string, string>> = {

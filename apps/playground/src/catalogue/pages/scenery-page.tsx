@@ -6,6 +6,9 @@ import { Props, Section, Specimen, Stage } from "../parts";
 
 const NOTHING = () => undefined;
 
+/** Paper has no picture to put in a Scenery, so the live banner offers the others. */
+const PICTURE_GROUPS = PICKER_GROUPS.filter((group) => group.title !== "Paper");
+
 const ENERGY = [
   { value: "low", label: "Low battery" },
   { value: "normal", label: "Normal" },
@@ -16,7 +19,7 @@ function Banner({ id, label }: { id: string; label: string }) {
   const image = sceneryById(id);
   return (
     <figure className="flex flex-col gap-3">
-      <div className="w-full" data-serif-specimen="">
+      <div className="w-full">
         <Scenery
           src={image.src}
           blurSrc={image.blur}
@@ -27,12 +30,12 @@ function Banner({ id, label }: { id: string; label: string }) {
           className="w-full"
           top={
             <Pill variant="glass" leading={<CalendarBlankIcon size={16} />}>
-              Friday, 4 December
+              Monday, 7 December
             </Pill>
           }
           head={
             <>
-              <SceneryTitle as="h3" title="Good morning." subtitle="Short night. Three things, and the scary one goes first." />
+              <SceneryTitle as="h3" title="Good morning." subtitle="Short night. Three things today, and the scary one goes first." />
               <Segmented label={`Energy today, ${label}`} variant={image.ink === "light" ? "glass" : "sunken"} options={ENERGY} defaultValue="normal" />
             </>
           }
@@ -44,27 +47,25 @@ function Banner({ id, label }: { id: string; label: string }) {
 }
 
 export function SceneryBannerPage() {
-  const [id, setId] = useState("natural-falls");
+  const [id, setId] = useState("dusk");
   const [everywhere, setEverywhere] = useState("none");
   const image = sceneryById(id);
   return (
     <>
       <Section
         title="Ink"
-        note="Every picture says which ink reads on it. Dark ink: the picture runs out into the surface through a gradient and the type is dark. Light ink: a crisp 14px window with a soft dark floor under white type."
+        note="Every picture says which ink reads on it. Dark ink: the picture runs out into the canvas through a feathered mask and the type is dark. Light ink: a crisp 16px window with a soft dark floor under white type."
         code={`<Scenery
-  src={peak}
-  position="100%"
-  focus="94%"
-  zoom={1.5}
+  src={dawn}
+  position="0%"
   ink="dark"
-  top={<Pill variant="glass">Friday, 4 December</Pill>}
+  top={<Pill variant="glass">Monday, 7 December</Pill>}
   head={<SceneryTitle title="Good morning." subtitle="Short night." />}
 />`}
       >
         <Stage tone="surface">
           <div className="flex flex-col gap-10">
-            <Banner id="halftone-peak" label="Dark ink, Peak" />
+            <Banner id="dawn" label="Dark ink, Dawn" />
             <Banner id="natural-falls" label="Light ink, Falls" />
           </div>
         </Stage>
@@ -72,7 +73,7 @@ export function SceneryBannerPage() {
 
       <Section
         title="Live"
-        note="Choose a picture. The new one fades in over the old in 280ms with the old still underneath, so changing again halfway shows no gap. Its ink and position come with it."
+        note="Choose a picture. The new one fades in over the old in 520ms with the old still underneath, so changing again halfway shows no gap. Its ink and position come with it."
         code={`<Scenery src={image.src} position={image.banner} focus={image.focus} zoom={image.zoom} ink={image.ink} top={…} head={…} />
 
 <Popover label="Scenery for Today" size="sm" trigger={<Pill as="button">Scenery</Pill>}>
@@ -81,7 +82,7 @@ export function SceneryBannerPage() {
 </Popover>`}
       >
         <Stage tone="surface">
-          <div data-serif-specimen="">
+          <div>
             <Scenery
               src={image.src}
               blurSrc={image.blur}
@@ -103,7 +104,7 @@ export function SceneryBannerPage() {
                 >
                   <Popover.Header title="Scenery for Today" />
                   <SceneryPicker
-                    groups={PICKER_GROUPS}
+                    groups={PICTURE_GROUPS}
                     value={id}
                     onValueChange={setId}
                     onUseEverywhere={(group) => {
@@ -126,7 +127,7 @@ export function SceneryBannerPage() {
         note="Thumbnails by set. Each set has a ghost action to use it on every room. The chosen one is ringed in 2px of ink with a gap the colour of the surface. Each set is a radio group: arrow keys move within it."
         code={`<SceneryPicker
   groups={groups}
-  value="halftone-peak"
+  value="dawn"
   onValueChange={setId}
   onUseEverywhere={(group) => setEverywhere(group.title)}
 />`}
@@ -135,7 +136,7 @@ export function SceneryBannerPage() {
           <Specimen label="Inside a PopoverPanel">
             <PopoverPanel size="sm">
               <Popover.Header title="Scenery for Today" />
-              <SceneryPicker groups={PICKER_GROUPS} value="halftone-peak" onValueChange={NOTHING} onUseEverywhere={NOTHING} />
+              <SceneryPicker groups={PICKER_GROUPS} value="dawn" onValueChange={NOTHING} onUseEverywhere={NOTHING} />
             </PopoverPanel>
           </Specimen>
         </Stage>
@@ -151,7 +152,7 @@ export function SceneryBannerPage() {
             { name: "zoom", type: "number", description: "How far the picture is enlarged on a narrow banner, to lift a subject out from under the title. Default 1." },
             { name: "ink", type: '"dark" | "light" (required)', description: "dark melts into the surface under dark type. light is a crisp window with white type." },
             { name: "top / head", type: "ReactNode", description: "The slots: a bar along the top, and the head at the bottom. Put a SceneryTitle in the head." },
-            { name: "SceneryTitle", type: "{ title; subtitle?; as?: \"h1\" | \"h2\" | \"h3\" }", description: "The title in the display serif and a line in Inter, in the banner's ink. Default h1." },
+            { name: "SceneryTitle", type: "{ title; subtitle?; as?: \"h1\" | \"h2\" | \"h3\" }", description: "The title in Inter at 34px and a line under it, in the banner's ink. Default h1." },
             { name: "SceneryPicker.groups", type: "{ title: string; choices: { id; name; src; position? }[] }[]", description: "Pictures grouped by set." },
             { name: "SceneryPicker.value / onValueChange", type: "string / (id) => void", description: "The chosen picture's id." },
             { name: "SceneryPicker.onUseEverywhere", type: "(group) => void", description: "Shows each set's action. Called with that set." },

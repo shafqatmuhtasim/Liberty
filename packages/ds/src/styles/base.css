@@ -5,10 +5,11 @@
   }
 
   html {
-    background-color: var(--color-canvas);
+    background-color: var(--color-rail);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-synthesis: none;
+    font-style: normal;
     letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -37,18 +38,48 @@
 
   body {
     min-height: 100dvh;
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "calt" 1;
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
+    letter-spacing: var(--text-body--letter-spacing);
   }
 
-  /* No italics anywhere: no italic files exist, and these never reach for one. */
+  /* Form controls and keys take the page's face. The browser's own stylesheet gives keys, code and samples a
+     face of their own; Liberty has one family, so they are set back to Inter. */
+  button,
+  input,
+  textarea,
+  select,
+  kbd,
+  samp,
+  code,
+  pre,
+  tt {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  /* Times, counts, durations and shortcuts line up: tabular figures, in Inter. */
+  kbd,
+  time,
+  output,
+  [role="timer"],
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Upright only: no slanted face exists, and none of these reaches for one. */
   em,
   i,
   cite,
   address,
   dfn,
-  var {
+  var,
+  blockquote,
+  q,
+  optgroup,
+  [lang] {
     font-style: normal;
   }
 
@@ -93,15 +124,20 @@
     background-color: var(--color-accent-soft);
   }
 
+  /* One focus ring for every control: 2px, charcoal in daylight and pale in Lockdown, offset so it never sits on the edge. */
+  :focus {
+    outline: none;
+  }
+
   :focus-visible,
   [data-force="focus"] {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
-  /* Lockdown's dark takeover is a state: only the ink changes, the chrome stays light. */
+  /* Lockdown is a state: its tokens re-bind in tokens.css, so the ink and the ground follow. */
   [data-mode="lockdown"] {
-    color: var(--color-lock-ink);
+    color: var(--color-ink);
   }
 
   /*

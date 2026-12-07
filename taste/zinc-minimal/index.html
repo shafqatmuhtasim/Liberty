@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Zinc Minimal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<style>
+  :root { --canvas: #ececef; --canvas-ink: #6e6e73; }
+  :root {
+    --taste-rail: #fafafa;
+    --taste-ground: #fcfcfc;
+    --taste-card: #ffffff;
+    --taste-ink: #292929;
+    --taste-ink-soft: #5d5d5d;
+    --taste-ink-muted: #71717a;
+    --taste-line: rgb(0 0 0 / 0.07);
+    --taste-line-strong: rgb(0 0 0 / 0.14);
+    --taste-cta: #1b1b1b;
+    --taste-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --taste-radius-nav: 8px;
+    --taste-radius-card: 16px;
+    --taste-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · ZINC MINIMAL
+Source:   User reference (Zinc-25 surface ladder + Alpaca clean UI blueprint) · captured 2026-12-07
+          source.png is the reference: not committed, remove it before sharing
+Feels:    whisper-quiet, airy daylight neutral; crisp hairlines, near-black actions, zero loud chrome
+Rules:    - 3-step light surface ladder: #fafafa rail, #fcfcfc airy canvas, #ffffff focused cards
+          - Ink #292929 / #5d5d5d / #71717a with 1px borders at rgb(0 0 0 / 0.07), never heavy shadows
+          - Type strictly 400 and 500 at 12px, 13px, 14px, 24px with -0.015em tracking
+          - Radii 8px on nav rows, 16px on grouped cards, 9999px pill on primary #1b1b1b CTAs
+          - Icons 14px in sidebar navigation and 20px inside feature/list cards; 140ms ease-out hover
+Swaps:    SF Pro → Inter (400, 500): SF Pro is Apple-platform licensed
+Avoid:    saturated brand-blue text or primary buttons, heavy drop shadows, more than two font weights
+-->
+
+<template id="source" data-name="Source · clean neutral blueprint (1625×2000)" data-w="420">
+  <style>
+    :host { display: block; background: var(--taste-card); font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    .cap { padding: 10px 14px; border-top: 1px solid var(--taste-line); }
+  </style>
+  <img src="source.png" alt="Original clean neutral workspace reference">
+  <div class="cap">1625×2000 px · User-supplied layout &amp; zinc-25 ladder reference</div>
+</template>
+
+<template id="palette" data-name="Palette · three-step zinc ladder and charcoal ink" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 24px; }
+    .strip { display: flex; height: 96px; border-radius: 12px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .keys i { display: block; width: 14px; height: 14px; border-radius: 4px; margin-bottom: 6px; outline: 1px solid var(--taste-line-strong); }
+    .role { color: var(--taste-ink-soft); font-size: 12px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:54;background:#fcfcfc"></div>
+      <div style="flex:22;background:#ffffff"></div>
+      <div style="flex:16;background:#fafafa"></div>
+      <div style="flex:4;background:#e4e4e7"></div>
+      <div style="flex:2.5;background:#5d5d5d"></div>
+      <div style="flex:1.5;background:#1b1b1b"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#fcfcfc"></i>#fcfcfc<div class="role">canvas · airy 54%</div></div>
+      <div><i style="background:#ffffff"></i>#ffffff<div class="role">cards &amp; composer · 22%</div></div>
+      <div><i style="background:#fafafa"></i>#fafafa<div class="role">left rail · 16%</div></div>
+      <div><i style="background:#e4e4e7"></i>rgb(0 0 0/.07)<div class="role">hairlines · 4%</div></div>
+      <div><i style="background:#5d5d5d"></i>#5d5d5d<div class="role">secondary ink · 2.5%</div></div>
+      <div><i style="background:#1b1b1b"></i>#1b1b1b<div class="role">primary ink &amp; CTA · 1.5%</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Inter regular and medium" data-w="540">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 24px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; }
+    .aa { font-size: 96px; line-height: 0.85; letter-spacing: -0.04em; font-weight: 500; }
+    .set { font-size: 14px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 18px; border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--taste-line); font-size: 18px; letter-spacing: -0.015em; }
+    .weights span { font-size: 12px; font-weight: 400; color: var(--taste-ink-muted); }
+    .name { grid-column: 1 / -1; margin-top: 12px; font-size: 12px; color: var(--taste-ink-muted); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="weights">
+      <div style="font-weight:500">Quiet work stays clear <span>500 · headings, active nav, CTAs</span></div>
+      <div style="font-weight:400">Quiet work stays clear <span>400 · body, rows, metadata</span></div>
+    </div>
+    <div class="name">Inter (open swap for SF Pro) · tight -0.015em tracking</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · four disciplined UI steps" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 200px; align-items: baseline; gap: 20px; padding: 14px 24px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 22px; }
+    .row:last-child { padding-bottom: 22px; }
+    .label { font-size: 12px; color: var(--taste-ink-muted); text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row"><span style="font:500 24px/30px var(--taste-sans);letter-spacing:-0.02em">Morning workspace</span><span class="label">title · 500 · 24/30 · -0.02em</span></div>
+  <div class="row"><span style="font:500 14px/20px var(--taste-sans);letter-spacing:-0.01em">Ship the plugin hotfix</span><span class="label">item · 500 · 14/20 · -0.01em</span></div>
+  <div class="row"><span style="font:400 13px/19px var(--taste-sans);color:var(--taste-ink-soft)">Keep tasks, notes and context one click apart.</span><span class="label">body · 400 · 13/19 · -0.01em</span></div>
+  <div class="row"><span style="font:400 12px/16px var(--taste-sans);color:var(--taste-ink-muted)">Synced 2m ago · 3 spaces active</span><span class="label">meta · 400 · 12/16 · 0</span></div>
+</template>
+
+<template id="signature" data-name="Signature · whisper-stepped workspace shell" data-w="760">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .frame { display: grid; grid-template-columns: 200px 1fr; min-height: 290px; }
+    .rail { background: var(--taste-rail); border-right: 1px solid var(--taste-line); padding: 16px 12px; display: flex; flex-direction: column; gap: 3px; }
+    .nav { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: var(--taste-radius-nav); font-size: 13px; color: var(--taste-ink-soft); }
+    .nav.active { background: #ffffff; color: var(--taste-ink); font-weight: 500; box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); border: 1px solid var(--taste-line); }
+    .dot { width: 6px; height: 6px; border-radius: 99px; background: currentColor; opacity: 0.45; }
+    .nav.active .dot { opacity: 1; }
+    .main { padding: 36px 40px; display: flex; flex-direction: column; justify-content: center; gap: 18px; background: var(--taste-ground); }
+    h2 { margin: 0; font: 500 24px/30px var(--taste-sans); letter-spacing: -0.02em; }
+    .box { background: var(--taste-card); border: 1px solid var(--taste-line-strong); border-radius: var(--taste-radius-card); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgb(0 0 0 / 0.025); }
+    .ph { font-size: 13.5px; color: var(--taste-ink-muted); }
+    .send { width: 30px; height: 30px; border-radius: 9999px; background: var(--taste-cta); color: #fff; border: 0; display: grid; place-items: center; font-size: 13px; cursor: pointer; }
+    .send:focus-visible { outline: 2px solid var(--taste-cta); outline-offset: 2px; }
+  </style>
+  <div class="frame">
+    <div class="rail">
+      <div class="nav active"><span class="dot"></span>Today</div>
+      <div class="nav"><span class="dot"></span>Spaces</div>
+      <div class="nav"><span class="dot"></span>Learn</div>
+      <div class="nav"><span class="dot"></span>Inbox</div>
+    </div>
+    <div class="main">
+      <h2>What needs your head today?</h2>
+      <div class="box">
+        <span class="ph">Drop a thought, task, or quick ramble...</span>
+        <button class="send" type="button" aria-label="Send">↑</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="cta-button" data-name="Button · charcoal pill states" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 14px 18px; padding: 24px; align-items: center; }
+    .label { font-size: 11px; color: var(--taste-ink-muted); }
+    button { font: 500 13px/1 var(--taste-sans); letter-spacing: -0.01em; border-radius: 9999px; padding: 10px 18px; cursor: pointer; border: 0; transition: transform 140ms var(--taste-ease), background-color 140ms; }
+    .pri { background: var(--taste-cta); color: #fff; }
+    .pri:hover, .pri.h { background: #303034; }
+    .sec { background: #fff; color: var(--taste-ink); box-shadow: inset 0 0 0 1px var(--taste-line-strong); }
+    .sec:hover, .sec.h { background: #f4f4f5; }
+    button:active, button.p { transform: scale(0.97); }
+    button:focus-visible, button.f { outline: 2px solid var(--taste-cta); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><span class="label">hover</span><span class="label">press</span><span class="label">focus</span>
+    <button class="pri" type="button">Connect</button><button class="pri h" type="button">Connect</button><button class="pri p" type="button">Connect</button><button class="pri f" type="button">Connect</button>
+    <button class="sec" type="button">Cancel</button><button class="sec h" type="button">Cancel</button><button class="sec p" type="button">Cancel</button><button class="sec f" type="button">Cancel</button>
+  </div>
+</template>
+
+<template id="list-card" data-name="Card · hairline grouped list rows" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); padding: 24px; }
+    .card { background: var(--taste-card); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-card); overflow: hidden; }
+    .row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--taste-line); transition: background-color 140ms var(--taste-ease); }
+    .row:first-child { border-top: 0; }
+    .row:hover { background: var(--taste-rail); }
+    .ico { width: 20px; height: 20px; border-radius: 6px; background: #f4f4f5; border: 1px solid var(--taste-line); flex-shrink: 0; }
+    .t { font: 500 13.5px/18px var(--taste-sans); color: var(--taste-ink); letter-spacing: -0.01em; }
+    .s { font: 400 12.5px/17px var(--taste-sans); color: var(--taste-ink-soft); }
+    @media (prefers-reduced-motion: reduce) { .row { transition: none; } }
+  </style>
+  <div class="card">
+    <div class="row"><span class="ico"></span><div><div class="t">Resume immediately</div><div class="s">Pick up any active project right where you stopped.</div></div></div>
+    <div class="row"><span class="ico"></span><div><div class="t">Stay synced offline</div><div class="s">Local changes settle silently when signal returns.</div></div></div>
+  </div>
+</template>
+
+<template id="application" data-name="Application · quiet empty state card" data-w="480">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); padding: 24px; }
+    .box { background: var(--taste-card); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-card); padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: start; }
+    h3 { margin: 0; font: 500 15px/20px var(--taste-sans); color: var(--taste-ink); letter-spacing: -0.015em; }
+    p { margin: 0; font: 400 13px/19px var(--taste-sans); color: var(--taste-ink-soft); }
+    button { margin-top: 4px; font: 500 12.5px/1 var(--taste-sans); background: var(--taste-cta); color: #fff; border: 0; border-radius: 9999px; padding: 9px 15px; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--taste-cta); outline-offset: 2px; }
+  </style>
+  <div class="box">
+    <h3>Nothing pressing in Inbox</h3>
+    <p>Urgent mentions and failed builds surface here automatically. Everything else waits quietly.</p>
+    <button type="button">Review quiet cards</button>
+  </div>
+</template>
+</body>
+</html>

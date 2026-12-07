@@ -13,7 +13,7 @@ export function CounterPage() {
     <>
       <Section
         title="Sizes"
-        note="Geist Pixel, for live numbers only. Figures are tabular, so a tick never moves its neighbours."
+        note="Inter, like every other word and figure, with tabular figures, so a tick never moves its neighbours. Set light and large for the Lockdown clock."
         code={`<Counter value="24:58" />
 <Counter value="09:41" size="xl" />`}
       >
@@ -59,7 +59,8 @@ export function CounterPage() {
         <Props
           rows={[
             { name: "value", type: "string", description: 'What is shown, such as "12:04". Changed characters tick in.' },
-            { name: "size", type: '"md" | "xl"', description: "13px or 112px. Default md." },
+            { name: "size", type: '"md" | "lg" | "xl"', description: "13px, 20px (both at weight 500) or 136px at weight 200 for the Lockdown clock. Default md." },
+            { name: "tone", type: '"default" | "quiet"', description: "quiet is a shade softer: the seconds of a clock whose hours and minutes are what you wait for. Default default." },
             { name: "label", type: "string", description: "Spoken name. Without it the value is read. It is a timer, so it is not announced on every tick." },
           ]}
         />

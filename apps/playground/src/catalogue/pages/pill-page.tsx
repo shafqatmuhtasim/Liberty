@@ -18,7 +18,7 @@ export function PillPage() {
     <>
       <Section
         title="Glass over scenery"
-        note="Translucent white with a soft shadow, an inset highlight along the top edge and a gentle blur of what is behind it."
+        note="Translucent white with a hairline ring, a whisper of lift and a gentle blur of what is behind it."
         code={`<Pill variant="glass">Friday, 4 December</Pill>
 <Pill variant="glass" as="button" leading={<ImageIcon size={16} />}>
   Scenery
@@ -105,8 +105,8 @@ export function PillPage() {
       <Section title="Props">
         <Props
           rows={[
-            { name: "variant", type: '"glass" | "solid" | "plain"', description: "Default solid." },
-            { name: "leading", type: "ReactNode", description: "A 24px round cell on the left, concentric with the pill's end. An icon, a Ring, a Dot." },
+            { name: "variant", type: '"glass" | "solid" | "plain" | "lock"', description: "Default solid." },
+            { name: "leading", type: "ReactNode", description: "A 20px round cell on the left, concentric with the pill's end. An icon, a Ring, a Dot." },
             { name: "trailing", type: "ReactNode", description: "After the label. The end padding shrinks to make room." },
             { name: "as", type: "\"span\" | \"button\"", description: "button makes it pressable: it shrinks on press and, for solid and plain, answers to hover. Default span." },
             { name: "asChild", type: "boolean", description: "Render a link with the pill look instead." },

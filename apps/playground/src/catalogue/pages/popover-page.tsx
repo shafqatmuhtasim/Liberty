@@ -36,7 +36,7 @@ export function PopoverPage() {
     <>
       <Section
         title="The panel"
-        note="A 26px panel with 6px of padding holds rows of 20, so the corners are concentric. The head row is a title and a quiet note."
+        note="A 22px panel with 6px of padding holds rows of 16, so the corners are concentric. The head row is a title and a quiet note."
         code={`<PopoverPanel>
   <Popover.Header title="Coding agents" meta="1 of 2 done" />
   <div className="flex items-center gap-2.5 rounded-lg p-2.5">
@@ -58,7 +58,7 @@ export function PopoverPage() {
 
       <Section
         title="Live"
-        note="Click the pill: the panel scales from 0.96 about its trigger in 190ms and leaves in 130ms. Escape closes it and focus goes back to the pill. Press Enter on the pill instead and it appears at once."
+        note="Click the pill: the panel scales from 0.97 about its trigger in 160ms and leaves in 110ms. Escape closes it and focus goes back to the pill. Press Enter on the pill instead and it appears at once."
         code={`<Popover
   label="Coding agents"
   trigger={

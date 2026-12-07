@@ -1,0 +1,342 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --rail: #fafafa;
+    --canvas: #fcfcfc;
+    --card: #ffffff;
+    --sunken: #f5f5f6;
+    --ink: #18181b;
+    --ink-2: #52525b;
+    --ink-3: #71717a;
+    --line: rgba(0, 0, 0, 0.068);
+    --line-2: rgba(0, 0, 0, 0.12);
+    --warm: #d9795a;
+    --warm-text: #b84e2e;
+    --warm-track: #eceae7;
+    --live: #2f9e66;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --serif: 'Instrument Serif', Georgia, serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; background: var(--canvas); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  .shell { display: grid; grid-template-columns: 220px 1fr 364px; width: 100%; height: 100%; }
+
+  /* LEFT RAIL (zinc-50) */
+  .rail { background: var(--rail); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 14px; }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand svg { width: 22px; height: 22px; color: var(--ink); }
+  .brand b { font-size: 15px; font-weight: 600; letter-spacing: -0.025em; }
+  .collapse-ico { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--ink-3); font-size: 13px; }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-label { font-size: 11px; font-weight: 500; color: var(--ink-3); padding: 16px 10px 6px; letter-spacing: 0.01em; }
+  .nav { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px; font-size: 13px; color: var(--ink-2); font-weight: 400; letter-spacing: -0.01em; }
+  .nav.active { background: #ffffff; color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,0.04); border: 1px solid var(--line); }
+  .nav-l { display: flex; align-items: center; gap: 9px; }
+  .nav-ico { width: 15px; height: 15px; display: grid; place-items: center; color: var(--ink-3); font-size: 13px; }
+  .nav.active .nav-ico { color: var(--ink); }
+  .badge-count { font: 500 11px/1 var(--mono); color: var(--ink-3); background: #efefef; padding: 3px 6px; border-radius: 6px; }
+  .orb { width: 16px; height: 16px; border-radius: 99px; flex-shrink: 0; box-shadow: inset 0 1px 1px rgba(255,255,255,0.55), 0 1px 2px rgba(0,0,0,0.08); }
+  .rail-foot { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .cmd-pill { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 12px; color: var(--ink-3); }
+  .kbd { font: 500 10.5px/1 var(--mono); color: var(--ink-3); background: #f4f4f5; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); }
+  .runtime { display: flex; align-items: center; gap: 7px; padding: 2px 8px; font: 400 11.5px/1 var(--mono); color: var(--ink-3); }
+  .live-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--live); box-shadow: 0 0 0 3px rgba(47,158,102,0.14); }
+
+  /* MAIN CANVAS (zinc-25) */
+  .main { background: var(--canvas); padding: 20px 28px 22px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+
+  /* Feathered Morning Sky Hero */
+  .hero { position: relative; border-radius: 16px; border: 1px solid var(--line); overflow: hidden; padding: 16px 22px 18px;
+    background:
+      radial-gradient(55% 110% at 86% 18%, rgba(255,255,255,0.92) 0%, transparent 65%),
+      radial-gradient(50% 90% at 16% 0%, rgba(164, 214, 245, 0.34) 0%, transparent 72%),
+      radial-gradient(45% 80% at 54% 10%, rgba(244, 216, 198, 0.24) 0%, transparent 70%),
+      linear-gradient(180deg, #f3f8fc 0%, #fcfcfc 78%, #ffffff 100%); }
+  .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(0,0,0,0.035) 1px, transparent 0); background-size: 3px 3px; opacity: 0.45; }
+  .hero-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .date-stamp { font: 400 12px/1 var(--mono); color: var(--ink-2); letter-spacing: -0.01em; }
+  .agent-pill { display: inline-flex; align-items: center; gap: 7px; background: rgba(255,255,255,0.88); border: 1px solid var(--line); border-radius: 9999px; padding: 5px 11px; font-size: 12px; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+  .agent-pill span.t { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .hero-bottom { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .greeting h1 { font: 400 40px/1.02 var(--serif); letter-spacing: -0.01em; color: var(--ink); }
+  .greeting p { font-size: 13.5px; color: var(--ink-2); margin-top: 5px; letter-spacing: -0.01em; }
+  .segmented { display: inline-flex; background: rgba(24,24,27,0.045); padding: 3px; border-radius: 9999px; border: 1px solid var(--line); }
+  .seg { padding: 5px 12px; font-size: 12px; font-weight: 500; color: var(--ink-2); border-radius: 9999px; }
+  .seg.on { background: #ffffff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  /* Hardware Instrument Strip */
+  .instruments { display: grid; grid-template-columns: 1.15fr 1fr; background: #ffffff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .inst { padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .inst + .inst { border-left: 1px solid var(--line); }
+  .inst-title { font-size: 12.5px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; }
+  .inst-sub { font: 400 11.5px/1.3 var(--mono); color: var(--ink-3); margin-top: 2px; }
+  .ticks { display: flex; gap: 3.5px; align-items: center; }
+  .ticks i { display: block; width: 3.5px; height: 20px; border-radius: 2px; background: var(--warm); }
+  .ticks i.off { background: var(--warm-track); }
+  .habit-bars { display: flex; gap: 4px; align-items: center; }
+  .habit-bars i { display: block; width: 9px; height: 18px; border-radius: 3px; background: #27272a; }
+  .habit-bars i.gap { background: #efefef; border: 1px dashed rgba(0,0,0,0.12); }
+
+  /* 2-col Content Body */
+  .body-grid { display: grid; grid-template-columns: 1.28fr 1fr; gap: 18px; flex: 1; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; }
+  .sec-head h2 { font-size: 12.5px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; }
+  .sec-head span { font: 400 11.5px/1 var(--mono); color: var(--ink-3); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .task-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-top: 1px solid var(--line); }
+  .task-row:first-child { border-top: 0; }
+  .task-l { display: flex; align-items: flex-start; gap: 11px; }
+  .check { width: 18px; height: 18px; border-radius: 99px; border: 1.5px solid rgba(0,0,0,0.22); margin-top: 1px; flex-shrink: 0; }
+  .task-t { font-size: 13.5px; font-weight: 500; color: var(--ink); letter-spacing: -0.012em; }
+  .task-m { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 12px; color: var(--ink-3); }
+  .mini-orb { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
+  .carried { color: var(--warm-text); background: rgba(217,121,90,0.1); padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 500; }
+
+  .bevel-btn { font: 500 12px/1 var(--sans); color: #ffffff; border: 0; border-radius: 9999px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+    background: linear-gradient(180deg, #2e2e33 0%, #161618 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 4px rgba(0,0,0,0.14), 0 0 0 1px #141416; }
+  .quiet-btn { font: 500 12px/1 var(--sans); color: var(--ink); background: #f5f5f6; border: 1px solid var(--line); border-radius: 9999px; padding: 6px 12px; }
+  .ghost-btn { font: 500 12px/1 var(--sans); color: var(--ink-3); background: transparent; border: 0; padding: 6px 10px; }
+
+  .tl { padding: 10px 16px; display: flex; flex-direction: column; gap: 9px; }
+  .tl-row { display: grid; grid-template-columns: 44px 10px 1fr auto; align-items: center; gap: 10px; font-size: 12.5px; }
+  .tl-time { font: 400 11.5px/1 var(--mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .tl-dot { width: 6px; height: 6px; border-radius: 99px; background: #d4d4d8; justify-self: center; }
+  .tl-row.now .tl-time { color: var(--warm-text); font-weight: 500; }
+  .tl-row.now .tl-dot { width: 8px; height: 8px; background: var(--warm); box-shadow: 0 0 0 3px rgba(217,121,90,0.18); }
+  .tl-name { color: var(--ink); font-weight: 400; }
+  .tl-row.now .tl-name { color: var(--warm-text); font-weight: 500; }
+  .tl-dur { font: 400 11.5px/1 var(--mono); color: var(--ink-3); }
+
+  .wait-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
+  .wait-row:first-child { border-top: 0; background: #fafafa; color: var(--ink); font-weight: 500; }
+  .wait-l { display: flex; align-items: center; gap: 9px; }
+  .check-sm { width: 15px; height: 15px; border-radius: 99px; border: 1.5px solid rgba(0,0,0,0.2); }
+  .mirror-row { padding: 12px 15px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .mirror-row:first-child { border-top: 0; }
+  .mirror-top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-3); }
+  .mirror-title { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--ink); }
+  .att-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--warm); flex-shrink: 0; }
+  .mirror-body { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+  .mirror-acts { display: flex; gap: 6px; margin-top: 3px; }
+
+  .drawer { background: #ffffff; border-left: 1px solid var(--line); display: flex; flex-direction: column; justify-content: space-between; padding: 16px 18px 18px; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .liber-id { display: flex; align-items: center; gap: 10px; }
+  .liber-orb { width: 28px; height: 28px; border-radius: 99px; display: grid; place-items: center; color: #ffffff;
+    background: radial-gradient(120% 120% at 22% 18%, #58d5f7 0%, #98dcfa 48%, #d4e4f7 100%);
+    box-shadow: 0 2px 8px rgba(88,213,247,0.25), inset 0 1px 0 rgba(255,255,255,0.6); }
+  .liber-orb svg { width: 16px; height: 16px; }
+  .drawer-head b { font-size: 13.5px; font-weight: 600; display: block; letter-spacing: -0.015em; }
+  .drawer-head small { font-size: 11.5px; color: var(--ink-3); display: block; margin-top: 1px; }
+  .stream { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 16px 0; overflow: hidden; }
+  .msg-liber { background: #f6f6f7; border: 1px solid rgba(0,0,0,0.045); border-radius: 14px 14px 14px 4px; padding: 11px 14px; font-size: 13px; line-height: 1.5; color: var(--ink); max-width: 92%; }
+  .receipt { display: flex; align-items: center; justify-content: space-between; background: #fcfcfc; border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; font-size: 12px; color: var(--ink-2); }
+  .receipt a { font-weight: 500; color: var(--ink); text-decoration: none; }
+  .msg-user { align-self: flex-end; background: #1b1b1e; color: #f4f4f5; border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 13px; line-height: 1.45; max-width: 82%; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12); }
+  .thought { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-3); padding: 2px 4px; }
+  .thought svg { width: 13px; height: 13px; color: var(--ink-3); }
+  .chips { display: flex; gap: 6px; margin-top: -4px; }
+  .chip { font-size: 12px; font-weight: 500; color: var(--ink-2); background: #ffffff; border: 1px solid var(--line-2); border-radius: 9999px; padding: 5px 11px; }
+  .proposal { background: #fcfcfc; border: 1px solid var(--line-2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .prop-tag { font-size: 11px; color: var(--warm-text); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .prop-title { font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.4; }
+  .prop-acts { display: flex; gap: 8px; align-items: center; }
+
+  .composer { background: #ffffff; border: 1px solid var(--line-2); border-radius: 9999px; padding: 7px 8px 7px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 14px rgba(0,0,0,0.045); }
+  .composer span { font-size: 13px; color: var(--ink-3); }
+  .comp-r { display: flex; align-items: center; gap: 6px; }
+  .mic { width: 30px; height: 30px; border-radius: 99px; display: grid; place-items: center; color: var(--ink-3); font-size: 13px; }
+  .send { width: 30px; height: 30px; border-radius: 99px; background: #18181b; color: #fff; display: grid; place-items: center; font-size: 13px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div>
+        <div class="brand-row">
+          <div class="brand"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g fill="currentColor"><path transform="rotate(0 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(60 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(120 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(180 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(240 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/><path transform="rotate(300 32 32)" d="M27.6 23.0 C24.8 14.8 29.8 6.4 39.2 6.8 C44.2 13.8 41.2 22.8 33.4 25.0 C30.6 25.8 28.4 25.0 27.6 23.0 Z"/></g></svg><b>Liberty</b></div>
+          <div class="collapse-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/></svg></div>
+        </div>
+        <div class="nav-group">
+          <div class="nav active"><span class="nav-l"><span class="nav-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg></span>Today</span></div>
+          <div class="nav"><span class="nav-l"><span class="nav-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>Inbox</span><span class="badge-count">2</span></div>
+          <div class="nav"><span class="nav-l"><span class="nav-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"/></svg></span>Learn</span></div>
+          <div class="nav"><span class="nav-l"><span class="nav-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>Lockdown</span></div>
+        </div>
+        <div class="nav-label">Spaces</div>
+        <div class="nav-group">
+          <div class="nav"><span class="nav-l"><span class="orb" style="background:radial-gradient(circle at 30% 25%, #fff 0%, #8bc6ef 45%, #37618a 100%)"></span>Zitemaker</span></div>
+          <div class="nav"><span class="nav-l"><span class="orb" style="background:radial-gradient(circle at 30% 25%, #ebffdb 0%, #63c586 45%, #225c3e 100%)"></span>Minecraft</span></div>
+          <div class="nav"><span class="nav-l"><span class="orb" style="background:radial-gradient(circle at 30% 25%, #fff1e5 0%, #e5936b 45%, #803c22 100%)"></span>Startup</span></div>
+          <div class="nav"><span class="nav-l"><span class="orb" style="background:radial-gradient(circle at 30% 25%, #f5eaff 0%, #b79ce8 48%, #543e82 100%)"></span>Life</span></div>
+        </div>
+      </div>
+      <div class="rail-foot">
+        <div class="cmd-pill"><span>Quick ramble…</span><span class="kbd">Alt+Space</span></div>
+        <div class="runtime"><span class="live-dot"></span>PC · agy acp</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <div class="hero-top">
+          <span class="date-stamp">FRI 4 DEC · 08:41</span>
+          <div class="agent-pill"><span class="live-dot"></span><span>2 agents working</span><span class="t">03:12</span></div>
+        </div>
+        <div class="hero-bottom">
+          <div class="greeting">
+            <h1>Good morning.</h1>
+            <p>Short night. Three things today, and the scary one goes first.</p>
+          </div>
+          <div class="segmented">
+            <span class="seg">Low battery</span>
+            <span class="seg on">Normal</span>
+            <span class="seg">Full send</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="instruments">
+        <div class="inst">
+          <div>
+            <div class="inst-title">Deep Focus Rhythm</div>
+            <div class="inst-sub">14 / 20 blocks · 3h 20m</div>
+          </div>
+          <div class="ticks">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            <i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i>
+          </div>
+        </div>
+        <div class="inst">
+          <div>
+            <div class="inst-title">Sleep before 00:30</div>
+            <div class="inst-sub">10 / 14 nights · honest gaps</div>
+          </div>
+          <div class="habit-bars">
+            <i></i><i></i><i></i><i class="gap"></i><i></i><i></i><i></i><i></i><i class="gap"></i><i></i><i></i><i class="gap"></i><i></i><i class="gap"></i>
+          </div>
+        </div>
+      </section>
+
+      <div class="body-grid">
+        <div class="col">
+          <div class="sec-head"><h2>Today's plan</h2><span>0 of 3 done</span></div>
+          <div class="card">
+            <div class="task-row">
+              <div class="task-l">
+                <div class="check"></div>
+                <div>
+                  <div class="task-t">Fix the vanishing shop signs</div>
+                  <div class="task-m">
+                    <span class="mini-orb" style="background:#63c586"></span>
+                    <span>Minecraft · VaultShop 2.4 · ~90m</span>
+                    <span class="carried">carried 1d</span>
+                  </div>
+                </div>
+              </div>
+              <button class="bevel-btn" type="button"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg> Start</button>
+            </div>
+            <div class="task-row">
+              <div class="task-l">
+                <div class="check"></div>
+                <div>
+                  <div class="task-t">Reply to Nadia about the landing page</div>
+                  <div class="task-m"><span class="mini-orb" style="background:#8bc6ef"></span><span>Zitemaker · 10m, draft ready</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="task-row">
+              <div class="task-l">
+                <div class="check"></div>
+                <div>
+                  <div class="task-t">Gym, push day</div>
+                  <div class="task-m"><span class="mini-orb" style="background:#b79ce8"></span><span>Life · 18:00, moved after your short night</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-head"><h2>The day</h2><span>5 blocks</span></div>
+          <div class="card tl">
+            <div class="tl-row"><span class="tl-time">08:00</span><span class="tl-dot"></span><span class="tl-name">Slow start · coffee before X</span><span class="tl-dur">40m</span></div>
+            <div class="tl-row now"><span class="tl-time">08:41</span><span class="tl-dot"></span><span class="tl-name">Now</span><span class="tl-dur"></span></div>
+            <div class="tl-row"><span class="tl-time">10:00</span><span class="tl-dot"></span><span class="tl-name">Deep work on VaultShop</span><span class="tl-dur">2h 30m</span></div>
+            <div class="tl-row"><span class="tl-time">12:30</span><span class="tl-dot"></span><span class="tl-name">Lunch</span><span class="tl-dur">45m</span></div>
+            <div class="tl-row"><span class="tl-time">14:00</span><span class="tl-dot"></span><span class="tl-name">Call with Nadia</span><span class="tl-dur">30m</span></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="sec-head"><h2>While you wait</h2><span>Claude Code active</span></div>
+          <div class="card">
+            <div class="wait-row"><span class="wait-l"><span class="live-dot"></span>Claude Code tracing sign save path</span><span style="font:400 11.5px/1 var(--mono);color:var(--ink-3)">03:12</span></div>
+            <div class="wait-row"><span class="wait-l"><span class="check-sm"></span>Refill your water</span><span style="font:400 11px/1 var(--mono);color:var(--ink-3)">1m</span></div>
+            <div class="wait-row"><span class="wait-l"><span class="check-sm"></span>Answer one Discord ticket</span><span style="font:400 11px/1 var(--mono);color:var(--ink-3)">2m</span></div>
+            <div class="wait-row"><span class="wait-l"><span class="check-sm"></span>1 Socratic rep · Bukkit threads</span><span style="font:400 11px/1 var(--mono);color:var(--ink-3)">2m</span></div>
+          </div>
+
+          <div class="sec-head"><h2>Wants you</h2><span>Open inbox →</span></div>
+          <div class="card">
+            <div class="mirror-row">
+              <div class="mirror-top"><span>GitHub · vaultshop</span><span>8m ago</span></div>
+              <div class="mirror-title"><span class="att-dot"></span>Tests failed on main</div>
+              <div class="mirror-body">persistSignsAfterRestart expected 4 signs, found 0</div>
+              <div class="mirror-acts"><button class="quiet-btn" type="button">Pull into chat</button><button class="ghost-btn" type="button">Done</button></div>
+            </div>
+            <div class="mirror-row">
+              <div class="mirror-top"><span>Discord · #support</span><span>31m ago</span></div>
+              <div class="mirror-title"><span class="att-dot"></span>2 new tickets</div>
+              <div class="mirror-body">"my shop signs vanish after every restart??"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="drawer">
+      <div class="drawer-head">
+        <div class="liber-id">
+          <div class="liber-orb"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g fill="currentColor"><path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/></g></svg></div>
+          <div><b>Liber</b><small>Looking at Today with you</small></div>
+        </div>
+        <span style="color:var(--ink-3);font-size:14px">×</span>
+      </div>
+
+      <div class="stream">
+        <div class="msg-liber">Morning. You were up until 01:20, so I kept today to three things.</div>
+        <div class="receipt"><span>✓ Moved gym from 17:00 to 18:00</span><a href="#">Undo</a></div>
+        <div class="msg-user">ugh the sign bug is lowkey scaring me</div>
+        <div class="thought"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g fill="currentColor"><path transform="rotate(0 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(120 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/><path transform="rotate(240 32 32)" d="M27.4 26.2 C23.6 17.4 29.6 8.2 40.2 9.4 C45.4 16.8 41.4 26.2 33.2 27.8 C30.2 28.4 28.4 27.8 27.4 26.2 Z"/></g></svg><span>Thought for 4s</span></div>
+        <div class="msg-liber">It's probably one listener saving too early. Want only the first five minutes of it?</div>
+        <div class="chips"><span class="chip">Shrink it</span><span class="chip">Not yet</span></div>
+        <div class="proposal">
+          <div class="prop-tag"><span class="att-dot"></span>From a Discord message, so I'm asking first</div>
+          <div class="prop-title">Add "Signs vanish after restart" to Minecraft</div>
+          <div class="prop-acts">
+            <button class="bevel-btn" type="button">Add task</button>
+            <button class="ghost-btn" type="button">Dismiss</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <span>Ramble to Liber…</span>
+        <div class="comp-r">
+          <div class="mic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg></div>
+          <div class="send"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

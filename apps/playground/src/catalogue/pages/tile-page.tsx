@@ -17,7 +17,7 @@ export function TilePage() {
     <>
       <Section
         title="States"
-        note="A raised card you press or pick up. It fills its column and reads from the start edge. It lifts on hover, shrinks to 0.96 on press, and while it is being dragged (data-dragging) it floats above its neighbours with no transition, so it follows the pointer exactly."
+        note="A raised card you press or pick up. It fills its column and reads from the start edge. It lifts on hover, eases down to 0.99 on press, and while it is being dragged (data-dragging) it floats above its neighbours with no transition, so it follows the pointer exactly."
         code={`<Tile>
   <span className="block text-body-sm font-medium">Signs vanish after restart</span>
   <span className="mt-1.5 block text-caption text-ink-3">2 players reporting</span>

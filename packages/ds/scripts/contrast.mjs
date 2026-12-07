@@ -1,86 +1,218 @@
-// Contrast table for the Liberty tokens (spec section 6).
-// Reads the --color-* tokens from src/styles/tokens.css, prints every text token over every
-// surface it can sit on with its WCAG 2 ratio, and exits non-zero on any body-text failure.
+// Contrast table for the Liberty tokens: daylight, every Space hue, and Lockdown.
+// Reads the --color-* tokens from src/styles/tokens.css (the root scope, and the [data-mode="lockdown"] scope that
+// re-binds some of them), prints every text token over every surface it can sit on, and exits non-zero on a failure.
+// Every text pair is held to two measures at once:
+//   WCAG 2.1 AA   4.5:1 for body text (3:1 for control outlines and graphics, WCAG 1.4.11)
+//   APCA (W3 0.98G-4g)   |Lc| 75 for primary text, 60 for secondary and muted text
 //
 //   node packages/ds/scripts/contrast.mjs
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { parse, wcagContrast } from "culori";
+import { parse, rgb, wcagContrast } from "culori";
 
 const TOKENS_URL = new URL("../src/styles/tokens.css", import.meta.url);
 
 export const BODY_MIN = 4.5;
-export const LARGE_MIN = 3;
+export const GRAPHIC_MIN = 3;
+export const LC_PRIMARY = 75;
+export const LC_SECONDARY = 60;
+
+const SURFACES = ["rail", "canvas", "raised", "sunken", "sunken-active", "drawer"];
 
 /**
- * Text tokens and the surfaces each can sit on (`on`, gated at 4.5:1). Canvas holds chrome only (rail icons and labels).
+ * Daylight text tokens and the surfaces each can sit on (`on`). `lc` is the APCA floor for the group.
+ * The rail and the canvas hold chrome and reading; sunken-active is a pressed or selected well.
  */
 export const PAIRS = [
-  { group: "Ink", text: ["ink", "ink-2", "ink-3"], on: ["surface", "raised", "sunken", "sunken-active", "canvas", "drawer"] },
-  { group: "Meaning", text: ["accent", "danger", "attention-text"], on: ["surface", "raised", "sunken", "sunken-active", "canvas", "drawer"] },
-  { group: "Muted ink under prefers-contrast: more", text: ["ink-3-more"], on: ["surface", "raised", "sunken", "sunken-active", "canvas", "drawer"] },
-  { group: "Positive (done) is cobalt", text: ["positive"], on: ["surface", "raised", "sunken", "canvas", "drawer"] },
-  { group: "Code colours", text: ["code-keyword", "code-string", "code-property", "code-value", "code-comment"], on: ["surface", "raised", "sunken"] },
-  { group: "Cobalt on its pale fills (secondary button, chip, monogram)", text: ["accent"], on: ["accent-soft", "accent-soft-hover"] },
-  { group: "Ink on a pale fill (selected command)", text: ["ink"], on: ["accent-soft", "accent-soft-hover"] },
-  { group: "White on a solid fill (primary button, your bubble, current monogram, danger, toast)", text: ["ink-inverse"], on: ["accent", "accent-hover", "danger", "danger-hover", "toast", "ink", "ink-hover"] },
-  { group: "Ink on pink (the badge): the second ink is a fill, its type is ink", text: ["ink"], on: ["attention"] },
-  { group: "Tooltip shortcut keys and toast text", text: ["toast-ink-2"], on: ["toast"] },
-  { group: "Light button label (Lockdown)", text: ["lock-floor"], on: ["lock-button", "lock-button-hover"] },
-  { group: "Lockdown ink on its dark context", text: ["lock-ink", "lock-ink-2", "lock-ink-3"], on: ["lock-floor", "lock-chip"] },
+  { scope: "day", group: "Primary ink", lc: LC_PRIMARY, text: ["ink"], on: SURFACES },
+  { scope: "day", group: "Secondary and muted ink", lc: LC_SECONDARY, text: ["ink-2", "ink-3"], on: SURFACES },
+  { scope: "day", group: "Ink over a painted scene (measured on pixels in the browser as well)", lc: LC_SECONDARY, text: ["ink-art"], on: ["canvas", "rail"] },
+  { scope: "day", group: "Muted ink under prefers-contrast: more", lc: LC_PRIMARY, text: ["ink-3-more"], on: SURFACES },
+  { scope: "day", group: "Meaning: terracotta words, emerald words, danger", lc: LC_SECONDARY, text: ["accent-text", "attention-text", "positive-text", "danger"], on: ["canvas", "raised", "sunken", "rail"] },
+  { scope: "day", group: "Terracotta words on their pale fills (a tag, a proposal's plus)", lc: LC_SECONDARY, text: ["accent-text"], on: ["accent-soft", "accent-soft-hover"] },
+  { scope: "day", group: "Pale type on the charcoal pill, top to bottom (primary button, your bubble, send)", lc: LC_PRIMARY, text: ["primary-fg"], on: ["primary-top", "primary-mid", "primary-bot"] },
+  { scope: "day", group: "Pale type on a done check", lc: LC_PRIMARY, text: ["primary-fg"], on: ["check-done-top", "check-done-bot"] },
+  { scope: "day", group: "White on a solid fill (danger confirm, the receipt's tick)", lc: LC_PRIMARY, text: ["white"], on: ["danger", "danger-hover"] },
+  { scope: "day", group: "Toast and tooltip", lc: LC_SECONDARY, text: ["toast-ink", "toast-ink-2"], on: ["toast"] },
+  { scope: "day", group: "Code colours", lc: LC_SECONDARY, text: ["code-keyword", "code-string", "code-property", "code-value", "code-comment"], on: ["canvas", "raised", "sunken"] },
+  { scope: "day", group: "Light button label (Lockdown's pale pill used in daylight)", lc: LC_PRIMARY, text: ["lock-floor"], on: ["lock-button", "lock-button-hover"] },
+  { scope: "day", group: "Lockdown's own ink on its dark parts", lc: LC_SECONDARY, text: ["lock-ink", "lock-ink-2", "lock-ink-3"], on: ["lock-floor", "lock-chip"] },
+  // Lockdown: the same names, re-bound.
+  { scope: "lock", group: "Lockdown · primary ink", lc: LC_PRIMARY, text: ["ink"], on: SURFACES },
+  { scope: "lock", group: "Lockdown · secondary and muted ink", lc: LC_SECONDARY, text: ["ink-2", "ink-3"], on: SURFACES },
+  { scope: "lock", group: "Lockdown · ink over the night scene", lc: LC_SECONDARY, text: ["ink-art"], on: ["canvas", "rail"] },
+  { scope: "lock", group: "Lockdown · ember words, emerald words", lc: LC_SECONDARY, text: ["accent-text", "attention-text", "positive-text"], on: ["canvas", "raised", "sunken", "rail"] },
+  { scope: "lock", group: "Lockdown · ember words on their tinted fills", lc: LC_SECONDARY, text: ["accent-text"], on: ["accent-soft", "accent-soft-hover"] },
+  { scope: "lock", group: "Lockdown · dark type on the pale pill", lc: LC_PRIMARY, text: ["primary-fg"], on: ["primary-top", "primary-mid", "primary-bot"] },
+  { scope: "lock", group: "Lockdown · dark type on a done check", lc: LC_PRIMARY, text: ["primary-fg"], on: ["check-done-top", "check-done-bot"] },
+  { scope: "lock", group: "Lockdown · white on the danger confirm", lc: LC_PRIMARY, text: ["white"], on: ["danger", "danger-hover"] },
+  { scope: "lock", group: "Lockdown · toast", lc: LC_SECONDARY, text: ["toast-ink", "toast-ink-2"], on: ["toast"] },
+];
+
+/** Non-text boundaries and marks (WCAG 1.4.11), gated at 3:1. */
+export const GRAPHICS = [
+  { scope: "day", text: "control-line", on: ["rail", "canvas", "raised", "sunken", "drawer"] },
+  { scope: "day", text: "focus", on: ["rail", "canvas", "raised", "sunken", "sunken-active", "drawer"] },
+  { scope: "day", text: "accent", on: ["canvas", "raised", "sunken"] },
+  { scope: "day", text: "meter-mid", on: ["raised", "sunken"] },
+  { scope: "day", text: "positive", on: ["canvas", "raised"] },
+  { scope: "lock", text: "control-line", on: ["rail", "canvas", "raised", "sunken", "drawer"] },
+  { scope: "lock", text: "focus", on: ["rail", "canvas", "raised", "sunken", "sunken-active", "drawer"] },
+  { scope: "lock", text: "accent", on: ["canvas", "raised", "sunken"] },
+  { scope: "lock", text: "meter-mid", on: ["raised", "sunken"] },
 ];
 
 /** Decorative tokens: shown for reference, never gated, never used for words. */
-/** Non-text UI boundaries (WCAG 1.4.11), gated at 3:1. */
-export const CONTROLS = [{ text: "control-line", on: ["surface", "raised", "sunken", "drawer"] }];
+export const DECORATIVE = [
+  { scope: "day", text: "ink-4", on: ["canvas", "raised", "sunken"] },
+  { scope: "day", text: "accent-bright", on: ["canvas", "raised"] },
+];
 
-export const DECORATIVE = [{ text: "ink-4", on: ["surface", "raised", "sunken"] }];
+/** The hues the Space tint and ink are checked at: the four built-in spaces and a walk round the wheel. */
+export const SPACE_HUES = [20, 45, 70, 100, 135, 165, 200, 230, 251, 280, 320, 350];
 
-/** Reads `--color-<name>: <value>;` lines and resolves `var(--color-other)` aliases. */
-export function readColorTokens(css) {
+/** Reads `--color-<name>: <value>;` lines from one block of CSS. */
+function readBlock(css) {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const raw = new Map();
   for (const match of stripped.matchAll(/--color-([a-z0-9-]+)\s*:\s*([^;]+);/g)) {
     raw.set(match[1], match[2].trim());
   }
-  const resolve = (name, seen = new Set()) => {
-    const value = raw.get(name);
-    if (value === undefined || seen.has(name)) throw new Error(`Unknown or circular token: ${name}`);
+  return raw;
+}
+
+/** The text of the `[data-mode="lockdown"] { ... }` block, without its braces. */
+function lockdownBlock(css) {
+  const match = /^\[data-mode="lockdown"\]\s*\{/m.exec(css);
+  if (!match) throw new Error('tokens.css has no [data-mode="lockdown"] block');
+  const open = match.index + match[0].length - 1;
+  let depth = 0;
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === "{") depth++;
+    else if (css[i] === "}" && --depth === 0) return css.slice(open + 1, i);
+  }
+  return "";
+}
+
+/** The `@theme` block, where the root tokens are declared. */
+function themeBlock(css) {
+  const match = /^@theme static\s*\{/m.exec(css);
+  if (!match) throw new Error("tokens.css has no @theme static block");
+  const open = match.index + match[0].length - 1;
+  let depth = 0;
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === "{") depth++;
+    else if (css[i] === "}" && --depth === 0) return css.slice(open + 1, i);
+  }
+  return "";
+}
+
+/**
+ * Resolves every token to a literal colour. `scope` is the root, or Lockdown: a token Lockdown declares again is
+ * resolved against Lockdown first; every other token keeps its root value, exactly as the cascade does it.
+ */
+export function readColorTokens(css, scope = "day") {
+  const root = readBlock(themeBlock(css));
+  const lock = readBlock(lockdownBlock(css));
+  const rootResolved = new Map();
+  const lookup = (name, table, seen) => {
+    const value = table.get(name);
+    if (value === undefined) throw new Error(`Unknown token: ${name}`);
+    if (seen.has(name)) throw new Error(`Circular token: ${name}`);
     const alias = /^var\(--color-([a-z0-9-]+)\)$/.exec(value);
-    return alias ? resolve(alias[1], new Set(seen).add(name)) : value;
+    return alias ? lookup(alias[1], table, new Set(seen).add(name)) : value;
   };
-  const tokens = new Map();
-  for (const name of raw.keys()) tokens.set(name, resolve(name));
+  for (const name of root.keys()) rootResolved.set(name, lookup(name, root, new Set()));
+  if (scope === "day") return rootResolved;
+  const tokens = new Map(rootResolved);
+  const merged = new Map([...root, ...lock]);
+  for (const name of lock.keys()) tokens.set(name, lookup(name, merged, new Set()));
   return tokens;
 }
 
-function ratio(tokens, text, surface) {
-  const fg = tokens.get(text);
-  const bg = tokens.get(surface);
-  if (fg === undefined || bg === undefined) throw new Error(`Missing token in pair ${text} on ${surface}`);
-  const a = parse(fg);
-  const b = parse(bg);
-  if (!a || !b) throw new Error(`Cannot parse ${text}=${fg} or ${surface}=${bg}`);
-  if ((a.alpha ?? 1) < 1 || (b.alpha ?? 1) < 1) throw new Error(`Translucent colour in text pair: ${text} on ${surface}`);
-  return wcagContrast(a, b);
+function parsed(tokens, name) {
+  const value = tokens.get(name);
+  if (value === undefined) throw new Error(`Missing token: ${name}`);
+  const colour = parse(value);
+  if (!colour) throw new Error(`Cannot parse ${name}=${value}`);
+  if ((colour.alpha ?? 1) < 1) throw new Error(`Translucent colour in a contrast pair: ${name}`);
+  return colour;
 }
 
-/** One row per text token and surface: { group, text, surface, ratio, pass }. */
-export function buildRows(tokens) {
+/** WCAG 2.1 contrast ratio. */
+export function wcag(fg, bg) {
+  return wcagContrast(fg, bg);
+}
+
+const SRGB = { r: 0.2126729, g: 0.7151522, b: 0.072175 };
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+function luminance(colour) {
+  const c = rgb(colour);
+  return SRGB.r * clamp01(c.r) ** 2.4 + SRGB.g * clamp01(c.g) ** 2.4 + SRGB.b * clamp01(c.b) ** 2.4;
+}
+
+/** APCA lightness contrast Lc (W3 0.98G-4g), positive for dark text on light and negative for light on dark. */
+export function apca(fg, bg) {
+  const soft = (y) => (y < 0.022 ? y + (0.022 - y) ** 1.414 : y);
+  const txt = soft(luminance(fg));
+  const back = soft(luminance(bg));
+  if (Math.abs(back - txt) < 0.0005) return 0;
+  if (back > txt) {
+    const sapc = (back ** 0.56 - txt ** 0.57) * 1.14;
+    return sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+  }
+  const sapc = (back ** 0.65 - txt ** 0.62) * 1.14;
+  return sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
+}
+
+const SCOPE_LABEL = { day: "daylight", lock: "Lockdown" };
+
+/** One row per text token and surface: { scope, group, text, surface, ratio, lc, lcMin, pass }. */
+export function buildRows(tokensByScope) {
   const rows = [];
-  for (const { group, text, on, avoid = [] } of PAIRS) {
+  for (const { scope, group, lc, text, on } of PAIRS) {
+    const tokens = tokensByScope[scope];
     for (const t of text) {
       for (const s of on) {
-        const r = ratio(tokens, t, s);
-        rows.push({ group, text: t, surface: s, ratio: r, pass: r >= BODY_MIN, avoid: false });
-      }
-      for (const s of avoid) {
-        const r = ratio(tokens, t, s);
-        rows.push({ group, text: t, surface: s, ratio: r, pass: true, avoid: true });
+        const fg = parsed(tokens, t);
+        const bg = parsed(tokens, s);
+        const ratio = wcag(fg, bg);
+        const measured = Math.abs(apca(fg, bg));
+        rows.push({ scope, group, text: t, surface: s, ratio, lc: measured, lcMin: lc, pass: ratio >= BODY_MIN && measured >= lc });
       }
     }
   }
   return rows;
+}
+
+/** Space tints: ink on tint and on its hover tint, at each hue, daylight and Lockdown. Built from the lightness and chroma tokens. */
+export function buildSpaceRows(css) {
+  const rows = [];
+  for (const scope of ["day", "lock"]) {
+    const root = readNumbers(themeBlock(css));
+    const lock = scope === "lock" ? readNumbers(lockdownBlock(css)) : new Map();
+    const n = (name) => lock.get(name) ?? root.get(name);
+    for (const hue of SPACE_HUES) {
+      const ink = parse(`oklch(${n("space-ink-l")} ${n("space-ink-c")} ${hue})`);
+      for (const [name, l, c] of [
+        ["tint", n("space-tint-l"), n("space-tint-c")],
+        ["tint-hover", n("space-tint-hover-l"), n("space-tint-hover-c")],
+      ]) {
+        const tint = parse(`oklch(${l} ${c} ${hue})`);
+        const ratio = wcag(ink, tint);
+        const measured = Math.abs(apca(ink, tint));
+        rows.push({ scope, group: "Space ink on its tint", text: `ink @${hue}°`, surface: name, ratio, lc: measured, lcMin: LC_SECONDARY, pass: ratio >= BODY_MIN && measured >= LC_SECONDARY });
+      }
+    }
+  }
+  return rows;
+}
+
+function readNumbers(block) {
+  const out = new Map();
+  for (const match of block.matchAll(/--(space-[a-z-]+-[lc])\s*:\s*([0-9.]+)\s*;/g)) out.set(match[1], match[2]);
+  return out;
 }
 
 const pad = (value, width) => String(value).padEnd(width);
@@ -89,13 +221,13 @@ function printGroup(group, rows) {
   const surfaces = [...new Set(rows.map((r) => r.surface))];
   const texts = [...new Set(rows.map((r) => r.text))];
   const first = Math.max(...texts.map((t) => t.length), "text on".length) + 2;
-  const col = Math.max(...surfaces.map((s) => s.length), 12) + 2;
-  console.log(`\n${group}`);
+  const col = Math.max(...surfaces.map((s) => s.length), 16) + 2;
+  console.log(`\n${group}  (WCAG >= ${BODY_MIN}, APCA |Lc| >= ${rows[0].lcMin})`);
   console.log(pad("text on", first) + surfaces.map((s) => pad(s, col)).join(""));
   for (const t of texts) {
     const cells = surfaces.map((s) => {
       const row = rows.find((r) => r.text === t && r.surface === s);
-      return pad(`${row.ratio.toFixed(2)} ${row.avoid ? "AVOID" : row.pass ? "pass" : "FAIL"}`, col);
+      return pad(row ? `${row.ratio.toFixed(2)} Lc${row.lc.toFixed(0)} ${row.pass ? "pass" : "FAIL"}` : "-", col);
     });
     console.log(pad(t, first) + cells.join(""));
   }
@@ -104,7 +236,7 @@ function printGroup(group, rows) {
 /**
  * Text over the scenery pictures is measured on real rendered pixels, in the browser, by
  * apps/playground/tests/scenery-contrast.spec.ts: every glyph pixel of the banner title and subline,
- * over each of the 10 pictures, at desktop and phone widths. The pictures belong to the app, so the
+ * over each picture, at desktop and phone widths. The pictures belong to the app, so the
  * design system only points at that test here.
  */
 export async function checkSceneryPixels() {
@@ -112,34 +244,37 @@ export async function checkSceneryPixels() {
 }
 
 export async function main() {
-  const tokens = readColorTokens(readFileSync(TOKENS_URL, "utf8"));
-  const rows = buildRows(tokens);
-  const gated = rows.filter((r) => !r.avoid);
+  const css = readFileSync(TOKENS_URL, "utf8");
+  const tokensByScope = { day: readColorTokens(css, "day"), lock: readColorTokens(css, "lock") };
+  const rows = [...buildRows(tokensByScope), ...buildSpaceRows(css)];
 
-  console.log(`Contrast, WCAG 2 (body text must reach ${BODY_MIN}:1; text of 24px and up ${LARGE_MIN}:1)`);
-  for (const { group } of PAIRS) {
-    printGroup(group, rows.filter((r) => r.group === group));
-  }
+  console.log("Contrast: WCAG 2.1 AA and APCA Lc, daylight, Lockdown and every Space hue");
+  const groups = [...new Set(rows.map((r) => r.group))];
+  for (const group of groups) printGroup(group, rows.filter((r) => r.group === group));
 
-  const controls = CONTROLS.flatMap(({ text, on }) => on.map((surface) => ({ text, surface, ratio: ratio(tokens, text, surface) })));
-  console.log("\nControl outlines (WCAG 1.4.11, must reach 3:1)");
-  for (const c of controls) console.log(`${c.text} on ${c.surface}: ${c.ratio.toFixed(2)} ${c.ratio >= 3 ? "pass" : "FAIL"}`);
+  const graphics = GRAPHICS.flatMap(({ scope, text, on }) =>
+    on.map((surface) => ({ scope, text, surface, ratio: wcag(parsed(tokensByScope[scope], text), parsed(tokensByScope[scope], surface)) })),
+  );
+  console.log(`\nControl outlines, focus ring and graphics (WCAG 1.4.11, must reach ${GRAPHIC_MIN}:1)`);
+  for (const g of graphics) console.log(`${SCOPE_LABEL[g.scope]}: ${g.text} on ${g.surface}: ${g.ratio.toFixed(2)} ${g.ratio >= GRAPHIC_MIN ? "pass" : "FAIL"}`);
 
   console.log("\nDecorative only (never text), for reference");
-  for (const { text, on } of DECORATIVE) {
-    console.log(`${text}: ${on.map((s) => `${s} ${ratio(tokens, text, s).toFixed(2)}`).join(", ")}`);
+  for (const { scope, text, on } of DECORATIVE) {
+    console.log(`${SCOPE_LABEL[scope]}: ${text}: ${on.map((s) => `${s} ${wcag(parsed(tokensByScope[scope], text), parsed(tokensByScope[scope], s)).toFixed(2)}`).join(", ")}`);
   }
 
   const scenery = await checkSceneryPixels();
   console.log(`\nScenery pixels: ${scenery.status}${scenery.reason ? ` (${scenery.reason})` : ""}`);
 
-  const failures = gated.filter((r) => !r.pass).concat(controls.filter((c) => c.ratio < 3), scenery.failures);
-  if (failures.length > 0) {
-    console.error(`\n${failures.length} body-text pair(s) below ${BODY_MIN}:1:`);
-    for (const f of failures) console.error(`  ${f.text} on ${f.surface}: ${f.ratio.toFixed(2)}`);
+  const failures = rows.filter((r) => !r.pass);
+  const graphicFailures = graphics.filter((g) => g.ratio < GRAPHIC_MIN);
+  if (failures.length > 0 || graphicFailures.length > 0 || scenery.failures.length > 0) {
+    console.error(`\n${failures.length + graphicFailures.length} pair(s) below the floor:`);
+    for (const f of failures) console.error(`  ${SCOPE_LABEL[f.scope]}: ${f.text} on ${f.surface}: ${f.ratio.toFixed(2)}:1, Lc ${f.lc.toFixed(1)} (needs ${BODY_MIN}:1 and Lc ${f.lcMin})`);
+    for (const g of graphicFailures) console.error(`  ${SCOPE_LABEL[g.scope]}: ${g.text} on ${g.surface}: ${g.ratio.toFixed(2)}:1 (needs ${GRAPHIC_MIN}:1)`);
     process.exitCode = 1;
   } else {
-    console.log(`\nAll ${gated.length} gated text pairs pass.`);
+    console.log(`\nAll ${rows.length} text pairs pass WCAG 2.1 AA and APCA; all ${graphics.length} graphic pairs pass 3:1.`);
   }
 }
 

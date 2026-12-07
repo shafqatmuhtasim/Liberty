@@ -10,3 +10,13 @@ html:has([data-app="today"]) {
   overflow: hidden;
   scrollbar-gutter: auto;
 }
+
+/* Paper: the zero-photo room. The canvas itself becomes a sheet of fine paper, a film grain feathered out toward
+   the cards, used only inside this banner and never over the page. */
+@utility paper-grain {
+  background-image: var(--texture-grain);
+  background-size: 180px;
+  mix-blend-mode: multiply;
+  opacity: 0.08;
+  mask-image: linear-gradient(180deg, var(--color-ink) 0%, var(--color-ink) 58%, transparent 100%);
+}

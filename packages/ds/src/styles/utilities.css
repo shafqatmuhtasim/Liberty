@@ -1,6 +1,15 @@
 /*
  * Utilities too structural for a class list. Each one reads tokens only: no colour, length or
- * timing is written here.
+ * timing is written here. Four groups, after the four materials of the motion grammar:
+ *   materials   the surfaces a thing is made of (charcoal pill, soft pill, well, thumb, key, cup)
+ *   1 detent    a press is a crisp, critically damped scale, 140ms at most, never a bounce
+ *   2 hardware  meter cells, the hold fill, the knurled knob: things with weight
+ *   3 spatial   panels that arrive from where they live: popover, drawer, toast, sheet, scrim
+ *   4 ambient   the quiet things that are always on: live ping, the orb, the scene
+ * Only transform-class properties (scale, translate, rotate), opacity, clip-path and filter are ever animated;
+ * hover and focus swap a colour. No width, height, top, left, padding or margin is ever transitioned.
+ * The one other thing that moves is the light on a shimmering line: a background-position, which repaints
+ * that line alone and never touches layout.
  */
 
 /* The number a progress ring draws. Registered so it can be transitioned. */
@@ -10,10 +19,222 @@
   initial-value: 0;
 }
 
-/* A conic progress ring with a see-through hole, so it works on any surface. Set --ring-value (0 to 100). */
+/* ───────────────────────── Materials ───────────────────────── */
+
+/* Film grain laid inside a material, never over a page. The host needs `relative isolate`. */
+@utility grain {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--texture-grain);
+    opacity: 0.22;
+    mix-blend-mode: soft-light;
+    z-index: -1;
+    pointer-events: none;
+  }
+}
+
+/* A veil that a hover or a press lays over a material, so no colour is ever swapped. */
+@utility veil {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--veil, var(--color-wash));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-duration-hover) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled="true"])::after {
+      opacity: 1;
+    }
+  }
+  &[data-force="hover"]::after {
+    opacity: 1;
+  }
+}
+
+/* The charcoal pill: bevelled top to bottom, a lit top edge, an edge ring and a little grain. In Lockdown it is lit metal. */
+@utility material-charcoal {
+  position: relative;
+  isolation: isolate;
+  color: var(--color-primary-fg);
+  background-image: linear-gradient(
+    180deg,
+    var(--color-primary-top) 0%,
+    var(--color-primary-mid) 52%,
+    var(--color-primary-bot) 100%
+  );
+  box-shadow: var(--shadow-primary);
+  --veil: var(--color-primary-veil);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--texture-grain);
+    opacity: 0.22;
+    mix-blend-mode: soft-light;
+    z-index: -1;
+    pointer-events: none;
+  }
+}
+
+/* The quiet pill and the tile: a faint top-lit gradient, a hairline and a white lip. */
+@utility material-soft {
+  color: var(--color-ink);
+  background-image: linear-gradient(180deg, var(--color-soft-top), var(--color-soft-bot));
+  box-shadow: var(--shadow-soft);
+}
+
+@utility material-tile {
+  color: var(--color-ink);
+  background-image: linear-gradient(180deg, var(--color-soft-top), var(--color-soft-bot));
+  box-shadow: var(--shadow-tile);
+}
+
+/* A recessed well: the cup a meter, a segmented track or a clock sits in. */
+@utility material-well {
+  background-image: linear-gradient(180deg, var(--color-well-top), var(--color-well-bot));
+  box-shadow: var(--shadow-well);
+}
+
+/* The thumb that slides in a segmented control. */
+@utility material-thumb {
+  background-image: linear-gradient(180deg, var(--color-thumb-top), var(--color-thumb-bot));
+  box-shadow: var(--shadow-thumb);
+}
+
+/* A key cap. */
+@utility material-key {
+  background-image: linear-gradient(180deg, var(--color-key-top), var(--color-key-bot));
+  box-shadow: var(--shadow-key);
+}
+
+/* A shallow recessed cup (an empty check) and the same cup once it is done. */
+@utility material-cup {
+  background-image: linear-gradient(180deg, var(--color-cup-top), var(--color-cup-bot) 70%);
+  box-shadow: var(--shadow-check);
+}
+
+@utility material-done {
+  background-image: linear-gradient(180deg, var(--color-check-done-top), var(--color-check-done-bot));
+  box-shadow: var(--shadow-check-on);
+}
+
+/* The machined plate a slide switch is mounted in, and the black slot cut into it. */
+@utility material-plate {
+  background-image: linear-gradient(180deg, var(--color-plate-top), var(--color-plate-bot));
+  box-shadow: var(--shadow-plate);
+}
+
+@utility material-slot {
+  background-image: linear-gradient(180deg, var(--color-slot-top), var(--color-slot-bot));
+  box-shadow: var(--shadow-slot);
+}
+
+/* The needle of a meter: a thin bright line with a small glow in Lockdown. */
+@utility meter-needle {
+  background-color: var(--color-needle);
+  box-shadow: 0 0 8px var(--color-needle-glow);
+}
+
+/* The emerald tick of a receipt: lit from above, with a hairline. */
+@utility material-ok {
+  background-image: linear-gradient(180deg, var(--color-ok-top), var(--color-ok-bot));
+  box-shadow: var(--shadow-ok);
+}
+
+/* A Space at any hue. Set --space-hue (degrees) and read --orb-1, --orb-2, --space-tint and --space-ink back. */
+@utility space-hued {
+  --orb-1: oklch(var(--space-orb-l) var(--space-orb-c) var(--space-hue, 250));
+  --orb-2: oklch(var(--space-orb-deep-l) var(--space-orb-deep-c) var(--space-hue, 250));
+  --space-tint: oklch(var(--space-tint-l) var(--space-tint-c) var(--space-hue, 250));
+  --space-tint-hover: oklch(var(--space-tint-hover-l) var(--space-tint-hover-c) var(--space-hue, 250));
+  --space-ink: oklch(var(--space-ink-l) var(--space-ink-c) var(--space-hue, 250));
+}
+
+/* The organic orb: a specular highlight, a deep core pooled low and to the right, and a rim of light low left. */
+@utility space-orb {
+  background-image:
+    radial-gradient(circle at 32% 28%, var(--color-orb-spec) 0 12%, transparent 46%),
+    radial-gradient(circle at 68% 78%, var(--orb-2), transparent 72%),
+    radial-gradient(circle at 14% 86%, var(--color-orb-rim), transparent 46%);
+  background-color: var(--orb-1);
+  box-shadow: var(--shadow-orb);
+  /* The space you are in lights up with a halo of its own colour. */
+  &[data-lit] {
+    box-shadow: var(--shadow-orb), 0 0 var(--orb-glow) var(--orb-glow-spread) var(--orb-1);
+  }
+}
+
+
+/* ───────────────────────── 1 · Tactile detent ───────────────────────── */
+
+/*
+ * A press: the control squeezes to 0.97 in 120ms on the strong ease-out and comes back as fast. It is a
+ * `scale` transition, so a second press mid-flight retargets from where it is. Small targets squeeze more,
+ * a card less. Hover colours ride on the same transition.
+ */
+@utility detent {
+  transition-property: scale, opacity, color, background-color;
+  transition-duration: var(--transition-duration-press);
+  transition-timing-function: var(--ease-detent);
+  &:active:not(:disabled, [aria-disabled="true"]),
+  &[data-force="pressed"]:not(:disabled, [aria-disabled="true"]) {
+    scale: var(--press-scale);
+  }
+}
+
+@utility detent-small {
+  transition-property: scale, opacity, color, background-color;
+  transition-duration: var(--transition-duration-press);
+  transition-timing-function: var(--ease-detent);
+  &:active:not(:disabled, [aria-disabled="true"]),
+  &[data-force="pressed"]:not(:disabled, [aria-disabled="true"]) {
+    scale: var(--press-scale-small);
+  }
+}
+
+@utility detent-card {
+  transition-property: scale, opacity, box-shadow;
+  transition-duration: var(--transition-duration-press);
+  transition-timing-function: var(--ease-detent);
+  &:active:not(:disabled, [aria-disabled="true"]),
+  &[data-force="pressed"]:not(:disabled, [aria-disabled="true"]) {
+    scale: var(--press-scale-card);
+  }
+}
+
+/* Text that is replaced by other text (a receipt that was undone): the new line arrives out of a short blur. */
+@utility text-swap {
+  transition-property: opacity, filter;
+  transition-duration: var(--transition-duration-copy);
+  transition-timing-function: var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+/* A tick arrives out of focus and from a quarter of its size, on a spring that never overshoots. */
+@utility tick-materialise {
+  scale: 0.25;
+  opacity: 0;
+  filter: blur(var(--blur-tick));
+  transition-property: scale, opacity, filter;
+  transition-duration: var(--transition-duration-press);
+  transition-timing-function: var(--ease-out);
+}
+
+/* The progress ring a Ring draws. */
 @utility progress-ring {
   background-image: conic-gradient(
-    var(--color-accent) calc(var(--ring-value) * 1%),
+    var(--color-ink) calc(var(--ring-value) * 1%),
     var(--color-track) 0
   );
   mask-image: radial-gradient(
@@ -23,6 +244,87 @@
   );
   transition: --ring-value var(--transition-duration-ring) var(--ease-out);
 }
+
+/* ───────────────────────── 2 · Weighted hardware ───────────────────────── */
+
+/*
+ * One cell of a meter. The lit layer is a pseudo-element that fades in, a few milliseconds after the cell
+ * before it, so a meter that fills reads as a sweep with weight. A lit cell carries the dot screen printed over
+ * the terracotta; a part cell is lit up to --p and unlit after. Set --i to its place.
+ */
+@utility meter-cell {
+  position: relative;
+  flex: 1;
+  border-radius: 2px;
+  background-image: linear-gradient(180deg, var(--color-meter-off-top), var(--color-meter-off-bot));
+  box-shadow: var(--shadow-rule);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    background-image:
+      radial-gradient(circle at 50% 50%, var(--color-meter-dot) 0 0.65px, transparent 1.05px),
+      linear-gradient(180deg, var(--color-meter-hi), var(--color-meter-mid) 45%, var(--color-meter-lo));
+    background-size:
+      3px 3px,
+      auto;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 -1px 0 var(--color-meter-edge),
+      0 0 10px -1px var(--color-meter-glow);
+    transition-property: opacity;
+    transition-duration: var(--transition-duration-meter);
+    transition-timing-function: var(--ease-out);
+    transition-delay: calc(var(--i, 0) * var(--meter-stagger));
+  }
+  &[data-on]::before,
+  &[data-part]::before {
+    opacity: 1;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  &[data-part]::before {
+    background-image:
+      radial-gradient(circle at 50% 50%, var(--color-meter-dot) 0 0.65px, transparent 1.05px),
+      linear-gradient(90deg, var(--color-meter-mid) 0 var(--p), var(--color-meter-part-off) var(--p));
+  }
+}
+
+/* A knurled metal face: fine vertical ridges over the metal. */
+@utility knurl {
+  background-image:
+    repeating-linear-gradient(90deg, var(--color-knob-knurl) 0 1px, var(--color-knob-knurl-shade) 1px 3px),
+    linear-gradient(180deg, var(--color-knob-top), var(--color-knob-mid) 55%, var(--color-knob-bot));
+  box-shadow: var(--shadow-knob);
+}
+
+/*
+ * The fill of a hold-to-confirm: it sweeps across over the hold time while held (linear, so the hold reads as
+ * a clock) and snaps back in 160ms when let go early. --hold-ms overrides the length.
+ */
+@utility hold-fill {
+  clip-path: inset(0 100% 0 0);
+  transition-property: clip-path;
+  transition-duration: var(--transition-duration-hold-release);
+  transition-timing-function: var(--ease-out);
+  :where([data-holding]) > & {
+    clip-path: inset(0 0 0 0);
+    transition-duration: var(--hold-ms, var(--transition-duration-hold));
+    transition-timing-function: linear;
+  }
+}
+
+/* One bar of the live waveform. It only scales, so it never touches layout. --k is its place. */
+@utility wave-bar {
+  scale: 1 var(--wave-rest);
+  animation: var(--animate-wave);
+  animation-delay: calc(var(--k) * var(--wave-lag) * -1);
+}
+
+/* ───────────────────────── 3 · Interruptible spatial transitions ───────────────────────── */
 
 /* A tooltip arrives from the side it points away from, by --tip-shift, and leaves quicker. */
 @utility tooltip-motion {
@@ -42,9 +344,12 @@
     --tip-x: calc(var(--tip-shift) * -1);
     --tip-y: 0;
   }
-  &[data-state="delayed-open"],
-  &[data-state="instant-open"] {
+  &[data-state="delayed-open"] {
     animation: tooltip-in var(--transition-duration-tip) var(--ease-out);
+  }
+  /* A neighbour that opens while another was just open appears at once. */
+  &[data-state="instant-open"] {
+    animation: none;
   }
   &[data-state="closed"] {
     animation: tooltip-out var(--transition-duration-tip-out) var(--ease-out) forwards;
@@ -114,7 +419,7 @@
 
 /* New things in a conversation arrive from 6px below, fading in. */
 @utility arrive {
-  transition-property: opacity, translate, color;
+  transition-property: opacity, translate;
   transition-duration: var(--transition-duration-arrive);
   transition-timing-function: var(--ease-out);
   @starting-style {
@@ -182,81 +487,6 @@
   );
 }
 
-/* A banner is a third of the width of what holds it, between two limits. */
-@utility scenery-height {
-  height: clamp(var(--scenery-min), var(--scenery-fluid), var(--scenery-max));
-}
-
-/* A picture that arrives fades in over the one it replaces, which stays put underneath. */
-@utility scenery-in {
-  transition-property: opacity;
-  transition-duration: var(--transition-duration-fade);
-  transition-timing-function: var(--ease-standard);
-  @starting-style {
-    opacity: 0;
-  }
-}
-
-/* Dark ink: the picture runs out into the surface under it. */
-@utility scenery-melt {
-  background-image: linear-gradient(
-    color-mix(in srgb, var(--color-surface) 0%, transparent) 52%,
-    color-mix(in srgb, var(--color-surface) 42%, transparent) 72%,
-    color-mix(in srgb, var(--color-surface) 88%, transparent) 88%,
-    var(--color-surface) 96%
-  );
-}
-
-/* Dark ink in a narrow banner: the type takes a larger share of the height, so the melt starts higher. */
-@utility scenery-melt-narrow {
-  background-image: linear-gradient(
-    color-mix(in srgb, var(--color-surface) 0%, transparent) 24%,
-    color-mix(in srgb, var(--color-surface) 60%, transparent) 42%,
-    color-mix(in srgb, var(--color-surface) 90%, transparent) 54%,
-    var(--color-surface) 64%
-  );
-}
-
-/* Light ink: a soft dark floor under white type. */
-@utility scenery-floor {
-  background-image: linear-gradient(
-    var(--color-floor-clear) 40%,
-    var(--color-floor-soft) 68%,
-    var(--color-floor-deep)
-  );
-}
-
-/* Light ink in a narrow banner: the floor rises to sit under a title and a wrapped line. */
-@utility scenery-floor-narrow {
-  background-image: linear-gradient(
-    var(--color-floor-clear) 18%,
-    var(--color-floor-soft) 42%,
-    var(--color-floor-deep) 62%
-  );
-}
-
-/* One bar of the live waveform. It only scales, so it never touches layout. --k is its place. */
-@utility wave-bar {
-  scale: 1 var(--wave-rest);
-  animation: var(--animate-wave);
-  animation-delay: calc(var(--k) * var(--wave-lag) * -1);
-}
-
-/* White type over a picture carries a soft glow so it reads on bright parts. */
-@utility glow-title {
-  text-shadow: var(--glow-title);
-}
-
-@utility glow-subtitle {
-  text-shadow: var(--glow-subtitle);
-}
-
-/* A scrolling area with a thin, quiet scrollbar. */
-@utility scrollbar-quiet {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-line-2) transparent;
-}
-
 /*
  * Lockdown's takeover is drawn down from the top like a curtain, in 620ms. It is a clip-path, so
  * it never touches layout. With reduced motion it simply appears.
@@ -272,18 +502,29 @@
 }
 
 /*
- * The fill of a hold-to-confirm: it sweeps across over the hold time while held (linear, so the
- * hold reads as a clock) and drains back quickly when let go.
+ * A list that opens under its header. The room it takes appears at once, so no height is ever animated; its rows
+ * (step-arrive) then arrive one after the next. Closing fades the whole list quickly, then gives the room back.
  */
-@utility hold-fill {
-  clip-path: inset(0 100% 0 0);
-  transition-property: clip-path;
-  transition-duration: var(--transition-duration-hold-release);
+@utility steps-panel {
+  transition-property: opacity, display;
+  transition-behavior: allow-discrete;
+  transition-duration: var(--transition-duration-lift-out);
   transition-timing-function: var(--ease-out);
-  :where([data-holding]) > & {
-    clip-path: inset(0 0 0 0);
-    transition-duration: var(--transition-duration-hold);
-    transition-timing-function: linear;
+  &[data-state="closed"] {
+    display: none;
+    opacity: 0;
+  }
+}
+
+/* One row of such a list: it arrives as a conversation line does, a beat after the row above. --i is its place. */
+@utility step-arrive {
+  transition-property: opacity, translate;
+  transition-duration: var(--transition-duration-arrive);
+  transition-timing-function: var(--ease-out);
+  transition-delay: calc(var(--i, 0) * var(--stagger-step));
+  @starting-style {
+    opacity: 0;
+    translate: 0 var(--arrive-shift);
   }
 }
 
@@ -291,4 +532,128 @@
 @utility stagger {
   animation: var(--animate-rise);
   animation-delay: calc(var(--i, 0) * var(--stagger-step));
+}
+
+/* ───────────────────────── 4 · Quiet ambient presence ───────────────────────── */
+
+/* The live dot's slow ping: a ring that grows out of it and fades. Put it on a pseudo-element or a sibling. */
+@utility live-ping {
+  animation: var(--animate-ping-live);
+}
+
+/*
+ * A line of words with a light crossing it: quiet ink, the full ink at the crest, quiet ink again. The words are
+ * the clip of the gradient, so they stay real, selectable text. With reduced motion, or forced colours, they are
+ * plain words in the colour around them.
+ */
+@utility text-shimmer {
+  background-image: linear-gradient(90deg, var(--color-ink-3) 38%, var(--color-ink) 50%, var(--color-ink-3) 62%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  background-clip: text;
+  color: transparent;
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    background-image: none;
+    color: inherit;
+  }
+}
+
+/* A banner is a third of the width of what holds it, between two limits. */
+@utility scenery-height {
+  height: clamp(var(--scenery-min), var(--scenery-fluid), var(--scenery-max));
+}
+
+/* A picture that arrives fades in over the one it replaces, which stays put underneath. */
+@utility scenery-in {
+  transition-property: opacity;
+  transition-duration: var(--transition-duration-fade);
+  transition-timing-function: var(--ease-standard);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/*
+ * Dark ink: the picture is full strength at the top and dissolves into the canvas through a feathered mask,
+ * before any card starts, so the interface never sits on a busy patch. No hard edge, no frame.
+ */
+@utility scenery-feather {
+  mask-image: linear-gradient(
+    180deg,
+    var(--color-ink) 0%,
+    var(--color-ink) 58%,
+    color-mix(in srgb, var(--color-ink) 60%, transparent) 76%,
+    color-mix(in srgb, var(--color-ink) 15%, transparent) 90%,
+    transparent 100%
+  );
+}
+
+/* A breath of canvas where the reading starts, so the calm zinc stays in charge of the type. */
+@utility scenery-breath {
+  background-image:
+    radial-gradient(46% 34% at 22% 40%, color-mix(in srgb, var(--color-canvas) 50%, transparent), transparent 100%),
+    radial-gradient(20% 18% at 2% 4%, color-mix(in srgb, var(--color-canvas) 45%, transparent), transparent 100%),
+    linear-gradient(
+      180deg,
+      transparent 34%,
+      color-mix(in srgb, var(--color-canvas) 30%, transparent) 62%,
+      color-mix(in srgb, var(--color-canvas) 72%, transparent)
+    );
+}
+
+/* Dark ink in a narrow banner: the type takes a larger share of the height, so the breath starts higher. */
+@utility scenery-breath-narrow {
+  background-image: linear-gradient(
+    180deg,
+    transparent 24%,
+    color-mix(in srgb, var(--color-canvas) 60%, transparent) 42%,
+    color-mix(in srgb, var(--color-canvas) 90%, transparent) 54%,
+    var(--color-canvas) 64%
+  );
+}
+
+/* Light ink: a soft dark floor under white type. */
+@utility scenery-floor {
+  background-image: linear-gradient(
+    var(--color-floor-clear) 4%,
+    var(--color-floor-soft) 34%,
+    var(--color-floor-deep) 70%
+  );
+}
+
+/* Light ink in a narrow banner: the floor rises to sit under a title and a wrapped line. */
+@utility scenery-floor-narrow {
+  background-image: linear-gradient(
+    var(--color-floor-clear) 2%,
+    var(--color-floor-soft) 22%,
+    var(--color-floor-deep) 46%
+  );
+}
+
+/* Lockdown's night: the room is darker where you read and opens toward the horizon. */
+@utility scenery-veil {
+  background-image:
+    linear-gradient(
+      90deg,
+      var(--color-lock-veil-edge) 0,
+      var(--color-lock-veil-from) 236px,
+      transparent 50%,
+      var(--color-lock-veil-to) 100%
+    ),
+    linear-gradient(180deg, var(--color-lock-veil-from), transparent 40%, transparent);
+}
+
+/* White type over a picture carries a soft glow so it reads on bright parts. */
+@utility glow-title {
+  text-shadow: var(--glow-title);
+}
+
+@utility glow-subtitle {
+  text-shadow: var(--glow-subtitle);
+}
+
+/* A scrolling area with a thin, quiet scrollbar. */
+@utility scrollbar-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-2) transparent;
 }

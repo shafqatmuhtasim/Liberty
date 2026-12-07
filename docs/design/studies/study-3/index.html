@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liberty · Grain</title>
+<link rel="stylesheet" href="../shared/inter.css">
+<link rel="stylesheet" href="../shared/craft.css">
+<script src="../shared/icons.js"></script>
+<script src="../shared/interact.js"></script>
+<style>
+/* ───────────────────────── Study 3 · Grain ─────────────────────────
+   Liber first. The day is one conversation, and Today's pieces arrive in
+   it as native cards. Black ink on white paper; expression is a 1-bit
+   dither grain (each Space owns a texture instead of a colour) and one
+   lime signal that only ever sits on ink. */
+:root{
+  --page:#FCFCFC; --paper:#FFFFFF; --wash:#F5F5F6; --wash2:#EDEDEF;
+  --ink:#0F0F10; --ink2:#47474D; --ink3:#66666E;
+  --line:rgb(15 15 16 / .08); --line2:rgb(15 15 16 / .14);
+  --lime:#D4F55C;
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --focus:#0F0F10;
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;
+  color:var(--ink);letter-spacing:-0.006em;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--page)}
+body{font-size:14px;line-height:1.45;overflow:hidden}
+i,em,cite,var,dfn,address{font-style:normal}
+button,input,kbd,code,samp,pre,textarea,select{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0}
+a{color:inherit;text-decoration:none}
+.ph{flex:none;display:block}
+.num{font-variant-numeric:tabular-nums}
+.view{display:none}
+html[data-view=desktop] #desktop, html[data-view=mobile] #mobile, html[data-view=lockdown] #lockdown{display:flex}
+html[data-view=lockdown],html[data-view=lockdown] body{background:#08080A}
+canvas.d{display:block}
+.mark{display:block;color:var(--ink)}
+.mark svg{width:100%;height:100%;display:block}
+
+/* atoms */
+.btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap}
+.btn.ink{background:var(--ink);color:#fff}
+.btn.ink .ph{color:var(--lime)}
+.btn.line{box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+.btn.bare{color:var(--ink2);padding:0 10px}
+.btn.sm{height:28px;padding:0 12px;font-size:12.5px}
+.key{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:500;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line2);font-variant-numeric:tabular-nums}
+.check{width:20px;height:20px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1.5px #8A8A92;background:var(--paper)}
+.tex{width:18px;height:18px;border-radius:5px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px var(--line2);position:relative;background:var(--paper)}
+.tex canvas{width:100%;height:100%}
+.signal{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 2px var(--ink)}
+
+/* ───────────────────────── Desktop ───────────────────────── */
+#desktop{flex-direction:column;height:100vh}
+.top{position:relative;z-index:2;height:56px;flex:none;display:flex;align-items:center;gap:6px;padding-block:0;padding-inline:20px 16px;background:var(--paper);box-shadow:0 1px 0 var(--line)}
+.top .brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:500;letter-spacing:-0.015em;margin-inline-end:22px}
+.top .brand .mark{width:20px;height:20px}
+.tabs{display:flex;align-items:center;gap:2px}
+.tab{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;font-size:13.5px;color:var(--ink2);font-weight:500}
+.tab.on{background:var(--ink);color:#fff}
+.tab.on .ph{color:var(--lime)}
+.tab .tex{width:16px;height:16px;border-radius:4px}
+.tab em{font-style:normal;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.vr{width:1px;height:18px;background:var(--line2);margin:0 8px}
+.top .sp{flex:1}
+.lockswitch{display:flex;align-items:center;gap:10px;height:34px;padding-block:0;padding-inline:12px 6px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);font-size:13px;font-weight:500;color:var(--ink2);margin-inline-end:8px}
+.sw{width:34px;height:22px;border-radius:11px;background:var(--wash2);box-shadow:inset 0 0 0 1px var(--line2);position:relative}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .25),0 0 0 .5px rgb(0 0 0 / .1)}
+.search{display:flex;align-items:center;gap:8px;height:34px;width:230px;padding-block:0;padding-inline:12px 6px;border-radius:999px;background:var(--wash);color:var(--ink3);font-size:13px}
+.search .grow{flex:1}
+
+.body{flex:1;display:grid;grid-template-columns:300px 1fr 312px;min-height:0}
+.col{min-height:0;overflow:hidden}
+
+/* left: the day */
+.day{padding:26px 24px 20px;box-shadow:1px 0 0 var(--line);display:flex;flex-direction:column}
+.date{display:flex;align-items:flex-end;gap:12px}
+.date .dd{font-size:76px;line-height:.82;font-weight:500;letter-spacing:-0.06em}
+.date .wk{font-size:14px;line-height:1.3;color:var(--ink2);padding-bottom:2px}
+.date .wk b{display:block;color:var(--ink);font-weight:500}
+.blk{margin-top:26px}
+.blk h4{font-size:12px;font-weight:500;color:var(--ink3);margin-bottom:8px;display:flex;justify-content:space-between}
+.sleep .v{font-size:22px;font-weight:500;letter-spacing:-0.025em}
+.sleep .v small{font-size:13px;color:var(--ink3);font-weight:400;letter-spacing:0;margin-inline-start:6px}
+.sleep .bar{margin-top:10px;height:22px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line2)}
+.sleep .bar canvas{width:100%;height:100%}
+.sleep .scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3);margin-top:6px}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--wash);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button{flex:1;height:28px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.seg button.on{color:var(--ink)}
+.seg .seg-thumb{background:var(--paper);box-shadow:0 0 0 1px var(--line2),0 1px 2px rgb(0 0 0 / .06)}
+.tl{position:relative;margin-top:4px}
+.tl::before{content:"";position:absolute;inset-inline-start:46px;top:8px;bottom:8px;width:1px;background:var(--line2)}
+.tlr{display:flex;align-items:center;gap:0;min-height:34px;font-size:13px}
+.tlr .h{width:38px;color:var(--ink3);font-variant-numeric:tabular-nums;font-size:12.5px}
+.tlr .pip{width:17px;display:grid;place-items:center;position:relative;z-index:1}
+.tlr .pip i{width:7px;height:7px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px #8A8A92}
+.tlr .what{flex:1;white-space:nowrap;padding-inline-start:8px;display:flex;align-items:center;gap:7px;color:var(--ink)}
+.tlr .what .tex{width:14px;height:14px;border-radius:4px}
+.tlr em{white-space:nowrap;font-style:normal;color:var(--ink3);font-size:12px;font-variant-numeric:tabular-nums}
+.tlr.past .what{color:var(--ink3)}
+.tlr.now .h{color:var(--ink);font-weight:500}
+.tlr.now .pip i{width:11px;height:11px;background:var(--lime);box-shadow:0 0 0 2px var(--ink)}
+.tlr.now .what{font-weight:500}
+.tlr.now::after{content:"";position:absolute;inset-inline-start:112px;inset-inline-end:0;height:1px;background:var(--ink);opacity:.9;margin-top:0}
+.tlr.now{position:relative}
+.tlr.now .what span{background:var(--page);padding-inline-end:8px;position:relative;z-index:1}
+
+/* center: the conversation */
+.talk{display:flex;flex-direction:column;align-items:center;position:relative;background:var(--page)}
+.talk .art{position:absolute;inset-inline-start:0;inset-inline-end:0;top:0;height:200px;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgb(0 0 0 / .6) 50%,transparent 100%),linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+.talk .art canvas{width:100%;height:100%}
+.thread{position:relative;width:100%;max-width:640px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:24px 24px 14px;overflow:hidden}
+.who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.who .av{width:22px;height:22px;border-radius:7px;background:var(--ink);display:grid;place-items:center}
+.who .av .mark{width:13px;height:13px;color:#fff}
+.who b{color:var(--ink);font-weight:500}
+.say{font-size:16px;line-height:1.5;letter-spacing:-0.012em;color:var(--ink);max-width:540px}
+.say.big{font-size:22px;line-height:1.35;letter-spacing:-0.022em;font-weight:400}
+.me{align-self:flex-end;background:var(--ink);color:#fff;padding:10px 16px;border-radius:20px;border-end-end-radius:6px;font-size:15px;max-width:400px}
+.gcard{background:var(--paper);border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--line2),0 1px 2px rgb(0 0 0 / .04),0 12px 30px -18px rgb(0 0 0 / .18);overflow:hidden}
+.gcard .gh{display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:12.5px;color:var(--ink3);font-weight:500;box-shadow:inset 0 -1px 0 var(--line)}
+.gcard .gh .sp{flex:1}
+.gcard .gh b{color:var(--ink);font-weight:500}
+.row{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.row+.row{box-shadow:inset 0 1px 0 var(--line)}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:15px;font-weight:500;letter-spacing:-0.012em}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin-top:3px;font-size:12.5px;color:var(--ink2)}
+.meta > *{white-space:nowrap}
+.meta .tex{width:14px;height:14px;border-radius:4px}
+.meta .sep{width:2px;height:2px;border-radius:50%;background:#8A8A92}
+.again{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line2);font-size:11.5px;font-weight:500;color:var(--ink2)}
+.row .time{font-size:13px;color:var(--ink2)}
+.receipt{align-self:flex-start;display:flex;align-items:center;gap:10px;height:34px;padding-block:0;padding-inline:10px 4px;border-radius:10px;background:var(--wash);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--ink2)}
+.receipt .ok{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;background:var(--ink);color:var(--lime)}
+.receipt b{color:var(--ink);font-weight:500}
+.chips{display:flex;gap:6px;margin-top:10px}
+.prop{border-radius:var(--r-lg);background:var(--paper);box-shadow:0 0 0 1px var(--line2);overflow:hidden}
+.prop .gh{position:relative;overflow:hidden;display:flex;align-items:center;height:40px;padding:0 12px;box-shadow:inset 0 -1px 0 var(--line)}
+.prop .hatch{position:absolute;inset:0}
+.prop .hatch canvas{width:100%;height:100%}
+.prop .gh span{position:relative;display:flex;align-items:center;gap:6px;background:var(--paper);height:26px;padding-block:0;padding-inline:8px 10px;border-radius:999px;color:var(--ink2);font-size:12.5px;font-weight:500;box-shadow:0 0 0 1px var(--line2)}
+.prop .pb{padding:14px 16px}
+.prop .pb b{display:block;font-size:15px;font-weight:500;letter-spacing:-0.012em}
+.prop .pb p{font-size:13px;color:var(--ink2);margin-top:2px}
+.prop .acts{display:flex;gap:6px;margin-top:12px}
+.compose{width:100%;max-width:640px;padding:0 24px 20px;position:relative}
+.cbox{border-radius:26px;background:var(--paper);box-shadow:0 0 0 1px var(--line2),0 10px 30px -16px rgb(0 0 0 / .22);padding-block:14px 9px;padding-inline:18px 9px}
+.cbox .ph-t{font-size:15px;color:var(--ink3);min-height:26px}
+.cbox .bar{display:flex;align-items:center;gap:4px;color:var(--ink3)}
+.cbox .bar .sp{flex:1}
+.ib{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ink3)}
+.send{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff}
+.cbox .hint{font-size:12px;color:var(--ink3);display:flex;gap:6px;align-items:center;margin-inline-end:6px}
+
+/* right: running + wants you */
+.side{padding:20px 20px;box-shadow:-1px 0 0 var(--line);display:flex;flex-direction:column;gap:22px;background:var(--page)}
+.side h4{font-size:12px;font-weight:500;color:var(--ink3);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.agent{border-radius:20px;background:var(--ink);color:#fff;overflow:hidden;box-shadow:0 12px 30px -18px rgb(0 0 0 / .6)}
+.agent .field{height:96px;position:relative}
+.agent .field canvas{width:100%;height:100%}
+.agent .field .tag{position:absolute;inset-inline-start:8px;top:8px;display:flex;align-items:center;gap:7px;height:24px;padding-block:0;padding-inline:8px 10px;border-radius:999px;background:rgb(15 15 16 / .78);font-size:12px;font-weight:500}
+.agent .field .tag i{width:7px;height:7px;border-radius:50%;background:var(--lime);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.agent .ab{padding:12px 14px 14px;display:flex;align-items:center;gap:10px}
+.agent .ab .t{flex:1}
+.agent .ab b{display:block;font-size:14px;font-weight:500}
+.agent .ab small{display:block;font-size:12.5px;color:#B9B9C0}
+.agent .ab .clock{font-size:20px;font-weight:500;letter-spacing:-0.02em}
+.minis{margin-top:8px}
+.mini{display:flex;align-items:center;gap:10px;min-height:38px;font-size:13.5px}
+.mini .check{width:18px;height:18px;border-radius:5px}
+.mini .grow{flex:1}
+.mini em{font-style:normal;font-size:12.5px;color:var(--ink3)}
+.mirror{border-radius:var(--r-lg);background:var(--paper);box-shadow:0 0 0 1px var(--line2);overflow:hidden}
+.mirror .mh{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:12.5px;color:var(--ink2);background:var(--wash);box-shadow:inset 0 -1px 0 var(--line)}
+.mirror .mh .sp{flex:1}
+.mirror .mb{padding:12px 14px 14px}
+.mirror h3{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;letter-spacing:-0.012em}
+.mirror h3 .signal{width:9px;height:9px}
+.mirror p{font-size:13px;color:var(--ink2);margin-top:3px}
+.mirror .acts{display:flex;gap:6px;margin-top:12px}
+.mirror .ro{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;color:var(--ink2)}
+.drow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin-top:10px;padding:0 2px}
+.drow b{color:var(--ink);font-weight:500}
+.drow .sp{flex:1}
+
+/* ───────────────────────── Mobile ───────────────────────── */
+#mobile{flex-direction:column;height:100vh;background:var(--page);position:relative}
+.mt{display:flex;align-items:center;gap:10px;min-height:54px;padding:max(6px,env(safe-area-inset-top)) 16px 0;flex:none}
+.mt .mark{width:22px;height:22px}
+.mt .sp{flex:1}
+.mt .sw{width:30px;height:20px}
+.mt .sw::after{width:14px;height:14px}
+.mtabs{display:flex;gap:4px;padding:6px 12px 10px;overflow:hidden;flex:none;box-shadow:0 1px 0 var(--line)}
+.mtabs .tab{height:32px;padding:0 12px;font-size:13px;flex:none}
+.mthread{flex:1;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px;overflow:hidden;position:relative}
+.mthread .art{position:absolute;inset:0 0 auto 0;height:170px;-webkit-mask-image:linear-gradient(180deg,#000,transparent)}
+.mthread .art canvas{width:100%;height:100%}
+.mdate{position:relative;display:flex;align-items:flex-end;gap:10px;margin:8px 0 6px}
+.mdate .dd{font-size:56px;line-height:.85;font-weight:500;letter-spacing:-0.06em}
+.mdate .wk{font-size:13px;color:var(--ink2);line-height:1.3}
+.mdate .wk b{display:block;color:var(--ink);font-weight:500}
+.mthread > *{flex:none}
+.mthread .say{font-size:15.5px;position:relative}
+.mthread .row{padding:12px 14px}
+.mthread .row .t b{font-size:14.5px}
+.magent{display:flex;align-items:center;gap:10px;padding-block:8px;padding-inline:8px 12px;border-radius:14px;background:var(--ink);color:#fff}
+.magent .fieldm{width:40px;height:40px;border-radius:9px;overflow:hidden}
+.magent .fieldm canvas{width:100%;height:100%}
+.magent .t{flex:1}.magent b{display:block;font-size:13.5px;font-weight:500}.magent small{display:block;font-size:12px;color:#B9B9C0}
+.magent .clock{font-size:16px;font-weight:500}
+.mcomp{flex:none;padding:10px 16px max(26px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgb(252 252 252 / 0),var(--page) 30%)}
+.mcomp .cbox{display:flex;align-items:center;gap:8px;padding-block:6px;padding-inline:16px 6px;border-radius:999px}
+.mcomp .cbox .ph-t{flex:1;height:auto}
+
+/* ───────────────────────── Lockdown ───────────────────────── */
+#lockdown{flex-direction:column;height:100vh;background:#08080A;color:#F4F4F5;position:relative;
+  --ink:#F4F4F5;--ink2:#B9B9C1;--ink3:#93939C;--line:rgb(255 255 255 / .08);--line2:rgb(255 255 255 / .14);--paper:#121214;--wash:#18181B;--wash2:#222226}
+#lockdown .bg{position:absolute;inset:0}
+#lockdown .bg canvas{width:100%;height:100%}
+#lockdown .top{background:rgb(8 8 10 / .7);position:relative;z-index:2}
+#lockdown .tab{color:#85858E}
+#lockdown .tab.on{background:#F4F4F5;color:#0F0F10}
+#lockdown .tab.on .ph{color:#0F0F10}
+#lockdown .tab .tex{opacity:.45}
+#lockdown .lockswitch{color:#F4F4F5;box-shadow:inset 0 0 0 1px rgb(212 245 92 / .45)}
+#lockdown .sw{background:var(--lime);box-shadow:none}
+#lockdown .sw::after{inset-inline-start:15px;background:#0F0F10;box-shadow:none}
+#lockdown .search{background:#18181B}
+#lockdown .mark{color:#F4F4F5}
+.lk{position:relative;z-index:1;flex:1;display:grid;grid-template-columns:1fr 520px;gap:56px;padding:56px 64px 48px}
+.lk .left{display:flex;flex-direction:column}
+.lk .huge{font-size:176px;line-height:.9;font-weight:500;letter-spacing:-0.065em;margin-top:8px;font-variant-numeric:tabular-nums}
+.lk .huge span{color:#74747D}
+.lk .until{font-size:20px;letter-spacing:-0.02em;margin-top:22px;color:var(--ink2)}
+.lk .until b{color:var(--ink);font-weight:500}
+.ledger{margin-top:auto;max-width:520px}
+.ledger h4{font-size:12px;font-weight:500;color:var(--ink3);margin-bottom:4px}
+.lr{display:flex;align-items:center;gap:12px;height:42px;box-shadow:inset 0 -1px 0 var(--line);font-size:14.5px}
+.lr .grow{flex:1}
+.lr em{font-style:normal;font-size:13px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.lr .ph{color:var(--ink3)}
+.g{align-self:center;background:rgb(18 18 20 / .88);border-radius:20px;box-shadow:0 0 0 1px var(--line2),0 40px 80px -30px #000;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overflow:hidden}
+.g .gh{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;font-size:13px;color:var(--ink2);box-shadow:inset 0 -1px 0 var(--line)}
+.g .gh b{color:var(--ink);font-weight:500}
+.g .gb{padding:20px}
+.steps{display:flex;flex-direction:column;gap:2px;margin-bottom:18px}
+.st{display:flex;align-items:center;gap:10px;height:30px;font-size:13.5px;color:var(--ink3)}
+.st .bx{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #55555D}
+.st.done{color:var(--ink2)}
+.st.done .bx{background:#3A3A40;box-shadow:none;color:#F4F4F5}
+.st.cur{color:var(--ink);font-weight:500}
+.st.cur .bx{box-shadow:inset 0 0 0 1.5px var(--lime)}
+.st.cur .bx::after{content:"";width:8px;height:8px;border-radius:2px;background:var(--lime)}
+#lockdown .who .av{background:#F4F4F5}
+#lockdown .who .av .mark{color:#0F0F10}
+.roast{font-size:22px;line-height:1.38;letter-spacing:-0.022em}
+.typeit{margin-top:18px;font-size:12.5px;color:var(--ink3)}
+.tf{margin-top:8px;padding:13px 16px;border-radius:12px;background:#08080A;box-shadow:inset 0 0 0 1px var(--line2);font-size:15px;color:var(--ink3)}
+.tf u{text-decoration:none;color:var(--ink)}
+.caret{display:inline-block;width:2px;height:17px;background:var(--lime);vertical-align:-3px;margin:0 1px}
+.g .acts{display:flex;align-items:center;gap:8px;margin-top:16px}
+.btn.paper{background:#F4F4F5;color:#0F0F10}
+.btn.wait{color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2)}
+@media (hover:hover) and (pointer:fine){
+  .tab:not(.on):hover{background:var(--wash);color:var(--ink)}
+  .btn.bare:hover,.ib:hover{background:var(--wash);color:var(--ink)}
+  .btn.line:hover{background:var(--wash)}
+  #lockdown .tab:not(.on):hover{background:#18181B;color:#F4F4F5}
+}
+.is-done .check{background:var(--ink);box-shadow:none;color:var(--lime)}
+.is-done .t b,.is-done .grow{color:var(--ink3)}
+.btn .ph-play{margin-inline-start:1px}
+#lockdown{--focus:#F4F4F5}
+#mobile .btn.sm{height:36px;padding-inline:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════════ DESKTOP ═════════════════════════ -->
+<div class="view" id="desktop">
+  <header class="top">
+    <span class="brand"><span class="mark" data-mark="liberty"></span>Liberty</span>
+    <nav class="tabs">
+      <a class="tab on" href="#" aria-current="page" data-i="SunHorizon:fill:15">Today</a>
+      <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="z"></canvas></span>Zitemaker</a>
+      <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="m"></canvas></span>Minecraft</a>
+      <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="s"></canvas></span>Startup</a>
+      <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="l"></canvas></span>Life</a>
+      <span class="vr"></span>
+      <a class="tab" href="#">Learn</a>
+      <a class="tab" href="#">Inbox <em>3</em></a>
+    </nav>
+    <span class="sp"></span>
+    <span class="lockswitch">Lockdown<span class="sw"></span></span>
+    <span class="search"><span data-i="MagnifyingGlass:regular:15"></span><span class="grow">Search</span><kbd class="key">Ctrl K</kbd></span>
+  </header>
+
+  <div class="body">
+    <aside class="col day">
+      <div class="date"><span class="dd num">07</span><span class="wk"><b>Monday</b>December</span></div>
+      <div class="blk sleep">
+        <h4><span>Last night</span><span class="num">01:20 – 07:10</span></h4>
+        <div class="v num">5h 50m<small>of 8h</small></div>
+        <div class="bar"><canvas class="d" data-k="sleep" data-f=".73"></canvas></div>
+      </div>
+      <div class="blk">
+        <h4>Energy</h4>
+        <div class="seg" aria-label="Energy" data-seg data-thumb><button class="on">Low battery</button><button>Normal</button><button>Full send</button></div>
+      </div>
+      <div class="blk">
+        <h4>The day</h4>
+        <div class="tl">
+          <div class="tlr past"><span class="h">08:00</span><span class="pip"><i></i></span><span class="what">Slow start, coffee</span></div>
+          <div class="tlr now"><span class="h">08:41</span><span class="pip"><i></i></span><span class="what"><span>Now</span></span></div>
+          <div class="tlr"><span class="h">10:00</span><span class="pip"><i></i></span><span class="what"><span class="tex"><canvas class="d" data-k="m"></canvas></span>VaultShop deep work</span><em>2h 30m</em></div>
+          <div class="tlr"><span class="h">12:30</span><span class="pip"><i></i></span><span class="what">Lunch, outside</span><em>45m</em></div>
+          <div class="tlr"><span class="h">14:00</span><span class="pip"><i></i></span><span class="what"><span class="tex"><canvas class="d" data-k="z"></canvas></span>Call with Nadia</span><em>30m</em></div>
+          <div class="tlr"><span class="h">18:00</span><span class="pip"><i></i></span><span class="what"><span class="tex"><canvas class="d" data-k="l"></canvas></span>Gym, push day</span><em>1h</em></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="col talk">
+      <div class="art"><canvas class="d" data-k="sky"></canvas></div>
+      <div class="thread">
+        <div>
+          <div class="who"><span class="av"><span class="mark" data-mark="liber"></span></span><b>Liber</b><span class="num">07:52</span></div>
+          <div class="say big">Morning. You were up until 01:20, so I kept today to three things. The scary one goes first.</div>
+        </div>
+        <div class="gcard" data-tally>
+          <div class="gh"><b>Three things</b><span class="sp"></span><span class="num" data-count>0 of 3</span></div>
+          <div class="row"><span class="check"></span>
+            <div class="t"><b>Fix the vanishing shop signs</b>
+              <div class="meta"><span class="tex"><canvas class="d" data-k="m"></canvas></span>Minecraft<span class="sep"></span><span class="num">about 90 min</span><span class="again" data-i="ArrowCounterClockwise:regular:11">Back from Saturday</span></div></div>
+            <button class="btn ink" data-i="Play:fill:12">Start</button></div>
+          <div class="row"><span class="check"></span>
+            <div class="t"><b>Reply to Nadia about the landing page</b>
+              <div class="meta"><span class="tex"><canvas class="d" data-k="z"></canvas></span>Zitemaker<span class="sep"></span><span class="num">10 min</span></div></div>
+            <button class="btn line sm">Open draft</button></div>
+          <div class="row"><span class="check"></span>
+            <div class="t"><b>Gym, push day</b>
+              <div class="meta"><span class="tex"><canvas class="d" data-k="l"></canvas></span>Life</div></div>
+            <span class="time num">18:00</span></div>
+        </div>
+        <div class="receipt" data-undo="Gym is back at <span class=&quot;num&quot;>17:00</span>"><span class="ok" data-i="Check:bold:11"></span><span class="rtext">Moved <b>gym</b> from <span class="num">17:00</span> to <span class="num">18:00</span></span><button class="btn bare sm" data-i="ArrowCounterClockwise:regular:13">Undo</button></div>
+        <div class="me">ugh the sign bug is lowkey scaring me</div>
+        <div>
+          <div class="say">It's probably one listener saving too early. Want just the first five minutes of it?</div>
+          <div class="chips"><button class="btn line sm" data-i="Scissors:regular:13">Shrink it</button><button class="btn bare sm">Not yet</button></div>
+        </div>
+        <div class="prop">
+          <div class="gh"><div class="hatch"><canvas class="d" data-k="hatch"></canvas></div><span data-i="ShieldCheck:regular:14">From a Discord message, so I'm asking first</span></div>
+          <div class="pb"><b>Add “Signs vanish after restart” to Minecraft?</b><p>A new VaultShop 2.4 task, linked to the failing test.</p>
+            <div class="acts"><button class="btn ink sm">Add task</button><button class="btn bare sm">Dismiss</button></div></div>
+        </div>
+      </div>
+      <div class="compose"><div class="cbox">
+        <div class="ph-t">Ramble to Liber</div>
+        <div class="bar"><span class="ib" data-i="Paperclip:regular:17"></span><span class="ib" data-i="Plus:regular:17"></span><span class="sp"></span><span class="hint"><kbd class="key">Alt Space</kbd>from anywhere</span><span class="ib" data-i="Microphone:regular:18"></span><span class="send" data-i="ArrowUp:bold:15"></span></div>
+      </div></div>
+    </main>
+
+    <aside class="col side">
+      <section>
+        <h4>Running</h4>
+        <div class="agent">
+          <div class="field"><canvas class="d" data-k="field" data-anim="1"></canvas><span class="tag"><i></i>Claude Code</span></div>
+          <div class="ab"><div class="t"><b>Tracing the sign save path</b><small>VaultShop</small></div><span class="clock num">03:12</span></div>
+        </div>
+        <div class="minis">
+          <div class="mini"><span class="check"></span><span class="grow">Refill your water</span><em class="num">1 min</em></div>
+          <div class="mini"><span class="check"></span><span class="grow">Answer one Discord ticket</span><em class="num">2 min</em></div>
+        </div>
+      </section>
+      <section>
+        <h4><span>Wants you</span><a class="btn bare sm" href="#">Open inbox</a></h4>
+        <div class="mirror">
+          <div class="mh"><span data-i="GithubLogo:regular:15"></span>GitHub · vaultshop<span class="sp"></span><span class="ro" data-i="Eye:regular:12">Mirror</span></div>
+          <div class="mb"><h3><span class="signal"></span>Tests failed on main</h3>
+            <p>persistsSignsAfterRestart expected 4 signs, found 0.</p>
+            <div class="acts"><button class="btn line sm" data-i="ChatCircle:regular:13">Pull into chat</button><button class="btn bare sm">Done</button></div></div>
+        </div>
+        <div class="drow"><span data-i="DiscordLogo:regular:15"></span><b>2 new tickets</b>#support<span class="sp"></span><span class="num" style="color:var(--ink3)">31m</span></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- ═════════════════════════ MOBILE ═════════════════════════ -->
+<div class="view" id="mobile">
+  <div class="mt"><span class="mark" data-mark="liberty"></span><span class="sp"></span><span class="ib" data-i="MagnifyingGlass:regular:19"></span><span class="ib" data-i="LockSimple:regular:19"></span></div>
+  <nav class="mtabs">
+    <a class="tab on" href="#" aria-current="page" data-i="SunHorizon:fill:14">Today</a>
+    <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="z"></canvas></span>Zitemaker</a>
+    <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="m"></canvas></span>Minecraft</a>
+    <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="s"></canvas></span>Startup</a>
+  </nav>
+  <div class="mthread">
+    <div class="art"><canvas class="d" data-k="sky"></canvas></div>
+    <div class="mdate"><span class="dd num">07</span><span class="wk"><b>Monday</b>slept <span class="num">5h 50m</span></span></div>
+    <div style="position:relative">
+      <div class="who"><span class="av"><span class="mark" data-mark="liber"></span></span><b>Liber</b><span class="num">07:52</span></div>
+      <div class="say">Short night, so I kept today to three things. The scary one goes first.</div>
+    </div>
+    <div class="gcard" data-tally>
+      <div class="row"><span class="check"></span><div class="t"><b>Fix the vanishing shop signs</b>
+        <div class="meta"><span class="tex"><canvas class="d" data-k="m"></canvas></span>Minecraft<span class="again" data-i="ArrowCounterClockwise:regular:11">Saturday</span></div></div>
+        <button class="btn ink sm" data-i="Play:fill:11">Start</button></div>
+      <div class="row"><span class="check"></span><div class="t"><b>Reply to Nadia</b>
+        <div class="meta"><span class="tex"><canvas class="d" data-k="z"></canvas></span>Zitemaker<span class="sep"></span>Draft ready</div></div></div>
+      <div class="row"><span class="check"></span><div class="t"><b>Gym, push day</b>
+        <div class="meta"><span class="tex"><canvas class="d" data-k="l"></canvas></span>Life<span class="sep"></span><span class="num">18:00</span></div></div></div>
+    </div>
+    <div class="receipt" data-undo="Gym is back at <span class=&quot;num&quot;>17:00</span>"><span class="ok" data-i="Check:bold:11"></span><span class="rtext">Moved <b>gym</b> to <span class="num">18:00</span></span><button class="btn bare sm">Undo</button></div>
+    <div class="magent"><span class="fieldm"><canvas class="d" data-k="field" data-anim="1"></canvas></span><div class="t"><b>Claude Code</b><small>Tracing the sign save path</small></div><span class="clock num">03:12</span></div>
+    <div class="mirror">
+      <div class="mh"><span data-i="GithubLogo:regular:15"></span>GitHub · vaultshop<span class="sp"></span><span class="ro" data-i="Eye:regular:12">Mirror</span></div>
+      <div class="mb"><h3><span class="signal"></span>Tests failed on main</h3></div>
+    </div>
+  </div>
+  <div class="mcomp"><div class="cbox"><span class="ph-t">Ramble to Liber</span><span class="ib" data-i="Microphone:regular:19"></span><span class="send" data-i="ArrowUp:bold:15"></span></div></div>
+</div>
+
+<!-- ═════════════════════════ LOCKDOWN ═════════════════════════ -->
+<div class="view" id="lockdown">
+  <div class="bg"><canvas class="d" data-k="night" data-f=".83"></canvas></div>
+  <header class="top">
+    <span class="brand"><span class="mark" data-mark="liberty"></span>Liberty</span>
+    <nav class="tabs">
+      <a class="tab" href="#" data-i="SunHorizon:regular:15">Today</a>
+      <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="z"></canvas></span>Zitemaker</a>
+      <a class="tab on" href="#"><span class="tex" style="opacity:1"><canvas class="d" data-k="m"></canvas></span>Minecraft</a>
+      <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="s"></canvas></span>Startup</a>
+      <a class="tab" href="#"><span class="tex"><canvas class="d" data-k="l"></canvas></span>Life</a>
+    </nav>
+    <span class="sp"></span>
+    <span class="lockswitch">Lockdown<span class="sw"></span></span>
+    <span class="search"><span data-i="MagnifyingGlass:regular:15"></span><span class="grow">Search</span><kbd class="key">Ctrl K</kbd></span>
+  </header>
+  <div class="lk">
+    <div class="left">
+      <div class="huge">2:49<span>:12</span></div>
+      <div class="until">Locked in on the VaultShop sign fix until <b class="num">12:30</b>.</div>
+      <div class="ledger">
+        <h4>Held until then</h4>
+        <div class="lr"><span data-i="Prohibit:regular:16"></span><span class="grow">X</span><em>tried once, 10:14</em></div>
+        <div class="lr"><span data-i="Prohibit:regular:16"></span><span class="grow">YouTube</span></div>
+        <div class="lr"><span data-i="Prohibit:regular:16"></span><span class="grow">Steam and games</span></div>
+        <div class="lr"><span data-i="Prohibit:regular:16"></span><span class="grow">Adult sites</span></div>
+      </div>
+    </div>
+    <section class="g">
+      <div class="gh"><b>Unlock X early</b></div>
+      <div class="gb">
+        <div class="steps">
+          <div class="st done"><span class="bx" data-i="Check:bold:11"></span>Say why out loud</div>
+          <div class="st cur"><span class="bx"></span>Type Liber's roast back</div>
+          <div class="st"><span class="bx"></span>Sit with it for ten minutes</div>
+        </div>
+        <div class="who"><span class="av"><span class="mark" data-mark="liber"></span></span><b>Liber</b></div>
+        <div class="roast">You locked this 34 minutes ago to fix the shop signs. The signs are still vanishing. X will still be dumb at 12:30.</div>
+        <div class="typeit">Type it to keep going</div>
+        <div class="tf"><u>I am choosing the timeline over</u><span class="caret"></span>the shop signs.</div>
+        <div class="acts"><button class="btn paper">Stay locked</button><button class="btn wait"><span class="num">0:45</span>&nbsp;until step 3</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* 1-bit ordered dither. Every texture in this study is computed, not an image. */
+(function(){
+const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+function h(x,y){let n=x*374761393+y*668265263;n=(n^(n>>>13))*1274126177;return ((n^(n>>>16))>>>0)/4294967295}
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const a=h(xi,yi),b=h(xi+1,yi),c=h(xi,yi+1),d=h(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y){return .55*vn(x,y)+.3*vn(x*2.1,y*2.1)+.15*vn(x*4.3,y*4.3)}
+const K={
+  sky:(x,y,w,hh)=>{const r=Math.hypot(x-w*.78,(y-hh*.30)*1.15)/(hh*.30);if(r<1)return .5-.35*r;if(r<1.12)return 0;
+     return Math.max(0,.42*Math.pow(1-y/hh,1.5)+.16*(fbm(x/30,y/10)-.5))},
+  sleep:(x,y,w,hh,f)=>x/w<f?.62+.12*fbm(x/9,y/9):.05,
+  field:(x,y,w,hh,f,t)=>.04+.5*Math.pow(fbm(x/22+t*.2,y/14-t*.08),2.2)*(y/hh*.6+.4),
+  hatch:(x,y)=>((x+y)%9<2)?.7:0,
+  night:(x,y,w,hh,f)=>{const g=fbm(x/90,y/70);return f*Math.max(0,.43*Math.pow(1-x/w,1.4)*g+.14*Math.pow(y/hh,3))}, /* f = share of the lock still ahead */
+  z:(x,y)=>((x+y)%5<2)?1:0,
+  m:(x,y)=>((Math.floor(x/3)+Math.floor(y/3))%2)?1:0,
+  s:(x,y,w,hh)=>(Math.floor(Math.hypot(x-w/2+.5,y-hh/2+.5)/2.2)%2)?0:1,
+  l:(x,y,w,hh)=>((y+Math.round(1.6*Math.sin(x/2.4)))%4<2)?1:0
+};
+const lockdown=document.documentElement.dataset.view==='lockdown';
+function draw(cv,t){
+  const k=cv.dataset.k,f=+(cv.dataset.f||0),r=cv.getBoundingClientRect();if(!r.width)return;
+  const dpr=Math.min(2,devicePixelRatio||1),cell=(k==='z'||k==='m'||k==='s'||k==='l')?1:2;
+  const W=Math.max(1,Math.round(r.width/cell)),H=Math.max(1,Math.round(r.height/cell));
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
+  const dark=cv.closest('#lockdown')||k==='field';
+  c.fillStyle=k==='night'?'rgba(244,244,245,.15)':(k==='field'?'rgba(255,255,255,.42)':(dark?'#F4F4F5':(k==='sky'?'rgba(15,15,16,.16)':(k==='hatch'?'rgba(15,15,16,.35)':'#0F0F10'))));
+  const s=cell*dpr;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=K[k](x,y,W,H,f,t||0);if(v>B[(y&3)*4+(x&3)])c.fillRect(x*s,y*s,Math.ceil(s),Math.ceil(s))}
+  if(k==='field'){const bx=((t||0)*.09%1.3-.15)*W;c.fillStyle='#D4F55C';for(let y=0;y<H;y++)for(let x=Math.max(0,Math.floor(bx));x<Math.min(W,bx+W*.06);x++){const v=.55*(1-Math.abs(x-bx-W*.03)/(W*.03));if(v>B[(y&3)*4+(x&3)])c.fillRect(x*s,y*s,Math.ceil(s),Math.ceil(s))}
+    c.globalCompositeOperation='destination-over';c.fillStyle='#0F0F10';c.fillRect(0,0,cv.width,cv.height);c.globalCompositeOperation='source-over'}
+}
+function all(t){document.querySelectorAll('.view canvas.d').forEach(cv=>{if(cv.offsetParent!==null||cv.closest('.view').style.display!=='none')draw(cv,t)})}
+addEventListener('load',()=>{all(8.6);
+  const anim=[...document.querySelectorAll('canvas.d[data-anim]')].filter(c=>c.getBoundingClientRect().width);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let t0=performance.now();(function loop(n){const t=(n-t0)/1000;if(t>0)anim.forEach(c=>draw(c,t*.6));setTimeout(()=>requestAnimationFrame(loop),document.hidden?1000:120)})(t0)}
+});
+})();
+</script>
+</body>
+</html>

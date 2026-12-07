@@ -82,14 +82,14 @@ export interface ToastProps extends Omit<ComponentProps<"div">, "children"> {
 }
 
 /**
- * The toast itself: a deep cobalt pill with a message and, if there is one, an action. Show one with
+ * The toast itself: a deep charcoal pill with a message and, if there is one, an action. Show one with
  * `toast()` and mount a Toaster once; use this component alone only to display it in a specimen.
  */
 export function Toast({ children, action, className, ...props }: ToastProps) {
   return (
     <div
       className={cn(
-        "flex min-h-10 max-w-(--container-toast) items-center gap-3.5 rounded-full bg-toast py-1.5 ps-5 pe-2 text-label text-ink-inverse shadow-floating",
+        "flex min-h-10 max-w-(--container-toast) items-center gap-3.5 rounded-full bg-toast py-1.5 ps-5 pe-2 text-label text-toast-ink shadow-floating",
         className,
       )}
       {...props}
@@ -100,8 +100,7 @@ export function Toast({ children, action, className, ...props }: ToastProps) {
           type="button"
           onClick={action.onAction}
           className={cn(
-            "h-7 shrink-0 rounded-full bg-toast-wash px-3 text-label font-medium text-ink-inverse",
-            "transition-[scale,background-color] duration-press ease-out press:scale-96",
+            "h-7 shrink-0 rounded-full bg-toast-wash px-3 text-label font-medium text-toast-ink detent",
             "hover-fine:bg-toast-wash-hover",
           )}
         >

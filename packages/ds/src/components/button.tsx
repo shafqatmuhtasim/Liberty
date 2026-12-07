@@ -6,13 +6,19 @@ import { cn } from "../lib/cn";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "light" | "quiet";
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
+/**
+ * primary is the one near-black action that says "do this next": a bevelled charcoal pill with a lit top edge and a
+ * little grain (a pale metal pill in Lockdown). secondary is a quiet hairline pill. ghost has no surface. danger is
+ * only for the last confirm of something that cannot be taken back. light and quiet are the pale pill and the quiet
+ * text for Lockdown's dark ground.
+ */
 const VARIANT: Readonly<Record<ButtonVariant, string>> = {
-  primary: "bg-accent text-ink-inverse shadow-primary hover-fine:bg-accent-hover",
-  secondary: "bg-accent-soft text-accent hover-fine:bg-accent-soft-hover",
-  ghost: "text-ink-2 hover-fine:bg-wash hover-fine:text-ink",
-  danger: "bg-danger text-ink-inverse hover-fine:bg-danger-hover",
-  light: "bg-lock-button text-lock-floor hover-fine:bg-lock-button-hover",
-  quiet: "text-lock-ink-3 hover-fine:bg-lock-wash hover-fine:text-lock-ink",
+  primary: "material-charcoal veil detent",
+  secondary: "material-soft veil detent",
+  ghost: "text-ink-2 hover-fine:bg-wash hover-fine:text-ink detent",
+  danger: "relative bg-danger text-white shadow-danger veil detent [--veil:var(--color-primary-veil)]",
+  light: "relative bg-lock-button text-lock-floor shadow-primary veil detent [--veil:var(--color-wash)]",
+  quiet: "text-lock-ink-3 hover-fine:bg-lock-wash hover-fine:text-lock-ink detent",
 };
 
 /**
@@ -36,7 +42,7 @@ export interface ButtonProps extends ComponentProps<"button"> {
   icon?: ReactNode;
   /** Keeps the width, hides the label behind three blinking dots and ignores clicks. Not for `asChild`. */
   loading?: boolean;
-  /** Turns the press shrink off, for a button that sits inside something already moving. */
+  /** Turns the press squeeze and the hover fade off, for a button that sits inside something already moving. */
   static?: boolean;
   /** Render the child (a link, a router link) with the button's look instead of a button. */
   asChild?: boolean;
@@ -80,12 +86,10 @@ export function Button({
       onClick={guard}
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center gap-1.75 font-medium whitespace-nowrap select-none",
-        "transition-[scale,background-color,box-shadow,color,opacity] duration-press ease-out",
-        "disabled:opacity-42",
+        "disabled:opacity-50",
         dimensions.box,
         icon ? dimensions.withIcon : dimensions.plain,
-        VARIANT[variant],
-        !isStatic && "press:scale-96",
+        isStatic ? VARIANT[variant].replace("detent", "") : VARIANT[variant],
         className,
       )}
       {...props}
@@ -93,7 +97,7 @@ export function Button({
       {asChild ? iconCell : null}
       {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : null}
       {asChild ? null : (
-        <span className={cn("inline-flex items-center justify-center gap-[inherit]", loading && "opacity-0")}>
+        <span className={cn("relative inline-flex items-center justify-center gap-[inherit]", loading && "opacity-0")}>
           {iconCell}
           {children}
         </span>

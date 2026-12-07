@@ -6,7 +6,7 @@ import { EXIT_MS } from "../lib/timing";
 import { useLayers } from "../lib/use-layers";
 import { Button } from "./button";
 
-/** dark: the picture melts into the surface under dark type. light: a crisp window with white type. */
+/** dark: the picture is feathered into the canvas under dark type. light: a crisp window with white type. */
 export type SceneryInk = "dark" | "light";
 
 export interface SceneryProps extends Omit<ComponentProps<"div">, "children"> {
@@ -21,6 +21,8 @@ export interface SceneryProps extends Omit<ComponentProps<"div">, "children"> {
   /** How far the picture is enlarged on a narrow banner, 1 or more. The title and its fade cover the foot of the picture, so a subject that lives there needs to be lifted into the clear. */
   zoom?: number;
   ink: SceneryInk;
+  /** Lockdown's night: with light ink, the room is darkened where you read and opens toward the horizon. */
+  veil?: boolean;
   /** The bar along the top: pills and controls. */
   top?: ReactNode;
   /** The head at the bottom: a SceneryTitle, and any control that sits beside it. */
@@ -35,9 +37,14 @@ interface Art {
   focus: string;
   zoom: number;
   ink: SceneryInk;
+  veil: boolean;
 }
 
-/** One picture and its overlay. A layer that is replaced stays opaque underneath until the new one has faded in. */
+/**
+ * One picture and its overlay. A layer that is replaced stays opaque underneath until the new one has faded in.
+ * With dark ink the picture is feathered out by a mask (no hard edge) and a breath of canvas sits over where the
+ * reading starts. With light ink it is a crisp window with a soft dark floor, and optionally Lockdown's night veil.
+ */
 function ArtLayer({ art, onFaded }: { art: Art; onFaded: () => void }) {
   const image = art.blurSrc ? `url("${art.src}"), url("${art.blurSrc}")` : `url("${art.src}")`;
   const style = {
@@ -54,32 +61,35 @@ function ArtLayer({ art, onFaded }: { art: Art; onFaded: () => void }) {
       onTransitionEnd={(event) => {
         if (event.propertyName === "opacity") onFaded();
       }}
-      className={cn(
-        "scenery-in absolute inset-0 overflow-hidden",
-        light && "rounded-lg after:absolute after:inset-0 after:rounded-[inherit] after:shadow-edge after:content-['']",
-      )}
+      className={cn("scenery-in absolute inset-0 overflow-hidden", light && "rounded-lg after:absolute after:inset-0 after:rounded-[inherit] after:shadow-edge after:content-['']")}
     >
       <i
         className={cn(
-          "absolute inset-x-0 top-0 bg-(image:--art-image) bg-cover bg-position-(--art-at) bg-no-repeat @max-scenery-narrow:bg-position-(--art-at-narrow) @max-scenery-narrow:bg-size-(--art-size)",
-          light ? "bottom-0" : "bottom-1.5",
+          "absolute inset-0 bg-(image:--art-image) bg-cover bg-position-(--art-at) bg-no-repeat @max-scenery-narrow:bg-position-(--art-at-narrow) @max-scenery-narrow:bg-size-(--art-size)",
+          !light && "scenery-feather",
         )}
       />
-      <i className={cn("absolute inset-0", light ? "scenery-floor @max-scenery-narrow:scenery-floor-narrow" : "scenery-melt @max-scenery-narrow:scenery-melt-narrow")} />
+      <i
+        className={cn(
+          "absolute inset-0",
+          light ? "scenery-floor @max-scenery-narrow:scenery-floor-narrow" : "scenery-breath @max-scenery-narrow:scenery-breath-narrow",
+        )}
+      />
+      {art.veil ? <i className="absolute inset-0 scenery-veil" /> : null}
     </div>
   );
 }
 
 /**
- * The banner across the top of a room. With dark ink the picture runs out into the surface
- * through a gradient and the type over it is dark; with light ink it is a crisp rounded window
- * with a soft dark floor and white type. The height is a third of the width of what holds it, from
- * 326 to 430px. A new picture fades in over the old in 280ms, and the old one stays under it until
+ * The banner across the top of a room: a painted place, full strength at the top and feathered into the
+ * canvas before any card starts, so nothing sits on a dark or busy patch. With dark ink the type over it is
+ * dark; with light ink it is a crisp rounded window with a soft dark floor and white type. The height is a
+ * third of the width of what holds it, from 326 to 430px. A new picture crossfades in over the old in 520ms, and the old one stays under it until
  * then, so changing again halfway never shows a gap. It is decoration: a title in it should say
  * what the page is.
  */
-export function Scenery({ src, blurSrc, position = "50%", focus = "50%", zoom = 1, ink, top, head, className, ...props }: SceneryProps) {
-  const art: Art = { id: `${src}|${focus}|${zoom}|${position}|${ink}`, src, blurSrc, position, focus, zoom, ink };
+export function Scenery({ src, blurSrc, position = "50%", focus = "50%", zoom = 1, ink, veil = false, top, head, className, ...props }: SceneryProps) {
+  const art: Art = { id: `${src}|${focus}|${zoom}|${position}|${ink}|${veil}`, src, blurSrc, position, focus, zoom, ink, veil };
   const { layers, release } = useLayers(art, (each) => each.id);
   const settled = layers.length === 1;
 
@@ -128,7 +138,7 @@ export interface SceneryTitleProps extends Omit<ComponentProps<"div">, "title"> 
 }
 
 /**
- * The room's greeting or title in the display serif, with one line in Inter under it. It follows the
+ * The room's greeting or title in Inter at medium weight, with one line under it. It follows the
  * ink of the banner it sits in: dark type, or white type with a soft glow.
  */
 export function SceneryTitle({ title, subtitle, as: Heading = "h1", className, ...props }: SceneryTitleProps) {
@@ -136,7 +146,7 @@ export function SceneryTitle({ title, subtitle, as: Heading = "h1", className, .
     <div className={cn("min-w-0", className)} {...props}>
       <Heading
         className={cn(
-          "font-serif text-hero text-ink @max-scenery-narrow:text-headline",
+          "text-title-lg font-medium text-ink @max-scenery-narrow:text-title",
           "group-data-[ink=light]/scenery:text-ink-inverse group-data-[ink=light]/scenery:glow-title",
         )}
       >
@@ -145,7 +155,7 @@ export function SceneryTitle({ title, subtitle, as: Heading = "h1", className, .
       {subtitle ? (
         <p
           className={cn(
-            "mt-2.5 text-lead text-ink-2",
+            "mt-2 max-w-105 text-body text-ink-art",
             "group-data-[ink=light]/scenery:text-ink-inverse/92 group-data-[ink=light]/scenery:glow-subtitle",
           )}
         >
@@ -227,7 +237,7 @@ export function SceneryPicker({ groups, value, onValueChange, onUseEverywhere, e
                   style={{ "--thumb": `url("${choice.src}")`, "--thumb-at": choice.position ?? "center" } as CSSProperties}
                   className={cn(
                     "aspect-4/3 rounded-xs bg-(image:--thumb) bg-cover bg-position-(--thumb-at) bg-no-repeat shadow-edge",
-                    "transition-[scale,box-shadow] duration-press ease-out press:scale-96",
+                    "detent-card",
                     "data-[state=on]:shadow-chosen",
                   )}
                 />

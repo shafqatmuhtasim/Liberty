@@ -11,7 +11,7 @@ export function NotFound({ hash, path }: { hash: string; path: string }) {
       <DocSection title="Where to next">
         <p className="text-body text-ink-3">
           Start from the{" "}
-          <a href={hrefOf("/")} className="rounded-2xs font-medium text-accent">
+          <a href={hrefOf("/")} className="rounded-2xs font-medium text-accent-text">
             Introduction
           </a>
           , or search for a page with Ctrl K.

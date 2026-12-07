@@ -116,7 +116,7 @@ graph TD
 | ID | Component / Token | Driven By | Notes |
 |---|---|---|---|
 | **F1** | Off-white OKLCH token layers (light mode only, per-Space accent ramp, `[data-mode="lockdown"]` `LockdownCurtain`) | `space.accentHue`, `lock.state` | Light mode only; measured 4.5:1+ contrast floors |
-| **F2** | Typography: owner's serif (`Serif Display` / `Serif Text`, in `fonts/`), Geist for UI and timestamps (tabular numbers), Geist Pixel only where a mono is truly needed | — | See [ui.md](./ui.md) |
+| **F2** | Typography: Inter for every word and figure (tabular numbers for times and counters), no serif, no monospace, no italics | — | See [ui.md](./ui.md) |
 | **F3** | Tactile motion springs & press physics (`transform`/`opacity` only, reduced-motion aware) | — | |
 | **F4** | `AtmosphereCanvas` (single half-res WebGL2 warm gradient/shader/dither canvas) | `space.texture`, `space.effect`, module `effects` | Pauses unfocused, hidden, or under Spotlight |
 | **F5** | `GrainOverlay` (static blue-noise tile), `DitherFill` (ordered/stipple dither) | `space.texture` | Starting examples; extensible via `modules/` effects |
@@ -133,13 +133,13 @@ graph TD
 | **C5** | `Segmented` | Energy picker, Lockdown presets |
 | **C6** | `TactileCheck` | Tasks, habits (rewarding feel, no childish XP) |
 | **C7** | `Toggle`, `Slider`, `Stepper` | Settings, Space atmosphere |
-| **C8** | `BreakerSwitch` | Heavy physical Lockdown switch |
+| **C8** | `SlideSwitch` | Heavy physical Lockdown switch: a knurled knob in a black slot, an ember lamp |
 | **C9** | `HoldButton` (10s continuous progress ring) | Gauntlet shame hold |
 | **C10** | `Chip`, `Badge`, `Mark` | Pending hedges, "Remember this?", urgency dots |
 | **C11** | `Select`, `Combobox`, `DatePicker`, `TimeRange` | Typed field editors, schedules |
 | **C12** | `Dialog`, `Sheet`, `Popover`, `Menu`, `Tooltip`, `Tabs` | Overlays & navigation |
 | **C13** | `ListRow`, `DragList`, `Board`, `Column` | Tasks, roadmaps, draggable Today timeline |
-| **C14** | `Stamp` (Geist, tabular numbers), `Countdown`, `ProgressRing`, `Meter` | Timelines, Gauntlet clocks, stability dials |
+| **C14** | `Stamp` (Inter, tabular numbers), `Countdown`, `ProgressRing`, `Meter` | Timelines, Gauntlet clocks, stability dials |
 | **C15** | `Sparkline`, `LineChart`, `BarChart`, `GapMarker` | Honest metrics (missing days drawn explicitly as gaps) |
 | **C16** | `GraphCanvas` (DAG nodes, weighted edges, keyboard nav) | 0–5 Skill Graph, concept diagrams |
 | **C17** | `InertText` (the ONLY component able to open `ExternalText`; zero live links) | All Mirror & untrusted external text |

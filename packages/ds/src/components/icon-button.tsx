@@ -11,7 +11,7 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "childre
   pressed?: boolean;
 }
 
-/** 34px square. A pseudo-element grows the hit area to 40px without changing the layout. */
+/** 34px round. A pseudo-element grows the hit area to 40px without changing the layout. */
 export function IconButton({ label, icon, pressed, type = "button", className, ...props }: IconButtonProps) {
   return (
     <button
@@ -19,12 +19,11 @@ export function IconButton({ label, icon, pressed, type = "button", className, .
       aria-label={label}
       aria-pressed={pressed}
       className={cn(
-        "relative inline-grid size-8.5 shrink-0 place-items-center rounded-full text-ink-3",
-        "transition-[scale,background-color,color,opacity] duration-press ease-out",
+        "relative inline-grid size-8.5 shrink-0 place-items-center rounded-full text-ink-3 detent-small",
         "after:absolute after:-inset-0.75 after:content-['']",
-        "hover-fine:bg-wash hover-fine:text-ink press:scale-96",
-        "aria-pressed:bg-accent-soft aria-pressed:text-accent",
-        "disabled:opacity-42",
+        "hover-fine:bg-wash hover-fine:text-ink",
+        "aria-pressed:bg-wash-2 aria-pressed:text-ink",
+        "disabled:opacity-50",
         className,
       )}
       {...props}

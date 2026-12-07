@@ -6,7 +6,7 @@ export function MessagePage() {
     <>
       <Section
         title="Voices"
-        note="Liber speaks in Inter, in a soft pale bubble. You speak in a cobalt bubble with white type. Both have 20px corners and a sharper 6px one at the bottom, on the side the line comes from."
+        note="Liber speaks in Inter, plainly, in the open, under its own small bloom: no bubble to sit inside, so a long answer reads like a page. You speak in a pale bubble with a hairline, with 18px corners and a sharper 6px one at the end."
         code={`<Message from="liber">Morning. You were up until 01:20, so I kept today to three things.</Message>
 <Message from="user">ugh the sign bug is lowkey scaring me</Message>`}
       >
@@ -24,7 +24,7 @@ export function MessagePage() {
 
       <Section
         title="Quick replies"
-        note="A row of ChipButtons under Liber's bubble."
+        note="A row of ChipButtons under Liber's line, and a cite that points back at what it is about."
         code={`<Message
   from="liber"
   replies={
@@ -57,8 +57,9 @@ export function MessagePage() {
       <Section title="Props">
         <Props
           rows={[
-            { name: "from", type: '"liber" | "user" (required)', description: "Whose line it is. liber is a pale bubble on the start side; user is a cobalt bubble on the right." },
+            { name: "from", type: '"liber" | "user" (required)', description: "Whose line it is. liber is plain text under its bloom; user is a pale bubble at the end." },
             { name: "children", type: "ReactNode (required)", description: "The line." },
+            { name: "cite", type: "ReactNode", description: "A line under Liber's words that points back at what it is about, such as a chip that links to a Mirror Card. Ignored for the user." },
             { name: "replies", type: "ReactNode", description: "ChipButtons under Liber's line. Ignored for the user." },
             { name: "repliesLabel", type: "string", description: "Names the row for screen readers. Default Quick replies." },
           ]}

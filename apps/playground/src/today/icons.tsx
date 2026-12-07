@@ -1,26 +1,20 @@
 import {
-  BriefcaseIcon,
   CalendarBlankIcon,
-  CubeIcon,
   DiscordLogoIcon,
   EnvelopeSimpleIcon,
   GithubLogoIcon,
   GraduationCapIcon,
-  LeafIcon,
   LockSimpleIcon,
-  RocketLaunchIcon,
-  SunIcon,
+  SunHorizonIcon,
   TrayIcon,
+  BriefcaseIcon,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import type { RoomId, SignalIcon } from "./types";
 
-const ROOM_ICONS: Readonly<Record<RoomId, Icon>> = {
-  today: SunIcon,
-  zitemaker: BriefcaseIcon,
-  minecraft: CubeIcon,
-  startup: RocketLaunchIcon,
-  life: LeafIcon,
+/** The rooms that are not a space. A space has its own orb. */
+const ROOM_ICONS: Readonly<Partial<Record<RoomId, Icon>>> = {
+  today: SunHorizonIcon,
   learn: GraduationCapIcon,
   inbox: TrayIcon,
   lockdown: LockSimpleIcon,
@@ -35,9 +29,9 @@ const SIGNAL_ICONS: Readonly<Record<SignalIcon, Icon>> = {
 };
 
 /** A room's icon: regular, or fill while it is the room you are in. */
-export function RoomIcon({ room, filled = false }: { room: RoomId; filled?: boolean }) {
+export function RoomIcon({ room, filled = false, size = 17 }: { room: RoomId; filled?: boolean; size?: number }) {
   const Glyph = ROOM_ICONS[room];
-  return <Glyph weight={filled ? "fill" : "regular"} />;
+  return Glyph ? <Glyph size={size} weight={filled ? "fill" : "regular"} /> : null;
 }
 
 export function SignalGlyph({ icon, size = 17 }: { icon: SignalIcon; size?: number }) {

@@ -17,7 +17,7 @@ const FOUNDATIONS: readonly DocPage[] = [
   {
     path: "/",
     title: "Introduction",
-    summary: "The tokens, type and components behind Liberty: two inks on paper, soft and made to be read.",
+    summary: "The tokens, type and components behind Liberty: a calm zinc ladder, one terracotta accent and real materials.",
     group: "Foundations",
     keywords: ["overview", "start", "about", "principles"],
     Body: IntroductionPage,
@@ -25,15 +25,15 @@ const FOUNDATIONS: readonly DocPage[] = [
   {
     path: "/colors",
     title: "Colors",
-    summary: "Every colour is a token. Cobalt and pink ink on paper, with warmth left to the scenery.",
+    summary: "Every colour is a token. A zinc ladder, one terracotta accent, and Lockdown's obsidian and ember.",
     group: "Foundations",
-    keywords: ["colour", "palette", "hex", "contrast", "ink", "surface", "theme", "riso", "cobalt", "pink"],
+    keywords: ["colour", "palette", "hex", "contrast", "ink", "surface", "theme", "zinc", "terracotta", "ember"],
     Body: ColorsPage,
   },
   {
     path: "/typography",
     title: "Typography",
-    summary: "One typeface, a small scale, and a serif kept for the room greeting.",
+    summary: "One typeface, a small scale, and every title in Inter at medium weight.",
     group: "Foundations",
     keywords: ["type", "text", "size", "heading", "scale", "tracking"],
     Body: TypographyPage,
@@ -41,15 +41,15 @@ const FOUNDATIONS: readonly DocPage[] = [
   {
     path: "/font",
     title: "Font",
-    summary: "Inter for everything you read, a serif for the greeting, and Geist Pixel for live numbers.",
+    summary: "Inter for every word and figure, with tabular numbers and nothing else.",
     group: "Foundations",
-    keywords: ["inter", "geist", "pixel", "weight", "tabular", "italic", "serif"],
+    keywords: ["inter", "weight", "tabular", "italic", "numbers", "counter"],
     Body: FontPage,
   },
   {
     path: "/materials",
     title: "Materials",
-    summary: "Surfaces, hairlines, radii and three soft cobalt shadows.",
+    summary: "Surfaces, materials, hairlines, radii and crisp shadows.",
     group: "Foundations",
     keywords: ["shadow", "radius", "elevation", "border", "surface", "corner", "hairline"],
     Body: MaterialsPage,
@@ -57,7 +57,7 @@ const FOUNDATIONS: readonly DocPage[] = [
   {
     path: "/motion",
     title: "Motion",
-    summary: "Short, physical and interruptible. Transform and opacity only.",
+    summary: "Four materials of motion: short, physical and interruptible. Transform and opacity only.",
     group: "Foundations",
     keywords: ["easing", "duration", "animation", "reduced motion", "spring", "transition"],
     Body: MotionPage,
@@ -65,7 +65,7 @@ const FOUNDATIONS: readonly DocPage[] = [
   {
     path: "/scenery",
     title: "Scenery",
-    summary: "Colour and warmth come from pictures, not from chrome.",
+    summary: "A painted ridgeline at three hours, photographs and a clean sheet. Colour comes from pictures, not from chrome.",
     group: "Foundations",
     keywords: ["background", "image", "ink", "banner", "picture"],
     Body: SceneryPage,
@@ -86,9 +86,9 @@ const SCREENS: readonly NavPage[] = [
   {
     path: "/today",
     title: "Today",
-    summary: "The Horizon screen, built from the primitives.",
+    summary: "The Today screen and Lockdown, built from the primitives.",
     group: "Screens",
-    keywords: ["horizon", "screen", "plan", "timeline"],
+    keywords: ["screen", "plan", "lockdown", "liber"],
   },
 ];
 

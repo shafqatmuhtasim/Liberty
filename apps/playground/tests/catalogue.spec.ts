@@ -13,6 +13,7 @@ const PAGES = [
   "composer",
   "counter",
   "dot",
+  "dot-matrix",
   "drawer",
   "field",
   "hold-button",
@@ -20,7 +21,9 @@ const PAGES = [
   "kbd",
   "mark",
   "message",
+  "meter",
   "monogram",
+  "nav-item",
   "pill",
   "popover",
   "presence",
@@ -30,7 +33,10 @@ const PAGES = [
   "ring",
   "scenery",
   "segmented",
+  "slide-switch",
+  "space-orb",
   "swatch",
+  "text-shimmer",
   "thought",
   "tile",
   "timeline",
@@ -168,14 +174,15 @@ test("Button: loading keeps the width and ignores clicks", async ({ page }) => {
   await expect(loading).toHaveAttribute("aria-disabled", "true");
 });
 
-test("Command bar: a click lifts it in, a key opens it with no animation", async ({ page }) => {
+test("Command bar: a click fades it in over 40ms, a key opens it with no animation", async ({ page }) => {
   await open(page, "command-bar");
   const live = page.locator('section[aria-label="Live"]');
   const dialog = page.getByRole("dialog", { name: "Jump to" });
 
   await live.getByRole("button", { name: /Search Liberty/ }).click();
   await expect(dialog).toHaveAttribute("data-origin", "pointer");
-  await expect(dialog).toHaveCSS("animation-name", "lift-in");
+  await expect(dialog).toHaveCSS("animation-name", "scrim-in");
+  await expect(dialog).toHaveCSS("animation-duration", "0.04s");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 
@@ -476,36 +483,107 @@ test.describe("Drawer scrim with reduced motion", () => {
   });
 });
 
-test("Presence: thinking breathes the mark and never spins", async ({ page }) => {
+test("Presence: thinking blooms the three petals a third of a cycle apart", async ({ page }) => {
   await open(page, "presence");
   const live = page.locator('section[aria-label="Live"]');
   const presence = live.getByTestId("live-presence").locator("[data-state]").first();
-  const mark = presence.locator("> span").first();
+  const petals = presence.locator("[data-motion-mark] > svg");
   await expect(presence).toHaveAttribute("data-state", "idle");
-  await expect(mark).toHaveCSS("animation-name", "none");
+  await expect(petals).toHaveCount(0);
 
   await live.getByRole("radio", { name: "Thinking" }).click();
   await expect(presence).toHaveAttribute("data-state", "thinking");
-  await expect(mark).toHaveCSS("animation-name", "think");
+  await expect(petals).toHaveCount(3);
+  const bloom = await petals.evaluateAll((nodes) => nodes.map((node) => `${getComputedStyle(node).animationName} ${getComputedStyle(node).animationDelay}`));
+  expect(bloom).toEqual(["petal-bloom 0s", "petal-bloom -1.2s", "petal-bloom -0.6s"]);
+  // Only a scale and an opacity move.
+  const moved = await petals.first().evaluate((node) => [...new Set(node.getAnimations().flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame))))]);
+  expect(moved.filter((key) => !["offset", "computedOffset", "easing", "composite"].includes(key)).sort()).toEqual(["opacity", "scale"]);
   // The avatar swells a little. It is a transition, so give it time to land.
-  await expect.poll(() => presence.evaluate((node) => getComputedStyle(node).scale)).toBe("1.06");
+  await expect.poll(() => presence.evaluate((node) => getComputedStyle(node).scale)).toBe("1.04");
 
   await live.getByRole("radio", { name: "Idle" }).click();
-  await expect(mark).toHaveCSS("animation-name", "none");
+  await expect(petals).toHaveCount(0);
 });
 
 test.describe("Presence with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("thinking holds the mark still and shows a pale halo instead", async ({ page }) => {
+  test("thinking holds the three petals still and whole, and shows a pale halo instead", async ({ page }) => {
     await open(page, "presence");
     const live = page.locator('section[aria-label="Live"]');
     const presence = live.getByTestId("live-presence").locator("[data-state]").first();
     await live.getByRole("radio", { name: "Thinking" }).click();
     await expect(presence).toHaveAttribute("data-state", "thinking");
-    await expect(presence.locator("> span").first()).toHaveCSS("animation-name", "none");
-    await expect(presence).toHaveCSS("box-shadow", /0px 0px 0px 3px/);
+    for (const petal of await presence.locator("[data-motion-mark] > svg").all()) {
+      await expect(petal).toHaveCSS("animation-name", "none");
+      await expect(petal).toHaveCSS("opacity", "1");
+    }
+    await expect(presence.locator("> span").last()).toHaveCSS("opacity", "1");
   });
+});
+
+test("Thought: Space and Enter open and shut the steps, working or done", async ({ page }) => {
+  await open(page, "thought");
+  for (const [section, name] of [
+    ["Working", "Thinking"],
+    ["Completed", "Thought for 4s · 3 steps"],
+  ] as const) {
+    const first = page.locator(`section[aria-label="${section}"] [data-status]`).filter({ has: page.getByRole("button") }).first();
+    const pill = first.getByRole("button", { name });
+    const panel = page.locator(`[id="${await pill.getAttribute("aria-controls")}"]`);
+    await expect(pill).toHaveAttribute("aria-expanded", "false");
+    await expect(panel).toBeHidden();
+    await pill.focus();
+    await page.keyboard.press("Enter");
+    await expect(pill).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.getByRole("listitem")).toHaveCount(3);
+    await page.keyboard.press("Space");
+    await expect(pill).toHaveAttribute("aria-expanded", "false");
+    await expect(panel).toBeHidden();
+  }
+});
+
+test("Thought: only one line shimmers at a time", async ({ page }) => {
+  await open(page, "thought");
+  const shut = page.locator('section[aria-label="Working"] [data-status="working"]').first();
+  await expect(shut.locator("[data-active]:visible")).toHaveText(["Thinking"]);
+  await shut.getByRole("button").click();
+  await expect(shut.locator("[data-active]:visible")).toHaveText(["Reading the VaultShop test failure"]);
+});
+
+test("Thought: a replay opens while it works and folds when done, unless you chose", async ({ page }) => {
+  await open(page, "thought");
+  const live = page.locator('section[aria-label="Live"]');
+  const replay = live.getByRole("button", { name: "Replay" });
+  const done = live.getByRole("button", { name: "Thought for 3s · 3 steps" });
+
+  await replay.click();
+  const working = live.getByRole("button", { name: "Thinking" });
+  await expect(working).toHaveAttribute("aria-expanded", "true");
+  await expect(live.getByRole("listitem").first()).toHaveAttribute("data-status", "active");
+  await expect(done).toHaveAttribute("aria-expanded", "false", { timeout: 5000 });
+
+  // Shut it while it works: it stays shut. Open it again: it stays open once done.
+  await replay.click();
+  await working.click();
+  await expect(working).toHaveAttribute("aria-expanded", "false");
+  await working.click();
+  await expect(done).toHaveAttribute("aria-expanded", "true", { timeout: 5000 });
+});
+
+test("TextShimmer: still words keep their place and lose the light", async ({ page }) => {
+  await open(page, "text-shimmer");
+  const live = page.locator('section[aria-label="Live"]');
+  const words = live.getByRole("status").getByText("Checking VaultShop tests");
+  await expect(words).toHaveCSS("animation-name", "shimmer");
+  const before = await words.boundingBox();
+  await live.getByRole("radio", { name: "Still" }).click();
+  await expect(words).toHaveCSS("animation-name", "none");
+  await expect(words).toHaveCSS("background-image", "none");
+  // Clicking may scroll the page, so only its size and its place across are compared.
+  const after = await words.boundingBox();
+  expect([after?.x, after?.width, after?.height]).toEqual([before?.x, before?.width, before?.height]);
 });
 
 test("Scenery: choosing a picture switches the ink and cross-fades over the old one", async ({ page }) => {
@@ -513,16 +591,18 @@ test("Scenery: choosing a picture switches the ink and cross-fades over the old 
   const live = page.locator('section[aria-label="Live"]');
   const banner = live.locator("[data-ink]");
   const layers = banner.locator(':scope > div[aria-hidden="true"]');
-  await expect(banner).toHaveAttribute("data-ink", "light");
+  await expect(banner).toHaveAttribute("data-ink", "dark");
   await expect(layers).toHaveCount(1);
-  await expect(banner.getByRole("heading", { name: "Good morning." })).toHaveCSS("color", "rgb(255, 255, 255)");
-  const lightHeight = (await banner.boundingBox())?.height ?? 0;
-  expect(lightHeight).toBeGreaterThanOrEqual(300);
+  const heading = banner.getByRole("heading", { name: "Good morning." });
+  const darkColour = await heading.evaluate((node) => getComputedStyle(node).color);
+  expect(darkColour).toMatch(/^oklch\(0\.[1-3]/);
+  const height = (await banner.boundingBox())?.height ?? 0;
+  expect(height).toBeGreaterThanOrEqual(300);
 
   await live.getByRole("button", { name: "Scenery" }).click();
   const picker = page.getByRole("dialog", { name: "Scenery for Today" });
   await expect(picker).toBeVisible();
-  await expect(picker.getByRole("radio", { name: "Falls" })).toBeChecked();
+  await expect(picker.getByRole("radio", { name: "Golden hour" })).toBeChecked();
 
   // Record how many pictures are stacked at any moment from now on.
   await banner.evaluate((node) => {
@@ -532,27 +612,27 @@ test("Scenery: choosing a picture switches the ink and cross-fades over the old 
       seen.max = Math.max(seen.max, node.querySelectorAll(':scope > div[aria-hidden="true"]').length);
     }).observe(node, { childList: true });
   });
-  await picker.getByRole("radio", { name: "Peak" }).click();
-  await expect(banner).toHaveAttribute("data-ink", "dark");
-  await expect(banner.getByRole("heading", { name: "Good morning." })).toHaveCSS("color", "rgb(10, 26, 92)");
+  await picker.getByRole("radio", { name: "Falls" }).click();
+  await expect(banner).toHaveAttribute("data-ink", "light");
+  await expect(heading).toHaveCSS("color", /^oklch\(0\.9/);
   await expect.poll(() => page.evaluate(() => (window as unknown as { __layers: { max: number } }).__layers.max)).toBe(2);
   // Once the new picture has faded in, the old one is released.
   await expect(layers).toHaveCount(1);
   await expect(layers.first()).toHaveCSS("opacity", "1");
 
-  await picker.getByRole("button", { name: "Use on every room: Halftone" }).click();
-  await expect(live.locator("p[role=status]")).toHaveText("Every room now uses the Halftone set.");
+  await picker.getByRole("button", { name: "Use on every room: Natural" }).click();
+  await expect(live.locator("p[role=status]")).toHaveText("Every room now uses the Natural set.");
 });
 
 test("Scenery picker: arrow keys move the choice within a set", async ({ page }) => {
   await open(page, "scenery");
   const section = page.locator('section[aria-label="Picker"]');
-  const group = section.getByRole("radiogroup", { name: "Halftone scenery" });
-  const peak = group.getByRole("radio", { name: "Peak" });
-  await expect(peak).toBeChecked();
-  await peak.focus();
+  const group = section.getByRole("radiogroup", { name: "Atmosphere scenery" });
+  const dawn = group.getByRole("radio", { name: "Dawn" });
+  await expect(dawn).toBeChecked();
+  await dawn.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(group.getByRole("radio", { name: "Needle" })).toBeFocused();
+  await expect(group.getByRole("radio", { name: "Golden hour" })).toBeFocused();
 });
 
 test("Receipt, ProposalCard and ChipButton: the way back works", async ({ page }) => {

@@ -12,7 +12,7 @@ export function RailItemPage() {
     <>
       <Section
         title="States"
-        note="The rail sits on the canvas. Each place is a 38px tile: a pale tint with a cobalt glyph, deeper on hover, and solid cobalt with a white glyph for the room you are in. A tool takes no tile."
+        note="The rail sits on the canvas. Each place is a 38px tile: a quiet tile with an ink glyph, firmer on hover, and charcoal with a pale glyph for the room you are in. A space can be its own luminous orb. A tool takes no tile."
         code={`<RailItem label="Inbox" icon={<TrayIcon />} />
 <RailItem
   label="Today"
@@ -103,9 +103,10 @@ export function RailItemPage() {
             { name: "label", type: "string (required)", description: "The accessible name and the tooltip text." },
             { name: "icon / activeIcon", type: "ReactNode", description: "Phosphor icons. activeIcon, in fill weight, shows while current." },
             { name: "children", type: "ReactNode", description: "The glyph of the tile, such as the letter of a space, in place of the icon." },
+            { name: "orb", type: "SpaceOrbSpec", description: "A space as its own luminous orb instead of a lettered tile." },
             { name: "tile", type: "boolean", description: "A place is a 38px tile. A tool is a bare icon on a round wash. Default true." },
-            { name: "current", type: "boolean", description: "The page you are on: a solid cobalt tile, aria-current=page." },
-            { name: "pressed", type: "boolean", description: "A toggle that is on, or the chosen tile in a set. Sets aria-pressed; a pressed tile turns solid cobalt." },
+            { name: "current", type: "boolean", description: "The page you are on: a charcoal tile, or a lit orb, aria-current=page." },
+            { name: "pressed", type: "boolean", description: "A toggle that is on, or the chosen tile in a set. Sets aria-pressed; a pressed tile turns charcoal." },
             { name: "badge / badgeLabel", type: "number / string", description: "A count in the corner, and how it is spoken after the name." },
             { name: "shortcut", type: "string", description: "Shown in the tooltip." },
             { name: "tooltipSide", type: '"top" | "right" | "bottom" | "left"', description: "Default right." },

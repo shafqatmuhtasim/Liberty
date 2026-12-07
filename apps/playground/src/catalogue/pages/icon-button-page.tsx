@@ -9,7 +9,7 @@ export function IconButtonPage() {
     <>
       <Section
         title="States"
-        note="34px square, with a 40px hit area that never changes the layout. A toggle sets aria-pressed and holds a pale cobalt tint."
+        note="34px square, with a 40px hit area that never changes the layout. A toggle sets aria-pressed and holds a pale wash."
         code={`<IconButton label="Make it smaller" icon={<ScissorsIcon />} />
 <IconButton label="Hide Liber" icon={<SidebarSimpleIcon weight="fill" />} pressed />
 <IconButton label="Make it smaller" icon={<ScissorsIcon />} disabled />`}

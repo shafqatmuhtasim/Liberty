@@ -1,10 +1,16 @@
 import { ROOMS, ROOM_ORDER, SEED_CARDS, SEED_CHATS, SIGNALS } from "./data";
-import type { BoardCard, Energy, Filter, Lock, Message, NewMessage, Preset, RoomId, Signal, SpaceGlyph, SpaceId, SpaceKey, StreamId, Timer } from "./types";
+import type { BoardCard, Energy, Filter, Lock, Message, NewMessage, Preset, RoomId, Signal, SpaceId, StreamId, Timer } from "./types";
 
 /** What the person has said and Liber has not answered yet. */
 export interface Thinking {
   id: StreamId;
   text: string;
+  /** The thought line in the conversation that shows this run. */
+  line: string;
+  /** When it began, in milliseconds. */
+  since: number;
+  /** The step under way, from 0. */
+  step: number;
 }
 
 export interface TodayState {
@@ -16,7 +22,6 @@ export interface TodayState {
   chats: Readonly<Record<StreamId, readonly Message[]>>;
   thinking: Thinking | null;
   listening: boolean;
-  drawer: boolean;
   /** Counts up each time something asks for the composer to take focus. */
   composerFocus: number;
   timer: Timer | null;
@@ -35,14 +40,12 @@ export interface TodayState {
   lock: Lock | null;
   /** The picture each room is showing. */
   scenes: Readonly<Record<RoomId, string>>;
-  /** What each space's tile shows: its letter, or an icon the owner chose. */
-  glyphs: Readonly<Record<SpaceKey, SpaceGlyph>>;
   uid: number;
   /** When the coding agents began, so their elapsed time is a sum and not a second clock. */
   agentStart: number;
 }
 
-export function initialState(now: number, drawer: boolean): TodayState {
+export function initialState(now: number): TodayState {
   return {
     room: "today",
     energy: "normal",
@@ -52,7 +55,6 @@ export function initialState(now: number, drawer: boolean): TodayState {
     chats: SEED_CHATS,
     thinking: null,
     listening: false,
-    drawer,
     composerFocus: 0,
     timer: null,
     signals: SIGNALS,
@@ -66,10 +68,9 @@ export function initialState(now: number, drawer: boolean): TodayState {
     parked: ["That video on virtual threads", "Pricing psychology thread"],
     journal: true,
     confirmForget: false,
-    preset: "45",
+    preset: "noon",
     lock: null,
     scenes: Object.fromEntries(ROOM_ORDER.map((room) => [room, ROOMS[room].scene])) as Record<RoomId, string>,
-    glyphs: { zitemaker: { kind: "letter" }, minecraft: { kind: "letter" }, startup: { kind: "letter" }, life: { kind: "letter" } },
     uid: 0,
     agentStart: now - 192_000,
   };

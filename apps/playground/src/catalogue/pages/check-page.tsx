@@ -17,7 +17,7 @@ export function CheckPage() {
     <>
       <Section
         title="States"
-        note="22px and round. The ring is a 1.75px outline that passes 3:1. The fill is cobalt with a white tick. The tick arrives from a quarter of its size and out of focus on a spring that never overshoots, in 300ms, and leaves quicker."
+        note="22px and round: a shallow recessed cup with a 1.5px ring that passes 3:1. Ticking fills it with charcoal, the same material as the primary pill, and a pale tick materialises from a quarter of its size and out of focus on a spring that never overshoots, in 240ms. It leaves quicker. Done is muted by the row around it, never struck through."
         code={`<Check label="Mark done: Call the dentist" />
 <Check label="Mark done: Call the dentist" defaultChecked />
 <Check label="Mark done: Call the dentist" disabled />`}
@@ -52,7 +52,7 @@ export function CheckPage() {
             <Specimen label={done ? "Done" : "Not done"}>
               <label className="flex items-center gap-3 text-body">
                 <Check label="Call the dentist" checked={done} onCheckedChange={(next) => setDone(next === true)} />
-                <span className={done ? "text-ink-3 line-through" : ""}>Call the dentist</span>
+                <span className={done ? "text-ink-3" : ""}>Call the dentist</span>
               </label>
             </Specimen>
           </SpecimenRow>

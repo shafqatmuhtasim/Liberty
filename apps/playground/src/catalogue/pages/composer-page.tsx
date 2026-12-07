@@ -11,7 +11,7 @@ export function ComposerPage() {
     <>
       <Section
         title="States"
-        note="The send button waits for something to send. With voice on, the field gives way to a 22-bar waveform that only scales. While the field has focus the bar rings in cobalt."
+        note="The send button waits for something to send. With voice on, the field gives way to a 22-bar waveform that only scales. While the field has focus the bar takes the charcoal focus ring."
         code={`<Composer label="Message Liber" onSend={send} />
 <Composer label="Message Liber" defaultValue="Move gym to tomorrow" onSend={send} />
 <Composer label="Message Liber" listening onSend={send} />

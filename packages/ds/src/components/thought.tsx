@@ -1,22 +1,141 @@
-import type { ComponentProps, ReactNode } from "react";
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
+import { useId, useState } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import { cn } from "../lib/cn";
+import { Presence } from "./presence";
+import { TextShimmer } from "./text-shimmer";
 
-export interface ThoughtProps extends Omit<ComponentProps<"div">, "children"> {
-  /** How long Liber thought, in whole seconds. */
-  seconds: number;
-  /** Liber's avatar on the left: a Presence in the sm size fits. */
-  avatar: ReactNode;
+export type ThoughtStepStatus = "done" | "active" | "pending";
+
+export interface ThoughtStep {
+  id: string;
+  /** What Liber did, in plain words. */
+  label: string;
+  /** One more line about it, such as what was found. */
+  detail?: string;
+  /** Where it looked, such as "Sleep log". */
+  source?: string;
+  status: ThoughtStepStatus;
 }
 
-/** A quiet pill under a reply: "Thought for 4s", with Liber's avatar. The avatar sits in 3px so the pill's ends are concentric. */
-export function Thought({ seconds, avatar, className, ...props }: ThoughtProps) {
+/** closed: shut until asked. open: shown from the start. while-working: shown while Liber works, shut once done. */
+export type ThoughtReveal = "closed" | "open" | "while-working";
+
+const STATUS_WORDS: Readonly<Record<ThoughtStepStatus, string>> = { done: "Done", active: "In progress", pending: "To do" };
+
+/** The three markers share one place; the one that leaves shrinks and fades as the next arrives from there. */
+function Marker({ status }: { status: ThoughtStepStatus }) {
+  const layer = "col-start-1 row-start-1 transition-[scale,opacity] duration-copy ease-out";
+  const gone = "scale-50 opacity-0";
   return (
-    <div
-      className={cn("arrive inline-flex items-center gap-2.25 self-start rounded-full bg-sunken py-0.75 ps-0.75 pe-3.25 text-label text-ink-3", className)}
-      {...props}
-    >
-      {avatar}
-      <span>Thought for {seconds}s</span>
+    <span aria-hidden="true" className="grid h-4.75 place-items-center">
+      <span className={cn(layer, "grid size-3.5 place-items-center rounded-full bg-sunken text-ink-2 shadow-hairline", status !== "done" && gone)}>
+        <CheckIcon size={8} weight="bold" />
+      </span>
+      <span className={cn(layer, "size-1.75 rounded-full bg-attention shadow-dot-soft", status !== "active" && gone)} />
+      <span className={cn(layer, "size-1.75 rounded-full shadow-check", status !== "pending" && gone)} />
+    </span>
+  );
+}
+
+function Step({ step, index, last }: { step: ThoughtStep; index: number; last: boolean }) {
+  return (
+    <li data-status={step.status} style={{ "--i": index } as CSSProperties} className="step-arrive flex gap-2">
+      <span className="flex w-7.5 shrink-0 flex-col items-center">
+        <Marker status={step.status} />
+        {last ? null : <span aria-hidden="true" className="mt-0.5 -mb-0.5 w-px flex-1 bg-line-2" />}
+      </span>
+      <div className={cn("min-w-0 flex-1", last ? "pb-0.5" : "pb-3")}>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label">
+          <span className="sr-only">{STATUS_WORDS[step.status]}: </span>
+          <span className={cn("min-w-0 tabular-nums", step.status === "pending" ? "text-ink-3" : "text-ink-2")}>
+            <TextShimmer active={step.status === "active"}>{step.label}</TextShimmer>
+          </span>
+          {step.source ? <span className="rounded-2xs px-1.5 text-micro text-ink-3 shadow-edge">{step.source}</span> : null}
+        </p>
+        {step.detail ? <p className="mt-0.5 text-caption text-ink-3 tabular-nums">{step.detail}</p> : null}
+      </div>
+    </li>
+  );
+}
+
+interface ThoughtCommon extends Omit<ComponentProps<"div">, "children"> {
+  /** What Liber did, in order. Without any, the pill is a plain line with nothing to open. */
+  steps?: readonly ThoughtStep[];
+  /** When the steps show before you have chosen. Once you press the pill, your choice holds. */
+  reveal?: ThoughtReveal;
+}
+
+export type ThoughtProps = ThoughtCommon &
+  (
+    | {
+        /** working: Liber is on it. The petals bloom and the words shimmer. */
+        status: "working";
+        /** The words while working. Default Thinking. */
+        label?: string;
+        seconds?: never;
+      }
+    | {
+        status?: "done";
+        /** How long Liber thought, in whole seconds. */
+        seconds: number;
+        label?: never;
+      }
+  );
+
+/**
+ * What Liber is doing, or did, before it answered. A quiet pill with Liber's avatar: while working the three
+ * petals bloom and "Thinking" shimmers, and once done it says how long it took and in how many steps. Press it,
+ * at any time, for the steps on a hairline rail. The avatar sits in 3px so its corner is concentric with the
+ * pill's, and the rail runs down from the middle of the avatar. Open, the light moves to the step under way, so
+ * only one line shimmers at a time.
+ */
+export function Thought({ status = "done", seconds, label = "Thinking", steps = [], reveal = "closed", className, ...props }: ThoughtProps) {
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const panel = useId();
+  const working = status === "working";
+  const expandable = steps.length > 0;
+  const open = expandable && (chosen ?? (reveal === "open" || (reveal === "while-working" && working)));
+
+  const pill = "inline-flex items-center gap-2 rounded-sm bg-sunken p-0.75 pe-3 text-label text-ink-3 shadow-hairline";
+  const summary = (
+    <>
+      <Presence state={working ? "thinking" : "idle"} size="sm" />
+      {working ? (
+        <TextShimmer active={!open}>{label}</TextShimmer>
+      ) : (
+        <span className="tabular-nums">
+          Thought for {seconds}s{expandable ? ` · ${steps.length} ${steps.length === 1 ? "step" : "steps"}` : null}
+        </span>
+      )}
+    </>
+  );
+
+  return (
+    <div data-status={status} className={cn("arrive flex min-w-0 flex-col items-start", className)} {...props}>
+      {expandable ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panel}
+          onClick={() => {
+            setChosen(!open);
+          }}
+          className={cn(pill, "relative veil detent pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-1.75")}
+        >
+          {summary}
+          <CaretDownIcon size={12} weight="bold" aria-hidden="true" className={cn("transition-[rotate] duration-tick ease-detent", open && "rotate-180")} />
+        </button>
+      ) : (
+        <div className={pill}>{summary}</div>
+      )}
+      {expandable ? (
+        <ol id={panel} aria-label="Steps" data-state={open ? "open" : "closed"} className="steps-panel flex w-full flex-col pt-2">
+          {steps.map((step, index) => (
+            <Step key={step.id} step={step} index={index} last={index === steps.length - 1} />
+          ))}
+        </ol>
+      ) : null}
     </div>
   );
 }

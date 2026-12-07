@@ -1,5 +1,5 @@
-import { Button, Card, ChipButton, Message, Presence, ProposalCard, Receipt, Thought } from "@liberty/ds";
-import { CheckCircleIcon, DiscordLogoIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
+import { Button, Card, ChipButton, Dot, Message, ProposalCard, Receipt, Thought } from "@liberty/ds";
+import { CheckCircleIcon, EnvelopeSimpleIcon, ScissorsIcon, ShieldCheckIcon, TerminalIcon } from "@phosphor-icons/react";
 import { SignalGlyph } from "./icons";
 import { PlanList } from "./plan";
 import { ReleaseList } from "./release-list";
@@ -19,6 +19,27 @@ function BlockCard({ title, children }: { title: string; children: React.ReactNo
   );
 }
 
+/** A chip under Liber's words that points back at the Mirror Card it is talking about. Liber's comment stays here; the card stays pure. */
+function CiteChip({ id, label }: { id: string; label: string }) {
+  const { api } = useToday();
+  return (
+    <ChipButton
+      className="gap-1.5"
+      onClick={() => {
+        api.go("today");
+        window.setTimeout(() => {
+          const card = document.getElementById(`mirror-${id}`);
+          card?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+          card?.focus({ preventScroll: true });
+        }, 0);
+      }}
+    >
+      <Dot variant="attention" />
+      {label}
+    </ChipButton>
+  );
+}
+
 /** One line of a conversation, in the piece of the system made for it. */
 export function MessageView({ line }: { line: Line }) {
   const { state, api, dispatch } = useToday();
@@ -27,15 +48,18 @@ export function MessageView({ line }: { line: Line }) {
       return (
         <Message
           from="liber"
+          {...(line.cite ? { cite: <CiteChip id={line.cite.id} label={line.cite.label} /> } : {})}
           {...(line.chips
             ? {
                 replies: line.chips.map((chip) => (
                   <ChipButton
                     key={chip}
+                    className="gap-1.5"
                     onClick={() => {
                       api.answerChip(line.id, chip);
                     }}
                   >
+                    {chip.startsWith("Shrink") ? <ScissorsIcon size={13} aria-hidden="true" /> : null}
                     {chip}
                   </ChipButton>
                 )),
@@ -48,7 +72,12 @@ export function MessageView({ line }: { line: Line }) {
     case "user":
       return <Message from="user">{line.text}</Message>;
     case "thought":
-      return <Thought seconds={line.secs} avatar={<Presence size="sm" />} />;
+      // One element for both states, so a thought you opened or shut while it worked stays that way.
+      return line.status === "working" ? (
+        <Thought status="working" steps={line.steps} reveal="while-working" />
+      ) : (
+        <Thought seconds={line.secs} steps={line.steps} reveal="while-working" />
+      );
     case "receipt":
       return (
         <Receipt
@@ -64,8 +93,9 @@ export function MessageView({ line }: { line: Line }) {
       return (
         <ProposalCard
           source={line.source}
-          sourceIcon={<DiscordLogoIcon size={14} />}
+          sourceIcon={<ShieldCheckIcon size={14} />}
           title={line.text}
+          detail="New VaultShop 2.4 task, linked to the failing test"
           state={line.status}
           addedText="Added to Minecraft"
           onAccept={() => {
@@ -78,6 +108,18 @@ export function MessageView({ line }: { line: Line }) {
             dispatch({ type: "proposal", id: line.id, status: "open" });
           }}
         />
+      );
+    case "relay":
+      return (
+        <div className="arrive flex items-start gap-2.5 rounded-sm bg-wash px-3 py-2.5 text-label text-ink-2 shadow-hairline">
+          <span aria-hidden="true" className="material-tile grid size-6.5 shrink-0 place-items-center rounded-xs text-ink-2">
+            <TerminalIcon size={14} />
+          </span>
+          <p>
+            <b className="block font-medium text-ink">{line.title}</b>
+            {line.text}
+          </p>
+        </div>
       );
     case "quote":
       return (
@@ -159,7 +201,7 @@ export function MessageView({ line }: { line: Line }) {
       }
       return (
         <BlockCard title={`Today, ${PLAN[state.energy].filter((id) => state.done.includes(id)).length} of ${PLAN[state.energy].length} done`}>
-          <PlanList density="compact" showStart={false} />
+          <PlanList showStart={false} />
         </BlockCard>
       );
   }

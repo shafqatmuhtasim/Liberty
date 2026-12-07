@@ -46,8 +46,8 @@ export interface ComposerProps extends Omit<ComponentProps<"form">, "onSubmit" |
 /**
  * A text field, a voice toggle and a send button in one raised bar. Enter sends and clears. With
  * voice on, the field gives way to a 22-bar waveform that only scales, so it never touches layout.
- * The bar is a pill round the 36px round send button and the 6px between, and rings in cobalt while its
- * field has focus.
+ * The bar is a pill round the 36px charcoal send button and the 6px between, and takes the focus ring while its
+ * field has focus. The waveform is the one place terracotta moves.
  */
 export function Composer({
   label,
@@ -96,7 +96,7 @@ export function Composer({
         changeText("");
       }}
       className={cn(
-        "flex items-center gap-1.5 rounded-full bg-raised p-1.5 shadow-lifted",
+        "flex items-center gap-1.5 rounded-full bg-raised p-1.5 shadow-floating",
         "transition-[box-shadow] duration-hover ease-out",
         "has-[input:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus",
         className,
@@ -116,7 +116,7 @@ export function Composer({
         <div className="flex h-9 min-w-0 flex-1 items-center gap-2.5 text-label text-ink-3">
           <span aria-hidden="true" className="flex h-6 min-w-30 flex-1 items-center gap-0.625 overflow-hidden">
             {BARS.map((k) => (
-              <i key={k} style={{ "--k": k } as CSSProperties} className="wave-bar h-full w-0.75 shrink-0 rounded-full bg-accent" />
+              <i key={k} style={{ "--k": k } as CSSProperties} className="wave-bar h-full w-0.75 shrink-0 rounded-full bg-accent-bright" />
             ))}
           </span>
           <span>{listeningText}</span>
@@ -132,7 +132,7 @@ export function Composer({
           onChange={(event) => {
             changeText(event.target.value);
           }}
-          className="h-9 min-w-0 flex-1 bg-transparent px-2 text-body text-ink outline-none disabled:opacity-42"
+          className="h-9 min-w-0 flex-1 bg-transparent px-2 text-body text-ink caret-accent outline-none disabled:opacity-50"
         />
       )}
       <button
@@ -140,12 +140,11 @@ export function Composer({
         aria-label={sendLabel}
         disabled={disabled || !canSend}
         className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-full bg-accent text-ink-inverse shadow-primary",
-          "transition-[scale,background-color,opacity] duration-press ease-out",
-          "hover-fine:bg-accent-hover press:scale-96 disabled:opacity-42",
+          "grid size-9 shrink-0 place-items-center rounded-full material-charcoal veil detent",
+          "disabled:opacity-50",
         )}
       >
-        <ArrowUpIcon size={17} weight="bold" aria-hidden="true" />
+        <ArrowUpIcon size={17} weight="bold" aria-hidden="true" className="relative" />
       </button>
     </form>
   );

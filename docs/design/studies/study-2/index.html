@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liberty · Weather</title>
+<link rel="stylesheet" href="../shared/inter.css">
+<link rel="stylesheet" href="../shared/craft.css">
+<script src="../shared/icons.js"></script>
+<script src="../shared/interact.js"></script>
+<style>
+/* ───────────────────────── Study 2 · Weather ─────────────────────────
+   There is no chrome, only a place. The day is a sky that reads your
+   night and your mode; everything you touch is a soft sheet of milk glass
+   floating over it. Lockdown is the same horizon after dark. */
+:root{
+  --ink:#16171A; --ink2:#44474F; --ink3:#5A5E68;
+  --glass:rgb(255 255 255 / .64); --glass-hi:rgb(255 255 255 / .82); --glass-lo:rgb(255 255 255 / .42);
+  --edge:rgb(255 255 255 / .75); --hair:rgb(30 32 40 / .07);
+  --ember:#E07A52; --ember-ink:#A8461F; --live:#2E9B6B;
+  --sheet-shadow:0 0 0 1px rgb(30 32 40 / .05),0 1px 1px rgb(30 32 40 / .03),0 24px 50px -26px rgb(52 44 66 / .32);
+  --r-sheet:28px; --r-inner:18px; --focus:#16171A;
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;
+  color:var(--ink);letter-spacing:-0.008em;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#ECEDF0}
+body{font-size:14.5px;line-height:1.45;overflow:hidden}
+i,em,cite,var,dfn,address{font-style:normal}
+button,input,kbd,code,samp,pre,textarea,select{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0}
+a{color:inherit;text-decoration:none}
+.ph{flex:none;display:block}
+.num{font-variant-numeric:tabular-nums}
+.view{display:none}
+html[data-view=desktop] #desktop, html[data-view=mobile] #mobile, html[data-view=lockdown] #lockdown{display:block}
+html[data-view=lockdown],html[data-view=lockdown] body{background:#0A0B0F}
+
+/* ── the sky ── */
+.sky{position:absolute;inset:0;overflow:hidden;
+  background:
+    radial-gradient(60% 55% at 82% 10%,rgb(247 210 190 / .75),transparent 70%),
+    radial-gradient(55% 60% at 8% 0%,rgb(196 214 234 / .85),transparent 70%),
+    radial-gradient(50% 50% at 45% 70%,rgb(226 214 236 / .55),transparent 70%),
+    linear-gradient(180deg,#E6EAF0 0%,#EFECEE 55%,#F3ECE7 100%)}
+.horizon{position:absolute;inset-inline-start:0;inset-inline-end:0;bottom:0;height:62%;
+  background:url(../../../../backgrounds/natural-cabin.png) center 72%/cover;opacity:.62;filter:saturate(.75) brightness(1.06);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,rgb(0 0 0 / .65) 45%,#000 100%)}
+.grain{position:absolute;inset:0;opacity:.55;mix-blend-mode:soft-light;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ── atoms ── */
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);
+  border-radius:var(--r-sheet);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px rgb(255 255 255 / .35),var(--sheet-shadow)}
+.mark{display:block;color:var(--ink)}
+.mark svg{width:100%;height:100%;display:block}
+.orb{border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:500;position:relative;
+  background:radial-gradient(circle at 28% 22%,rgb(255 255 255 / .38) 0 6%,transparent 30%),radial-gradient(circle at 70% 85%,var(--o2),transparent 75%),var(--o1);
+  box-shadow:inset 0 -2px 6px rgb(0 0 0 / .14),inset 0 0 0 .5px rgb(0 0 0 / .12),0 4px 10px -4px var(--o2)}
+.orb.z{--o1:#3D6BA8;--o2:#1F4277}
+.orb.m{--o1:#446B31;--o2:#2A481F}
+.orb.s{--o1:#AD5329;--o2:#7A3314}
+.orb.l{--o1:#7A5585;--o2:#4E3458}
+.pill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:500;white-space:nowrap}
+.pill.ink{background:#18191D;color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255 / .12),0 6px 16px -8px rgb(0 0 0 / .5)}
+.pill.ink .ph{color:#fff}
+.pill.milk{background:var(--glass-hi);box-shadow:inset 0 1px 0 #fff,0 0 0 1px var(--hair),0 2px 6px -3px rgb(0 0 0 / .1)}
+.pill.bare{color:var(--ink2);padding:0 12px}
+.pill.sm{height:30px;padding:0 13px;font-size:13px}
+.check{width:22px;height:22px;border-radius:50%;flex:none;background:rgb(255 255 255 / .7);box-shadow:inset 0 0 0 1.5px rgb(30 32 40 / .32)}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.live{position:relative;width:8px;height:8px;flex:none}
+.live::before,.live::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--live)}
+.live::after{animation:ping 2.6s ease-out infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.5}100%{transform:scale(2.8);opacity:0}}
+
+/* ───────────────────────── Desktop ───────────────────────── */
+#desktop{position:relative;height:100vh}
+.dock{position:absolute;inset-inline-start:20px;top:50%;transform:translateY(-50%);width:64px;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:32px}
+.dock .mark{width:26px;height:26px;margin:4px 0 10px}
+.dock a{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink2);position:relative}
+.dock a.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--hair),0 4px 10px -4px rgb(0 0 0 / .18)}
+.dock .orb{width:32px;height:32px;font-size:13px}
+.dock hr{width:24px;border:0;height:1px;background:rgb(30 32 40 / .1);margin:6px 0}
+.dock .badge{position:absolute;top:6px;inset-inline-end:5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#18191D;color:#fff;font-size:10px;font-weight:500;display:grid;place-items:center}
+
+.stage{position:absolute;inset-inline:108px 408px;top:0;bottom:0;padding:22px 0 24px}
+.topline{display:flex;align-items:center;gap:12px;height:40px}
+.topline .when{font-size:14px;color:var(--ink2)}
+.topline .when b{font-weight:500;color:var(--ink)}
+.topline .sp{flex:1}
+.cmd{display:flex;align-items:center;gap:10px;height:40px;flex:0 1 300px;min-width:0;padding-block:0;padding-inline:14px 8px;border-radius:999px;color:var(--ink3);font-size:13.5px}
+.cmd .grow{flex:1}
+.keycap{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:7px;background:rgb(255 255 255 / .8);box-shadow:0 0 0 1px var(--hair),0 1px 0 rgb(0 0 0 / .06);font-size:11.5px;font-weight:500;color:var(--ink2);font-variant-numeric:tabular-nums}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+
+.greet{display:flex;align-items:flex-end;justify-content:space-between;margin-top:48px}
+.greet h1{font-size:56px;line-height:1.02;font-weight:400;letter-spacing:-0.04em}
+.greet p{font-size:17px;color:var(--ink2);margin-top:12px;letter-spacing:-0.012em;max-width:520px}
+.energy{display:flex;gap:6px;margin-top:22px}
+.energy .pill{height:34px;padding-block:0;padding-inline:12px 14px}
+.energy .pill:not(.ink){background:rgb(255 255 255 / .42);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .6);color:var(--ink2)}
+.night{width:220px;padding:16px 18px 16px;margin-bottom:4px}
+.night .lbl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);font-weight:500}
+.night .v{font-size:40px;font-weight:300;letter-spacing:-0.035em;line-height:1.1;margin-top:6px}
+.night .arc{margin-top:10px;height:6px;border-radius:3px;background:rgb(30 32 40 / .08);overflow:hidden}
+.night .arc i{display:block;height:100%;width:73%;border-radius:3px;background:linear-gradient(90deg,#8DA6C6,#E3A486)}
+.night .sub{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-top:7px}
+
+.sheets{display:grid;grid-template-columns:1fr 352px;gap:16px;margin-top:30px;align-items:start}
+.sheet{padding:10px}
+.sheet h2{padding-block:12px 4px;padding-inline:14px;font-size:17px;font-weight:500;letter-spacing:-0.02em;display:flex;align-items:baseline;justify-content:space-between}
+.sheet h2 span{font-size:13px;color:var(--ink3);font-weight:400;letter-spacing:0}
+.things{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.thing{display:flex;align-items:center;gap:14px;padding-block:14px;padding-inline:16px 14px;border-radius:var(--r-inner);background:rgb(255 255 255 / .9);box-shadow:inset 0 1px 0 rgb(255 255 255 / .9),0 0 0 1px rgb(30 32 40 / .04)}
+.thing.first{background:#fff;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(30 32 40 / .05),0 10px 24px -14px rgb(52 44 66 / .35)}
+.thing .t{flex:1;min-width:0}
+.thing b{display:block;font-size:15.5px;font-weight:500;letter-spacing:-0.015em}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:4px;font-size:13px;color:var(--ink2)}
+.meta > *{white-space:nowrap}
+.meta .orb{width:14px;height:14px;box-shadow:inset 0 0 0 .5px rgb(0 0 0 / .15)}
+.meta .sep{width:3px;height:3px;border-radius:50%;background:rgb(30 32 40 / .3)}
+.again{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;background:rgb(206 218 234 / .55);color:#2E4466;font-size:12px;font-weight:500}
+.thing .time{font-size:14px;color:var(--ink2)}
+
+.stack{display:flex;flex-direction:column;gap:16px}
+.wait{padding:20px}
+.wait .row{display:flex;align-items:center;gap:14px}
+.aura{width:52px;height:52px;flex:none;border-radius:50%;position:relative;display:grid;place-items:center}
+.aura::before{content:"";position:absolute;inset:-6px;border-radius:50%;
+  background:conic-gradient(from 0deg,#9DB4D6,#E7B39A,#C9B5DA,#9DB4D6);filter:blur(10px);opacity:.85;animation:drift 9s linear infinite}
+.aura::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgb(255 255 255 / .78);box-shadow:inset 0 1px 0 #fff}
+.aura .mark{position:relative;z-index:1;width:24px;height:24px;animation:turn 40s linear infinite}
+@keyframes drift{to{transform:rotate(360deg)}}
+@keyframes turn{to{transform:rotate(360deg)}}
+.wait .t{flex:1}
+.wait b{display:block;font-size:15px;font-weight:500;letter-spacing:-0.012em}
+.wait small{display:block;font-size:13px;color:var(--ink2)}
+.wait .clock{font-size:15px;font-weight:500}
+.wait .two{margin-top:16px;font-size:12.5px;color:var(--ink3);font-weight:500}
+.wait .minis{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wait .minis .pill{height:32px;padding-block:0;padding-inline:8px 12px;font-weight:400;font-size:13px}
+.wait .minis .check{width:18px;height:18px}
+.wait .minis em{font-style:normal;color:var(--ink3);font-size:12.5px}
+.mirror{padding:18px 20px;background:rgb(255 255 255 / .5)}
+.mirror .src{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2)}
+.mirror .src .sp{flex:1}
+.ro{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2);font-weight:500}
+.mirror h3{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:500;letter-spacing:-0.015em;margin:10px 0 3px}
+.mirror h3 .dot{background:var(--ember);box-shadow:0 0 0 4px rgb(224 122 82 / .18)}
+.mirror p{font-size:13.5px;color:var(--ink2)}
+.mirror .acts{display:flex;gap:6px;margin-top:14px}
+
+/* Liber */
+.liber{position:absolute;top:16px;inset-inline-end:16px;bottom:16px;width:376px;display:flex;flex-direction:column;border-radius:38px;overflow:hidden}
+.lhead{display:flex;align-items:center;gap:12px;padding:18px 18px 10px 18px}
+.lhead .face{width:40px;height:40px;border-radius:50%;position:relative;display:grid;place-items:center}
+.lhead .face::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 10%,transparent 50%),conic-gradient(from 200deg,#A9BEDD,#EBC0A8,#D3C1E2,#A9BEDD)}
+.lhead .face .mark{position:relative;width:20px;height:20px;color:#16171A}
+.lhead .t{flex:1}
+.lhead b{display:block;font-size:15px;font-weight:500}
+.lhead small{display:block;font-size:12.5px;color:var(--ink2)}
+.ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
+.stream{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:10px 16px 14px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 56px)}
+.when2{align-self:center;font-size:12px;color:var(--ink3);margin-bottom:4px}
+.bub{max-width:300px;padding:11px 15px;border-radius:22px;font-size:14.5px;line-height:1.45}
+.bub.l{background:rgb(255 255 255 / .92);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(30 32 40 / .04);border-end-start-radius:8px}
+.bub.me{align-self:flex-end;background:#1E2027;color:#F5F5F7;border-end-end-radius:8px}
+.receipt{display:flex;align-items:center;gap:10px;align-self:flex-start;height:38px;padding-block:0;padding-inline:8px 6px;border-radius:999px;background:rgb(255 255 255 / .55);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .7);font-size:13px;color:var(--ink2)}
+.receipt .ok{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--live);color:#fff}
+.receipt b{font-weight:500;color:var(--ink)}
+.receipt .pill{height:28px;padding:0 10px}
+.chips{display:flex;gap:6px;margin-top:2px}
+.prop{border-radius:30px;padding:16px;background:rgb(255 255 255 / .9);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(30 32 40 / .05),0 18px 36px -20px rgb(52 44 66 / .4)}
+.prop .why{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}
+.prop b{display:block;font-size:15px;font-weight:500;letter-spacing:-0.015em;margin:8px 0 4px}
+.prop p{font-size:13px;color:var(--ink2);margin-bottom:14px}
+.prop .acts{display:flex;gap:6px}
+.composer{margin:0 12px 12px;display:flex;align-items:center;gap:8px;height:52px;padding-block:0;padding-inline:18px 7px;border-radius:999px;background:rgb(255 255 255 / .86);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgb(30 32 40 / .05),0 10px 24px -14px rgb(52 44 66 / .35);font-size:14.5px;color:var(--ink3)}
+.composer .grow{flex:1}
+.send{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#18191D;color:#fff}
+
+/* ───────────────────────── Mobile ───────────────────────── */
+#mobile{position:relative;height:100vh;overflow:hidden}
+#mobile .horizon{height:52%}
+.mwrap{position:relative;padding:14px 18px 0}
+.mtop{display:flex;align-items:center;gap:8px;height:44px}
+.mtop .mark{width:24px;height:24px}
+.mtop .sp{flex:1}
+.mtop .orb{width:26px;height:26px;font-size:11.5px;margin-inline-start:-6px;box-shadow:0 0 0 2px rgb(240 238 240),inset 0 -2px 6px rgb(0 0 0 / .14)}
+.mgreet{margin-top:22px}
+.mgreet .when{font-size:13.5px;color:var(--ink2)}
+.mgreet h1{font-size:42px;font-weight:400;letter-spacing:-0.04em;line-height:1.05;margin-top:6px}
+.mgreet p{font-size:15.5px;color:var(--ink2);margin-top:8px}
+.mrow{display:flex;gap:8px;margin-top:16px;align-items:center}
+.mrow .pill{height:34px;padding-block:0;padding-inline:11px 13px}
+.mrow .pill:not(.ink){background:rgb(255 255 255 / .5);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .7);color:var(--ink2)}
+.msheet{margin-top:18px;padding:10px}
+.msheet .things{margin-top:6px}
+.msheet .thing{padding-block:12px;padding-inline:14px 12px;gap:12px}
+.msheet .thing b{font-size:15px}
+.mwait{margin-top:12px;padding:14px 16px;border-radius:24px}
+.mwait .aura{width:40px;height:40px}.mwait .aura .mark{width:19px;height:19px}
+.mbottom{position:absolute;inset-inline-start:12px;inset-inline-end:12px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.mliber{padding:10px;border-radius:30px 30px 34px 34px}
+.mliber .receipt{margin-block:2px 10px;margin-inline:2px 0}
+.mliber .composer{margin:0;height:48px}
+.mdock{display:flex;justify-content:space-around;align-items:center;height:64px;border-radius:32px;padding:0 8px}
+.mdock a{width:52px;height:48px;border-radius:24px;display:grid;place-items:center;color:var(--ink2);position:relative}
+.mdock a.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--hair),0 4px 10px -4px rgb(0 0 0 / .18)}
+.mdock .badge{position:absolute;top:6px;inset-inline-end:10px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#18191D;color:#fff;font-size:10px;font-weight:500;display:grid;place-items:center}
+
+/* ───────────────────────── Lockdown · the same place after dark ───────────────────────── */
+#lockdown{position:relative;height:100vh;color:#F3F3F5;
+  --ink:#F3F3F5;--ink2:#BDBFC8;--ink3:#9A9DA8;--hair:rgb(255 255 255 / .08)}
+#lockdown .sky{background:
+    radial-gradient(55% 50% at 15% 0%,rgb(54 70 110 / .55),transparent 70%),
+    radial-gradient(45% 40% at 88% 92%,rgb(214 102 52 / .30),transparent 70%),
+    radial-gradient(60% 60% at 60% 30%,rgb(30 34 52 / .7),transparent 75%),
+    linear-gradient(180deg,#0C0E15 0%,#0B0C11 60%,#120E0E 100%)}
+#lockdown .horizon{opacity:.55;filter:brightness(.32) saturate(.7) contrast(1.15) hue-rotate(-8deg)}
+#lockdown .grain{opacity:.35;mix-blend-mode:screen}
+.stars{position:absolute;inset:0 0 50% 0;opacity:.55;
+  background-image:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 32% 8%,#fff,transparent),radial-gradient(1px 1px at 58% 22%,#fff,transparent),radial-gradient(1px 1px at 71% 12%,#fff,transparent),radial-gradient(1px 1px at 44% 34%,#fff,transparent),radial-gradient(1.5px 1.5px at 84% 30%,#fff,transparent),radial-gradient(1px 1px at 22% 40%,#fff,transparent),radial-gradient(1px 1px at 64% 6%,#fff,transparent)}
+.dglass{background:rgb(22 24 32 / .55);-webkit-backdrop-filter:blur(30px) saturate(1.3);backdrop-filter:blur(30px) saturate(1.3);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .08),inset 0 0 0 1px rgb(255 255 255 / .06),0 30px 60px -30px rgb(0 0 0 / .8)}
+#lockdown .dock{border-radius:32px}
+#lockdown .dock a{color:#8F929C}
+#lockdown .dock a.on{opacity:1;background:rgb(255 255 255 / .1);color:#FFC5AE;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .1)}
+#lockdown .dock .orb{filter:saturate(.35) brightness(.75)}
+#lockdown .dock .mark{color:#F3F3F5}
+#lockdown .dock hr{background:rgb(255 255 255 / .1)}
+.vow{position:absolute;inset-inline:108px 408px;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding-top:64px}
+.big{font-size:148px;line-height:1;font-weight:200;letter-spacing:-0.055em;margin-top:40px;font-variant-numeric:tabular-nums}
+.big span{color:var(--ink3)}
+.vow .sub{font-size:17px;color:var(--ink2);margin-top:12px;text-align:center}
+.vow .sub b{color:var(--ink);font-weight:500}
+.blocks{display:flex;gap:8px;margin-top:22px}
+.blocks .pill{height:32px;font-weight:400;font-size:13px;color:var(--ink2);padding-block:0;padding-inline:10px 13px}
+.gaunt{margin-top:34px;width:560px;padding:24px;border-radius:30px}
+.gaunt .top{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--ink2)}
+.gaunt .top b{font-weight:500;color:var(--ink)}
+.steps{display:flex;gap:6px;align-items:center}
+.steps i{width:10px;height:10px;border-radius:50%;background:rgb(255 255 255 / .16)}
+.steps i.done{background:#9A9DA8}
+.steps i.cur{background:var(--ember);box-shadow:0 0 0 4px rgb(224 122 82 / .22)}
+.roast{font-size:21px;line-height:1.42;font-weight:400;letter-spacing:-0.02em;margin-top:16px}
+.typeit{margin-top:18px;font-size:12.5px;color:var(--ink3)}
+.field{margin-top:8px;padding:14px 18px;border-radius:18px;background:rgb(0 0 0 / .35);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .08);font-size:15px;color:var(--ink3)}
+.field u{text-decoration:none;color:var(--ink)}
+.caret{display:inline-block;width:2px;height:17px;background:var(--ember);vertical-align:-3px;margin:0 1px}
+.gaunt .acts{display:flex;gap:8px;align-items:center;margin-top:18px}
+.pill.moon{background:#F3F3F5;color:#14151A;box-shadow:0 8px 20px -10px rgb(255 255 255 / .4)}
+.pill.later{color:var(--ink3);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .12)}
+#lockdown .liber .bub.l{background:rgb(255 255 255 / .08);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .06);color:var(--ink)}
+#lockdown .liber .bub.me{background:rgb(255 255 255 / .9);color:#14151A}
+#lockdown .composer{background:rgb(255 255 255 / .07);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .08);color:var(--ink3)}
+#lockdown .send{background:#F3F3F5;color:#14151A}
+#lockdown .lhead .face::before{background:radial-gradient(circle at 35% 30%,rgb(255 255 255 / .6) 0 8%,transparent 50%),conic-gradient(from 200deg,#3B4A6E,#B9653F,#4B3D63,#3B4A6E)}
+#lockdown .lhead .face .mark{color:#F3F3F5}
+#lockdown .ib{color:var(--ink2)}
+/* dock labels: wayfinding without permanent chrome; origin at the dock */
+.dock a[aria-label]::after{content:attr(aria-label);position:absolute;inset-inline-start:calc(100% + 14px);top:50%;white-space:nowrap;
+  height:28px;display:flex;align-items:center;padding-inline:10px;border-radius:9px;background:#18191D;color:#fff;font-size:12.5px;font-weight:500;letter-spacing:0;
+  opacity:0;transform:translateY(-50%) scale(.96);transform-origin:left center;transition:opacity 125ms var(--ease-out),transform 125ms var(--ease-out);pointer-events:none;z-index:5}
+[dir=rtl] .dock a[aria-label]::after{transform-origin:right center}
+.dock a:focus-visible::after{opacity:1;transform:translateY(-50%)}
+@media (hover:hover) and (pointer:fine){
+  .dock a:hover::after{opacity:1;transform:translateY(-50%)}
+  .dock a:not(.on):hover{background:rgb(255 255 255 / .55);color:var(--ink)}
+  .pill.bare:hover{background:rgb(255 255 255 / .55);color:var(--ink)}
+  .pill.milk:hover{background:#fff}
+  .ib:hover{background:rgb(255 255 255 / .6);color:var(--ink)}
+  #lockdown .dock a:not(.on):hover{background:rgb(255 255 255 / .08)}
+}
+.is-done .check{background:#18191D;box-shadow:none;color:#fff}
+.is-done .t b{color:var(--ink3)}
+.pill .ph-play{margin-inline-start:1px}
+#lockdown{--focus:#F3F3F5}
+#mobile .mwrap{padding-top:max(14px,env(safe-area-inset-top))}
+#mobile .thing .pill{width:40px;height:40px;padding:0;justify-content:center}
+@media (prefers-reduced-transparency:reduce){
+  .glass{background:#F7F7F8;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .dglass{background:#16181F;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (prefers-contrast:more){.glass{background:#fff;box-shadow:0 0 0 1px rgb(0 0 0 / .4)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════════ DESKTOP ═════════════════════════ -->
+<div class="view" id="desktop">
+  <div class="sky"><div class="horizon"></div><div class="grain"></div></div>
+
+  <nav class="dock glass" aria-label="Liberty">
+    <span class="mark" data-mark="liberty"></span>
+    <a class="on" href="#" aria-current="page" aria-label="Today" data-i="SunHorizon:fill:20"></a>
+    <a href="#" aria-label="Inbox" data-i="Tray:regular:20"><span class="badge num">3</span></a>
+    <a href="#" aria-label="Learn" data-i="GraduationCap:regular:20"></a>
+    <hr>
+    <a href="#" aria-label="Zitemaker"><span class="orb z">Z</span></a>
+    <a href="#" aria-label="Minecraft"><span class="orb m">M</span></a>
+    <a href="#" aria-label="Startup"><span class="orb s">S</span></a>
+    <a href="#" aria-label="Life"><span class="orb l">L</span></a>
+    <hr>
+    <a href="#" aria-label="Lockdown" data-i="LockSimple:regular:20"></a>
+  </nav>
+
+  <main class="stage">
+    <div class="topline">
+      <span class="when">Monday, 7 December · <b class="num">08:41</b></span>
+      <span class="sp"></span>
+      <span class="cmd glass"><span data-i="MagnifyingGlass:regular:16"></span><span class="grow">Ask Liber or jump anywhere</span><kbd class="keycap">Ctrl K</kbd></span>
+    </div>
+
+    <div class="greet">
+      <div>
+        <h1>Good morning.</h1>
+        <p>Short night, so today is three things. The scary one goes first.</p>
+        <div class="energy" aria-label="Energy" data-seg="ink">
+          <button class="pill ink" data-i="BatteryLow:regular:16">Low battery</button>
+          <button class="pill" data-i="BatteryMedium:regular:16">Normal</button>
+          <button class="pill" data-i="BatteryFull:regular:16">Full send</button>
+        </div>
+      </div>
+      <div class="night glass">
+        <div class="lbl">Last night</div>
+        <div class="v num">5h 50m</div>
+        <div class="arc"><i></i></div>
+        <div class="sub num"><span>01:20</span><span>07:10</span></div>
+      </div>
+    </div>
+
+    <div class="sheets">
+      <section class="sheet glass" data-tally>
+        <h2>Three things <span class="num" data-count>0 of 3</span></h2>
+        <div class="things">
+          <div class="thing first"><span class="check"></span>
+            <div class="t"><b>Fix the vanishing shop signs</b>
+              <div class="meta"><span class="orb m"></span>Minecraft<span class="sep"></span><span class="num">about 90 min</span><span class="again" data-i="ArrowCounterClockwise:regular:12">Back from Saturday</span></div></div>
+            <button class="pill ink" data-i="Play:fill:13">Start</button></div>
+          <div class="thing"><span class="check"></span>
+            <div class="t"><b>Reply to Nadia about the landing page</b>
+              <div class="meta"><span class="orb z"></span>Zitemaker<span class="sep"></span><span class="num">10 min</span></div></div>
+            <button class="pill milk sm">Open draft</button></div>
+          <div class="thing"><span class="check"></span>
+            <div class="t"><b>Gym, push day</b>
+              <div class="meta"><span class="orb l"></span>Life</div></div>
+            <span class="time num">18:00</span></div>
+        </div>
+      </section>
+
+      <div class="stack">
+        <section class="wait glass">
+          <div class="row">
+            <span class="aura"><span class="mark" data-mark="liber"></span></span>
+            <div class="t"><b>Claude Code is working</b><small>Tracing the sign save path</small></div>
+            <span class="clock num">03:12</span>
+          </div>
+          <div class="two">While you wait</div>
+          <div class="minis">
+            <span class="pill milk"><span class="check"></span>Refill your water <em class="num">1 min</em></span>
+            <span class="pill milk"><span class="check"></span>One Discord ticket <em class="num">2 min</em></span>
+          </div>
+        </section>
+        <section class="mirror glass">
+          <div class="src"><span data-i="GithubLogo:regular:16"></span>GitHub · vaultshop<span class="sp"></span><span class="ro" data-i="Eye:regular:13">Mirror</span><span class="num" style="color:var(--ink3);margin-inline-start:6px">8m</span></div>
+          <h3><span class="dot"></span>Tests failed on main</h3>
+          <p>persistsSignsAfterRestart expected 4 signs, found 0.</p>
+          <div class="acts"><button class="pill milk sm" data-i="ChatCircle:regular:14">Pull into chat</button><button class="pill bare sm">Done</button></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <aside class="liber glass" aria-label="Liber">
+    <div class="lhead"><span class="face"><span class="mark" data-mark="liber"></span></span>
+      <div class="t"><b>Liber</b><small>Looking at Today with you</small></div>
+      <span class="ib" data-i="ClockCounterClockwise:regular:18"></span><span class="ib" data-i="SidebarSimple:regular:18"></span></div>
+    <div class="stream">
+      <div class="when2 num">07:52</div>
+      <div class="bub l">Morning. You were up until 01:20, so I kept today to three things.</div>
+      <div class="receipt" data-undo="Gym is back at <span class=&quot;num&quot;>17:00</span>"><span class="ok" data-i="Check:bold:12"></span><span class="rtext">Moved <b>gym</b> to <span class="num">18:00</span></span><button class="pill bare" data-i="ArrowCounterClockwise:regular:13">Undo</button></div>
+      <div class="bub me">ugh the sign bug is lowkey scaring me</div>
+      <div class="bub l">It's probably one listener saving too early. Want just the first five minutes of it?</div>
+      <div class="chips"><button class="pill milk sm" data-i="Scissors:regular:13">Shrink it</button><button class="pill bare sm">Not yet</button></div>
+      <div class="prop">
+        <div class="why" data-i="ShieldCheck:regular:14">From a Discord message, so I'm asking first</div>
+        <b>Add “Signs vanish after restart” to Minecraft?</b>
+        <p>A new VaultShop 2.4 task, linked to the failing test.</p>
+        <div class="acts"><button class="pill ink sm">Add task</button><button class="pill bare sm">Dismiss</button></div>
+      </div>
+    </div>
+    <div class="composer"><span class="grow">Ramble to Liber</span><span class="ib" data-i="Microphone:regular:19"></span><span class="send" data-i="ArrowUp:bold:16"></span></div>
+  </aside>
+</div>
+
+<!-- ═════════════════════════ MOBILE ═════════════════════════ -->
+<div class="view" id="mobile">
+  <div class="sky"><div class="horizon"></div><div class="grain"></div></div>
+  <div class="mwrap">
+    <div class="mtop"><span class="mark" data-mark="liberty"></span><span class="sp"></span>
+      <span class="orb z">Z</span><span class="orb m">M</span><span class="orb s">S</span><span class="orb l">L</span></div>
+    <div class="mgreet">
+      <div class="when">Monday, 7 December · <span class="num">08:41</span></div>
+      <h1>Good morning.</h1>
+      <p>Short night, so today is three things.</p>
+      <div class="mrow"><button class="pill ink" data-i="BatteryLow:regular:15">Low battery</button><span class="pill" data-i="MoonStars:regular:15"><span class="num">5h 50m</span></span></div>
+    </div>
+    <section class="sheet glass msheet" data-tally>
+      <h2>Three things <span class="num" data-count>0 of 3</span></h2>
+      <div class="things">
+        <div class="thing first"><span class="check"></span><div class="t"><b>Fix the vanishing shop signs</b>
+          <div class="meta"><span class="orb m"></span>Minecraft<span class="again" data-i="ArrowCounterClockwise:regular:11">Saturday</span></div></div>
+          <button class="pill ink sm" aria-label="Start" data-i="Play:fill:13"></button></div>
+        <div class="thing"><span class="check"></span><div class="t"><b>Reply to Nadia</b>
+          <div class="meta"><span class="orb z"></span>Zitemaker<span class="sep"></span>Draft ready</div></div></div>
+        <div class="thing"><span class="check"></span><div class="t"><b>Gym, push day</b>
+          <div class="meta"><span class="orb l"></span>Life<span class="sep"></span><span class="num">18:00</span></div></div></div>
+      </div>
+    </section>
+    <section class="wait glass mwait">
+      <div class="row"><span class="aura"><span class="mark" data-mark="liber"></span></span>
+        <div class="t"><b>Claude Code is working</b><small>One Discord ticket while you wait?</small></div><span class="clock num">03:12</span></div>
+    </section>
+  </div>
+  <div class="mbottom">
+    <div class="mliber glass">
+      <div class="receipt" data-undo="Gym is back at <span class=&quot;num&quot;>17:00</span>"><span class="ok" data-i="Check:bold:12"></span><span class="rtext">Moved <b>gym</b> to <span class="num">18:00</span></span><button class="pill bare" data-i="ArrowCounterClockwise:regular:13">Undo</button></div>
+      <div class="composer"><span class="grow">Ramble to Liber</span><span class="ib" data-i="Microphone:regular:19"></span><span class="send" data-i="ArrowUp:bold:16"></span></div>
+    </div>
+    <nav class="mdock glass">
+      <a class="on" href="#" aria-current="page" aria-label="Today" data-i="SunHorizon:fill:22"></a>
+      <a href="#" aria-label="Spaces" data-i="SquaresFour:regular:22"></a>
+      <a href="#" aria-label="Inbox" data-i="Tray:regular:22"><span class="badge num">3</span></a>
+      <a href="#" aria-label="Learn" data-i="GraduationCap:regular:22"></a>
+      <a href="#" aria-label="Lockdown" data-i="LockSimple:regular:22"></a>
+    </nav>
+  </div>
+</div>
+
+<!-- ═════════════════════════ LOCKDOWN ═════════════════════════ -->
+<div class="view" id="lockdown">
+  <div class="sky"><div class="stars"></div><div class="horizon"></div><div class="grain"></div></div>
+  <nav class="dock dglass" aria-label="Liberty">
+    <span class="mark" data-mark="liberty"></span>
+    <a href="#" aria-label="Today" data-i="SunHorizon:regular:20"></a>
+    <a href="#" aria-label="Inbox" data-i="Tray:regular:20"></a>
+    <a href="#" aria-label="Learn" data-i="GraduationCap:regular:20"></a>
+    <hr>
+    <a href="#" aria-label="Zitemaker"><span class="orb z">Z</span></a>
+    <a href="#" aria-label="Minecraft" style="opacity:1"><span class="orb m" style="filter:none">M</span></a>
+    <a href="#" aria-label="Startup"><span class="orb s">S</span></a>
+    <a href="#" aria-label="Life"><span class="orb l">L</span></a>
+    <hr>
+    <a class="on" href="#" aria-label="Lockdown" data-i="LockSimple:fill:20"></a>
+  </nav>
+  <main class="vow">
+    <div class="big">2:49<span>:12</span></div>
+    <div class="sub">Locked in on the VaultShop sign fix until <b class="num">12:30</b>. You chose this at <span class="num">09:41</span>.</div>
+    <div class="blocks">
+      <span class="pill dglass" data-i="Prohibit:regular:14">X</span>
+      <span class="pill dglass" data-i="Prohibit:regular:14">YouTube</span>
+      <span class="pill dglass" data-i="Prohibit:regular:14">Steam and games</span>
+      <span class="pill dglass" data-i="Prohibit:regular:14">Adult sites</span>
+    </div>
+    <section class="gaunt dglass">
+      <div class="top"><b>You asked to open X</b><span class="steps" aria-label="Step 2 of 3"><i class="done"></i><i class="cur"></i><i></i></span></div>
+      <div class="roast">You locked this 34 minutes ago to fix the shop signs. The signs are still vanishing. X will still be dumb at 12:30.</div>
+      <div class="typeit">Type it out to reach step 3</div>
+      <div class="field"><u>I am choosing the timeline over</u><span class="caret"></span>the shop signs.</div>
+      <div class="acts"><button class="pill moon">Stay locked</button><button class="pill later"><span class="num">0:45</span> until you can keep going</button></div>
+    </section>
+  </main>
+  <aside class="liber dglass" aria-label="Liber">
+    <div class="lhead"><span class="face"><span class="mark" data-mark="liber"></span></span>
+      <div class="t"><b>Liber</b></div><span class="ib" data-i="SidebarSimple:regular:18"></span></div>
+    <div class="stream">
+      <div class="when2 num">09:41</div>
+      <div class="bub l">Locked until 12:30. I'll keep Claude Code's updates coming, everything else waits.</div>
+      <div class="when2 num">10:14</div>
+      <div class="bub me">open X for 5 min, I need to check something</div>
+      <div class="bub l">Check what, exactly? Say it out loud and I'll find it for you without the feed.</div>
+    </div>
+    <div class="composer"><span class="grow">Tell Liber what's pulling you</span><span class="send" data-i="ArrowUp:bold:16"></span></div>
+  </aside>
+</div>
+</body>
+</html>

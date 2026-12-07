@@ -18,6 +18,10 @@ export interface DrawerProps extends Omit<ComponentProps<"aside">, "children" | 
   footer?: ReactNode;
   /** The scrolling body. It fades under the header and the footer. */
   children: ReactNode;
+  /** A panel that sits flush in a frame: square corners and a hairline on its start edge, not a raised card. A sheet on a phone is the same. */
+  flush?: boolean;
+  /** A translucent panel that lets the scene behind it through, for Lockdown. */
+  glass?: boolean;
 }
 
 const INTERACTIVE = "button, a, input, textarea, select, [role='button']";
@@ -35,14 +39,14 @@ function offsetOf(sheet: HTMLElement): number {
 
 /**
  * The Liber panel. On a wide window it is a card in the layout that slides 24px in from the side
- * while it fades, in 240ms, and goes quicker; closed it is `inert`, so nothing in it can be
+ * while it fades, in 280ms, and goes quicker; closed it is `inert`, so nothing in it can be
  * reached. At 640px and below it becomes a bottom sheet with a grab handle,
  * and the page behind it dims under a scrim that fades with it and closes it on a tap. The sheet follows
  * the pointer 1:1, lets go of what the release velocity carries it to, and either springs
  * back or off the bottom. Pulled upward it resists. Grab it again while it is still moving
  * and it carries on from where it is, not from where it was headed.
  */
-export function Drawer({ label, open, onOpenChange, header, footer, children, className, onKeyDown, ...props }: DrawerProps) {
+export function Drawer({ label, open, onOpenChange, header, footer, children, flush = false, glass = false, className, onKeyDown, ...props }: DrawerProps) {
   const sheet = useRef<HTMLElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const flight = useRef<Flight | null>(null);
@@ -156,7 +160,9 @@ export function Drawer({ label, open, onOpenChange, header, footer, children, cl
           if (event.key === "Escape" && !event.defaultPrevented && event.currentTarget.contains(event.target as Node)) onOpenChange(false);
         }}
         className={cn(
-          "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-drawer shadow-raised drawer-motion",
+          "flex min-h-0 min-w-0 flex-col overflow-hidden drawer-motion",
+          flush ? "rounded-none shadow-flush" : "rounded-2xl shadow-raised",
+          glass ? "bg-glass-strong backdrop-blur-glass" : "bg-drawer",
           "max-sheet:fixed max-sheet:inset-x-0 max-sheet:bottom-0 max-sheet:z-(--z-drawer) max-sheet:h-(--size-sheet) max-sheet:rounded-t-2xl max-sheet:rounded-b-none max-sheet:shadow-floating",
           className,
         )}

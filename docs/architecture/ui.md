@@ -10,11 +10,10 @@
 - **Structural Discipline Kept from Zitemaker:** Inset raised main frame, nested radii, measured OKLCH contrast floors, crisp spacing, and responsive press/spring physics.
 
 ## 2. Typography & Expressive Components
-- **Typography with Voice:**
-  - **Serif (sparing):** used only for room greetings/titles and Liber's spoken lines; never on the design-system docs. The owner's own face in [`fonts/`](../../fonts/) ("Anthropic Serif" folder; internal family names `Serif Display` and `Serif Text`). Display for page titles and greetings, Text for Liber's longer editorial moments.
-  - **Sans:** **Geist** for the interface, including timestamps (with tabular numbers).
+- **Pure Sans Typography (Strictly No Serif, No Monospace):**
+  - **Sans only:** Clean humanist sans (`Inter` / SF-Pro discipline, `400` and `500` weights, tight optical tracking, `font-variant-numeric: tabular-nums` for times, durations, and counters).
+  - **Strictly prohibited:** No serif text anywhere, and no monospace (`mono` / pixel-mono) text anywhere (avoids the tech-bro vibe).
   - **No italics** anywhere.
-  - **Mono:** avoided by preference. Where one is truly needed (e.g. coding-agent status, Lockdown timer), use **Geist Pixel**.
 - **Components with Personality & Weight:**
   - Tactile micro-interactions (habit checks that feel satisfying without childish gamification, crisp inline diff / 1-click Undo chips, a physical breaker-switch feel for Lockdown).
   - Living ambient presence for **Liber** (quiet visual state when thinking or watching a coding agent—never a generic spinner).
@@ -34,7 +33,7 @@ Liberty uses one consistent outer frame around purpose-built interfaces for each
 ## 4. Per-Space Customization
 - Every Space lets you customize its own subtle visual atmosphere (accent hue, gradient/texture/surface treatment) and page layout/modules, while keeping Liberty's core shell cohesive and calm.
 
-- **Scenery sources:** the owner's picks from [backgrounds.supply](https://backgrounds.supply/freebies), in three families: **natural** (atmospheric landscapes), **halftone** (landmarks) and **mesh gradients**. Originals live in [`backgrounds/`](../../backgrounds/). The licence allows use inside apps but not redistributing the files on their own, so keep them out of public repositories.
+- **Scenery sources:** the owner's picks from [backgrounds.supply](https://backgrounds.supply/freebies), as real places, not gradients: the **natural** photographs (Cabin, Falls, Oasis). The painted **atmosphere** ridgeline (Dawn, Golden hour and Night, which is Lockdown's ground) lives with the Study 1 v2 art in `docs/design/studies/study-1-v2/art/`, and **Paper** is the clean sheet with no picture. Originals live in [`backgrounds/`](../../backgrounds/). The licence allows use inside apps but not redistributing the files on their own, so keep them out of public repositories.
 
 ## 5. Hackability, Modules & Liber-Driven Customization
 - **Data-Driven Live Customization (Liber-accessible with Undo):** Space layouts, widgets, custom filtered views, visual atmospheres/themes, custom trackers, and shortcuts live as structured config in Postgres (`items` / workspace config)—never hardcoded. In an untainted session, Liber can adjust layouts, add/remove widgets, or simplify views live with a 1-click Undo receipt (in a tainted session, downgraded to a 1-click inline proposal).

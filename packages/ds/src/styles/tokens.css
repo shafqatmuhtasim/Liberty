@@ -1,11 +1,19 @@
 /*
  * Liberty tokens. The only file where raw colours, lengths and timings may live.
- * The look is Riso, Soft: two inks (cobalt and fluoro pink) on paper, with shape from white, tint
- * and soft cobalt shadows instead of outlines. Reference: prototypes/layouts/reference-soft.html.
+ * The look is Study 1 v2, the Instrument: a calm zinc ladder (rail, canvas, card), crisp 1px hairlines,
+ * near-black charcoal pills with a bevel, one terracotta hardware accent, quiet emerald for "live", organic
+ * Space orbs, and Lockdown as the same ridgeline after dark ([data-mode="lockdown"]).
+ *
+ * Three tiers:
+ *   1. primitives  --color-zinc-*, -terra-*, -emerald-*, -red-*, -obsidian-*, -ember-*  (OKLCH, no meaning)
+ *   2. semantic    --color-ink, -raised, -accent, -line ...  (what a surface or ink is FOR; Lockdown re-binds these)
+ *   3. component   --color-primary-*, -meter-*, -knob-*, --shadow-*, --transition-duration-*  (one part of one control)
  *
  * `static` keeps every variable in the output, so components and the playground can read any
  * token with var() or getComputedStyle without Tailwind having to see a class first.
  * Each `--color-*` line must stay on one line: packages/ds/scripts/contrast.mjs reads this file.
+ * Variables that hold a var() are resolved where they are declared, so every token that mentions a colour and
+ * has to change in Lockdown (the shadows) is declared again in the Lockdown block at the foot of this file.
  */
 @theme static {
   /* Start from nothing: no stock palette, sizes, radii or weights leak in. */
@@ -17,143 +25,299 @@
   --font-*: initial;
   --font-weight-*: initial;
 
-  /* Ink: a deep cobalt, never black. ink-3 must pass 4.5:1 on every surface; ink-4 is decorative strokes only, never text. */
-  --color-ink: #0a1a5c;
-  --color-ink-2: #2e3f8c;
-  --color-ink-3: #5565a6;
-  --color-ink-4: #b3bfeb;
-  /* Outline of a control in its resting state (check ring, field border). WCAG 1.4.11: 3:1 on raised, surface, sunken and drawer. */
-  --color-control-line: #7789d8;
+  /* ── Tier 1 · primitives (OKLCH) ─────────────────────────────────────────────────────────── */
+  /* Zinc: a neutral with the faintest cool lean. 25/50 are the rail and the canvas, never yellow. */
+  --color-white: oklch(1 0 0);
+  --color-zinc-25: oklch(0.991 0 0);
+  --color-zinc-50: oklch(0.985 0 0);
+  --color-zinc-75: oklch(0.976 0.001 286.4);
+  --color-zinc-100: oklch(0.967 0.001 286.4);
+  --color-zinc-125: oklch(0.953 0.003 286.3);
+  --color-zinc-150: oklch(0.947 0.003 286.3);
+  --color-zinc-200: oklch(0.917 0.005 286.3);
+  --color-zinc-300: oklch(0.871 0.005 286.3);
+  --color-zinc-400: oklch(0.712 0.013 286.1);
+  --color-zinc-500: oklch(0.636 0.013 286);
+  --color-zinc-600: oklch(0.531 0.014 285.9);
+  --color-zinc-700: oklch(0.442 0.015 285.8);
+  --color-zinc-800: oklch(0.335 0.01 285.8);
+  --color-zinc-900: oklch(0.21 0.006 285.9);
+  /* Charcoal: the bevelled pill, top to bottom, and the dark edge ring round it. */
+  --color-charcoal-top: oklch(0.351 0.012 285.8);
+  --color-charcoal-mid: oklch(0.254 0.009 285.7);
+  --color-charcoal-bot: oklch(0.211 0.008 285.7);
+  --color-charcoal-edge: oklch(0.179 0.004 286);
+  /* Terracotta: the hardware accent. 500 and 600 are lit metal, 700 to 800 the shade, 900 is the one that carries words. */
+  --color-terra-100: oklch(0.931 0.023 45.6);
+  --color-terra-150: oklch(0.91 0.028 46.1);
+  --color-terra-300: oklch(0.776 0.09 40.7);
+  --color-terra-500: oklch(0.676 0.128 38.6);
+  --color-terra-600: oklch(0.639 0.134 39.4);
+  --color-terra-700: oklch(0.589 0.148 37.8);
+  --color-terra-800: oklch(0.564 0.135 39.4);
+  --color-terra-900: oklch(0.515 0.131 37.7);
+  /* Emerald: "live" and "done", never decoration. */
+  --color-emerald-400: oklch(0.672 0.132 159.2);
+  --color-emerald-500: oklch(0.624 0.127 158.5);
+  --color-emerald-600: oklch(0.565 0.117 158.2);
+  --color-emerald-700: oklch(0.516 0.108 157.9);
+  /* Red: one deep, calm red for the final destructive step only. */
+  --color-red-100: oklch(0.948 0.02 25.2);
+  --color-red-600: oklch(0.501 0.178 28.7);
+  --color-red-700: oklch(0.428 0.149 28.7);
+  /* Obsidian and ember: Lockdown's night and the one warm light in it. */
+  --color-obsidian-950: oklch(0.135 0.007 269);
+  --color-obsidian-900: oklch(0.155 0.009 274.3);
+  --color-obsidian-850: oklch(0.179 0.01 276.4);
+  --color-obsidian-800: oklch(0.211 0.012 277.9);
+  --color-obsidian-700: oklch(0.246 0.013 278.9);
+  --color-obsidian-600: oklch(0.279 0.015 279.8);
+  --color-obsidian-500: oklch(0.291 0.015 279.8);
+  --color-obsidian-300: oklch(0.65 0.016 285.9);
+  --color-obsidian-150: oklch(0.786 0.014 286.1);
+  --color-obsidian-100: oklch(0.86 0.01 286.2);
+  --color-obsidian-50: oklch(0.967 0.001 286.4);
+  --color-ember-200: oklch(0.84 0.092 41.4);
+  --color-ember-400: oklch(0.782 0.133 42.1);
+  --color-ember-500: oklch(0.707 0.156 39.9);
+  --color-ember-600: oklch(0.59 0.159 37.6);
+  /* Space orbs: a light and a deep stop each, for the four built-in spaces. Any other space is the same two
+     stops at its own hue (see the space-hued utility). */
+  --color-orb-zitemaker-1: oklch(0.766 0.077 251.2);
+  --color-orb-zitemaker-2: oklch(0.538 0.116 256.1);
+  --color-orb-minecraft-1: oklch(0.795 0.091 132.4);
+  --color-orb-minecraft-2: oklch(0.53 0.107 137.6);
+  --color-orb-startup-1: oklch(0.814 0.088 53.7);
+  --color-orb-startup-2: oklch(0.6 0.139 45.6);
+  --color-orb-life-1: oklch(0.821 0.055 324.1);
+  --color-orb-life-2: oklch(0.549 0.097 319.4);
+  --color-orb-spec: rgb(255 255 255 / 0.85);
+  --color-orb-rim: rgb(255 255 255 / 0.28);
+  --color-orb-edge: rgb(0 0 0 / 0.12);
+
+  /* ── Tier 2 · semantic (daylight) ────────────────────────────────────────────────────────── */
+  /* Surfaces: rail (the chrome and the page behind the frame), canvas (the framed page), raised (a card), sunken
+     (a recessed well). surface is the page the cards sit on: the canvas. */
+  --color-rail: var(--color-zinc-50);
+  --color-canvas: var(--color-zinc-25);
+  --color-surface: var(--color-canvas);
+  --color-raised: var(--color-white);
+  --color-sunken: var(--color-zinc-100);
+  --color-sunken-active: var(--color-zinc-150);
+  --color-drawer: var(--color-white);
+
+  /* Ink: charcoal, never pure black. ink-3 passes 4.5:1 on every surface; ink-4 is decorative strokes only, never text. */
+  --color-ink: var(--color-zinc-900);
+  --color-ink-2: var(--color-zinc-700);
+  --color-ink-3: var(--color-zinc-600);
+  --color-ink-4: var(--color-zinc-400);
   --color-ink-muted: var(--color-ink-3);
-  --color-ink-inverse: #ffffff;
-  --color-ink-hover: #06113f;
+  --color-ink-inverse: var(--color-zinc-50);
+  /* Words laid over a painted scene: a notch darker than ink-2, so they read on the sky. */
+  --color-ink-art: var(--color-zinc-800);
+  /* The outline of a control at rest (check ring, field border). WCAG 1.4.11: 3:1 on raised, surface, sunken and drawer. */
+  --color-control-line: var(--color-zinc-500);
+  --color-focus: var(--color-zinc-900);
   /* Under prefers-contrast: more (see base.css) the muted ink and the hairlines get stronger. */
-  --color-ink-3-more: #3d4d94;
-  --color-ink-4-more: #6f7fc4;
-  --color-line-more: rgb(10 26 92 / 0.3);
-  --color-line-2-more: rgb(10 26 92 / 0.45);
+  --color-ink-3-more: var(--color-zinc-700);
+  --color-ink-4-more: var(--color-zinc-500);
+  --color-line-more: rgb(24 24 27 / 0.3);
+  --color-line-2-more: rgb(24 24 27 / 0.45);
 
-  /* Surfaces: paper. canvas is the table, surface the page, raised a white card, sunken a pale well. */
-  --color-canvas: #ecece8;
-  --color-surface: #f7f7f4;
-  --color-raised: #ffffff;
-  --color-sunken: #f2f5ff;
-  --color-sunken-active: #e8edff;
-  --color-drawer: #fcfcfa;
+  /* Hairlines and washes: alpha charcoal over whatever sits below. */
+  --color-line: rgb(24 24 27 / 0.075);
+  --color-line-2: rgb(24 24 27 / 0.12);
+  --color-wash: rgb(24 24 27 / 0.04);
+  --color-wash-2: rgb(24 24 27 / 0.07);
+  --color-track: rgb(24 24 27 / 0.1);
 
-  /* Hairlines and washes (alpha cobalt over whatever sits below). */
-  --color-line: rgb(10 26 92 / 0.08);
-  --color-line-2: rgb(10 26 92 / 0.14);
-  --color-wash: rgb(13 71 255 / 0.06);
-  --color-wash-2: rgb(13 71 255 / 0.1);
-  --color-track: rgb(13 71 255 / 0.12);
+  /* Meaning. accent is terracotta, earned colour only (a live fill, a mirror dot, a meter): accent-text carries words.
+     positive is quiet emerald (done, live). attention is the terracotta dot. danger is the deep red of the last confirm. */
+  --color-accent: var(--color-terra-700);
+  --color-accent-hover: var(--color-terra-800);
+  --color-accent-bright: var(--color-terra-500);
+  --color-accent-soft: var(--color-terra-100);
+  --color-accent-soft-hover: var(--color-terra-150);
+  --color-accent-text: var(--color-terra-900);
+  --color-positive: var(--color-emerald-500);
+  --color-positive-text: var(--color-emerald-700);
+  --color-live: var(--color-emerald-500);
+  --color-attention: var(--color-terra-500);
+  --color-attention-text: var(--color-terra-900);
+  --color-danger: var(--color-red-600);
+  --color-danger-hover: var(--color-red-700);
+  --color-danger-soft: var(--color-red-100);
 
-  /* Meaning. accent is the brand ink; positive (done) is the same cobalt. attention (pink) is a dot or a fill with
-     ink type on it; attention-text carries words. danger is the deep pink. */
-  --color-accent: #0d47ff;
-  --color-accent-hover: #0a3de0;
-  --color-accent-soft: #e8edff;
-  --color-accent-soft-hover: #dbe3ff;
-  --color-positive: var(--color-accent);
-  --color-attention: #ff3d8b;
-  --color-attention-text: #c4135a;
-  --color-danger: #c4135a;
-  --color-danger-hover: #a30f4a;
-
-  /* Code colours for the docs site: keywords, strings, attribute names, numbers, comments. Both inks and their shades. */
-  --color-code-keyword: var(--color-attention-text);
-  --color-code-string: var(--color-accent);
-  --color-code-property: var(--color-ink-2);
-  --color-code-value: #8f0f43;
-  --color-code-comment: var(--color-ink-3);
+  /* Code colours for the docs site: keywords, strings, attribute names, numbers, comments. */
+  --color-code-keyword: var(--color-terra-900);
+  --color-code-string: var(--color-emerald-700);
+  --color-code-property: var(--color-zinc-700);
+  --color-code-value: var(--color-red-600);
+  --color-code-comment: var(--color-zinc-600);
 
   /* Translucent chrome. */
-  --color-glass: rgb(255 255 255 / 0.88);
+  --color-glass: rgb(255 255 255 / 0.82);
   --color-glass-strong: rgb(255 255 255 / 0.9);
-  --color-scrim: rgb(6 12 46 / 0.28);
-  --color-toast: #0a1a5c;
-  --color-toast-ink-2: #b3bfeb;
-  --color-toast-wash: rgb(255 255 255 / 0.14);
-  --color-toast-wash-hover: rgb(255 255 255 / 0.22);
-  --color-rail-hover: rgb(255 255 255 / 0.6);
+  --color-scrim: rgb(9 9 11 / 0.3);
+  --color-toast: var(--color-zinc-900);
+  --color-toast-ink: var(--color-zinc-50);
+  --color-toast-ink-2: var(--color-zinc-300);
+  --color-toast-wash: rgb(255 255 255 / 0.12);
+  --color-toast-wash-hover: rgb(255 255 255 / 0.2);
+  --color-rail-hover: rgb(24 24 27 / 0.04);
 
-  /* The soft dark floor under white text in a light-ink banner, from clear to deep. A cobalt night, not black. */
-  --color-floor-clear: rgb(6 12 46 / 0);
-  --color-floor-soft: rgb(6 12 46 / 0.34);
-  --color-floor-deep: rgb(6 12 46 / 0.6);
+  /* The soft dark floor under white type in a light-ink banner, from clear to deep. */
+  --color-floor-clear: rgb(9 9 11 / 0);
+  --color-floor-soft: rgb(9 9 11 / 0.44);
+  --color-floor-deep: rgb(9 9 11 / 0.68);
+  /* A scene that has to sit behind white type is veiled a little. */
+  --color-lock-veil-edge: rgb(5 6 9 / 0.72);
+  --color-lock-veil-from: rgb(5 6 9 / 0.3);
+  --color-lock-veil-to: rgb(5 6 9 / 0.5);
 
-  /* Lockdown is a state, not a theme: a deep cobalt night with pink as its accent, used under [data-mode="lockdown"]. */
-  --color-lock-ink: #f2f5ff;
-  --color-lock-ink-2: #c9d2f5;
-  --color-lock-ink-3: #aab6e6;
-  --color-lock-floor: #060c2e;
-  --color-lock-chip: #0b1442;
-  --color-lock-line: rgb(179 191 235 / 0.22);
-  --color-lock-button: #f2f5ff;
-  --color-lock-button-hover: #ffffff;
-  --color-lock-wash: rgb(179 191 235 / 0.12);
-  --color-lock-accent: #ff3d8b;
-  /* A picture under the takeover is darkened a little so white type reads on it. */
-  --color-lock-veil-from: rgb(6 12 46 / 0.3);
-  --color-lock-veil-to: rgb(6 12 46 / 0.5);
+  /* ── Tier 3 · component ──────────────────────────────────────────────────────────────────── */
+  /* The charcoal pill: bevel top to bottom, an edge ring, and a lit top line (see shadow-primary). */
+  --color-primary-top: var(--color-charcoal-top);
+  --color-primary-mid: var(--color-charcoal-mid);
+  --color-primary-bot: var(--color-charcoal-bot);
+  --color-primary-edge: var(--color-charcoal-edge);
+  --color-primary-fg: var(--color-zinc-50);
+  /* What a hover or a press lays over a pill: a pale veil on the charcoal one, so the colour never has to be swapped. */
+  --color-primary-veil: rgb(255 255 255 / 0.07);
+  /* The quiet pill and the tile: a faint top-lit gradient, a hairline, a white lip. */
+  --color-soft-top: var(--color-zinc-75);
+  --color-soft-bot: var(--color-zinc-125);
+  --color-key-top: var(--color-white);
+  --color-key-bot: oklch(0.973 0.001 286.4);
+  /* A recessed well: the cup a meter, a segmented track or a field sits in. */
+  --color-well-top: oklch(0.935 0.003 286.3);
+  --color-well-bot: var(--color-zinc-100);
+  --color-well-lip: var(--color-white);
+  /* Meter cells: lit terracotta from top to bottom, an unlit cell, and the dot screen printed over a lit one. */
+  --color-meter-hi: var(--color-terra-600);
+  --color-meter-mid: var(--color-terra-700);
+  --color-meter-lo: var(--color-terra-800);
+  --color-meter-off-top: oklch(0.926 0.005 286.3);
+  --color-meter-off-bot: oklch(0.896 0.007 286.3);
+  --color-meter-part-off: oklch(0.902 0.005 286.3);
+  --color-meter-dot: rgb(90 30 10 / 0.11);
+  --color-meter-edge: rgb(120 40 20 / 0.18);
+  --color-meter-glow: rgb(240 122 80 / 0);
+  --color-needle: var(--color-terra-900);
+  --color-needle-glow: rgb(255 160 120 / 0);
+  /* The dot-matrix display: an unlit dot, a lit one, and the newest columns at full strength. */
+  --color-matrix-off: oklch(0.902 0.005 286.3);
+  --color-matrix-on: oklch(0.63 0.14 39);
+  --color-well-sheen: rgb(255 255 255 / 0.45);
+  /* A done check, and the receipt's tick. */
+  --color-check-done-top: var(--color-charcoal-top);
+  --color-check-done-bot: oklch(0.226 0.008 285.8);
+  --color-ok-top: var(--color-emerald-400);
+  --color-ok-bot: var(--color-emerald-600);
+  --color-cup-top: oklch(0.961 0.002 286.3);
+  --color-cup-bot: var(--color-white);
+  /* A slide switch: the machined plate, the black slot, the knurled metal knob and the lamp. */
+  --color-plate-top: oklch(0.945 0.003 286.3);
+  --color-plate-bot: oklch(0.905 0.005 286.3);
+  --color-slot-top: oklch(0.2 0.007 269);
+  --color-slot-bot: oklch(0.235 0.009 274);
+  --color-knob-top: oklch(0.7 0.012 285.9);
+  --color-knob-mid: oklch(0.62 0.012 285.9);
+  --color-knob-bot: oklch(0.55 0.014 285.9);
+  --color-knob-knurl: rgb(255 255 255 / 0.1);
+  --color-knob-knurl-shade: rgb(0 0 0 / 0.16);
+  --color-led-off: oklch(0.36 0.01 285.8);
+  --color-led-core: oklch(0.9 0.06 45);
+  --color-led-on: var(--color-ember-500);
+  --color-led-shade: var(--color-ember-600);
+  /* The segmented thumb: a white pill that slides. */
+  --color-thumb-top: var(--color-white);
+  --color-thumb-bot: var(--color-zinc-50);
+  /* Lockdown's veil, kept as a name so a scene can be darkened without knowing why. */
+  --color-lock-night: var(--color-obsidian-950);
 
-  /* The Lockdown breaker: a recessed pale track and a deep cobalt knob with a pink grip. */
-  --color-breaker-from: #dbe3ff;
-  --color-breaker-to: #eef2ff;
-  --color-knob-from: #1a2a78;
-  --color-knob-to: #060c2e;
-  --color-grip: rgb(255 61 139 / 0.85);
-  /* A quiet data mark: the bars of a chart, a track that is not yet filled. */
-  --color-mark: #c5d0f5;
+  /* Lockdown's own names, for the parts that are always dark whatever surrounds them (a dark pill in a light room). */
+  --color-lock-ink: var(--color-obsidian-50);
+  --color-lock-ink-2: var(--color-obsidian-100);
+  --color-lock-ink-3: var(--color-obsidian-150);
+  --color-lock-floor: var(--color-obsidian-900);
+  --color-lock-chip: var(--color-obsidian-800);
+  --color-lock-line: rgb(255 255 255 / 0.12);
+  --color-lock-button: var(--color-white);
+  --color-lock-button-hover: var(--color-zinc-50);
+  --color-lock-wash: rgb(255 255 255 / 0.07);
+  --color-lock-accent: var(--color-ember-500);
 
-  /* Elevation: white on paper with a soft cobalt-tinted shadow. No 1px rings. */
-  --shadow-raised: 0 1px 2px rgb(10 26 92 / 0.05), 0 6px 18px -6px rgb(13 71 255 / 0.12);
-  --shadow-lifted: 0 2px 4px rgb(10 26 92 / 0.06), 0 10px 24px -8px rgb(13 71 255 / 0.2);
-  --shadow-floating: 0 4px 8px -2px rgb(10 26 92 / 0.08), 0 24px 56px -16px rgb(13 71 255 / 0.3);
+  /* ── Elevation ───────────────────────────────────────────────────────────────────────────── */
+  /* Hairline first (a 1px ring), then a whisper of ambient lift. Nothing blurs wider than 30px. */
+  --shadow-raised: inset 0 0 0 1px rgb(24 24 27 / 0.075), 0 1px 2px rgb(24 24 27 / 0.04), 0 2px 8px -2px rgb(24 24 27 / 0.05);
+  --shadow-lifted: inset 0 0 0 1px rgb(24 24 27 / 0.12), 0 1px 2px rgb(24 24 27 / 0.05), 0 6px 14px -6px rgb(24 24 27 / 0.12);
+  --shadow-floating: inset 0 0 0 1px rgb(24 24 27 / 0.1), 0 1px 1px rgb(24 24 27 / 0.04), 0 10px 30px -10px rgb(24 24 27 / 0.16);
+  --shadow-hairline: inset 0 0 0 1px rgb(24 24 27 / 0.075);
+  --shadow-rule: inset 0 1px 0 rgb(24 24 27 / 0.075);
+  /* A panel flush in a frame: a hairline down its start edge. */
+  --shadow-flush: inset 1px 0 0 rgb(24 24 27 / 0.075);
+  /* The inset frame of the app: a ring and a faint lift. */
+  --shadow-frame: 0 0 0 1px rgb(24 24 27 / 0.075), 0 1px 2px rgb(0 0 0 / 0.03), 0 8px 24px -12px rgb(0 0 0 / 0.06);
 
-  /* Control shapes: resting, hover and checked ring of a round check, the field border, the glow of the primary
-     button, the lifted thumb of a segmented control, the glass pill, Liber's avatar and the halo of a live dot. */
-  --shadow-check: inset 0 0 0 1.75px var(--color-control-line);
-  --shadow-check-hover: inset 0 0 0 1.75px var(--color-ink-3);
-  --shadow-check-on: inset 0 0 0 1.75px var(--color-accent);
-  --shadow-field: inset 0 0 0 1.5px var(--color-control-line);
-  --shadow-field-hover: inset 0 0 0 1.5px var(--color-ink-3);
-  --shadow-lock-field: inset 0 0 0 1.5px rgb(179 191 235 / 0.45);
-  --shadow-primary: 0 4px 12px -4px rgb(13 71 255 / 0.55);
-  --shadow-thumb: 0 2px 6px -1px rgb(10 26 92 / 0.15);
-  --shadow-glass:
-    0 1px 2px rgb(10 26 92 / 0.06), 0 6px 16px -8px rgb(13 71 255 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.7);
-  --shadow-avatar: 0 1px 2px rgb(10 26 92 / 0.06), 0 2px 6px rgb(13 71 255 / 0.15);
+  /* Control shapes. A check is a shallow cup; a field is a pale recess with a 3:1 outline. */
+  --shadow-check: inset 0 0 0 1.5px var(--color-control-line), inset 0 2px 3px rgb(24 24 27 / 0.1);
+  --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3), inset 0 2px 3px rgb(24 24 27 / 0.1);
+  --shadow-check-on: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px var(--color-charcoal-edge);
+  --shadow-field: inset 0 0 0 1px var(--color-control-line), inset 0 1px 2px rgb(24 24 27 / 0.06);
+  --shadow-field-hover: inset 0 0 0 1px var(--color-ink-3), inset 0 1px 2px rgb(24 24 27 / 0.06);
+  --shadow-lock-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.44), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
+  /* The charcoal pill: a lit top edge, a dark lower edge, the edge ring, and a tight drop. */
+  --shadow-primary:
+    inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -1px 0 rgb(0 0 0 / 0.4), 0 0 0 1px #111113, 0 1px 2px rgb(0 0 0 / 0.2),
+    0 6px 12px -6px rgb(0 0 0 / 0.4);
+  --shadow-soft: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.075), 0 1px 1px rgb(24 24 27 / 0.05);
+  --shadow-danger: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.18), 0 6px 12px -6px rgb(0 0 0 / 0.35);
+  --shadow-tile: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.075);
+  --shadow-key: inset 0 0 0 1px rgb(24 24 27 / 0.12), 0 1px 0 rgb(24 24 27 / 0.16);
+  --shadow-thumb: inset 0 1px 0 #fff, 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.1), 0 3px 8px -3px rgb(0 0 0 / 0.14);
+  --shadow-well: inset 0 1px 2px rgb(24 24 27 / 0.12), inset 0 0 0 1px rgb(24 24 27 / 0.05), 0 1px 0 #fff;
+  --shadow-glass: 0 0 0 1px rgb(24 24 27 / 0.075), 0 1px 2px rgb(0 0 0 / 0.03), 0 4px 12px -6px rgb(24 24 27 / 0.1);
+  --shadow-avatar: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.075), 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-orb: inset 0 0 0 0.5px var(--color-orb-edge), 0 1px 2px rgb(0 0 0 / 0.08);
   --shadow-halo: 0 0 0 3px var(--color-accent-soft);
+  --shadow-ring-card: 0 0 0 2px var(--color-raised);
   --shadow-marker: 0 0 0 1.5px var(--color-ink-4);
-  --shadow-tooltip: 0 6px 16px -6px rgb(10 26 92 / 0.45);
-  --shadow-breaker: inset 0 3px 8px rgb(10 26 92 / 0.16);
-  --shadow-knob:
-    inset 0 1px 0 rgb(255 255 255 / 0.2), 0 12px 20px -8px rgb(6 12 46 / 0.55), 0 2px 4px rgb(6 12 46 / 0.25);
-  --shadow-grip: 0 1px 0 rgb(6 12 46 / 0.5);
+  --shadow-tooltip: 0 6px 16px -6px rgb(24 24 27 / 0.45);
+  --shadow-ok: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.15);
   /* The hairline that outlines a picture, so its edge never melts into a surface of the same tone. */
-  --shadow-edge: inset 0 0 0 1px rgb(10 26 92 / 0.1);
-  /* A chosen thumbnail: a gap the colour of the surface, then a 2px cobalt ring around it. */
-  --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-accent);
-  --shadow-composer-focus:
-    0 0 0 2px var(--color-accent), 0 2px 4px rgb(10 26 92 / 0.06), 0 10px 24px -8px rgb(13 71 255 / 0.2);
+  --shadow-edge: inset 0 0 0 1px rgb(24 24 27 / 0.1);
+  /* A chosen thumbnail: a gap the colour of the surface, then a 2px charcoal ring around it. */
+  --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink);
+  --shadow-composer-focus: inset 0 0 0 1px rgb(24 24 27 / 0.2), 0 0 0 2px var(--color-focus), 0 10px 30px -10px rgb(24 24 27 / 0.16);
+  /* The slide switch: a deep slot, a machined plate, a knurled knob and a lamp. */
+  --shadow-slot: inset 0 2px 5px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 1px 0 rgb(255 255 255 / 0.6);
+  --shadow-plate: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.08), 0 0 0 1px rgb(24 24 27 / 0.1), 0 6px 14px -8px rgb(24 24 27 / 0.3);
+  --shadow-knob: inset 0 1px 0 rgb(255 255 255 / 0.38), inset 0 -1px 0 rgb(0 0 0 / 0.3), 0 3px 6px rgb(0 0 0 / 0.55);
+  --shadow-led-off: inset 0 0 0 1px rgb(0 0 0 / 0.5);
+  --shadow-led-on: 0 0 0 1px rgb(0 0 0 / 0.5), 0 0 8px 1px rgb(240 122 80 / 0.55), 0 0 18px 2px rgb(240 122 80 / 0.22);
+  /* The terracotta dot of a mirror card and the lamp of a presence. */
+  --shadow-dot-soft: 0 0 0 3px var(--color-accent-soft);
   /* Soft glow behind white type over a picture. */
-  --glow-title: 0 1px 18px rgb(6 12 46 / 0.25);
-  --glow-subtitle: 0 1px 10px rgb(6 12 46 / 0.35);
+  --glow-title: 0 1px 18px rgb(9 9 11 / 0.25);
+  --glow-subtitle: 0 1px 10px rgb(9 9 11 / 0.35);
 
-  /* Radii are concentric: outer radius = inner radius + the padding between them. 20 is a card, 26 a panel or
-     drawer round cards, 18 a picture inset 8 in a panel, 13 the tile of a monogram. Buttons and pills are round. */
+  /* Radii are concentric: outer radius = inner radius + the padding between them.
+     6 a key or a small tag, 8 a nav row, 12 a row or an input, 14 a proposal, 16 a card, 18 a bubble or composer,
+     22 a drawer or sheet, 28 the frame. Buttons, pills, checks and thumbs are round. */
   --radius-2xs: 0.375rem;
   --radius-xs: 0.5rem;
   --radius-sm: 0.75rem;
-  --radius-md: 0.8125rem;
-  --radius-lg: 1.125rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.625rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.75rem;
   --radius-full: 9999px;
 
-  /* Easing. */
+  /* Easing. detent is the strong ease-out of anything the user caused: fast start, soft landing, never overshoots. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-detent: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -164,51 +328,70 @@
     0.998, 1
   );
 
-  /* Durations (duration-press, duration-drawer...). Everything is under 300ms except the staged
-     page entrance. Exits are shorter than entrances. */
-  --transition-duration-press: 150ms;
+  /* Durations. The more often it is seen the less it moves, and everything is under 300ms except the ambient
+     material (breathing, orbit, scene fade) and the hold. Exits are shorter than entrances.
+     1 detent · 2 weighted hardware · 3 spatial · 4 ambient. */
+  /* 1 · Tactile detent: crisp, critically damped, 140ms at most. */
+  --transition-duration-press: 120ms;
   --transition-duration-hover: 130ms;
-  --transition-duration-popover-in: 190ms;
-  --transition-duration-popover-out: 130ms;
-  --transition-duration-toast-in: 260ms;
-  --transition-duration-toast-out: 180ms;
-  --transition-duration-drawer: 240ms;
-  --transition-duration-thumb: 240ms;
-  --transition-duration-reduced: 120ms;
-  --transition-duration-enter: 520ms;
-  --transition-duration-check: 300ms;
-  --transition-duration-tip: 120ms;
-  --transition-duration-tip-out: 80ms;
-  --transition-duration-tick: 180ms;
-  --transition-duration-ring: 400ms;
-  --transition-duration-dots: 1200ms;
-  --transition-duration-lift: 180ms;
-  --transition-duration-lift-out: 130ms;
-  --transition-duration-copy: 200ms;
-  --transition-duration-popover-exit: 150ms;
-  --transition-duration-drawer-out: 190ms;
-  --transition-duration-fade: 280ms;
-  --transition-duration-swell: 260ms;
-  --transition-duration-arrive: 240ms;
-  --transition-duration-wave: 900ms;
-  --transition-duration-think: 1400ms;
-  --transition-duration-breathe: 2400ms;
-  --transition-duration-pulse: 700ms;
-  /* Lockdown's takeover is drawn down like a curtain; a hold-to-confirm fills over five seconds. */
+  --transition-duration-tick: 140ms;
+  --transition-duration-check: 240ms;
+  --transition-duration-copy: 160ms;
+  --transition-duration-lift: 140ms;
+  --transition-duration-lift-out: 100ms;
+  /* 2 · Weighted hardware. The meter fills one cell after the next, the switch has mass, the hold is a clock. */
+  --transition-duration-meter: 160ms;
+  --transition-duration-switch: 260ms;
+  --transition-duration-hold: 10000ms;
+  --transition-duration-hold-release: 160ms;
   --transition-duration-curtain: 620ms;
-  --transition-duration-hold: 5000ms;
-  --transition-duration-hold-release: 200ms;
-  --transition-duration-meter: 120ms;
+  --meter-stagger: 9ms;
+  /* 3 · Spatial. A panel arrives from where it lives; a command bar is instant. */
+  --transition-duration-popover-in: 160ms;
+  --transition-duration-popover-out: 110ms;
+  --transition-duration-popover-exit: 130ms;
+  --transition-duration-toast-in: 240ms;
+  --transition-duration-toast-out: 160ms;
+  --transition-duration-drawer: 280ms;
+  --transition-duration-drawer-out: 200ms;
+  --transition-duration-thumb: 260ms;
+  --transition-duration-tip: 110ms;
+  --transition-duration-tip-out: 70ms;
+  --transition-duration-bar: 40ms;
+  --transition-duration-receipt: 280ms;
+  --transition-duration-arrive: 220ms;
+  --transition-duration-reduced: 120ms;
+  --transition-duration-enter: 480ms;
+  --transition-duration-ring: 400ms;
+  --transition-duration-swell: 220ms;
+  /* 4 · Quiet ambient presence. */
+  --transition-duration-fade: 520ms;
+  --transition-duration-breathe: 4200ms;
+  --transition-duration-orbit: 16000ms;
+  --transition-duration-orbit-think: 12000ms;
+  --transition-duration-watch: 40000ms;
+  --transition-duration-ping: 2400ms;
+  --transition-duration-dots: 1200ms;
+  --transition-duration-wave: 900ms;
+  --transition-duration-pulse: 700ms;
+  --transition-duration-matrix: 600ms;
+  --transition-duration-bloom: 1800ms;
+  --transition-duration-shimmer-calm: 2600ms;
+  --transition-duration-shimmer-steady: 1700ms;
   --wave-lag: 173ms;
   --tip-shift: 2px;
   --lift-shift: 0.5rem;
   --ring-hole: 72%;
+  /* Press scales: a control squeezes; a small target squeezes more, a card less. */
+  --press-scale: 0.97;
+  --press-scale-small: 0.92;
+  --press-scale-card: 0.99;
   --hold-press-scale: 0.98;
-  --popover-scale: 0.96;
-  --presence-scale: 1.06;
-  --breathe-scale: 1.045;
-  --think-scale: 1.16;
-  --think-dim: 0.55;
+  --popover-scale: 0.97;
+  --presence-scale: 1.04;
+  --breathe-scale: 1.05;
+  --petal-rest: 0.4;
+  --petal-swell: 1.14;
   --pulse-scale: 1.6;
   --wave-rest: 0.18;
   --wave-peak: 0.85;
@@ -216,7 +399,7 @@
   --toast-top: 4.75rem;
   --arrive-shift: 0.375rem;
   --rise-shift: 0.75rem;
-  --stagger-step: 65ms;
+  --stagger-step: 55ms;
   --drawer-shift: 1.5rem;
   --fade-top: 1.375rem;
   --fade-bottom: 0.625rem;
@@ -229,20 +412,25 @@
 
   /* Widths: the docs column, its sidebar, and the command bar. */
   --container-docs: 60rem;
-  --container-sidebar: 15.625rem;
+  --container-sidebar: 14.75rem;
   --container-palette: 38rem;
   --container-popover-sm: 21.25rem;
   --container-popover-md: 23.25rem;
-  --container-drawer: 22.5rem;
+  --container-drawer: 23.5rem;
   --container-rail: 4.25rem;
   --container-lock: 40rem;
   --container-room: 68.75rem;
   --container-room-narrow: 47.5rem;
-  --size-breaker-width: 7rem;
-  --size-breaker-height: 15.375rem;
-  --size-knob-height: 7rem;
-  --size-knob-width: 6rem;
-  --size-knob-travel: 7.375rem;
+  --size-well-pad: 0.1875rem;
+  --meter-now-min: 4.5rem;
+  --switch-inset: 0.1875rem;
+  --switch-travel: calc(var(--size-slot-width) - var(--size-knob-width) - 2 * var(--switch-inset));
+  --switch-led-inset: 0.6875rem;
+  --switch-led-size: 0.4375rem;
+  --switch-led-travel: calc(var(--size-slot-width) - 2 * var(--switch-led-inset) - var(--switch-led-size));
+  --size-slot-width: 5.75rem;
+  --size-slot-height: 2.125rem;
+  --size-knob-width: 2.75rem;
   --size-lock-field: 3.125rem;
   --size-bar: 7rem;
   --container-scenery-narrow: 47.5rem;
@@ -258,18 +446,37 @@
   --scenery-max: 26.875rem;
   --scenery-narrow: 21.25rem;
 
-  /* Liber's avatar: a white circle holding the cobalt mark, 62% of its width. */
+  /* Liber's avatar: a squircle tile holding the three-petal mark, 56% of its width. */
   --size-avatar-sm: 1.5rem;
-  --size-avatar-md: 1.875rem;
+  --size-avatar-md: 2rem;
   --size-avatar-lg: 2.75rem;
   --size-avatar-xl: 4.5rem;
-  --size-avatar-mark: 62%;
+  --size-avatar-mark: 58%;
+  --radius-avatar: 34%;
 
-  /* A monogram: the 38px tile of a space, and the small sizes it takes inline. */
-  --size-mono-xs: 1.25rem;
-  --size-mono-sm: 1.625rem;
-  --size-mono-md: 2.375rem;
-  --size-mono-bar: 2rem;
+  /* A monogram tile and a Space orb: the small sizes they take inline. */
+  --size-monogram-xs: 1.25rem;
+  --size-monogram-sm: 1.625rem;
+  --size-monogram-md: 2.375rem;
+  --size-monogram-bar: 2rem;
+  --size-orb-xs: 0.6875rem;
+  --size-orb-sm: 0.875rem;
+  --size-orb-md: 1.125rem;
+  --size-orb-lg: 1.75rem;
+  /* A Space at any hue (set --space-hue in degrees, see the space-hued utility): the lightness and chroma of its orb's
+     two stops, of its tint and of the ink that reads on that tint. Lockdown re-binds them for the dark. */
+  --orb-glow: 0.875rem;
+  --orb-glow-spread: -0.125rem;
+  --space-orb-l: 0.78;
+  --space-orb-c: 0.085;
+  --space-orb-deep-l: 0.55;
+  --space-orb-deep-c: 0.115;
+  --space-tint-l: 0.955;
+  --space-tint-c: 0.022;
+  --space-tint-hover-l: 0.93;
+  --space-tint-hover-c: 0.032;
+  --space-ink-l: 0.42;
+  --space-ink-c: 0.1;
 
   /* Loading dots: three in a row, each lagging the last. Never a spinner. */
   --animate-dot-1: dot-blink var(--transition-duration-dots) var(--ease-in-out) infinite;
@@ -279,32 +486,27 @@
   /* The staged entrance of a screen: each block rises 12px out of a soft blur, one after the next. */
   --animate-rise: rise var(--transition-duration-enter) var(--ease-out) both;
   --animate-breathe: breathe var(--transition-duration-breathe) var(--ease-in-out) infinite;
-  --animate-think: think var(--transition-duration-think) var(--ease-in-out) infinite;
+  /* Liber thinking: one swell and brighten per petal, each a third of a cycle after the one before. */
+  --animate-petal-1: petal-bloom var(--transition-duration-bloom) var(--ease-in-out) infinite;
+  --animate-petal-2: petal-bloom var(--transition-duration-bloom) var(--ease-in-out) calc(var(--transition-duration-bloom) * -2 / 3) infinite;
+  --animate-petal-3: petal-bloom var(--transition-duration-bloom) var(--ease-in-out) calc(var(--transition-duration-bloom) / -3) infinite;
+  --animate-shimmer-calm: shimmer var(--transition-duration-shimmer-calm) linear infinite;
+  --animate-shimmer-steady: shimmer var(--transition-duration-shimmer-steady) linear infinite;
+  --animate-orbit: orbit var(--transition-duration-orbit) linear infinite;
+  --animate-orbit-think: orbit var(--transition-duration-orbit-think) linear infinite;
+  --animate-watch: orbit var(--transition-duration-watch) linear infinite;
+  --animate-ping-live: ping-live var(--transition-duration-ping) cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
   --animate-pulse-ring: pulse-ring var(--transition-duration-pulse) var(--ease-out);
   --animate-tick: tick-in var(--transition-duration-tick) var(--ease-out);
-  --animate-lift-in: lift-in var(--transition-duration-lift) var(--ease-out);
-  --animate-lift-out: lift-out var(--transition-duration-lift-out) var(--ease-out) forwards;
-  --animate-scrim-in: scrim-in var(--transition-duration-lift) var(--ease-out);
-  --animate-scrim-out: scrim-out var(--transition-duration-lift-out) var(--ease-out) forwards;
+  --animate-scrim-in: scrim-in var(--transition-duration-bar) linear;
+  --animate-scrim-out: scrim-out var(--transition-duration-bar) linear forwards;
+  --animate-bar-in: scrim-in var(--transition-duration-bar) linear;
+  --animate-bar-out: scrim-out var(--transition-duration-bar) linear forwards;
+  --animate-caret: caret 1100ms steps(1) infinite;
 
   @keyframes dot-blink {
     50% {
       opacity: 0.25;
-    }
-  }
-
-  /* The command bar, when a pointer opened it: it lifts into place and leaves faster. */
-  @keyframes lift-in {
-    from {
-      opacity: 0;
-      translate: 0 var(--lift-shift);
-    }
-  }
-
-  @keyframes lift-out {
-    to {
-      opacity: 0;
-      translate: 0 var(--lift-shift);
     }
   }
 
@@ -334,17 +536,53 @@
     }
   }
 
+  /* Liber at rest while it watches with you: the whole mark takes a slow breath. */
   @keyframes breathe {
     50% {
       scale: var(--breathe-scale);
     }
   }
 
-  /* Liber thinking: the mark swells a little and dims, then comes back. Never a spinner. */
-  @keyframes think {
-    50% {
-      scale: var(--think-scale);
-      opacity: var(--think-dim);
+  /* One petal of Liber's bloom: quiet at rest, then it swells and brightens, then settles. Never a spinner. */
+  @keyframes petal-bloom {
+    0%,
+    66%,
+    100% {
+      scale: 1;
+      opacity: var(--petal-rest);
+    }
+    33% {
+      scale: var(--petal-swell);
+      opacity: 1;
+    }
+  }
+
+  /* The highlight of a shimmering line crosses it from the start to the end. */
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  /* The three petals turning about the middle. A rotate, so it never touches layout. */
+  @keyframes orbit {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  @keyframes ping-live {
+    0% {
+      scale: 1;
+      opacity: 0.45;
+    }
+    80%,
+    100% {
+      scale: 2.6;
+      opacity: 0;
     }
   }
 
@@ -366,17 +604,25 @@
     }
   }
 
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
   /* Blur: the tick of a check arrives out of focus, glass softens what is behind it. */
-  --blur-tick: 4px;
+  --blur-tick: 3px;
   --blur-glass: 12px;
+  --blur-veil: 24px;
   --blur-rise: 4px;
 
-  /* Families: Inter for everything, the display serif for greetings and room titles only, Geist Pixel for live counters. */
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Lib Serif Display", Georgia, serif;
-  --font-pixel: "Geist Pixel", ui-monospace, monospace;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  /* Texture: a film grain, used only inside a material (a pill, a well), never as a page overlay. */
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 
+  /* One family: Inter, for words, times, counters, durations and shortcuts alike. */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+
+  --font-weight-extralight: 200;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-strong: 550;
@@ -386,13 +632,13 @@
      Tracking tightens with size, as Inter is drawn to be set. */
   --text-micro: 0.6875rem;
   --text-micro--line-height: 1.45;
-  --text-micro--letter-spacing: 0.005em;
+  --text-micro--letter-spacing: 0em;
   --text-caption: 0.75rem;
   --text-caption--line-height: 1.45;
   --text-caption--letter-spacing: 0em;
   --text-label: 0.8125rem;
   --text-label--line-height: 1.45;
-  --text-label--letter-spacing: -0.003em;
+  --text-label--letter-spacing: 0em;
   --text-body-sm: 0.875rem;
   --text-body-sm--line-height: 1.45;
   --text-body-sm--letter-spacing: -0.006em;
@@ -406,8 +652,7 @@
   --text-lead--line-height: 1.45;
   --text-lead--letter-spacing: -0.014em;
 
-  /* Inter headings, for the docs site and any screen set in Inter alone: display 48, heading 24,
-     subtitle 20, and code 13 in the monospace stack. Semibold, tight at the top of the scale. */
+  /* Headings, in Inter at 500: display 48, heading 24, subtitle 20, and code 13. */
   --text-display: 3rem;
   --text-display--line-height: 1.08;
   --text-display--letter-spacing: -0.03em;
@@ -421,41 +666,176 @@
   --text-code--line-height: 1.7;
   --text-code--letter-spacing: 0em;
 
-  /* Serif Display, the room's greeting and title only: title-sm 23, title 26, title-lg 34, headline 46, hero 56. */
+  /* A room's greeting and title, in Inter at 500: title-sm 23, title 26, title-lg 34, headline 46, hero 56. */
   --text-title-sm: 1.4375rem;
   --text-title-sm--line-height: 1.15;
-  --text-title-sm--letter-spacing: -0.01em;
+  --text-title-sm--letter-spacing: -0.02em;
   --text-title: 1.625rem;
   --text-title--line-height: 1.15;
-  --text-title--letter-spacing: -0.012em;
+  --text-title--letter-spacing: -0.022em;
   --text-title-lg: 2.125rem;
   --text-title-lg--line-height: 1.1;
-  --text-title-lg--letter-spacing: -0.016em;
+  --text-title-lg--letter-spacing: -0.028em;
   --text-headline: 2.875rem;
   --text-headline--line-height: 1.05;
-  --text-headline--letter-spacing: -0.02em;
+  --text-headline--letter-spacing: -0.03em;
   --text-hero: 3.5rem;
   --text-hero--line-height: 1;
-  --text-hero--letter-spacing: -0.022em;
+  --text-hero--letter-spacing: -0.034em;
 
-  /* Geist Pixel, live counters only: counter 13, counter-xl 112 (Lockdown clock). */
+  /* Live counters: counter 13, counter-phone 60, counter-xl 136 (Lockdown clock, set light). Inter, tabular figures. */
   --text-counter: 0.8125rem;
   --text-counter--line-height: 1;
   --text-counter--letter-spacing: 0em;
-  --text-counter-lg: 4.5rem;
-  --text-counter-lg--line-height: 1;
-  --text-counter-lg--letter-spacing: 0em;
-  --text-counter-xl: 7rem;
-  --text-counter-xl--line-height: 1;
-  --text-counter-xl--letter-spacing: 0em;
+  --text-counter-phone: 3.75rem;
+  --text-counter-phone--line-height: 0.95;
+  --text-counter-phone--letter-spacing: -0.05em;
+  --text-counter-xl: 8.5rem;
+  --text-counter-xl--line-height: 0.92;
+  --text-counter-xl--letter-spacing: -0.055em;
 }
 
-/* Increased contrast: a card and a button get a visible cobalt outline. */
+/* Increased contrast: a card and a button get a stronger outline. */
 @media (prefers-contrast: more) {
   :root {
-    --shadow-raised: 0 0 0 1px rgb(13 71 255 / 0.6), 0 1px 2px rgb(10 26 92 / 0.05);
-    --shadow-lifted: 0 0 0 1px rgb(13 71 255 / 0.7), 0 2px 4px rgb(10 26 92 / 0.06);
-    --shadow-glass: 0 0 0 1px rgb(13 71 255 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.7);
-    --shadow-edge: inset 0 0 0 1px rgb(13 71 255 / 0.6);
+    --shadow-raised: inset 0 0 0 1px rgb(24 24 27 / 0.55), 0 1px 2px rgb(24 24 27 / 0.05);
+    --shadow-lifted: inset 0 0 0 1px rgb(24 24 27 / 0.65), 0 2px 4px rgb(24 24 27 / 0.06);
+    --shadow-glass: 0 0 0 1px rgb(24 24 27 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.7);
+    --shadow-edge: inset 0 0 0 1px rgb(24 24 27 / 0.55);
   }
+}
+
+/*
+ * Lockdown: the same ridgeline after dark. It is a state, not a theme: put data-mode="lockdown" on the room
+ * (or the app root) and every semantic token below re-binds, so each component restyles itself without a
+ * dark variant of its own. The shadows are declared again because a var() inside a token is resolved where
+ * the token is declared. In the dark a lift is an outline and a tight black drop, never a glow; a lamp is
+ * the one thing that glows. Lockdown's palette: obsidian ladder, ember as its one warm light.
+ */
+[data-mode="lockdown"] {
+  color-scheme: dark;
+
+  --color-rail: var(--color-obsidian-900);
+  --color-canvas: var(--color-obsidian-850);
+  --color-surface: var(--color-canvas);
+  --color-raised: var(--color-obsidian-800);
+  --color-sunken: var(--color-obsidian-700);
+  --color-sunken-active: var(--color-obsidian-600);
+  --color-drawer: var(--color-obsidian-800);
+
+  --color-ink: var(--color-obsidian-50);
+  --color-ink-2: var(--color-obsidian-100);
+  --color-ink-3: var(--color-obsidian-150);
+  --color-ink-4: var(--color-obsidian-500);
+  --color-ink-muted: var(--color-ink-3);
+  --color-ink-inverse: var(--color-zinc-900);
+  --color-ink-art: var(--color-obsidian-100);
+  --color-control-line: oklch(0.58 0.014 285.9);
+  --color-focus: var(--color-obsidian-50);
+
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-2: rgb(255 255 255 / 0.12);
+  --color-wash: rgb(255 255 255 / 0.05);
+  --color-wash-2: rgb(255 255 255 / 0.09);
+  --color-track: rgb(255 255 255 / 0.1);
+
+  --color-accent: var(--color-ember-500);
+  --color-accent-hover: var(--color-ember-400);
+  --color-accent-bright: var(--color-ember-400);
+  --color-accent-soft: oklch(0.3 0.045 40);
+  --color-accent-soft-hover: oklch(0.34 0.055 40);
+  --color-accent-text: var(--color-ember-200);
+  --color-positive-text: oklch(0.82 0.12 158.5);
+  --color-attention: var(--color-ember-500);
+  --color-attention-text: var(--color-ember-200);
+  --color-danger: oklch(0.52 0.18 28.7);
+  --color-danger-hover: oklch(0.57 0.18 28.7);
+  --color-danger-soft: oklch(0.3 0.06 28.7);
+
+  --color-glass: rgb(12 13 17 / 0.62);
+  --color-glass-strong: rgb(12 13 17 / 0.8);
+  --color-scrim: rgb(0 0 0 / 0.55);
+  --color-toast: var(--color-obsidian-600);
+  --color-toast-ink: var(--color-obsidian-50);
+  --color-toast-ink-2: var(--color-obsidian-100);
+  --color-toast-wash: rgb(255 255 255 / 0.1);
+  --color-toast-wash-hover: rgb(255 255 255 / 0.18);
+  --color-rail-hover: rgb(255 255 255 / 0.05);
+  --color-mark: var(--color-obsidian-500);
+  --space-tint-l: 0.27;
+  --space-tint-c: 0.03;
+  --space-tint-hover-l: 0.31;
+  --space-tint-hover-c: 0.04;
+  --space-ink-l: 0.86;
+  --space-ink-c: 0.08;
+
+  /* The charcoal pill turns to a pale one: lit metal on a dark room. */
+  --color-primary-top: var(--color-white);
+  --color-primary-mid: oklch(0.955 0.002 286.3);
+  --color-primary-bot: oklch(0.915 0.004 286.3);
+  --color-primary-edge: oklch(0 0 0 / 0.6);
+  --color-primary-fg: var(--color-zinc-900);
+  --color-primary-veil: rgb(0 0 0 / 0.05);
+  --color-soft-top: oklch(0.255 0.013 278.9);
+  --color-soft-bot: oklch(0.225 0.012 278);
+  --color-key-top: oklch(0.27 0.013 279);
+  --color-key-bot: oklch(0.235 0.012 278);
+  --color-well-top: oklch(0.135 0.007 269);
+  --color-well-bot: oklch(0.17 0.009 274);
+  --color-well-lip: rgb(255 255 255 / 0.07);
+  --color-meter-hi: var(--color-ember-400);
+  --color-meter-mid: var(--color-ember-500);
+  --color-meter-lo: var(--color-ember-600);
+  --color-meter-off-top: oklch(0.255 0.012 278);
+  --color-meter-off-bot: oklch(0.235 0.012 278);
+  --color-meter-part-off: oklch(0.255 0.012 278);
+  --color-meter-dot: rgb(60 14 0 / 0.28);
+  --color-meter-edge: rgb(0 0 0 / 0);
+  --color-meter-glow: rgb(240 122 80 / 0.55);
+  --color-needle: oklch(0.93 0.04 46);
+  --color-needle-glow: rgb(255 160 120 / 0.8);
+  --color-matrix-off: oklch(0.255 0.012 278);
+  --color-matrix-on: var(--color-ember-500);
+  --color-well-sheen: rgb(255 255 255 / 0.04);
+  --color-check-done-top: var(--color-white);
+  --color-check-done-bot: oklch(0.915 0.004 286.3);
+  --color-cup-top: oklch(0.2 0.01 276);
+  --color-cup-bot: oklch(0.235 0.012 278);
+  --color-plate-top: oklch(0.31 0.013 280);
+  --color-plate-bot: oklch(0.235 0.012 278);
+  --color-thumb-top: oklch(0.36 0.014 280);
+  --color-thumb-bot: oklch(0.31 0.013 280);
+  --color-led-off: oklch(0.32 0.012 280);
+
+  --shadow-raised: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-lifted: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 18px -8px rgb(0 0 0 / 0.7);
+  --shadow-floating: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 30px 60px -30px rgb(0 0 0 / 0.9);
+  --shadow-hairline: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-rule: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --shadow-flush: inset 1px 0 0 rgb(255 255 255 / 0.07);
+  --shadow-frame: 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.04), 0 30px 80px -30px rgb(0 0 0 / 0.8);
+  --shadow-check: inset 0 0 0 1.5px var(--color-control-line), inset 0 2px 3px rgb(0 0 0 / 0.5);
+  --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3), inset 0 2px 3px rgb(0 0 0 / 0.5);
+  --shadow-check-on: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.6);
+  --shadow-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.44), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
+  --shadow-field-hover: inset 0 0 0 1.5px rgb(255 255 255 / 0.6), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
+  --shadow-primary: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.6), 0 6px 14px -6px rgb(0 0 0 / 0.8);
+  --shadow-soft: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 1px rgb(0 0 0 / 0.4);
+  --shadow-tile: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-key: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  --shadow-thumb: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.5);
+  --shadow-well: inset 0 2px 6px rgb(0 0 0 / 0.85), inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 0 rgb(255 255 255 / 0.07);
+  --shadow-glass: 0 0 0 1px rgb(255 255 255 / 0.12), 0 8px 24px -10px rgb(0 0 0 / 0.7);
+  --shadow-avatar: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-halo: 0 0 0 3px var(--color-accent-soft);
+  --shadow-orb: inset 0 0 0 0.5px var(--color-orb-edge), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-ring-card: 0 0 0 2px var(--color-raised);
+  --shadow-marker: 0 0 0 1.5px var(--color-ink-4);
+  --shadow-tooltip: 0 6px 16px -6px rgb(0 0 0 / 0.8);
+  --shadow-edge: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink);
+  --shadow-composer-focus: inset 0 0 0 1px rgb(255 255 255 / 0.2), 0 0 0 2px var(--color-focus), 0 10px 30px -10px rgb(0 0 0 / 0.7);
+  --shadow-plate: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.6), 0 14px 30px -14px rgb(0 0 0 / 0.9);
+  --shadow-dot-soft: 0 0 0 3px var(--color-accent-soft);
+  --shadow-ok: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.4);
 }

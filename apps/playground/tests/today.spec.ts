@@ -3,13 +3,11 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 /** The moment the screen shows. Time is held still so counters and the date never move a screenshot. */
-const FROZEN = new Date("2026-12-04T09:41:00");
+const FROZEN = new Date("2026-12-07T08:41:00");
+const THROWN = new Date("2026-12-07T09:41:00");
+const LATER = new Date("2026-12-07T10:15:00");
 
-async function open(page: Page, size: { width: number; height: number }) {
-  await page.setViewportSize(size);
-  await page.clock.setFixedTime(FROZEN);
-  await page.goto("/#/today");
-  await expect(page.getByRole("heading", { level: 1, name: "Good morning." })).toBeVisible();
+async function settle(page: Page) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState("networkidle");
@@ -18,8 +16,46 @@ async function open(page: Page, size: { width: number; height: number }) {
   });
 }
 
+/** Today, at 08:41 on Monday 7 December, with a hold of 3 seconds so the whole gauntlet can be walked. */
+async function open(page: Page, size: { width: number; height: number }) {
+  await page.setViewportSize(size);
+  await page.clock.setFixedTime(FROZEN);
+  await page.goto("/?hold=3000#/today");
+  await expect(page.getByRole("heading", { level: 1, name: "Good morning." })).toBeVisible();
+  await settle(page);
+}
+
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
+
+const rooms = (page: Page) => page.getByRole("navigation", { name: "Rooms" });
+
+/** Throws the Lockdown switch at 09:41 and moves the clock on to 10:15, as in the study. */
+async function lockIn(page: Page) {
+  await rooms(page).getByRole("button", { name: /^Lockdown/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Lockdown" })).toBeVisible();
+  await page.clock.setFixedTime(THROWN);
+  await page.waitForTimeout(1100);
+  await page.getByRole("switch", { name: "Lockdown breaker" }).click();
+  await expect(page.getByRole("switch", { name: "Lockdown breaker" })).toBeChecked();
+  await page.clock.setFixedTime(LATER);
+  await page.waitForTimeout(1300);
+}
+
+/** Walks the gauntlet as far as a stage, with the cool-off waited out. */
+async function toStage(page: Page, stage: "cooldown" | "confess" | "roast" | "hold") {
+  const lock = page.getByRole("group", { name: "Unlock gauntlet" });
+  await lock.getByRole("button", { name: "I want to quit early" }).click();
+  if (stage === "cooldown") return lock;
+  await expect(lock.getByRole("button", { name: "Keep going" })).toBeEnabled({ timeout: 8000 });
+  await lock.getByRole("button", { name: "Keep going" }).click();
+  if (stage === "confess") return lock;
+  await lock.getByRole("textbox", { name: "Type the sentence" }).pressSequentially("I am choosing the timeline over the shop signs I promised to fix today.", { delay: 2 });
+  await lock.getByRole("button", { name: "Keep going" }).click();
+  if (stage === "roast") return lock;
+  await lock.getByRole("button", { name: "I heard you. Continue" }).click();
+  return lock;
+}
 
 async function violations(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
@@ -31,14 +67,14 @@ const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.002 }
 test.describe("accessibility", () => {
   test("desktop, drawer open: no violations", async ({ page }) => {
     await open(page, DESKTOP);
-    await expect(page.getByRole("complementary", { name: "Liber" })).toHaveAttribute("data-state", "open");
+    await expect(page.getByRole("complementary", { name: "Liber", exact: true })).toHaveAttribute("data-state", "open");
     expect(await violations(page)).toEqual([]);
   });
 
   test("desktop, drawer closed: no violations", async ({ page }) => {
     await open(page, DESKTOP);
     await page.getByRole("button", { name: "Hide Liber", exact: true }).click();
-    await expect(page.getByRole("complementary", { name: "Liber" })).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "Liber", exact: true })).toBeHidden();
     expect(await violations(page)).toEqual([]);
   });
 
@@ -49,29 +85,55 @@ test.describe("accessibility", () => {
 
   test("phone, sheet open: no violations", async ({ page }) => {
     await open(page, PHONE);
-    await page.getByRole("button", { name: "Liber", exact: true }).click();
-    await expect(page.getByRole("complementary", { name: "Liber" })).toHaveAttribute("data-state", "open");
+    await page.getByRole("button", { name: "Ramble to Liber" }).click();
+    await expect(page.getByRole("complementary", { name: "Liber", exact: true })).toHaveAttribute("data-state", "open");
     await page.waitForTimeout(400);
     expect(await violations(page)).toEqual([]);
   });
 
   for (const [name, room] of [
     ["Zitemaker", /^Zitemaker/],
+    ["Minecraft", /^Minecraft/],
+    ["Startup", /^Startup/],
     ["Life", /^Life/],
     ["Learn", /^Learn/],
     ["Inbox", /^Inbox/],
-    ["Lockdown", /^Lockdown/],
   ] as const) {
     test(`the ${name} room has no violations`, async ({ page }) => {
       await open(page, DESKTOP);
-      await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: room }).click();
+      await page.getByRole("button", { name: room }).first().click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(600);
       expect(await violations(page)).toEqual([]);
     });
   }
 
-  test("the command bar, the popovers and the takeover have no violations", async ({ page }) => {
+  test("Lockdown has no violations: before the switch, locked, and at every station of the gauntlet", async ({ page }) => {
+    await open(page, DESKTOP);
+    await rooms(page).getByRole("button", { name: /^Lockdown/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Lockdown" })).toBeVisible();
+    await page.waitForTimeout(700);
+    expect(await violations(page), "before the switch").toEqual([]);
+    await lockIn(page);
+    expect(await violations(page), "locked").toEqual([]);
+    const lock = page.getByRole("group", { name: "Unlock gauntlet" });
+    await lock.getByRole("button", { name: "I want to quit early" }).click();
+    await page.waitForTimeout(400);
+    expect(await violations(page), "cool down").toEqual([]);
+    await expect(lock.getByRole("button", { name: "Keep going" })).toBeEnabled({ timeout: 8000 });
+    await lock.getByRole("button", { name: "Keep going" }).click();
+    await page.waitForTimeout(400);
+    expect(await violations(page), "confess").toEqual([]);
+    await lock.getByRole("textbox", { name: "Type the sentence" }).pressSequentially("I am choosing the timeline over the shop signs I promised to fix today.", { delay: 2 });
+    await lock.getByRole("button", { name: "Keep going" }).click();
+    await page.waitForTimeout(400);
+    expect(await violations(page), "Liber's turn").toEqual([]);
+    await lock.getByRole("button", { name: "I heard you. Continue" }).click();
+    await page.waitForTimeout(400);
+    expect(await violations(page), "hold").toEqual([]);
+  });
+
+  test("the command bar, the popovers and the sheet have no violations", async ({ page }) => {
     await open(page, DESKTOP);
     await page.keyboard.press("Control+k");
     await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();
@@ -85,11 +147,9 @@ test.describe("accessibility", () => {
     await page.waitForTimeout(300);
     expect(await violations(page)).toEqual([]);
     await page.keyboard.press("Escape");
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: "Lockdown" }).click();
-    await page.getByRole("switch", { name: /Lockdown breaker/ }).focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog", { name: "Lockdown" })).toBeVisible();
-    await page.waitForTimeout(800);
+    await page.getByRole("button", { name: /^Claude Code/ }).click();
+    await expect(page.getByRole("dialog", { name: "Coding agents" })).toBeVisible();
+    await page.waitForTimeout(300);
     expect(await violations(page)).toEqual([]);
   });
 });
@@ -103,9 +163,14 @@ test.describe("baselines", () => {
   test("desktop, drawer closed", async ({ page }) => {
     await open(page, DESKTOP);
     await page.getByRole("button", { name: "Hide Liber", exact: true }).click();
-    await expect(page.getByRole("complementary", { name: "Liber" })).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "Liber", exact: true })).toBeHidden();
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot("today-desktop.png", SHOT);
+  });
+
+  test("desktop, the window is narrow with the drawer open", async ({ page }) => {
+    await open(page, { width: 1100, height: 760 });
+    await expect(page).toHaveScreenshot("today-desktop-narrow.png", SHOT);
   });
 
   test("phone, drawer closed", async ({ page }) => {
@@ -115,99 +180,91 @@ test.describe("baselines", () => {
 
   test("phone, sheet open", async ({ page }) => {
     await open(page, PHONE);
-    await page.getByRole("button", { name: "Liber", exact: true }).click();
-    await expect(page.getByRole("complementary", { name: "Liber" })).toHaveAttribute("data-state", "open");
+    await page.getByRole("button", { name: "Ramble to Liber" }).click();
+    await expect(page.getByRole("complementary", { name: "Liber", exact: true })).toHaveAttribute("data-state", "open");
     await page.waitForTimeout(500);
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot("today-phone-sheet.png", SHOT);
   });
-});
 
-test.describe("type", () => {
-  /** Serif elements that are not a room's greeting or title. Everything else, Liber's lines included, is Inter. */
-  async function strays(page: Page) {
-    return page.evaluate(() => {
-      const serif = /Lib Serif/;
-      const found = [...document.querySelectorAll("body *")].filter((element) => serif.test(getComputedStyle(element).fontFamily));
-      const allowed = (element: Element) => element.matches("h1");
-      return {
-        count: found.length,
-        offenders: found.filter((element) => !allowed(element)).map((element) => `${element.tagName.toLowerCase()}: ${element.textContent.slice(0, 40)}`),
-      };
-    });
-  }
-
-  test("serif appears only in the greeting and the room titles", async ({ page }) => {
+  test("Lockdown, before the switch", async ({ page }) => {
     await open(page, DESKTOP);
-    const today = await strays(page);
-    expect(today.count).toBeGreaterThan(0);
-    expect(today.offenders).toEqual([]);
-
-    // Every room's title is the same serif; the Learn drill is Inter.
-    const rail = page.getByRole("navigation", { name: "Rooms" });
-    for (const name of [/^Zitemaker/, /^Life/, /^Learn/, /^Inbox/, /^Lockdown/]) {
-      await rail.getByRole("button", { name }).click();
-      await page.waitForTimeout(100);
-      expect((await strays(page)).offenders).toEqual([]);
-    }
-
-    // The takeover and every step of the gauntlet is Inter, and nothing in it is serif.
-    await page.getByRole("switch", { name: /Lockdown breaker/ }).focus();
-    await page.keyboard.press("Enter");
-    const lock = page.getByRole("dialog", { name: "Lockdown" });
-    await expect(lock).toBeVisible();
-    expect((await strays(page)).offenders).toEqual([]);
-    await lock.getByRole("button", { name: "I want to quit early" }).click();
-    expect((await strays(page)).offenders).toEqual([]);
+    await rooms(page).getByRole("button", { name: /^Lockdown/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Lockdown" })).toBeVisible();
+    await page.waitForTimeout(800);
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot("lockdown-ready.png", SHOT);
   });
 
-  test("the system's own pieces never use the serif, and Geist Pixel only counts", async ({ page }) => {
+  test("Lockdown, locked, with the gauntlet at Confess", async ({ page }) => {
     await open(page, DESKTOP);
-    const result = await page.evaluate(() => {
-      const family = (element: Element) => getComputedStyle(element).fontFamily;
-      const controls = [...document.querySelectorAll("button, h2, h3, label, [role=radio], [role=checkbox], [role=tab], kbd")];
-      const pixel = [...document.querySelectorAll("body *")].filter((element) => family(element).includes("Geist Pixel"));
-      return {
-        serifControls: controls.filter((element) => /Lib Serif/.test(family(element))).length,
-        pixelOutsideCounters: pixel.filter((element) => element.closest("[role=timer]") === null).length,
-        pixelCounters: pixel.length,
-      };
-    });
-    expect(result.serifControls).toBe(0);
-    expect(result.pixelOutsideCounters).toBe(0);
-    expect(result.pixelCounters).toBeGreaterThan(0);
-  });
-
-  test("there is no grain or noise layer, and no dark colour scheme", async ({ page }) => {
-    await open(page, DESKTOP);
-    const layers = await page.evaluate(() =>
-      [document.documentElement, document.body, ...document.querySelectorAll("#root *")].flatMap((element) => [getComputedStyle(element, "::before").backgroundImage, getComputedStyle(element, "::after").backgroundImage]),
-    );
-    for (const image of layers) expect(image).not.toContain("url(");
-    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+    await lockIn(page);
+    await toStage(page, "confess");
+    await page.getByRole("textbox", { name: "Type the sentence" }).pressSequentially("I am choosing the timeline over", { delay: 2 });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(500);
+    await expect(page).toHaveScreenshot("lockdown-confess.png", { ...SHOT, mask: [page.locator("[role=timer]")] });
   });
 });
 
 test.describe("behaviour beyond the parity checks", () => {
   test.use({ viewport: DESKTOP });
 
-  test("the scenery popover changes this room, and one set can go on every room", async ({ page }) => {
+  test("Today reads Study 1 v2: the greeting, the day, the sleep, three things and the two cards", async ({ page }) => {
     await open(page, DESKTOP);
-    const banner = page.locator("main img, main [data-ink]").first();
-    await expect(banner).toBeAttached();
+    await expect(page.getByText("Monday, 7 December")).toBeVisible();
+    await expect(page.getByText("Short night. Three things today, and the scary one goes first.")).toBeVisible();
+    const sleep = page.getByRole("meter", { name: /sleep/i });
+    await expect(sleep).toHaveAttribute("aria-valuetext", "5 hours 50 minutes of 8");
+    await expect(page.getByRole("heading", { level: 2, name: "Three things" })).toBeVisible();
+    await expect(page.getByText("0 of 3")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /^Mark done:/ })).toHaveCount(3);
+    await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Claude Code activity, last two minutes" })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Mirror of Tests failed on main" })).toBeVisible();
+    // The sidebar has the rooms and the four spaces as orbs.
+    const spaces = page.getByRole("navigation", { name: "Spaces" });
+    await expect(spaces.getByRole("button")).toHaveText(["Zitemaker", "Minecraft", "Startup", "Life"]);
+  });
+
+  test("the Mirror Card holds only what came from outside, and Liber's comment links back to it", async ({ page }) => {
+    await open(page, DESKTOP);
+    const card = page.getByRole("article", { name: "Mirror of Tests failed on main" });
+    const text = await card.innerText();
+    expect(text).toContain("persistsSignsAfterRestart expected 4 signs, found 0.");
+    expect(text).toContain("Mirror");
+    // Nothing of Liber's own is in the copy: no commentary, no advice, no first-person voice.
+    for (const word of ["Liber", "I’ll", "I'll", "probably", "one fix", "same bug", "Shrink"]) expect(text).not.toContain(word);
+    // Liber's comment lives in its chat, and the chip under it goes back to the card.
+    const drawer = page.getByRole("complementary", { name: "Liber", exact: true });
+    await expect(drawer.getByText("The red test on main is the same bug")).toBeVisible();
+    await drawer.getByRole("button", { name: "Tests failed on main" }).click();
+    await expect(card).toBeFocused();
+  });
+
+  test("the scenery popover changes this room, and one set can go on every room, but Lockdown keeps its night", async ({ page }) => {
+    await open(page, DESKTOP);
+    await expect(page.locator('main [data-ink="dark"]')).toBeVisible();
     await page.getByRole("button", { name: "Scenery" }).click();
     const popover = page.getByRole("dialog", { name: "Scenery for Today" });
     await expect(popover).toBeVisible();
+    await expect(popover.getByRole("radio", { name: "Dawn" })).toBeChecked();
+    await popover.getByRole("radio", { name: "Falls" }).click();
     await expect(popover.getByRole("radio", { name: "Falls" })).toBeChecked();
-    await popover.getByRole("radio", { name: "Peak" }).click();
-    await expect(popover.getByRole("radio", { name: "Peak" })).toBeChecked();
-    // Dark ink: the picture melts into the page.
+    // A photograph is a crisp window with white type.
+    await expect(page.locator('main [data-ink="light"]')).toBeVisible();
+    await popover.getByRole("radio", { name: "Paper" }).click();
     await expect(page.locator('main [data-ink="dark"]')).toBeVisible();
-    await popover.getByRole("button", { name: "Use on every room: Gradient" }).click();
+    await popover.getByRole("button", { name: "Use on every room: Natural" }).click();
     await page.keyboard.press("Escape");
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: /^Lockdown/ }).click();
+    await page.getByRole("button", { name: /^Inbox/ }).first().click();
     await page.getByRole("button", { name: "Scenery" }).click();
-    await expect(page.getByRole("dialog", { name: "Scenery for Lockdown" }).getByRole("radio", { name: "Night" })).toBeChecked();
+    await expect(page.getByRole("dialog", { name: "Scenery for Inbox" }).locator('[role="radio"][aria-checked="true"]')).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await rooms(page).getByRole("button", { name: /^Lockdown/ }).click();
+    // Lockdown has no picker and always has its night.
+    await expect(page.getByRole("button", { name: "Scenery" })).toHaveCount(0);
+    await expect(page.locator('[data-app="today"]')).toHaveAttribute("data-mode", "lockdown");
   });
 
   test("the command bar opens at once from the keyboard, offers the docs, and can change the scenery", async ({ page }) => {
@@ -220,7 +277,8 @@ test.describe("behaviour beyond the parity checks", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "Scenery for Today" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press("Alt+Space");
+    await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();
     await page.keyboard.type("docs");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#\/$/);
@@ -231,7 +289,7 @@ test.describe("behaviour beyond the parity checks", () => {
   test("words that match no command can be told to Liber from the command bar", async ({ page }) => {
     await open(page, DESKTOP);
     await page.getByRole("button", { name: "Hide Liber", exact: true }).click();
-    const drawer = page.getByRole("complementary", { name: "Liber" });
+    const drawer = page.getByRole("complementary", { name: "Liber", exact: true });
     await expect(drawer).toBeHidden();
     await page.keyboard.press("Control+k");
     await page.keyboard.type("remind me to drink water");
@@ -244,7 +302,44 @@ test.describe("behaviour beyond the parity checks", () => {
     await expect(drawer.getByText("remind me to drink water")).toBeVisible();
     await expect(drawer.getByText("Thinking")).toBeVisible();
     await expect(drawer.getByText("Thinking")).toBeHidden({ timeout: 4000 });
-    await expect(drawer.locator("p").last()).not.toHaveText("remind me to drink water");
+  });
+
+  test("sending runs Liber through live steps, then folds them into how long it took", async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto("/#/today");
+    const drawer = page.getByRole("complementary", { name: "Liber", exact: true });
+    const seeded = drawer.getByRole("button", { name: "Thought for 4s · 3 steps" });
+    await expect(seeded).toHaveAttribute("aria-expanded", "false");
+    await seeded.click();
+    await expect(drawer.getByText("Read GitHub test failure on main")).toBeVisible();
+    await seeded.click();
+
+    const composer = drawer.getByRole("textbox", { name: "Message Liber" });
+    await composer.fill("what is the plan");
+    await composer.press("Enter");
+    const run = drawer.locator("[data-status]").filter({ has: page.getByRole("button", { name: /steps|Thinking/ }) }).last();
+    const steps = run.getByRole("listitem");
+    const statuses = () => steps.evaluateAll((items) => items.map((item) => item.getAttribute("data-status")));
+    await expect(run.getByRole("button", { name: "Thinking" })).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(statuses).toEqual(["active", "pending", "pending"]);
+    await expect.poll(statuses).toEqual(["done", "active", "pending"]);
+    await expect.poll(statuses).toEqual(["done", "done", "active"]);
+    await expect(run.getByRole("button", { name: "Thought for 2s · 3 steps" })).toHaveAttribute("aria-expanded", "false", { timeout: 4000 });
+    await expect(drawer.getByText("Here’s the shape of it.")).toBeVisible();
+  });
+
+  test("a second line while Liber works settles the first run and starts its own", async ({ page }) => {
+    await open(page, DESKTOP);
+    const drawer = page.getByRole("complementary", { name: "Liber", exact: true });
+    const composer = drawer.getByRole("textbox", { name: "Message Liber" });
+    await composer.fill("what is the plan");
+    await composer.press("Enter");
+    await composer.fill("how was my sleep");
+    await composer.press("Enter");
+    await expect(drawer.getByText("Here’s the shape of it.")).toBeVisible();
+    await expect(drawer.locator('[data-status="working"]')).toHaveCount(1);
+    await expect(drawer.getByText("Friday was the short one.")).toBeVisible({ timeout: 4000 });
+    await expect(drawer.locator('[data-status="working"]')).toHaveCount(0);
   });
 
   test("telling Liber comes after the matches, so Enter still runs the best match", async ({ page }) => {
@@ -267,33 +362,119 @@ test.describe("behaviour beyond the parity checks", () => {
     await page.getByRole("radio", { name: "Low battery" }).click();
     await expect(checks).toHaveCount(2);
     await expect(page.getByText("Low tank today. Two small things and nothing else.")).toBeVisible();
+    await expect(page.getByText("0 of 2")).toBeVisible();
     await page.getByRole("radio", { name: "Full send" }).click();
     await expect(checks).toHaveCount(4);
-    await expect(page.getByText("0 of 4 done")).toBeVisible();
+    await expect(page.getByText("0 of 4")).toBeVisible();
   });
 
-  test("Done on a signal can be undone, and finishing the plan says so", async ({ page }) => {
+  test("finishing the plan says so, and a done thing is muted, never struck through", async ({ page }) => {
     await open(page, DESKTOP);
     await page.getByRole("radio", { name: "Low battery" }).click();
     for (const check of await page.getByRole("checkbox", { name: /^Mark done:/ }).all()) await check.click();
     await expect(page.locator("[data-toaster]").getByText("That’s all of today. Quietly proud of you.")).toBeVisible();
-    await expect(page.getByText("2 of 2 done")).toBeVisible();
+    await expect(page.getByText("2 of 2")).toBeVisible();
+    const decoration = await page.getByText("Read the one stack trace").first().evaluate((node) => getComputedStyle(node).textDecorationLine);
+    expect(decoration).toBe("none");
+  });
+
+  test("Shrink it to 5 min answers with a first step, and Undo takes a receipt back", async ({ page }) => {
+    await open(page, DESKTOP);
+    await page.getByRole("button", { name: "Shrink it to 5 min" }).click();
+    await expect(page.getByText("First five minutes").first()).toBeVisible({ timeout: 4000 });
+    const receipt = page.getByText("Moved gym from 17:00 to 18:00");
+    await receipt.locator("xpath=..").getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("Gym is back at 17:00").or(page.getByText("Undone"))).toBeVisible();
+  });
+
+  test("the switch throws the lock: the room, the rail and the clock all follow", async ({ page }) => {
+    await open(page, DESKTOP);
+    await rooms(page).getByRole("button", { name: /^Lockdown/ }).click();
+    const room = page.getByRole("region", { name: "Lockdown" });
+    await expect(page.getByRole("switch", { name: "Lockdown breaker" })).not.toBeChecked();
+    // Before it is thrown the preset shows as a clock and nothing is held back.
+    await expect(room.getByRole("radio", { name: "Until 12:30" })).toBeChecked();
+    await expect(room.getByRole("list", { name: "What goes dark" })).toBeVisible();
+    await lockIn(page);
+    await expect(room.getByText(/Opens by itself at 12:30/)).toBeVisible();
+    await expect(room.getByText(/You threw the switch at 09:41, 34 minutes ago/)).toBeVisible();
+    await expect(room.getByRole("meter", { name: "Time into the lock" })).toHaveAttribute("aria-valuetext", "34 minutes of 169");
+    await expect(room.getByText("Now 10:15")).toBeVisible();
+    await expect(room.getByRole("list", { name: "Held until 12:30" })).toContainText("Tried twice");
+    await expect(room.getByRole("timer", { name: "Time left locked in" })).toHaveText(/^2:15$/);
+    // The rail says so: Inbox is held, Minecraft is in focus, the lamp is on.
+    await expect(rooms(page).getByRole("button", { name: /^Inbox/ })).toContainText("Held");
+    await expect(page.getByRole("navigation", { name: "Spaces" }).getByRole("button", { name: /^Minecraft/ })).toContainText("In focus");
+    await expect(rooms(page).getByRole("button", { name: /^Lockdown/ }).getByRole("img", { name: "On" })).toBeVisible();
+    // Liber holds the line with you: the week and the relay.
+    const drawer = page.getByRole("complementary", { name: "Liber", exact: true });
+    await expect(drawer.getByText("Holding the line with you")).toBeVisible();
+    await expect(drawer.getByRole("region", { name: "Locks this week" })).toContainText("4 kept, 1 folded");
+    await expect(drawer.getByText("Claude Code found it")).toBeVisible();
+    // The switch does not lift.
+    await page.getByRole("switch", { name: "Lockdown breaker" }).click();
+    await expect(page.locator("[data-toaster]").getByText("It doesn’t lift. That’s the point.")).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Lockdown breaker" })).toBeChecked();
+  });
+
+  test("while locked, what is held does not open", async ({ page }) => {
+    await open(page, DESKTOP);
+    await lockIn(page);
+    await rooms(page).getByRole("button", { name: /^Inbox/ }).click();
+    await expect(page.locator("[data-toaster]").getByText(/Held until 12:30/)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Lockdown" })).toBeVisible();
+    // Today is not held.
+    await rooms(page).getByRole("button", { name: /^Today/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Good morning." })).toBeVisible();
+  });
+
+  test("the gauntlet has four stations, and the way back is always the big button", async ({ page }) => {
+    await open(page, DESKTOP);
+    await lockIn(page);
+    const lock = page.getByRole("group", { name: "Unlock gauntlet" });
+    const steps = lock.getByRole("list", { name: "Steps" }).getByRole("listitem");
+    await expect(steps).toHaveText(["Cool down", "Confess", "Liber’s turn", "Hold for 10 seconds"]);
+    await lock.getByRole("button", { name: "I want to quit early" }).click();
+    await expect(lock.getByText("You asked to open X")).toBeVisible();
+    await expect(steps.first()).toHaveAttribute("aria-current", "step");
+    const stay = lock.getByRole("button", { name: "Never mind, stay locked in" });
+    await expect(stay).toBeVisible();
+    const stayBox = await stay.boundingBox();
+    // It is the largest button on the card at every station.
+    for (const stage of ["confess", "roast", "hold"] as const) {
+      if (stage === "confess") {
+        await expect(lock.getByRole("button", { name: "Keep going" })).toBeEnabled({ timeout: 8000 });
+        await lock.getByRole("button", { name: "Keep going" }).click();
+        await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
+      } else if (stage === "roast") {
+        await lock.getByRole("textbox", { name: "Type the sentence" }).pressSequentially("I am choosing the timeline over the shop signs I promised to fix today.", { delay: 2 });
+        await lock.getByRole("button", { name: "Keep going" }).click();
+        await expect(steps.nth(2)).toHaveAttribute("aria-current", "step");
+      } else {
+        await lock.getByRole("button", { name: "I heard you. Continue" }).click();
+        await expect(steps.nth(3)).toHaveAttribute("aria-current", "step");
+      }
+      const heights = await lock.getByRole("button").evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().height)));
+      const stayHeight = Math.round((await stay.boundingBox())?.height ?? 0);
+      expect(stayHeight).toBe(Math.round(stayBox?.height ?? 0));
+      expect(Math.max(...heights)).toBe(stayHeight);
+    }
+    // And one press takes you back to the start, still locked in.
+    await stay.click();
+    await expect(lock.getByRole("button", { name: "I want to quit early" })).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Lockdown breaker" })).toBeChecked();
   });
 
   test("pasting into the confession is refused with a toast", async ({ page }) => {
     await open(page, DESKTOP);
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: /^Lockdown/ }).click();
-    await page.getByRole("switch", { name: /Lockdown breaker/ }).focus();
-    await page.keyboard.press("Enter");
-    const lock = page.getByRole("dialog", { name: "Lockdown" });
-    await lock.getByRole("button", { name: "I want to quit early" }).click();
-    await expect(lock.getByRole("button", { name: "Keep going" })).toBeEnabled({ timeout: 8000 });
-    await lock.getByRole("button", { name: "Keep going" }).click();
+    await lockIn(page);
+    const lock = await toStage(page, "confess");
     const field = lock.getByRole("textbox", { name: "Type the sentence" });
+    await expect(lock.getByRole("button", { name: "Keep going" })).toBeDisabled();
     await field.focus();
     await page.evaluate(() => {
       const data = new DataTransfer();
-      data.setData("text/plain", "I am choosing X over my startup.");
+      data.setData("text/plain", "I am choosing the timeline over the shop signs I promised to fix today.");
       document.activeElement?.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
     });
     await expect(page.locator("[data-toaster]").getByText("No pasting. Type every letter of it.")).toBeVisible();
@@ -304,40 +485,10 @@ test.describe("behaviour beyond the parity checks", () => {
     await expect(lock.getByRole("button", { name: "I want to quit early" })).toBeVisible();
   });
 
-  test("Back to work leaves a chip, and the chip brings the takeover back", async ({ page }) => {
-    await open(page, DESKTOP);
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: /^Lockdown/ }).click();
-    await page.getByRole("switch", { name: /Lockdown breaker/ }).focus();
-    await page.keyboard.press("Enter");
-    const lock = page.getByRole("dialog", { name: "Lockdown" });
-    await lock.getByRole("button", { name: "Back to work" }).click();
-    await expect(lock).toHaveCount(0);
-    // Locked, the knob rests at the bottom of its track.
-    const breaker = page.getByRole("switch", { name: /Lockdown breaker/ });
-    await expect(breaker).toHaveAttribute("aria-checked", "true");
-    await expect.poll(async () => {
-      const track = await breaker.boundingBox();
-      const knob = await breaker.locator("div").first().boundingBox();
-      return Math.round((track?.y ?? 0) + (track?.height ?? 0) - ((knob?.y ?? 0) + (knob?.height ?? 0)));
-    }).toBeLessThanOrEqual(10);
-    const chip = page.getByRole("button", { name: /^Locked in/ });
-    await expect(chip).toBeVisible();
-    await chip.click();
-    await expect(page.getByRole("dialog", { name: "Lockdown" })).toBeVisible();
-  });
-
   test("a hold with the keyboard also fills, and releasing the key cancels it", async ({ page }) => {
     await open(page, DESKTOP);
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: /^Lockdown/ }).click();
-    await page.getByRole("switch", { name: /Lockdown breaker/ }).focus();
-    await page.keyboard.press("Enter");
-    const lock = page.getByRole("dialog", { name: "Lockdown" });
-    await lock.getByRole("button", { name: "I want to quit early" }).click();
-    await expect(lock.getByRole("button", { name: "Keep going" })).toBeEnabled({ timeout: 8000 });
-    await lock.getByRole("button", { name: "Keep going" }).click();
-    await lock.getByRole("textbox", { name: "Type the sentence" }).pressSequentially("I am choosing X over my startup.", { delay: 2 });
-    await lock.getByRole("button", { name: "Keep going" }).click();
-    await lock.getByRole("button", { name: "I heard you. Continue" }).click();
+    await lockIn(page);
+    const lock = await toStage(page, "hold");
     const hold = lock.getByRole("button", { name: "Hold to unlock" });
     await hold.focus();
     await page.keyboard.down("Enter");
@@ -346,34 +497,59 @@ test.describe("behaviour beyond the parity checks", () => {
     await expect(hold).not.toHaveAttribute("data-holding", "");
     await expect(lock).toBeVisible();
   });
+
+  test("the hold is ten seconds when nothing says otherwise", async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.clock.setFixedTime(FROZEN);
+    await page.goto("/#/today");
+    await lockIn(page);
+    const lock = await toStage(page, "hold");
+    const hold = lock.getByRole("button", { name: "Hold to unlock" });
+    const duration = await hold.evaluate((node) => (node as HTMLElement).style.getPropertyValue("--hold-ms"));
+    expect(duration).toBe("10000ms");
+    await expect(lock.getByText("Hold for ten seconds. Let go and it resets.")).toBeVisible();
+  });
+
+  test("a full hold unlocks, and the room goes back to ready", async ({ page }) => {
+    await open(page, DESKTOP);
+    await lockIn(page);
+    const lock = await toStage(page, "hold");
+    const hold = await lock.getByRole("button", { name: "Hold to unlock" }).boundingBox();
+    if (!hold) throw new Error("no hold button");
+    await page.mouse.move(hold.x + 60, hold.y + 15);
+    await page.mouse.down();
+    await page.waitForTimeout(3400);
+    await page.mouse.up();
+    await expect(page.getByRole("group", { name: "Unlock gauntlet" })).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: "Lockdown breaker" })).not.toBeChecked();
+    await expect(page.locator("[data-toaster]").getByText("Unlocked. Logged as folded early.")).toBeVisible();
+  });
 });
 
 test.describe("phone, with Lockdown", () => {
   test.use({ viewport: PHONE });
 
-  test("the takeover does not scroll sideways at 360px, even with the long clock", async ({ page }) => {
+  test("Lockdown does not scroll sideways at 360px, even with the long clock", async ({ page }) => {
     await open(page, { width: 360, height: 740 });
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: /^Lockdown/ }).click();
+    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: "Lockdown" }).click();
     await page.getByRole("radio", { name: "Until bedtime" }).click();
-    await page.getByRole("switch", { name: /Lockdown breaker/ }).focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog", { name: "Lockdown" })).toBeVisible();
-    const wide = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] *')].filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1).length);
+    await page.getByRole("switch", { name: "Lockdown breaker" }).click();
+    await expect(page.getByRole("group", { name: "Unlock gauntlet" })).toBeVisible();
+    const wide = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1 && !element.closest("[inert]")).length);
     expect(wide).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 });
 
 for (const size of [PHONE, { width: 360, height: 740 }]) {
-  test.describe(`phone ${String(size.width)}, Liber in the bottom bar`, () => {
+  test.describe(`phone ${String(size.width)}, Liber in the dock`, () => {
     test.use({ viewport: size });
 
-    test("there is no floating pill, and the bar's Liber item opens the sheet and fits", async ({ page }) => {
+    test("there is no floating pill, and the dock's bar opens the sheet and the tabs fit", async ({ page }) => {
       await open(page, size);
       await expect(page.locator("main").getByRole("button", { name: "Liber", exact: true })).toHaveCount(0);
       const bar = page.getByRole("navigation", { name: "Rooms" });
-      const item = bar.getByRole("button", { name: "Liber", exact: true });
-      await expect(item).toBeVisible();
+      await expect(bar.getByRole("button")).toHaveCount(5);
       const fit = await bar.evaluate((nav) => {
         const box = nav.getBoundingClientRect();
         const items = [...nav.querySelectorAll("button")].map((button) => button.getBoundingClientRect());
@@ -382,12 +558,13 @@ for (const size of [PHONE, { width: 360, height: 740 }]) {
           inside: items.every((each) => each.left >= box.left - 0.5 && each.right <= box.right + 0.5),
           clipped: [...nav.querySelectorAll("button")].filter((button) => button.scrollWidth > button.clientWidth + 0.5).length,
           sideways: document.documentElement.scrollWidth - window.innerWidth,
+          tall: items.every((each) => each.height >= 44),
         };
       });
-      expect(fit).toEqual({ rows: 1, inside: true, clipped: 0, sideways: 0 });
-      const sheet = page.getByRole("complementary", { name: "Liber" });
+      expect(fit).toEqual({ rows: 1, inside: true, clipped: 0, sideways: 0, tall: true });
+      const sheet = page.getByRole("complementary", { name: "Liber", exact: true });
       await expect(sheet).toBeHidden();
-      await item.click();
+      await page.getByRole("button", { name: "Ramble to Liber" }).click();
       await expect(sheet).toBeVisible();
       await expect(sheet).toHaveAttribute("data-state", "open");
     });
@@ -395,11 +572,10 @@ for (const size of [PHONE, { width: 360, height: 740 }]) {
 }
 
 test.describe("desktop keeps the floating pill", () => {
-  test("it shows with the drawer shut, and the rail toggles the drawer", async ({ page }) => {
+  test("it shows with the drawer shut, and Hide Liber toggles the drawer", async ({ page }) => {
     await open(page, DESKTOP);
     await page.getByRole("button", { name: "Hide Liber", exact: true }).click();
     await expect(page.locator("main").getByRole("button", { name: "Liber", exact: true })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: "Show or hide Liber" })).toBeVisible();
   });
 });
 
@@ -408,92 +584,13 @@ test.describe("phone, telling Liber", () => {
 
   test("the command bar opens the sheet and sends what you typed", async ({ page }) => {
     await open(page, PHONE);
-    const sheet = page.getByRole("complementary", { name: "Liber" });
+    const sheet = page.getByRole("complementary", { name: "Liber", exact: true });
     await expect(sheet).toBeHidden();
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: "Search and commands" }).click();
+    await page.keyboard.press("Control+k");
     await page.keyboard.type("what is next");
     await page.keyboard.press("Enter");
     await expect(sheet).toBeVisible();
     await expect(sheet).toHaveAttribute("data-state", "open");
     await expect(sheet.getByText("what is next")).toBeVisible();
-  });
-});
-
-test.describe("halftone pictures on a narrow banner", () => {
-  async function art(page: Page, name: string) {
-    await page.getByRole("button", { name: "Scenery", exact: true }).click();
-    await page.getByRole("radio", { name, exact: true }).first().click();
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(600);
-    return page.locator("main [data-ink] > div[aria-hidden='true'] > i").first().evaluate((node) => {
-      const style = getComputedStyle(node);
-      return { position: style.backgroundPosition, size: style.backgroundSize };
-    });
-  }
-
-  test("each one is held and enlarged so its landmark stays in view on a phone", async ({ page }) => {
-    await open(page, PHONE);
-    for (const name of ["Peak", "Needle", "Tower"]) {
-      const { position, size } = await art(page, name);
-      const x = Number.parseFloat(position);
-      expect(x, `${name} is held to the right, where its subject is`).toBeGreaterThan(90);
-      expect(size, `${name} is enlarged, not just covered`).toContain("auto");
-    }
-  });
-
-  test("on a wide window the picture is centred and covers, as before", async ({ page }) => {
-    await open(page, DESKTOP);
-    const { position, size } = await art(page, "Peak");
-    expect(Number.parseFloat(position)).toBe(50);
-    expect(size).toMatch(/^cover(, cover)*$/);
-  });
-});
-
-test.describe("space icons", () => {
-  test("a space shows its letter until the owner picks an icon, and every place that shows it follows", async ({ page }) => {
-    await open(page, DESKTOP);
-    const rail = page.getByRole("navigation", { name: "Rooms" });
-    const tile = rail.getByRole("button", { name: /^Zitemaker/ });
-    await expect(tile).toHaveText("Z");
-
-    await tile.click();
-    await page.getByRole("button", { name: "Icon", exact: true }).click();
-    const picker = page.getByRole("dialog", { name: "Icon for Zitemaker" });
-    await expect(picker).toBeVisible();
-    await expect(picker.getByRole("button", { name: "Use the letter Z" })).toHaveAttribute("aria-pressed", "true");
-
-    await picker.getByRole("button", { name: "Rocket" }).click();
-    await expect(picker.getByRole("button", { name: "Rocket" })).toHaveAttribute("aria-pressed", "true");
-    await expect(picker.getByRole("button", { name: "Use the letter Z" })).toHaveAttribute("aria-pressed", "false");
-    await expect(tile).toHaveText("");
-    await expect(tile.locator("svg")).toHaveCount(1);
-
-    // The plan row that belongs to Zitemaker reads the same glyph.
-    await page.keyboard.press("Escape");
-    await rail.getByRole("button", { name: /^Today/ }).click();
-    const row = page.getByRole("listitem").filter({ hasText: "Reply to Nadia about the landing page" });
-    await expect(row.locator("svg").first()).toBeVisible();
-    await expect(row.getByText("Z", { exact: true })).toHaveCount(0);
-
-    await tile.click();
-    await page.getByRole("button", { name: "Icon", exact: true }).click();
-    await page.getByRole("dialog", { name: "Icon for Zitemaker" }).getByRole("button", { name: "Use the letter Z" }).click();
-    await expect(tile).toHaveText("Z");
-  });
-
-  test("the picker is reachable by keyboard", async ({ page }) => {
-    await open(page, DESKTOP);
-    await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: /^Minecraft/ }).click();
-    const trigger = page.getByRole("button", { name: "Icon", exact: true });
-    await trigger.focus();
-    await page.keyboard.press("Enter");
-    const picker = page.getByRole("dialog", { name: "Icon for Minecraft" });
-    await expect(picker).toBeVisible();
-    await picker.getByRole("button", { name: "Cube" }).focus();
-    await page.keyboard.press("Space");
-    await expect(picker.getByRole("button", { name: "Cube" })).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Escape");
-    await expect(picker).toHaveCount(0);
-    await expect(trigger).toBeFocused();
   });
 });

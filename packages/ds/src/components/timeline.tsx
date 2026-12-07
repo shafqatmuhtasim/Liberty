@@ -28,20 +28,20 @@ export function Timeline({ label, surface = "surface", className, children, ...p
 }
 
 export interface TimelineItemProps extends Omit<ComponentProps<"li">, "title"> {
-  /** "09:30". Tabular, so a column of times lines up. */
+  /** "09:30". Inter with tabular figures, so a column of times lines up. */
   time: string;
   title: ReactNode;
   /** Quiet text at the end of the row. */
   note?: ReactNode;
-  /** Before the title, such as a Monogram. */
+  /** Before the title, such as a Monogram or a SpaceOrb. */
   leading?: ReactNode;
-  /** past dims, now is the blue row, future is the default. */
+  /** past dims, now is the terracotta row, future is the default. */
   state?: TimelineState;
 }
 
 /**
  * One row: time, marker on the rail, title and note. The rail runs through every marker, starts
- * at the first and stops at the last. The "now" row is the blue one, a little smaller and bolder.
+ * at the first and stops at the last. The "now" row is the terracotta one: its marker is lit and its time medium.
  */
 export function TimelineItem({ time, title, note, leading, state = "future", className, ...props }: TimelineItemProps) {
   const now = state === "now";
@@ -55,7 +55,7 @@ export function TimelineItem({ time, title, note, leading, state = "future", cla
       <span
         className={cn(
           "w-10.5 shrink-0 pt-0.5 text-caption tabular-nums",
-          now ? "font-bold text-accent" : "text-ink-3",
+          now ? "font-medium text-accent-text" : "text-ink-3",
         )}
       >
         {time}
@@ -73,14 +73,14 @@ export function TimelineItem({ time, title, note, leading, state = "future", cla
         <span
           className={cn(
             "flex items-center gap-1.75",
-            now ? "text-caption font-bold text-accent" : "text-body-sm",
+            now ? "text-caption font-medium text-accent-text" : "text-body-sm",
             state === "past" && "text-ink-3",
           )}
         >
           {leading}
           {title}
         </span>
-        {note ? <span className="pt-0.5 text-end text-caption text-ink-3">{note}</span> : null}
+        {note ? <span className="pt-0.5 text-end text-caption text-ink-3 tabular-nums">{note}</span> : null}
       </span>
     </li>
   );

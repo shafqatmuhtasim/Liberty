@@ -59,7 +59,7 @@ test("the docs render with the real fonts and no errors", async ({ page }) => {
     await document.fonts.ready;
     return [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family.replaceAll('"', ""));
   });
-  for (const family of ["Inter", "Geist Pixel"]) expect(loaded).toContain(family);
+  expect(loaded).toEqual(["Inter"]);
   const computed = await page.evaluate(() => {
     const h1 = document.querySelector("h1");
     const body = getComputedStyle(document.body);
@@ -85,7 +85,7 @@ test.describe("layout", () => {
     await open(page, "#/", "Introduction");
     const sidebar = page.locator("aside");
     const box = await sidebar.boundingBox();
-    expect(Math.round(box?.width ?? 0)).toBe(250);
+    expect(Math.round(box?.width ?? 0)).toBe(236);
     await expect(sidebar).toHaveCSS("position", "fixed");
     await expect(sidebar).toHaveCSS("overflow-y", "auto");
     const row = await sidebar.getByRole("link", { name: "Colors" }).boundingBox();
@@ -142,7 +142,7 @@ test.describe("search", () => {
     await expect(dialog).toHaveAttribute("data-origin", "keyboard");
     await expect(dialog).toHaveCSS("animation-name", "none");
     const all = await dialog.getByRole("option").count();
-    expect(all).toBe(7 + 32 + 1);
+    expect(all).toBe(7 + 38 + 1);
 
     await page.keyboard.type("segm");
     await expect(dialog.getByRole("option")).toHaveCount(1);
@@ -183,7 +183,7 @@ test.describe("search", () => {
 
     await page.getByRole("button", { name: /Search Liberty/ }).click();
     await expect(dialog).toHaveAttribute("data-origin", "pointer");
-    await expect(dialog).toHaveCSS("animation-name", "lift-in");
+    await expect(dialog).toHaveCSS("animation-name", "scrim-in");
     await expect(dialog.getByRole("combobox")).toBeFocused();
   });
 
@@ -221,22 +221,22 @@ test.describe("colors", () => {
 
   test("pressing a swatch copies its value and says so", async ({ page }) => {
     await open(page, "#/colors", "Colors");
-    const ink = page.getByRole("button", { name: "Copy ink, #0a1a5c" });
+    const ink = page.getByRole("button", { name: /^Copy ink, oklch/ });
     await ink.click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("#0a1a5c");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("oklch(0.21 0.006 285.9)");
     // A toast confirms it, at the top of the window, in a live region.
-    const toast = page.locator("[data-toaster]").getByText("Copied #0a1a5c");
+    const toast = page.locator("[data-toaster]").getByText("Copied oklch(0.21 0.006 285.9)");
     await expect(toast).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: "Copied #0a1a5c" })).toHaveCount(1);
+    await expect(page.getByRole("status").filter({ hasText: "Copied oklch(0.21 0.006 285.9)" })).toHaveCount(1);
 
     await page.getByRole("button", { name: /^Copy line, rgb/ }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("rgb(10 26 92 / 0.08)");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("rgb(24 24 27 / 0.075)");
   });
 
   test("hovering a swatch shows its name, value and contrast on surface", async ({ page }) => {
     await open(page, "#/colors", "Colors");
-    await page.getByRole("button", { name: "Copy ink, #0a1a5c" }).hover();
-    const tip = page.locator("[data-side]", { hasText: "ink · #0a1a5c" });
+    await page.getByRole("button", { name: /^Copy ink, oklch/ }).hover();
+    const tip = page.locator("[data-side]", { hasText: "ink · oklch(0.21 0.006 285.9)" });
     await expect(tip).toBeVisible();
     await expect(tip).toContainText(/\d+\.\d\d:1 on surface/);
   });
@@ -270,35 +270,7 @@ test.describe("next and previous", () => {
   });
 });
 
-test.describe("no stray serif", () => {
-  const SERIF = /Lib Serif|Georgia/;
-  const hashes = [...DOCS.map((doc) => doc.hash), "#/component/button", "#/component/command-bar", "#/component/pill", "#/component/scenery", "#/component/message", "#/component/drawer"];
-
-  for (const hash of hashes) {
-    test(`no serif outside a marked specimen on ${hash}`, async ({ page }) => {
-      await page.goto(`/${hash}`);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await settle(page);
-      await page.keyboard.press("Control+k");
-      const offenders = await page.evaluate((source) => {
-        const serif = new RegExp(source);
-        return [...document.querySelectorAll("body *")]
-          .filter((element) => serif.test(getComputedStyle(element).fontFamily) && !element.closest("[data-serif-specimen]"))
-          .map((element) => `${element.tagName.toLowerCase()}.${element.className}`);
-      }, SERIF.source);
-      expect(offenders).toEqual([]);
-    });
-  }
-
-  test("the serif does appear in its marked specimens, and only the typography table labels it", async ({ page }) => {
-    await open(page, "#/typography", "Typography");
-    const specimens = await page.evaluate(() => [...document.querySelectorAll("[data-serif-specimen]")].map((element) => getComputedStyle(element).fontFamily));
-    expect(specimens.length).toBe(5);
-    for (const family of specimens) expect(family).toMatch(/Lib Serif/);
-    await expect(page.getByText("App only: the room greeting and room titles")).toHaveCount(5);
-    await expect(page.getByText("Live counters only")).toHaveCount(2);
-  });
-
+test.describe("no stray texture", () => {
   test("there is no grain layer", async ({ page }) => {
     await open(page, "#/", "Introduction");
     const layers = await page.evaluate(() =>

@@ -8,7 +8,7 @@ import type { Locator, Page } from "@playwright/test";
  * because each leaves the screen as the next expects it.
  */
 
-const SENTENCE = "I am choosing X over my startup.";
+const SENTENCE = "I am choosing the timeline over the shop signs I promised to fix today.";
 
 /**
  * A flick: a pointer goes down on `target`, moves `dy` pixels in four quick steps and lifts, all
@@ -39,14 +39,14 @@ test.describe("Today parity, 1 to 39", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   let page: Page;
-  const rooms = () => page.getByRole("navigation", { name: "Rooms" });
-  const room = (name: string) => rooms().getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  const sidebar = () => page.getByRole("complementary", { name: "Liberty" });
+  const room = (name: string) => sidebar().getByRole("button", { name: new RegExp(`^${name}`) }).click();
   const toaster = () => page.locator("[data-toaster]");
   const composer = () => page.getByRole("textbox", { name: "Message Liber" });
 
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto("/#/today");
+    await page.goto("/?hold=3000#/today");
     await expect(page.getByRole("heading", { level: 1, name: "Good morning." })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
   });
@@ -62,8 +62,8 @@ test.describe("Today parity, 1 to 39", () => {
   });
 
   test("02 shrink shows a first step", async () => {
-    await page.getByRole("button", { name: "Make it smaller" }).first().click();
-    await expect(page.getByText(/First five minutes/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Shrink it to 5 min" }).click();
+    await expect(page.getByText(/First five minutes/).first()).toBeVisible({ timeout: 4000 });
   });
 
   test("03 check toggles", async () => {
@@ -84,7 +84,7 @@ test.describe("Today parity, 1 to 39", () => {
   });
 
   test("06 agents popover opens", async () => {
-    await page.getByRole("button", { name: /^2 agents/ }).click();
+    await page.getByRole("button", { name: /^Claude Code/ }).click();
     await expect(page.getByRole("dialog", { name: "Coding agents" })).toBeVisible();
   });
 
@@ -105,7 +105,7 @@ test.describe("Today parity, 1 to 39", () => {
   });
 
   test("10 the reply arrives", async () => {
-    await expect(page.getByText("Here’s the shape of it.").first()).toBeVisible();
+    await expect(page.getByText("Here’s the shape of it.").first()).toBeVisible({ timeout: 4000 });
   });
 
   test("11 the composer clears", async () => {
@@ -232,24 +232,26 @@ test.describe("Today parity, 1 to 39", () => {
   test("31 the command bar jumps to Lockdown", async () => {
     await page.keyboard.type("lockdown");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("switch", { name: /Lockdown breaker/ })).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Lockdown breaker" })).toBeVisible();
   });
 
-  test("32 the breaker drag engages Lockdown", async () => {
-    const breaker = await page.getByRole("switch", { name: /Lockdown breaker/ }).boundingBox();
-    if (!breaker) throw new Error("no breaker");
-    await page.mouse.move(breaker.x + 56, breaker.y + 40);
+  test("32 dragging the knob across throws the switch and engages Lockdown", async () => {
+    const knob = await page.getByRole("switch", { name: "Lockdown breaker" }).boundingBox();
+    if (!knob) throw new Error("no breaker");
+    // The knob rests at the start of its slot: take it by the slot and pull it across.
+    await page.mouse.move(knob.x + 30, knob.y + knob.height / 2);
     await page.mouse.down();
-    for (let i = 1; i <= 6; i++) {
-      await page.mouse.move(breaker.x + 56, breaker.y + 40 + i * 20);
-      await page.waitForTimeout(25);
+    for (let i = 1; i <= 8; i++) {
+      await page.mouse.move(knob.x + 30 + i * 9, knob.y + knob.height / 2);
+      await page.waitForTimeout(20);
     }
     await page.mouse.up();
-    await expect(page.getByRole("dialog", { name: "Lockdown" })).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Lockdown breaker" })).toBeChecked();
+    await expect(page.getByRole("group", { name: "Unlock gauntlet" })).toBeVisible();
   });
 
   test("33 the gauntlet: letting go of the hold keeps you locked in", async () => {
-    const lock = page.getByRole("dialog", { name: "Lockdown" });
+    const lock = page.getByRole("group", { name: "Unlock gauntlet" });
     await lock.getByRole("button", { name: "I want to quit early" }).click();
     // Step 1: cool off. The way on is shut until the five seconds are up.
     await expect(lock.getByRole("button", { name: "Keep going" })).toBeDisabled();
@@ -267,23 +269,24 @@ test.describe("Today parity, 1 to 39", () => {
     // Step 4: hold. Let go early and nothing happens.
     const hold = await lock.getByRole("button", { name: "Hold to unlock" }).boundingBox();
     if (!hold) throw new Error("no hold button");
-    await page.mouse.move(hold.x + 60, hold.y + 20);
+    await page.mouse.move(hold.x + 60, hold.y + 15);
     await page.mouse.down();
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1000);
     await page.mouse.up();
     await page.waitForTimeout(400);
     await expect(lock).toBeVisible();
+    await expect(lock.getByRole("button", { name: "Hold to unlock" })).toBeVisible();
   });
 
-  test("34 the gauntlet: a full five-second hold unlocks", async () => {
+  test("34 the gauntlet: a full hold unlocks (shortened to three seconds by the address, ten otherwise)", async () => {
     const hold = await page.getByRole("button", { name: "Hold to unlock" }).boundingBox();
     if (!hold) throw new Error("no hold button");
-    await page.mouse.move(hold.x + 60, hold.y + 20);
+    await page.mouse.move(hold.x + 60, hold.y + 15);
     await page.mouse.down();
-    await page.waitForTimeout(5400);
+    await page.waitForTimeout(3400);
     await page.mouse.up();
-    await expect(page.getByRole("dialog", { name: "Lockdown" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Locked in/ })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Unlock gauntlet" })).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: "Lockdown breaker" })).not.toBeChecked();
   });
 
   for (const [n, width, height] of [
@@ -306,12 +309,12 @@ test.describe("Today parity, 1 to 39", () => {
     expect(italics).toBe(0);
   });
 
-  test("39 the fonts load", async () => {
+  test("39 the one font loads, and nothing else is shipped", async () => {
     const faces = await page.evaluate(async () => {
       await document.fonts.ready;
       return [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family.replaceAll('"', ""));
     });
-    for (const family of ["Inter", "Lib Serif Display", "Geist Pixel"]) expect(faces).toContain(family);
+    expect(faces).toEqual(["Inter"]);
   });
 });
 
@@ -343,9 +346,9 @@ for (const [width, height] of [
     });
 
     test("the drawer opens as a bottom sheet and a flick dismisses it", async ({ page }) => {
-      const sheet = page.getByRole("complementary", { name: "Liber" });
+      const sheet = page.getByRole("complementary", { name: "Liber", exact: true });
       await expect(sheet).toBeHidden();
-      await page.getByRole("button", { name: "Liber", exact: true }).click();
+      await page.getByRole("button", { name: "Ramble to Liber" }).click();
       await expect(sheet).toBeVisible();
       await expect(sheet).toHaveCSS("position", "fixed");
       await expect(sheet).toHaveAttribute("data-state", "open");
@@ -358,12 +361,12 @@ for (const [width, height] of [
       // A quick flick down from the header, only a fifth of the sheet, carries it away on its speed.
       await flick(page, sheet.getByText("Looking at Today with you"), 120);
       await expect(sheet).toBeHidden();
-      await expect(page.getByRole("button", { name: "Liber", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Ramble to Liber" })).toBeVisible();
     });
 
     test("a slow, short pull springs back and keeps the sheet open", async ({ page }) => {
-      const sheet = page.getByRole("complementary", { name: "Liber" });
-      await page.getByRole("button", { name: "Liber", exact: true }).click();
+      const sheet = page.getByRole("complementary", { name: "Liber", exact: true });
+      await page.getByRole("button", { name: "Ramble to Liber" }).click();
       await expect(sheet).toBeVisible();
       const grab = await sheet.getByText("Looking at Today with you").boundingBox();
       if (!grab) throw new Error("no header");
@@ -380,21 +383,27 @@ for (const [width, height] of [
       const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(await sideways()).toBeLessThanOrEqual(0);
       for (const name of ["Zitemaker", "Minecraft", "Startup", "Life", "Learn", "Inbox", "Lockdown", "Today"]) {
-        await page.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        const bar = page.getByRole("navigation", { name: "Rooms" });
+        if (["Zitemaker", "Minecraft", "Startup", "Life"].includes(name)) {
+          await bar.getByRole("button", { name: "Spaces" }).click();
+          await page.getByRole("dialog", { name: "Spaces" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
+        } else {
+          await bar.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+        }
+        await expect(page.getByRole("heading", { level: 1, name: name === "Today" ? "Good morning." : name })).toBeVisible();
         expect(await sideways()).toBeLessThanOrEqual(0);
         // Nothing inside the page body is wider than the window either.
         const wide = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1 && !element.closest("[inert]")).length);
         expect(wide).toBe(0);
       }
-      await page.getByRole("button", { name: "Liber", exact: true }).click();
-      await expect(page.getByRole("complementary", { name: "Liber" })).toBeVisible();
+      await page.getByRole("button", { name: /Ramble to Liber|Tell Liber/ }).click();
+      await expect(page.getByRole("complementary", { name: "Liber", exact: true })).toBeVisible();
       expect(await sideways()).toBeLessThanOrEqual(0);
     });
 
     test("the plan is one column", async ({ page }) => {
       const plan = await page.getByRole("region", { name: "Plan" }).boundingBox();
-      const waiting = await page.getByRole("region", { name: "Waiting" }).boundingBox();
+      const waiting = await page.getByRole("group", { name: "While Claude Code works" }).boundingBox();
       if (!plan || !waiting) throw new Error("columns missing");
       expect(Math.round(waiting.x)).toBe(Math.round(plan.x));
       expect(waiting.y).toBeGreaterThan(plan.y + plan.height - 1);

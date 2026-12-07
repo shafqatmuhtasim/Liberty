@@ -1,0 +1,33 @@
+/* Shared interaction craft for the three studies: press, focus, hover, toggles.
+   Each study supplies its own colours through --focus and its own done/thumb styling. */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1)}
+:is(button,a,.btn,.pill,.send,.tab,.check,.iconbtn,.ib){-webkit-tap-highlight-color:transparent;cursor:pointer}
+:is(.btn,.pill,.send,.tab,.nav a,.dock a,.mdock a,.tabs a,.iconbtn,.ib,.check,[data-seg] button){
+  transition:transform 160ms var(--ease-out),background-color 150ms ease,color 150ms ease,box-shadow 150ms ease}
+:is(.btn,.pill,.send,.tab,.nav a,.dock a,.mdock a,.tabs a,.iconbtn,.ib,.check,[data-seg] button):active{transform:scale(.96)}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--focus,#18181B);outline-offset:2px}
+
+/* checks: 40px hit area, icon materialises instead of popping */
+.check{position:relative;display:grid;place-items:center}
+.check::after{content:"";position:absolute;inset:-10px}
+.check .ph{opacity:0;transform:scale(.6);filter:blur(3px);transition:opacity 160ms var(--ease-out),transform 220ms var(--ease-out),filter 160ms ease}
+.is-done .check .ph{opacity:1;transform:none;filter:none}
+
+/* segmented control thumb: one surface that travels, retargetable mid-flight */
+[data-thumb]{position:relative;isolation:isolate}
+[data-thumb] > button{position:relative;z-index:1}
+[data-thumb] > button.on{background:none!important;box-shadow:none!important}
+.seg-thumb{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;z-index:0;
+  transition:transform 300ms var(--ease-out),width 300ms var(--ease-out)}
+
+/* receipt text swap, masked with a short blur */
+.rtext{transition:filter 160ms ease,opacity 160ms ease}
+.rtext.swap{filter:blur(2px);opacity:.25}
+
+[dir=rtl] .flip-rtl .ph{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){
+  .seg-thumb{transition:none}
+  .check .ph{transform:none;filter:none;transition:opacity 120ms ease}
+  :is(.btn,.pill,.send,.tab,.nav a,.dock a,.mdock a,.tabs a,.iconbtn,.ib,.check,[data-seg] button):active{transform:none}
+}

@@ -8,7 +8,7 @@ export function HoldButtonPage() {
     <>
       <Section
         title="States"
-        note="For something you should not do by accident. It sits quiet on Lockdown's dark ground as a pale tint. While it is held a danger fill sweeps across at a steady pace, like a clock, and the button settles to 0.98."
+        note="For something you should not do by accident. It sits quiet, a pale well with a hairline. While it is held a danger fill sweeps across at a steady pace, like a clock, and the button settles to 0.98."
         code={`<HoldButton onConfirm={unlock}>Hold to unlock</HoldButton>`}
       >
         <Stage tone="lockdown">
@@ -37,7 +37,7 @@ export function HoldButtonPage() {
 
       <Section
         title="Live"
-        note="Hold it with the pointer, or with Enter or Space. Five seconds confirms. Let go sooner and the fill drains back in 200ms and nothing happens. The fill is the motion itself, so it still runs with reduced motion."
+        note="Hold it with the pointer, or with Enter or Space. Ten seconds confirms. Let go sooner and the fill drains back in 160ms and nothing happens. The fill is the motion itself, so it still runs with reduced motion."
         code={`<HoldButton onConfirm={() => setTimes((n) => n + 1)}>Hold to confirm</HoldButton>`}
       >
         <Stage tone="lockdown">
@@ -60,7 +60,9 @@ export function HoldButtonPage() {
         <Props
           rows={[
             { name: "children", type: "string (required)", description: "What the button says. The fill repeats it in white." },
-            { name: "onConfirm", type: "() => void (required)", description: "Called once, after five seconds held." },
+            { name: "onConfirm", type: "() => void (required)", description: "Called once, after the whole hold. Default ten seconds." },
+            { name: "holdMs", type: "number", description: "How long to hold, in milliseconds. Default ten seconds; a test can shorten it." },
+            { name: "size", type: '"md" | "sm"', description: "46px and wide, or 36px for beside a line of words. Default md." },
             { name: "...button props", type: 'ComponentProps<"button">', description: "disabled and the rest. It takes layout classes only." },
           ]}
         />

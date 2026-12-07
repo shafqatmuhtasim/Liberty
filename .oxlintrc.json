@@ -1,6 +1,6 @@
 {
   "extends": ["./node_modules/outtrue/configs/all.json"],
-  "ignorePatterns": ["**/dist/**", "**/test-results/**", "prototypes/**"],
+  "ignorePatterns": ["**/dist/**", "**/test-results/**", "prototypes/**", "docs/design/**"],
   "settings": {
     "design-system": {
       "primitives": ["src/components", "@liberty/ds"],
