@@ -455,3 +455,39 @@ func isFullPath(norm string) bool {
 	}
 	return strings.HasPrefix(norm, `\\`)
 }
+
+// MemoryEnforcer is the safe dry-run enforcer for development (`liberty-guard serve` without
+// --enforce). It records what it WOULD block and always reports healthy, without touching the
+// hosts file or needing Administrator rights.
+type MemoryEnforcer struct {
+	mu        sync.Mutex
+	want      ratchet.Blockset
+	lease     Lease
+	converges int
+}
+
+func (m *MemoryEnforcer) Name() string { return "dry-run" }
+
+func (m *MemoryEnforcer) Converge(ctx context.Context, want ratchet.Blockset, lease Lease) (guardapi.Health, error) {
+	if err := ctx.Err(); err != nil {
+		return guardapi.Health{}, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.want = want.Clone()
+	m.lease = lease
+	m.converges++
+	domains := effectiveDomains(want.Domains, want.AllowDomains)
+	return guardapi.Health{
+		Name:    m.Name(),
+		Healthy: true,
+		Detail:  fmt.Sprintf("dry-run: would block %d domains and %d apps", len(domains), len(want.Executables)),
+	}, nil
+}
+
+// Blocked returns the effective domains and executables from the last Converge.
+func (m *MemoryEnforcer) Blocked() (domains, executables []string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return effectiveDomains(m.want.Domains, m.want.AllowDomains), append([]string(nil), m.want.Executables...)
+}

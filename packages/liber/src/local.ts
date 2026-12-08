@@ -223,25 +223,68 @@ async function* planDay(turn: Turn): AsyncGenerator<string, void, undefined> {
   if (left > 0) yield ` ${left} other task${left === 1 ? ' is' : 's are'} parked for later.`;
 }
 
+function splitDumpClauses(raw: string): string[] {
+  const cleaned = raw
+    .replace(/^(?:(?:hey|ok|okay|please|pls|liber|can you|could you|would you|i think|maybe|perhaps|probably|possibly)[,\s]+)+/i, '')
+    .replace(/^(?:brain ?dump|dump|tasks|todos|to-dos|add tasks?)[:\s-]+/i, '')
+    .replace(/^(?:add|create|new|put)(?: a| an)?(?: new)?(?: micro| quick| small)?(?: task| todo| to-do)?(?: to| for| in)?[:\s]+/i, '')
+    .replace(/^(?:remind me to|i (?:need|have|gotta|got) to|todo|to-do|task)[:\s]+/i, '')
+    .trim();
+  if (!/(?:,\s*(?:and\s+)?|;\s*|\band also\b|\bthen\b)/i.test(cleaned)) return [cleaned];
+  const parts = cleaned
+    .split(/(?:;\s*|,\s*and\s+|,\s+|\s+and also\s+|\s+also\s+)/i)
+    .map((p) => p.replace(/^(?:and|to)\s+/i, '').trim())
+    .filter((p) => p.length >= 3);
+  return parts.length >= 2 ? parts : [cleaned];
+}
+
 async function* addTask(turn: Turn, text: string): AsyncGenerator<string, void, undefined> {
   const spaces = await turn.spaces();
-  const space = turn.mentionedSpace(spaces, text) ?? spaces.find((s) => s.name.toLowerCase() === 'life') ?? null;
-  const due = parseDue(text, turn.now);
-  let title = text
-    .replace(/^(?:(?:hey|ok|okay|please|pls|liber|can you|could you|would you|i think|maybe|perhaps|probably|possibly)[,\s]+)+/i, '')
-    .replace(/^(?:add|create|new|put)(?: a| an)?(?: new)?(?: task| todo| to-do)?(?: to| for| in)?[:\s]+/i, '')
-    .replace(/^(?:remind me to|i (?:need|have|gotta|got) to|todo|to-do|task)[:\s]+/i, '');
-  if (due) title = title.replace(new RegExp(`\\s*(?:by|on|for|due)?\\s*${due.phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'), '');
-  if (space) title = title.replace(new RegExp(`\\s+(?:to|in|for|under|on) (?:my |the )?${space.name}(?: space)?\\b`, 'i'), '');
-  title = capitalize(title.replace(/\s+(?:to|on) (?:my )?(?:list|tasks|todo list)\b/i, '').replace(/[\s.!?,]+$/, '').trim());
-  if (title === '') {
+  const isMicro = /\b(?:micro|quick|tiny|2-?min(?:ute)?|small)\s+(?:task|todo|to-do)\b|\bwhile (?:i )?wait\b/i.test(text);
+  const clauses = splitDumpClauses(text);
+  const defaultSpace = turn.mentionedSpace(spaces, text) ?? spaces.find((s) => s.name.toLowerCase() === 'life') ?? null;
+
+  const ops: { op: 'create'; kind: 'task'; spaceId: string | null; fields: { title: string; state: 'todo'; size: 'micro' | 'normal'; due: string | null; parent: null } }[] = [];
+  const createdSummary: string[] = [];
+
+  for (const clause of clauses) {
+    const space = turn.mentionedSpace(spaces, clause) ?? defaultSpace;
+    const due = parseDue(clause, turn.now);
+    let title = clause;
+    if (due) title = title.replace(new RegExp(`\\s*(?:by|on|for|due)?\\s*${due.phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'), '');
+    if (space) title = title.replace(new RegExp(`\\s+(?:to|in|for|under|on) (?:my |the )?${space.name}(?: space)?\\b`, 'i'), '');
+    title = capitalize(
+      title
+        .replace(/\b(?:as a )?(?:micro|quick)\s+(?:task|todo|to-do)\b/i, '')
+        .replace(/\s+(?:to|on) (?:my )?(?:list|tasks|todo list)\b/i, '')
+        .replace(/[\s.!?,]+$/, '')
+        .trim(),
+    );
+    if (title === '') continue;
+    ops.push({
+      op: 'create',
+      kind: 'task',
+      spaceId: space?.id ?? null,
+      fields: { title, state: 'todo', size: isMicro ? 'micro' : 'normal', due: due?.due ?? null, parent: null },
+    });
+    createdSummary.push(`**${title}** (${space?.name ?? 'Life'}${due ? `, due ${prettyDate(due.due)}` : ''}${isMicro ? ', micro' : ''})`);
+  }
+
+  if (ops.length === 0) {
     yield 'What should the task say?';
     return;
   }
-  const outcome = await turn.record('clear', [
-    { op: 'create', kind: 'task', spaceId: space?.id ?? null, fields: { title, state: 'todo', size: 'normal', due: due?.due ?? null, parent: null } },
-  ]);
-  yield outcomeLine(outcome, `Added “${title}” to ${space?.name ?? 'your list'}${due ? `, due ${prettyDate(due.due)}` : ''}.`);
+  const outcome = await turn.record('clear', ops);
+  if (ops.length === 1) {
+    const only = ops[0]!;
+    const sp = spaces.find((s) => s.id === only.spaceId);
+    yield outcomeLine(
+      outcome,
+      `Added “${only.fields.title}” to ${sp?.name ?? 'your list'}${only.fields.due ? `, due ${prettyDate(only.fields.due)}` : ''}${only.fields.size === 'micro' ? ' (While-you-wait queue)' : ''}.`,
+    );
+    return;
+  }
+  yield outcomeLine(outcome, `### Captured ${ops.length} tasks\n${createdSummary.map((line) => `- ${line}`).join('\n')}`);
 }
 
 async function* patchTask(turn: Turn, text: string, set: Readonly<Record<string, unknown>>, stance: string, said: (t: Task) => string): AsyncGenerator<string, void, undefined> {
@@ -338,6 +381,30 @@ async function* listHabits(turn: Turn): AsyncGenerator<string, void, undefined> 
   yield `### Today's habits\n${habits.map((h) => `- **${h.title}** — ${status(h)}`).join('\n')}\n\nTell me “I walked outside” or “did my deep work block” and I will log it.`;
 }
 
+async function* whileYouWait(turn: Turn): AsyncGenerator<string, void, undefined> {
+  await turn.call('show', { block: { type: 'agents/queue', params: { spaceId: null } } });
+  const rows = parseTsv(
+    await turn.call('sql', {
+      query: "SELECT id, fields ->> 'title' AS title FROM vfs.items WHERE kind = 'task' AND lifecycle = 'live' AND fields ->> 'size' = 'micro' AND fields ->> 'state' IN ('todo', 'doing') ORDER BY id",
+    }),
+  );
+  const count = rows?.length ?? 0;
+  yield count > 0
+    ? `Here is your **While you wait** queue (${count} small task${count === 1 ? '' : 's'}). Knock one out while your coding agent finishes.`
+    : 'Your **While you wait** queue is clear. Say “add a micro task …” to drop 2-minute tasks here for when an agent is running.';
+}
+
+async function* pluginRelease(turn: Turn, text: string): AsyncGenerator<string, void, undefined> {
+  const spaces = await turn.spaces();
+  const target = turn.mentionedSpace(spaces, text) ?? spaces.find((s) => s.name.toLowerCase().includes('minecraft')) ?? spaces[0] ?? null;
+  if (!target) {
+    yield 'Create a Space first (like Minecraft), then I can open the 12-step plugin release checklist there.';
+    return;
+  }
+  await turn.call('show', { block: { type: 'releases/checklist', params: { spaceId: target.id } } });
+  yield `Opened the **Plugin release** checklist for **${target.name}**. Check steps off right here or inside the ${target.name} space.`;
+}
+
 async function* learn(turn: Turn): AsyncGenerator<string, void, undefined> {
   const listing = await turn.call('ls', { path: '/learn' });
   const track = /^track (\S+) \[(\w*)\] (.*)$/m.exec(listing);
@@ -380,10 +447,12 @@ async function route(turn: Turn, text: string, brief: string): Promise<AsyncGene
   const t = text.toLowerCase();
   const on = (re: RegExp) => re.test(t);
   if (on(/\b(?:lock (?:me )?(?:in|down)|lockdown|focus (?:mode|block|session)|block (?:distractions|social|everything))\b/)) return lockIn(turn, text);
+  if (!on(/^(?:(?:hey|ok|okay|please)[,\s]+)*(?:add|create|new|put)\b/) && on(/\b(?:while (?:i|you) wait|agent (?:is )?(?:running|working)|micro ?tasks?|quick wins?)\b/)) return whileYouWait(turn);
+  if (on(/\b(?:plugin release|release checklist|ship (?:the )?(?:minecraft )?plugin)\b/)) return pluginRelease(turn, text);
   if (on(/\b(?:plan (?:out )?(?:my|the|out)? ?(?:day|today|morning|afternoon)|what should i (?:do|work on|focus on)|today'?s plan|my priorities|prioriti[sz]e)\b/)) return planDay(turn);
   if (on(/^(?:remember|don'?t forget)\b/)) return capture(turn, text, 'remember');
   if (on(/^(?:idea|note|capture|jot(?: down)?|thought)\b/)) return capture(turn, text, 'note');
-  if (on(/\b(?:add|create|new)\b.*\b(?:task|todo|to-do)\b|^(?:(?:maybe|please|ok|okay)[,\s]+)*(?:add|todo|to-do|task)\b|\bremind me to\b|\bi (?:need|have|gotta|got) to\b/)) return addTask(turn, text);
+  if (on(/\b(?:add|create|new)\b.*\b(?:task|todo|to-do)\b|^(?:(?:maybe|please|ok|okay)[,\s]+)*(?:add|todo|to-do|task|brain ?dump)\b|\bremind me to\b|\bi (?:need|have|gotta|got) to\b/)) return addTask(turn, text);
   if (on(/\b(?:move|push|reschedule|postpone|shift|bump|defer)\b/) && parseDue(text, turn.now)) return moveTask(turn, text);
   if (on(HABIT_DONE) || on(HABIT_MISS)) {
     const habits = await turn.habits();

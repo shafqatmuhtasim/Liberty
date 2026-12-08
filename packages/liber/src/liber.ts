@@ -1,4 +1,4 @@
-import type { BackendId, EvidenceRef, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, TurnEvent } from '@liberty/domain';
+import type { BackendId, BlockSpec, EvidenceRef, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, TurnEvent } from '@liberty/domain';
 import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { SystemPrompt } from './prompt';
 import { buildSystemPrompt } from './prompt';
@@ -31,6 +31,8 @@ export interface Liber {
 export interface LiberDeps {
   open(ticket: TurnTicket): LiberPort;
   readonly backends: NonEmpty<ModelBackend>;
+  /** Module block schemas registered by the host (e.g. `agents/queue`, `releases/checklist`). */
+  readonly moduleBlocks?: Readonly<Record<string, BlockSpec>>;
 }
 
 type Interrupt = Extract<TurnEvent, { ev: 'interrupted' }>['why'];
@@ -179,6 +181,7 @@ export function createLiber(deps: LiberDeps): Liber {
 
         const scope: TurnScope = {
           port,
+          ...(deps.moduleBlocks ? { moduleBlocks: deps.moduleBlocks } : {}),
           emitPart: (part) => {
             parts.push(part);
             channel.push({ k: 'turn', ev: { ev: 'part', part } });

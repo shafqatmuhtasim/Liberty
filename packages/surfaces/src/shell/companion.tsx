@@ -6,6 +6,7 @@ import type { LedgerId, LedgerMessage, Outcome, SpaceId, StreamRef, TurnEvent } 
 import { EraserIcon, ShieldWarningIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { COMPANION_STREAM, useShell } from "./context";
+import type { Asked } from "./context";
 import { FormattedReply } from "./formatted-reply";
 import { OutcomeView } from "./outcomes";
 import { LiberAvatar, PRESENCE_LOOK, useLiberPresence } from "./presence";
@@ -161,6 +162,16 @@ export function LiberCompanion() {
     void turns.send(text, "voice");
   });
 
+  // Words handed over from elsewhere, such as the spotlight's "Ask Liber", go out once, when Liber is free.
+  const { asked, takeAsked } = shell;
+  const sent = useRef<Asked | null>(null);
+  useEffect(() => {
+    if (asked === null || activeTurn.running || sent.current === asked) return;
+    sent.current = asked;
+    takeAsked(asked);
+    void turns.send(asked.text, "typed");
+  }, [asked, activeTurn.running, takeAsked, turns]);
+
   // Each stream's history loads once, the first time it is opened.
   const key = streamKey(stream);
   useEffect(() => {
@@ -169,13 +180,17 @@ export function LiberCompanion() {
     void channel.loadOlder().catch(() => undefined);
   }, [key, channel]);
 
-  // The newest line stays in view.
-  const count = messages.length + proposals.length + turns.outcomes.length + activeTurn.steps.length + activeTurn.streamingText.length;
+  // The newest line (including freshly mounted module blocks) stays in view.
+  const partsCount = messages.reduce((sum, m) => sum + m.parts.length, 0);
+  const count = messages.length + partsCount + proposals.length + turns.outcomes.length + activeTurn.steps.length + activeTurn.streamingText.length;
   useEffect(() => {
     const scroller = body.current?.parentElement;
     if (!scroller) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    scroller.scrollTo({ top: scroller.scrollHeight, behavior: reduced ? "auto" : "smooth" });
+    const id = requestAnimationFrame(() => {
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: reduced ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(id);
   }, [count]);
 
   const cleanReset = () => {

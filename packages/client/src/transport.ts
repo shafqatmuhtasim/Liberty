@@ -34,6 +34,7 @@ export type FetchLike = typeof fetch;
 export interface TransportConfig {
   readonly origin: string;
   readonly deviceId: DeviceId;
+  readonly token?: string;
   readonly fetchFn?: FetchLike;
 }
 
@@ -107,6 +108,7 @@ export function createHttpTransport(config: TransportConfig): Transport {
   const headers = (extra?: Record<string, string>): Record<string, string> => ({
     'content-type': 'application/json',
     'x-liberty-device': config.deviceId,
+    ...(config.token ? { authorization: `Bearer ${config.token}` } : {}),
     ...extra,
   });
 

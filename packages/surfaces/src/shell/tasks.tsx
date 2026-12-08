@@ -2,7 +2,7 @@ import { useItem } from "@liberty/client";
 import { Button, Check, Field, IconButton, SpaceOrb, cn } from "@liberty/ds";
 import type { Item, SpaceId } from "@liberty/domain";
 import { archive, create, edit } from "@liberty/domain";
-import { ArchiveIcon, PushPinIcon, ShieldWarningIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, HourglassSimpleIcon, PushPinIcon, ShieldWarningIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "./actions";
@@ -39,10 +39,12 @@ export interface TaskRowProps {
   /** Pinned to today's priority stack, and how to change that. */
   readonly pinned?: boolean;
   readonly onPin?: () => void;
+  /** Offer to mark it a small task for the While-You-Wait queue. */
+  readonly sizable?: boolean;
 }
 
 /** One task: a check, what it is, where it lives and when, and at the end a pin and a way to archive it. */
-export function TaskRow({ task, showSpace = true, pinned = false, onPin }: TaskRowProps) {
+export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable = false }: TaskRowProps) {
   const commit = useCommit();
   const done = task.fields.state === "done";
   const { title, due } = task.fields;
@@ -52,6 +54,8 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin }: TaskR
   if (showSpace && task.spaceId) meta.push(<SpaceMeta key="space" spaceId={task.spaceId} />);
   if (due) meta.push(<span key="due" className="tabular-nums">{carried ? `Carried from ${due}` : `Due ${due}`}</span>);
   if (task.fields.state === "doing") meta.push(<span key="doing">In progress</span>);
+  const micro = task.fields.size === "micro";
+  if (micro) meta.push(<span key="micro">Small task</span>);
   return (
     <li data-done={done} className="arrive flex min-h-15 items-center gap-3.5 border-t border-line py-3 ps-4.5 pe-2.5 first:border-t-0 max-sheet:gap-3 max-sheet:ps-3.5">
       <Check
@@ -73,6 +77,16 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin }: TaskR
       {onPin && !done ? (
         <IconButton label={pinned ? `Unpin “${title}” from today` : `Pin “${title}” to today`} pressed={pinned} icon={<PushPinIcon weight={pinned ? "fill" : "regular"} />} onClick={onPin} />
       ) : null}
+      {sizable && !done ? (
+        <IconButton
+          label={micro ? `Make “${title}” a regular task` : `Mark “${title}” as a small task`}
+          pressed={micro}
+          icon={<HourglassSimpleIcon weight={micro ? "fill" : "regular"} />}
+          onClick={() => {
+            void commit(micro ? `“${title}” is a regular task again` : `“${title}” is in While you wait`, edit(task, { size: micro ? "normal" : "micro" }));
+          }}
+        />
+      ) : null}
       <IconButton
         label={`Archive “${title}”`}
         icon={<ArchiveIcon />}
@@ -85,9 +99,10 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin }: TaskR
 }
 
 /** A one-line form that adds a real task, in a space or loose. */
-export function TaskAdd({ spaceId, placeholder = "Add a task" }: { spaceId: SpaceId | null; placeholder?: string }) {
+export function TaskAdd({ spaceId, placeholder = "Add a task", sizable = false }: { spaceId: SpaceId | null; placeholder?: string; sizable?: boolean }) {
   const commit = useCommit();
   const [text, setText] = useState("");
+  const [micro, setMicro] = useState(false);
   return (
     <form
       className="flex items-center gap-2 border-t border-line px-3.5 py-3"
@@ -96,7 +111,7 @@ export function TaskAdd({ spaceId, placeholder = "Add a task" }: { spaceId: Spac
         const title = text.trim();
         if (!title) return;
         setText("");
-        void commit(`Added “${title}”`, create("task", spaceId, { title, state: "todo", size: "normal", due: null, parent: null }));
+        void commit(micro ? `Added “${title}” to While you wait` : `Added “${title}”`, create("task", spaceId, { title, state: "todo", size: micro ? "micro" : "normal", due: null, parent: null }));
       }}
     >
       <Field
@@ -109,6 +124,16 @@ export function TaskAdd({ spaceId, placeholder = "Add a task" }: { spaceId: Spac
         }}
         className="min-w-0 flex-1"
       />
+      {sizable ? (
+        <IconButton
+          label="Small task, for While you wait"
+          pressed={micro}
+          icon={<HourglassSimpleIcon weight={micro ? "fill" : "regular"} />}
+          onClick={() => {
+            setMicro(!micro);
+          }}
+        />
+      ) : null}
       <Button type="submit" variant="secondary" size="sm" disabled={!text.trim()}>
         Add
       </Button>

@@ -2,12 +2,13 @@ import { useItems } from "@liberty/client";
 import { Button, Field, IconButton, SceneryTitle, SpaceOrb, Tile } from "@liberty/ds";
 import type { Item, SpaceId } from "@liberty/domain";
 import { create } from "@liberty/domain";
-import { ArrowLeftIcon, ChatCircleDotsIcon, PlusIcon, SquaresFourIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ChatCircleDotsIcon, ListChecksIcon, PlusIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { RoomHeader } from "../scenery/room-header";
 import { useCommit } from "../shell/actions";
 import { TopBar } from "../shell/chrome";
 import { useShell } from "../shell/context";
+import { ModuleBlockSlot, useModuleBlock } from "../shell/modules";
 import { Empty, RoomBody, SectionHead, Sep, Tally } from "../shell/parts";
 import { orbOf } from "../shell/space-look";
 import { ActiveWork, isOpenTask, topTask } from "./active-work";
@@ -167,8 +168,26 @@ function Overview({ spaces, onOpen }: { spaces: readonly Space[]; onOpen: (id: S
   );
 }
 
+/** The releases module stores each step as this kind. Spelled out here: surfaces read modules only through their blocks. */
+const RELEASE_CHECK = "releases/release_check";
+
+/** A Minecraft space, or one already tracking a release, shows the checklist; any other space can ask for it. */
+function useReleaseChecklist(space: Space): { readonly available: boolean; readonly shown: boolean; show(): void } {
+  const available = useModuleBlock("releases", "checklist") !== null;
+  const tracking = useItems(RELEASE_CHECK, space.id).length > 0;
+  const [asked, setAsked] = useState(false);
+  return {
+    available,
+    shown: available && (asked || tracking || space.fields.name.trim().toLowerCase() === "minecraft"),
+    show() {
+      setAsked(true);
+    },
+  };
+}
+
 function Workbench({ space, onBack }: { space: Space; onBack: () => void }) {
   const { sceneryFor, stream, openLiber } = useShell();
+  const release = useReleaseChecklist(space);
   const open = useItems("task", space.id).filter(isOpenTask).length;
   const calls = useItems("decision", space.id).filter(isOpenDecision).length;
   const talking = stream.stream === "space" && stream.spaceId === space.id;
@@ -197,6 +216,11 @@ function Workbench({ space, onBack }: { space: Space; onBack: () => void }) {
               >
                 {talking ? "Talking here" : `Talk to Liber in ${space.fields.name}`}
               </Button>
+              {release.available && !release.shown ? (
+                <Button variant="secondary" size="md" icon={<ListChecksIcon />} onClick={release.show}>
+                  Release checklist
+                </Button>
+              ) : null}
             </div>
           </>
         }
@@ -205,6 +229,11 @@ function Workbench({ space, onBack }: { space: Space; onBack: () => void }) {
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,17.5rem)] items-start gap-7 @max-room-narrow/horizon:grid-cols-1">
           <div className="flex min-w-0 flex-col gap-7">
             <ActiveWork space={space} />
+            {release.shown ? (
+              <section aria-label="Release checklist" className="arrive">
+                <ModuleBlockSlot moduleId="releases" blockId="checklist" space={space.id} params={{ spaceId: space.id }} live done="Checklist updated" />
+              </section>
+            ) : null}
             <Decisions space={space} />
           </div>
           <SpaceLedger space={space} />

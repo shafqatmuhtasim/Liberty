@@ -1,0 +1,160 @@
+import { useItems, useLiberty } from "@liberty/client";
+import { CommandBar } from "@liberty/ds";
+import type { CommandGroup, CommandItem } from "@liberty/ds";
+import { create } from "@liberty/domain";
+import { useEffect, useState } from "react";
+import { useCommit } from "./actions";
+import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
+import { syncConnectors } from "./system";
+
+const ROOM_WORDS: Readonly<Record<(typeof RAIL_ROOMS)[number], readonly string[]>> = {
+  today: ["tasks", "priorities", "habits", "home"],
+  space: ["projects", "workbench"],
+  learn: ["drill", "skills", "study"],
+  inbox: ["mirror", "mail", "cards", "signals"],
+  lockdown: ["focus", "lock", "guard"],
+};
+
+/** Ctrl K or Cmd K opens it, from anywhere; pressed again while it is open it stays open. */
+function useSpotlightKey(open: () => void) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      open();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+}
+
+/** The words in the bar's field, so capture can offer to use them. The bar keeps its own field, so this listens to it. */
+function useSpotlightQuery(open: boolean): string {
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    const onInput = (event: Event) => {
+      const field = event.target;
+      if (field instanceof HTMLInputElement && field.closest("[cmdk-root]")) setQuery(field.value);
+    };
+    document.addEventListener("input", onInput, true);
+    return () => {
+      document.removeEventListener("input", onInput, true);
+      setQuery("");
+    };
+  }, [open]);
+  return query.trim();
+}
+
+/** Search, jump and capture: rooms, spaces, quick actions, and anything typed becomes a task or a question for Liber. */
+export function Spotlight() {
+  const shell = useShell();
+  const { room, spaceId, spotlight, setSpotlight, go, openSpace, ask, drawer, setDrawer, openSystem } = shell;
+  const store = useLiberty();
+  const commit = useCommit();
+  const spaces = useItems("space").toSorted((a, b) => a.fields.name.localeCompare(b.fields.name));
+  const query = useSpotlightQuery(spotlight);
+  const here = room === "space" && spaceId !== null ? spaces.find((space) => space.id === spaceId) : undefined;
+
+  useSpotlightKey(() => {
+    setSpotlight(true);
+  });
+
+  const capture: CommandItem[] =
+    query === ""
+      ? []
+      : [
+          {
+            label: `Add task: ${query}`,
+            keywords: ["capture", "todo"],
+            onSelect: () => {
+              void commit(
+                here ? `Added “${query}” to ${here.fields.name}` : `Added “${query}”`,
+                create("task", here?.id ?? null, { title: query, state: "todo", size: "normal", due: null, parent: null }),
+              );
+            },
+          },
+          {
+            label: `Ask Liber: ${query}`,
+            keywords: ["chat", "liber"],
+            onSelect: () => {
+              ask(query);
+            },
+          },
+        ];
+
+  const groups: CommandGroup[] = [
+    ...(capture.length > 0 ? [{ heading: "Quick capture", items: capture }] : []),
+    {
+      heading: "Go to room",
+      items: RAIL_ROOMS.map((id) => ({
+        label: ROOM_NAME[id],
+        keywords: ROOM_WORDS[id],
+        current: room === id && (id !== "space" || spaceId === null),
+        onSelect: () => {
+          go(id);
+        },
+      })),
+    },
+    ...(spaces.length > 0
+      ? [
+          {
+            heading: "Spaces",
+            items: spaces.map((space) => ({
+              label: space.fields.name,
+              keywords: ["space"],
+              current: room === "space" && spaceId === space.id,
+              onSelect: () => {
+                openSpace(space.id);
+              },
+            })),
+          },
+        ]
+      : []),
+    {
+      heading: "Actions",
+      items: [
+        {
+          label: "Sync connectors",
+          keywords: ["github", "gmail", "discord", "calendar", "zitemaker", "mirror", "refresh"],
+          onSelect: () => {
+            void syncConnectors(store);
+          },
+        },
+        {
+          label: "Start recommended drill",
+          keywords: ["learn", "practice", "study"],
+          onSelect: () => {
+            go("learn");
+          },
+        },
+        {
+          label: "Open System and connectors",
+          keywords: ["settings", "status", "agents", "guard", "backend"],
+          onSelect: openSystem,
+        },
+        {
+          label: drawer ? "Hide Liber" : "Show Liber",
+          keywords: ["drawer", "companion", "chat", "toggle"],
+          onSelect: () => {
+            setDrawer(!drawer);
+          },
+        },
+      ],
+    },
+  ];
+
+  return (
+    <CommandBar
+      label="Search Liberty"
+      placeholder="Jump to a room or space, or type a task"
+      emptyText="Nothing matches that."
+      groups={groups}
+      open={spotlight}
+      onOpenChange={setSpotlight}
+      hotkeys={false}
+    />
+  );
+}

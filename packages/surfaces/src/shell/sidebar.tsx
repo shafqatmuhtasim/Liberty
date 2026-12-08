@@ -1,5 +1,5 @@
 import { useCards, useItems, useLockdownStatus } from "@liberty/client";
-import { IconButton, Mark, NavItem, SpaceOrb } from "@liberty/ds";
+import { CommandBarField, Dot, IconButton, Mark, NavItem, SpaceOrb } from "@liberty/ds";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { SceneryNavItem } from "./chrome";
@@ -7,6 +7,8 @@ import { ROOM_NAME, useShell } from "./context";
 import type { RailRoom } from "./context";
 import { RoomIcon } from "./icons";
 import { orbOf } from "./space-look";
+import { SystemNavItem } from "./system-popover";
+import { agentName, useSystemStatus, workingAgents } from "./system";
 
 /** The lamp that says Lockdown is thrown. */
 function Lamp() {
@@ -15,7 +17,9 @@ function Lamp() {
 
 /** The left edge on a desktop: the mark, the five rooms, your spaces, and at the foot the link and the scenery. */
 export function Sidebar() {
-  const { room, go, spaceId, openSpace, openLiber } = useShell();
+  const { room, go, spaceId, openSpace, openLiber, setSpotlight } = useShell();
+  const working = workingAgents(useSystemStatus());
+  const workingWords = working.length === 1 && working[0] ? `${agentName(working[0].agent)} is working` : `${String(working.length)} agents are working`;
   const spaces = useItems("space");
   const cards = useCards();
   const lockdown = useLockdownStatus();
@@ -47,8 +51,17 @@ export function Sidebar() {
         </span>
         <span className="text-body font-medium tracking-tight">Liberty</span>
       </div>
-      <nav aria-label="Rooms" className="mt-4 flex flex-col gap-px">
-        {roomItem("today")}
+      <CommandBarField
+        size="sm"
+        className="mt-3"
+        onClick={() => {
+          setSpotlight(true);
+        }}
+      >
+        Search or jump
+      </CommandBarField>
+      <nav aria-label="Rooms" className="mt-3 flex flex-col gap-px">
+        {roomItem("today", working.length > 0 ? { trailing: <Dot variant="accent" label={workingWords} /> } : {})}
         {roomItem("space")}
         {roomItem("learn")}
         {roomItem("inbox", locked ? { trailing: "Held", held: true } : { badge: urgent })}
@@ -88,6 +101,7 @@ export function Sidebar() {
           })}
       </nav>
       <div className="mt-auto flex flex-col gap-1">
+        <SystemNavItem />
         <SceneryNavItem />
       </div>
     </aside>

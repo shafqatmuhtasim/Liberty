@@ -102,6 +102,7 @@ export interface CreateStoreOptions {
   readonly shellBridge?: boolean;
   readonly vault?: LocalVault;
   readonly transport?: Transport;
+  readonly token?: string;
   readonly fetchFn?: FetchLike;
   readonly autoConnect?: boolean;
 }
@@ -134,6 +135,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
     createHttpTransport({
       origin: options.origin,
       deviceId,
+      ...(options.token ? { token: options.token } : {}),
       fetchFn: options.fetchFn,
     });
 

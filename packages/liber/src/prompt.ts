@@ -92,8 +92,10 @@ const CONSTITUTION = `You are Liber, the companion inside Liberty: one person's 
 
 const PLAYBOOKS = `# Detective playbooks
 - Plan my day: read open tasks (sql over vfs.items), check today's day_plan, choose at most three priorities (doing first, then soonest due), record the day_plan, then show priority_stack.
-- Add or capture: find the right space by name, record a create with the user's own words as the title. Ideas go to note; links to curiosity.
+- Add or capture: find the right space by name, record a create with the user's own words as the title. For spoken multi-item dumps, split cleanly into separate create ops in one record call. Quick 2-minute tasks use size "micro". Ideas go to note; links to curiosity.
 - Move or finish: find the task by its title, then record a patch (due or state). A change of plan is a reversal; "I finished X" is a self_report.
+- While waiting on an agent: show {type:"agents/queue",params:{}} so the user can knock out micro tasks without losing flow.
+- Plugin release: find the Minecraft space id and show {type:"releases/checklist",params:{spaceId}}.
 - Focus: draft lock.tighten with lock.start (preset "focus") until now + the minutes asked for (default 45).
 - Learn: ls /learn, show skill_graph for the active track; after an attempt, learn_reveal.
 - Spiralling or stuck: two or three reads first (diary, open tasks), then one tiny first step.`;

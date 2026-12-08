@@ -9,10 +9,13 @@ import { warmScenery } from "./scenery/images";
 import { Night } from "./scenery/night";
 import { LiberCompanion } from "./shell/companion";
 import { ROOM_NAME, ShellProvider, useShell } from "./shell/context";
+import { ModuleRegistryProvider } from "./shell/modules";
+import type { ModuleBlockRegistry } from "./shell/modules";
 import { Empty, RoomBody } from "./shell/parts";
 import { PhoneDock } from "./shell/phone-dock";
 import { LiberAvatar, useLiberPresence } from "./shell/presence";
 import { Sidebar } from "./shell/sidebar";
+import { Spotlight } from "./shell/spotlight";
 import { SpacesRoom } from "./spaces/spaces-room";
 import { TodayRoom } from "./today/today-room";
 
@@ -99,22 +102,32 @@ function Screen() {
           {phone ? <PhoneDock presence={presence} locked={locked} /> : null}
         </main>
       </div>
+      <Spotlight />
     </div>
   );
 }
+
+export interface LibertyAppProps {
+  /** Module blocks drawn live in Today, in a Space and in Liber's replies: `{ agents: agentsWeb.blocks, ... }`. */
+  readonly modules?: ModuleBlockRegistry;
+}
+
+const NO_MODULES: ModuleBlockRegistry = {};
 
 /**
  * Liberty, live: the rail, the five rooms, and Liber one click away. Every list reads the client's replica and every
  * change goes through the store, so what you see is what the server holds, a moment ahead of it.
  * Render it inside `<LibertyProvider store={...}>`.
  */
-export function LibertyApp() {
+export function LibertyApp({ modules = NO_MODULES }: LibertyAppProps = {}) {
   return (
     <ShellProvider>
-      <TooltipProvider>
-        <Screen />
-        <Toaster />
-      </TooltipProvider>
+      <ModuleRegistryProvider modules={modules}>
+        <TooltipProvider>
+          <Screen />
+          <Toaster />
+        </TooltipProvider>
+      </ModuleRegistryProvider>
     </ShellProvider>
   );
 }

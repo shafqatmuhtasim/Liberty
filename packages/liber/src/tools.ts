@@ -1,4 +1,4 @@
-import type { AnyOp, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ReplyPart, SourceRef, Stance } from '@liberty/domain';
+import type { AnyOp, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ReplyPart, SourceRef, Stance } from '@liberty/domain';
 import { archive, create, edit, isNonEmpty, parseBlock } from '@liberty/domain';
 import type { LiberPort, ModelText, VfsPath } from '@liberty/engine/ports';
 
@@ -13,6 +13,7 @@ export interface ToolHost {
 /** What one tool may touch during one turn: the port, and the two channels back to the UI. */
 export interface TurnScope {
   readonly port: LiberPort;
+  readonly moduleBlocks?: Readonly<Record<string, BlockSpec>>;
   emitPart(part: ReplyPart): void;
   outcome(outcome: Outcome): void;
 }
@@ -129,7 +130,7 @@ export const TOOL_TABLE: ToolTable = {
   },
 
   show: async (s, args) => {
-    const part: ReplyPart = { part: 'block', block: parseBlock(obj(args, 'args')['block'], {}) };
+    const part: ReplyPart = { part: 'block', block: parseBlock(obj(args, 'args')['block'], s.moduleBlocks ?? {}) };
     s.emitPart(part);
     return note(part.block.type === 'unverified' ? `shown as unverified: ${part.block.reason}` : `shown: ${part.block.type}`);
   },

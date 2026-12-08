@@ -1,12 +1,21 @@
 import type { ConnectorId, DeviceId, SpaceId, StateVersion } from '@liberty/domain';
 import type { Engine } from '@liberty/engine';
 import { mintDeviceAuth } from '@liberty/engine';
-import { createLocalSummarizer, createMirrorRunner, createOpenAISummarizer, type MirrorRunner } from '@liberty/mirror';
+import {
+  createLocalSummarizer,
+  createMirrorRunner,
+  createOpenAISummarizer,
+  type MirrorRunner,
+  type SyncAllResult,
+  type SyncResult,
+  type WebhookRequest,
+} from '@liberty/mirror';
 import { discordConnector } from '@liberty/module-discord/server';
 import { gcalConnector } from '@liberty/module-gcal/server';
 import { githubConnector } from '@liberty/module-github/server';
 import { gmailConnector } from '@liberty/module-gmail/server';
 import { zitemakerConnector } from '@liberty/module-zitemaker/server';
+import type { ConnectorStatus } from './desktop';
 
 export const ALL_CONNECTORS = [githubConnector, zitemakerConnector, discordConnector, gmailConnector, gcalConnector] as const;
 
@@ -16,6 +25,14 @@ const PREFIX: Readonly<Record<string, string>> = {
   discord: 'DISCORD_',
   gmail: 'GMAIL_',
   gcal: 'GCAL_',
+};
+
+const LIVE_SECRET_KEYS: Readonly<Record<string, readonly string[]>> = {
+  github: ['GITHUB_TOKEN'],
+  zitemaker: ['ZITEMAKER_API_KEY', 'ZITEMAKER_WEBHOOK_SECRET'],
+  discord: ['DISCORD_BOT_TOKEN'],
+  gmail: ['GMAIL_ACCESS_TOKEN'],
+  gcal: ['GCAL_ACCESS_TOKEN'],
 };
 
 /** Maps each connector's route keys onto the user's live Spaces so Inbox cards arrive pre-routed. */
@@ -67,6 +84,13 @@ export async function configureConnectorSpaces(engine: Engine): Promise<void> {
   }
 }
 
+export interface ManagedMirror {
+  readonly runner: MirrorRunner;
+  syncAll(signal?: AbortSignal): Promise<SyncAllResult>;
+  handleWebhook(connector: string, request: WebhookRequest, signal?: AbortSignal): Promise<SyncResult>;
+  statuses(): readonly ConnectorStatus[];
+}
+
 export function buildMirrorRunner(engine: Engine, env: Readonly<Record<string, string | undefined>> = process.env): MirrorRunner {
   const llmUrl = env['LIBERTY_LLM_URL']?.trim();
   const llmModel = env['LIBERTY_LLM_MODEL']?.trim();
@@ -89,4 +113,50 @@ export function buildMirrorRunner(engine: Engine, env: Readonly<Record<string, s
       return Promise.resolve(env[name] ?? '');
     },
   });
+}
+
+/** Wraps MirrorRunner with per-connector live/starter status & last-sync metadata for `/api/v1/system`. */
+export function buildManagedMirror(engine: Engine, env: Readonly<Record<string, string | undefined>> = process.env): ManagedMirror {
+  const runner = buildMirrorRunner(engine, env);
+  const state = new Map<string, { cursor: string | null; lastSyncAt: string | null }>();
+  for (const def of ALL_CONNECTORS) {
+    state.set(def.id, { cursor: null, lastSyncAt: null });
+  }
+
+  const modeFor = (id: string): 'live' | 'starter' => {
+    const keys = LIVE_SECRET_KEYS[id] ?? [];
+    return keys.some((k) => Boolean(env[k]?.trim())) ? 'live' : 'starter';
+  };
+
+  return {
+    runner,
+    async syncAll(signal) {
+      const res = await runner.syncAll(signal);
+      const now = new Date().toISOString();
+      for (const entry of res.results) {
+        if (entry.ok) {
+          state.set(entry.connector, { cursor: entry.cursor || null, lastSyncAt: now });
+        }
+      }
+      return res;
+    },
+    async handleWebhook(connector, request, signal) {
+      const known = ALL_CONNECTORS.some((c) => c.id === connector);
+      if (!known) throw new Error(`no such connector ${connector}`);
+      const res = await runner.handleWebhook(connector as ConnectorId, request, signal);
+      state.set(connector, { cursor: res.cursor || null, lastSyncAt: new Date().toISOString() });
+      return res;
+    },
+    statuses() {
+      return ALL_CONNECTORS.map((def): ConnectorStatus => {
+        const s = state.get(def.id);
+        return {
+          id: def.id,
+          mode: modeFor(def.id),
+          cursor: s?.cursor ?? null,
+          lastSyncAt: s?.lastSyncAt ?? null,
+        };
+      });
+    },
+  };
 }

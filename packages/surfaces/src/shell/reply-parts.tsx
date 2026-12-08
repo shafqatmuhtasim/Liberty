@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { FormattedReply } from "./formatted-reply";
 import { InertText } from "./inert-text";
+import { ModuleBlockSlot } from "./modules";
 import { Tag } from "./parts";
 import { hhmm, nowInstant } from "./time";
 import type { PartViews } from "./views";
@@ -190,10 +191,30 @@ function BlockView({ block }: { block: AnyBlock }) {
     );
   }
   if (isCoreBlockName(block.type)) return <CoreBlockView block={block as CoreBlock} />;
+  return <ModuleBlockPart block={block as Extract<AnyBlock, { params: Readonly<Record<string, unknown>> }>} />;
+}
+
+/** A module's block, drawn live by its module when this build has it, and named plainly when it doesn't. */
+function ModuleBlockPart({ block }: { block: { readonly type: string; readonly params: Readonly<Record<string, unknown>> } }) {
+  const slash = block.type.indexOf("/");
+  const moduleId = block.type.slice(0, slash);
+  const blockId = block.type.slice(slash + 1);
   return (
-    <BlockCard title={`From ${block.type.split("/")[0] ?? "a module"}`}>
-      <p className="text-label text-ink-3">This block opens in its module.</p>
-    </BlockCard>
+    <div className="arrive">
+      <ModuleBlockSlot
+        moduleId={moduleId}
+        blockId={blockId}
+        space={null}
+        params={block.params}
+        live
+        fallback={
+          <Card padding="md">
+            <h3 className="mb-2.5 text-body-sm font-medium">From {moduleId || "a module"}</h3>
+            <p className="text-label text-ink-3">This block opens in its module.</p>
+          </Card>
+        }
+      />
+    </div>
   );
 }
 

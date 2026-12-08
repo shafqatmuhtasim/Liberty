@@ -1,9 +1,14 @@
+import { timingSafeEqual } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { streamSSE } from 'hono/streaming';
 import type {
   CommandId,
+  DayAggregate,
   Decision,
   DeviceId,
   ForgetTarget,
@@ -23,6 +28,7 @@ import { clampRemoteTighten, METRICS, parseTighteningEdits } from '@liberty/doma
 import type { DeviceAuth, Engine, TurnTicket, UserPort } from '@liberty/engine';
 import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber } from '@liberty/liber';
+import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFrame, type SystemStatus } from './desktop';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
 
 export interface ServerDeps {
@@ -30,6 +36,21 @@ export interface ServerDeps {
   readonly liber: Liber;
   /** Runs registered external connectors via packages/mirror and returns synced/summarized counts. */
   readonly syncMirror?: () => Promise<{ readonly synced: number; readonly summarized: number }>;
+  /** Verifies and ingests a signed external webhook payload into packages/mirror. */
+  readonly handleWebhook?: (
+    connector: string,
+    request: { readonly headers: Readonly<Record<string, string>>; readonly body: Uint8Array },
+  ) => Promise<{ readonly ingested: number; readonly summarized: number }>;
+  /** Reports registered connector statuses (live vs starter, cursor, lastSyncAt). */
+  readonly connectorStatuses?: () => readonly ConnectorStatus[];
+  /** Human-readable backend chain names for `/api/v1/system`. */
+  readonly backendNames?: readonly string[];
+  /** Optional shared bearer token for remote/Tailscale access. When set, protects `/api/v1/*` except health & webhooks. */
+  readonly authToken?: string;
+  /** Optional directory containing built `@liberty/web` assets (`apps/web/dist`) to serve in production. */
+  readonly staticDir?: string;
+  /** Optional shared desktop hub (defaults to an internal instance). */
+  readonly desktopHub?: DesktopHub;
   /** Browser origins allowed to call the API. Defaults to the local Vite dev server. */
   readonly corsOrigins?: readonly string[];
   /** `simulate` applies relayed tightening to the status itself, for dev runs with no PC guard attached. */
@@ -51,6 +72,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEVICE = /^[\w.:-]{1,64}$/;
 const VIA: ReadonlySet<string> = new Set(['typed', 'voice', 'spotlight'] satisfies UserInput['via'][]);
 const CONFIRMABLE: ReadonlySet<string> = new Set(['trigger.put', 'trigger.remove', 'outbox.send', 'policy.put', 'connector.put'] satisfies PrivilegedIntent['do'][]);
+const AGENT_STATES: ReadonlySet<string> = new Set(['working', 'waiting', 'idle', 'done']);
+
+const MIME: Readonly<Record<string, string>> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.ico': 'image/x-icon',
+};
 
 type Obj = Readonly<Record<string, unknown>>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -90,7 +128,7 @@ function inputOf(raw: unknown): UserInput {
 function decisionOf(raw: unknown): Decision {
   const d = obj(raw, 'decision');
   if (d['accept'] === false) return { accept: false };
-  if (d['accept'] !== true) return bad('decision.accept must be a boolean');
+  if (d['accept'] !== true) bad('decision.accept must be a boolean');
   return d['retyped'] === undefined ? { accept: true } : { accept: true, retyped: obj(d['retyped'], 'decision.retyped') };
 }
 
@@ -98,6 +136,12 @@ function forgetOf(raw: unknown): ForgetTarget {
   const t = obj(raw, 'target');
   if (t['kind'] !== 'ledger' && t['kind'] !== 'card') return bad('kind must be ledger or card');
   return { kind: t['kind'], id: uuid(t['id'], 'id') } as ForgetTarget;
+}
+
+function safeTokenEqual(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 async function body(c: Context): Promise<unknown> {
@@ -130,38 +174,93 @@ class ChangeHub {
   }
 }
 
-type Env = { Variables: { user: UserPort; auth: DeviceAuth } };
+type Env = { Variables: { user: UserPort; auth: DeviceAuth; deviceId: string } };
 
 export function createServerApp(deps: ServerDeps): Hono<Env> {
   const { engine, liber } = deps;
-  const now = () => (deps.now?.() ?? new Date()).toISOString() as Instant;
+  const nowDate = () => deps.now?.() ?? new Date();
+  const now = () => nowDate().toISOString() as Instant;
   const pollMs = deps.pollMs ?? 2_000;
   const keepaliveMs = deps.keepaliveMs ?? 15_000;
   const hub = new ChangeHub();
+  const desktop = deps.desktopHub ?? new DesktopHub();
   const auths = new Map<string, DeviceAuth>();
+  const requiredToken = deps.authToken?.trim() ?? '';
   let lockdown: LockdownStatus = OPEN_STATUS;
 
   const app = new Hono<Env>();
-  app.use('*', cors({ origin: [...(deps.corsOrigins ?? DEFAULT_CORS_ORIGINS)], allowHeaders: ['content-type', 'accept', 'x-liberty-device'], allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'] }));
+  app.use(
+    '*',
+    cors({
+      origin: [...(deps.corsOrigins ?? DEFAULT_CORS_ORIGINS)],
+      allowHeaders: ['content-type', 'accept', 'x-liberty-device', 'authorization'],
+      allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    }),
+  );
 
   app.onError((error, c) => {
     if (error instanceof BadRequest || error instanceof TypeError) return c.json({ error: error.message }, 400);
-    if (error.message.startsWith('no such ')) return c.json({ error: error.message }, 404);
+    if (error.message.startsWith('no such ') || error.message.startsWith('unknown connector ')) return c.json({ error: error.message }, 404);
+    if (/signature|hmac|unauthorized/i.test(error.message)) return c.json({ error: error.message }, 401);
     console.error('[liberty] request failed', error);
     return c.json({ error: error.message }, 500);
   });
 
   app.get('/api/v1/health', (c) => c.json({ ok: true, at: now(), quarantined: liber.quarantined() }));
 
-  /** Dev auth: the device names itself. A real deployment puts pairing in front of this. */
+  /** External webhooks authenticate via their own per-connector HMAC signature, not device bearer auth. */
+  app.post('/api/v1/webhooks/:connector', async (c) => {
+    if (!deps.handleWebhook) return c.json({ error: 'webhooks are not configured' }, 501);
+    const connector = c.req.param('connector');
+    const rawBody = new Uint8Array(await c.req.arrayBuffer());
+    const headers: Record<string, string> = {};
+    c.req.raw.headers.forEach((value, key) => {
+      headers[key.toLowerCase()] = value;
+    });
+    const res = await deps.handleWebhook(connector, { headers, body: rawBody });
+    hub.poke();
+    return c.json({ ok: true, ...res });
+  });
+
+  /** Device auth + optional shared bearer token (for Tailscale / VPS exposure). */
   app.use('/api/v1/*', async (c, next) => {
+    if (requiredToken !== '') {
+      const authHeader = c.req.header('authorization') ?? '';
+      const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+      const queryToken = c.req.query('token') ?? '';
+      const provided = bearer || queryToken;
+      if (!provided || !safeTokenEqual(provided, requiredToken)) {
+        return c.json({ error: 'unauthorized' }, 401);
+      }
+    }
     const device = c.req.header('x-liberty-device') ?? c.req.query('device') ?? 'web';
     if (!DEVICE.test(device)) return c.json({ error: 'x-liberty-device is invalid' }, 400);
     let auth = auths.get(device);
     if (!auth) auths.set(device, (auth = mintDeviceAuth(device as DeviceId)));
     c.set('auth', auth);
+    c.set('deviceId', device);
     c.set('user', engine.user(auth));
     await next();
+  });
+
+  app.get('/api/v1/system', (c) => {
+    const status: SystemStatus = {
+      ok: true,
+      at: now(),
+      liber: {
+        backends: deps.backendNames ?? ['local companion'],
+        quarantined: liber.quarantined(),
+      },
+      lockdown: {
+        mode: deps.lockdown === 'relay' ? 'relay' : 'simulate',
+        guardConnected: desktop.guardConnected,
+        guardDevice: desktop.guardDevice,
+        lastReplicaAt: desktop.lastReplicaAt,
+      },
+      connectors: deps.connectorStatuses?.() ?? [],
+      agents: desktop.agents(nowDate().getTime()),
+    };
+    return c.json(status);
   });
 
   const tighten = async (user: UserPort, raw: unknown) => {
@@ -170,6 +269,10 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const at = now();
     const edits: NonEmpty<TighteningEdit> = clampRemoteTighten(parsed, at);
     const relayed = await user.relayTighten(edits);
+    const delivered = desktop.push({ type: 'remote_tighten', edits });
+    if (delivered > 0) {
+      return { result: 'applied' as const, status: settle(lockdown, at) };
+    }
     if (deps.lockdown === 'relay') return { result: relayed, status: settle(lockdown, at) };
     lockdown = applyTightening(lockdown, edits, at);
     await engine.device(mintDeviceAuth('dev-guard' as DeviceId)).replicateLockdown(lockdown);
@@ -235,6 +338,94 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         await hub.wait(Math.min(pollMs, keepaliveMs), gone.signal);
       }
     });
+  });
+
+  /** Sealed downstream SSE stream for the Windows `liberty-shell` daemon. */
+  app.get('/api/v1/desktop/downstream', (c) => {
+    const device = c.var.deviceId;
+    return streamSSE(c, async (sse) => {
+      const gone = new AbortController();
+      sse.onAbort(() => gone.abort());
+      const queue: DownstreamFrame[] = [];
+      let wake: (() => void) | null = null;
+      const notify = () => {
+        const fn = wake;
+        wake = null;
+        fn?.();
+      };
+      const unsubscribe = desktop.subscribe(device, (frame) => {
+        queue.push(frame);
+        notify();
+      });
+      await sse.write(': connected\n\n');
+      try {
+        while (!gone.signal.aborted) {
+          while (queue.length > 0 && !gone.signal.aborted) {
+            const frame = queue.shift()!;
+            await sse.writeSSE({ event: 'downstream', data: JSON.stringify(frame) });
+          }
+          if (gone.signal.aborted) break;
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(() => {
+              wake = null;
+              resolve();
+            }, keepaliveMs);
+            const done = () => {
+              clearTimeout(timer);
+              wake = null;
+              resolve();
+            };
+            wake = done;
+            gone.signal.addEventListener('abort', done, { once: true });
+          });
+          if (queue.length === 0 && !gone.signal.aborted) {
+            await sse.write(': keepalive\n\n');
+          }
+        }
+      } finally {
+        unsubscribe();
+      }
+    });
+  });
+
+  /** Sealed upstream receiver for `liberty-shell` (agent hooks, lock replicas, privacy-safe aggregates). */
+  app.post('/api/v1/desktop/upstream', async (c) => {
+    const b = obj(await body(c), 'upstream message');
+    const type = b['type'];
+    const at = now();
+    switch (type) {
+      case 'agent': {
+        const ev = obj(b['event'], 'event');
+        const agent = typeof ev['agent'] === 'string' && ev['agent'].trim() !== '' ? ev['agent'] : bad('event.agent must be non-empty');
+        const rawState = typeof ev['state'] === 'string' ? ev['state'] : '';
+        const state = AGENT_STATES.has(rawState) ? (rawState as 'working' | 'waiting' | 'idle' | 'done') : bad('event.state is invalid');
+        const summary = typeof ev['summary'] === 'string' ? ev['summary'] : '';
+        const activity = typeof b['activity'] === 'string' ? b['activity'] : '';
+        desktop.recordAgent({ agent, state, summary, activity, at });
+        hub.poke();
+        return c.json({ ok: true });
+      }
+      case 'lock_replica': {
+        const rawStatus = b['status'];
+        if (!isLockdownStatus(rawStatus)) return bad('status.lock is invalid');
+        lockdown = rawStatus;
+        desktop.recordReplica(c.var.deviceId, at);
+        await engine.device(c.var.auth).replicateLockdown(rawStatus);
+        hub.poke();
+        return c.json({ ok: true });
+      }
+      case 'aggregate': {
+        const agg = obj(b['dayAggregate'], 'dayAggregate') as unknown as DayAggregate;
+        await engine.device(c.var.auth).aggregate(agg);
+        return c.json({ ok: true });
+      }
+      case 'drift':
+      case 'first_unlock':
+      case 'late_night':
+        return c.json({ ok: true });
+      default:
+        return bad(`unknown upstream message type ${String(type)}`);
+    }
   });
 
   app.post('/api/v1/submit', async (c) => {
@@ -334,11 +525,38 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   /** The PC guard pushes its own status here; the guard stays the owner, this is the replica. */
   app.put('/api/v1/lockdown/replica', async (c) => {
     const status = obj(await body(c), 'status') as unknown as LockdownStatus;
-    if (!isObj(status.lock) || (status.lock.state !== 'open' && status.lock.state !== 'locked')) bad('status.lock is invalid');
+    if (!isLockdownStatus(status)) bad('status.lock is invalid');
     lockdown = status;
+    desktop.recordReplica(c.var.deviceId, now());
     await engine.device(c.var.auth).replicateLockdown(status);
+    hub.poke();
     return c.json({ ok: true });
   });
+
+  /** Production single-binary serving: serve built `@liberty/web` PWA when `staticDir` is present. */
+  if (deps.staticDir && existsSync(deps.staticDir)) {
+    const root = resolve(deps.staticDir);
+    const rootPrefix = root.endsWith(sep) ? root : `${root}${sep}`;
+    app.get('*', async (c) => {
+      if (c.req.path.startsWith('/api/')) return c.json({ error: 'not found' }, 404);
+      const cleanRel = decodeURIComponent(c.req.path).replace(/^\/+/, '');
+      let target = cleanRel === '' ? resolve(root, 'index.html') : resolve(root, cleanRel);
+      if (target !== root && !target.startsWith(rootPrefix)) return c.text('Forbidden', 403);
+      try {
+        const info = await stat(target);
+        if (info.isDirectory()) target = resolve(root, 'index.html');
+      } catch {
+        // SPA fallback for client-side routes; real missing assets still 404.
+        if (cleanRel.startsWith('assets/') || extname(cleanRel) !== '') return c.text('Not found', 404);
+        target = resolve(root, 'index.html');
+      }
+      const bytes = await readFile(target);
+      const ext = extname(target).toLowerCase();
+      const contentType = MIME[ext] ?? 'application/octet-stream';
+      const cacheControl = target.endsWith('sw.js') || ext === '.html' ? 'no-store' : cleanRel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=300';
+      return new Response(bytes, { status: 200, headers: { 'content-type': contentType, 'cache-control': cacheControl } });
+    });
+  }
 
   return app;
 }

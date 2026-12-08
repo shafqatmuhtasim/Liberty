@@ -1,7 +1,9 @@
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
-import type { DeviceId } from '@liberty/domain';
+import type { BlockSpec, DeviceId } from '@liberty/domain';
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
 import type { ModelBackend } from '@liberty/liber';
 import {
@@ -12,36 +14,27 @@ import {
   createOpenAICompatibleBackend,
   openAICompatibleOptionsFromEnv,
 } from '@liberty/liber';
+import { contract as agentsContract } from '@liberty/module-agents';
+import { contract as releasesContract } from '@liberty/module-releases';
 import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
-import { buildMirrorRunner, configureConnectorSpaces } from './mirror';
+import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { seedInitialData } from './seed';
 
 const env = process.env;
-const DEFAULT_URL = 'postgres://postgres@127.0.0.1:5432/liberty_dev';
-const log = (message: string) => console.log(`[liberty] ${message}`);
+const log = (line: string) => process.stdout.write(`[liberty] ${line}\n`);
 
-function within<T>(ms: number, work: Promise<T>): Promise<T> {
-  return Promise.race([work, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`timed out after ${ms}ms`)), ms).unref())]);
-}
-
-/**
- * DATABASE_URL if set. Otherwise the conventional local database, and if that cannot be reached
- * without a password, a trust-auth PG18 cluster this server owns under %LOCALAPPDATA%.
- */
 async function database(): Promise<string> {
-  const explicit = env['DATABASE_URL'];
-  if (explicit) {
-    await migrate({ url: explicit });
-    return explicit;
+  if (env['DATABASE_URL']) {
+    await migrate({ url: env['DATABASE_URL'] });
+    return env['DATABASE_URL'];
   }
-  if (env['LIBERTY_EPHEMERAL_PG'] !== '1') {
-    try {
-      await within(5_000, migrate({ url: DEFAULT_URL }));
-      return DEFAULT_URL;
-    } catch (error) {
-      log(`${DEFAULT_URL} unavailable (${error instanceof Error ? error.message : String(error)}); using the local dev cluster`);
-    }
+  const external = 'postgres://postgres@127.0.0.1:5432/liberty_dev';
+  try {
+    await migrate({ url: external });
+    return external;
+  } catch (error) {
+    log(`${external} unavailable (${error instanceof Error ? error.message : String(error)}); using the local dev cluster`);
   }
   const cluster = {
     dataDir: env['LIBERTY_PG_DATA'] ?? join(env['LOCALAPPDATA'] ?? join(homedir(), '.local', 'share'), 'liberty-dev-data', 'pg18'),
@@ -54,11 +47,16 @@ async function database(): Promise<string> {
   return url;
 }
 
+const REGISTERED_MODULES = [agentsContract, releasesContract] as const;
+const MODULE_BLOCKS: Readonly<Record<string, BlockSpec>> = Object.fromEntries(
+  REGISTERED_MODULES.flatMap((mod) => Object.entries(mod.blocks ?? {}).map(([name, spec]) => [`${mod.id}/${name}`, spec])),
+);
+
 const url = await database();
-const engine = createEngine({ url }, []);
+const engine = createEngine({ url }, REGISTERED_MODULES);
 log(`seed: ${await seedInitialData(engine.user(mintDeviceAuth('server-seed' as DeviceId)))}`);
 await configureConnectorSpaces(engine);
-const mirror = buildMirrorRunner(engine, env);
+const mirror = buildManagedMirror(engine, env);
 const initialSync = await mirror.syncAll();
 log(`mirror: synced ${initialSync.synced} connectors (${initialSync.summarized} cards summarized)`);
 
@@ -76,23 +74,49 @@ const names = [
 ];
 log(`Liber backends: ${names.join(' → ')}`);
 
+const here = dirname(fileURLToPath(import.meta.url));
+const defaultWebDist = resolve(here, '..', '..', 'web', 'dist');
+const staticDir = env['LIBERTY_SERVE_WEB'] === '0' ? undefined : env['LIBERTY_WEB_DIST'] ?? (existsSync(defaultWebDist) ? defaultWebDist : undefined);
+if (staticDir) log(`serving built web app from ${staticDir}`);
+
+const authToken = env['LIBERTY_AUTH_TOKEN']?.trim() || undefined;
+if (authToken) log('bearer auth enabled (LIBERTY_AUTH_TOKEN)');
+
 const extraOrigins = (env['LIBERTY_CORS_ORIGINS'] ?? '').split(',').map((o) => o.trim()).filter((o) => o !== '');
 const app = createServerApp({
   engine,
-  liber: createLiber({ open: (ticket) => engine.liber(ticket), backends }),
+  liber: createLiber({ open: (ticket) => engine.liber(ticket), backends, moduleBlocks: MODULE_BLOCKS }),
   syncMirror: async () => {
     const res = await mirror.syncAll();
     return { synced: res.synced, summarized: res.summarized };
   },
+  handleWebhook: async (connector, req) => {
+    const res = await mirror.handleWebhook(connector, req);
+    return { ingested: res.ingested, summarized: res.summarized };
+  },
+  connectorStatuses: () => mirror.statuses(),
+  backendNames: names,
+  ...(authToken ? { authToken } : {}),
+  ...(staticDir ? { staticDir } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],
   lockdown: env['LIBERTY_LOCKDOWN'] === 'relay' ? 'relay' : 'simulate',
 });
+
+// Optional background connector polling loop (default off in dev unless LIBERTY_MIRROR_POLL_MS > 0).
+const mirrorPollMs = Number(env['LIBERTY_MIRROR_POLL_MS'] ?? '0');
+const pollTimer =
+  Number.isFinite(mirrorPollMs) && mirrorPollMs >= 15_000
+    ? setInterval(() => {
+        void mirror.syncAll().catch((err) => log(`mirror poll failed: ${err instanceof Error ? err.message : String(err)}`));
+      }, mirrorPollMs)
+    : null;
 
 const port = Number(env['PORT'] ?? 4180);
 const hostname = env['HOST'] ?? '127.0.0.1';
 const server = serve({ fetch: app.fetch, port, hostname }, (info) => log(`listening on http://${hostname}:${info.port}/api/v1`));
 
 const shutdown = () => {
+  if (pollTimer) clearInterval(pollTimer);
   server.close();
   void engine.close().finally(() => process.exit(0));
 };

@@ -1,11 +1,14 @@
 import { useItems } from "@liberty/client";
-import { Button, Card } from "@liberty/ds";
+import { Button, Card, Dot } from "@liberty/ds";
 import type { Item } from "@liberty/domain";
 import { archive } from "@liberty/domain";
 import { CheckCircleIcon, SparkleIcon } from "@phosphor-icons/react";
 import { useCommit } from "../shell/actions";
+import { ModuleBlockSlot } from "../shell/modules";
 import { Empty, RoomBody, SectionHead, Tally } from "../shell/parts";
 import { ProposalView, useProposalFeed } from "../shell/proposals";
+import { agentName, useSystemStatus, workingAgents } from "../shell/system";
+import type { AgentPresence } from "../shell/system";
 import { TaskAdd, TaskRow, byOpenThenId, isOpen } from "../shell/tasks";
 import { TodayHeader } from "./header";
 import { HabitsSection } from "./habits";
@@ -82,6 +85,7 @@ function TasksSection() {
               <TaskRow
                 key={task.id}
                 task={task}
+                sizable
                 onPin={() => {
                   toggle(task);
                 }}
@@ -91,8 +95,34 @@ function TasksSection() {
         ) : (
           <Empty icon={<CheckCircleIcon />} title="Nothing on the list" line="Add a task, or tell Liber what’s on your mind." />
         )}
-        <TaskAdd spaceId={null} />
+        <TaskAdd spaceId={null} sizable />
       </Card>
+    </section>
+  );
+}
+
+function workingWords(agents: readonly AgentPresence[]): string {
+  const [first] = agents;
+  if (agents.length === 1 && first) return `${agentName(first.agent)} is working.`;
+  return `${String(agents.length)} coding agents are working.`;
+}
+
+/** Small tasks to clear while a coding agent works, with a calm line when one is working right now. */
+function WhileYouWaitSection() {
+  const working = workingAgents(useSystemStatus());
+  return (
+    <section aria-label="While you wait" className="flex flex-col gap-2.5">
+      {working.length > 0 ? (
+        <p role="status" className="arrive flex items-center gap-2.5 rounded-lg bg-sunken px-4 py-3 text-label text-ink-2 shadow-hairline">
+          <span aria-hidden="true" className="inline-grid animate-breathe">
+            <Dot variant="accent" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="font-medium text-ink">{workingWords(working)}</span> Clear a two-minute task meanwhile.
+          </span>
+        </p>
+      ) : null}
+      <ModuleBlockSlot moduleId="agents" blockId="queue" space={null} live done="Cleared" />
     </section>
   );
 }
@@ -128,6 +158,7 @@ export function TodayRoom() {
         <div className="flex flex-col gap-7">
           <PrioritySection />
           <TasksSection />
+          <WhileYouWaitSection />
           <div className="grid grid-cols-2 items-start gap-5 @max-room-narrow/horizon:grid-cols-1">
             <HabitsSection />
             <ProposalsSection />

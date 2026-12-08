@@ -84,6 +84,9 @@ importers:
       '@liberty/mirror':
         specifier: workspace:*
         version: link:../../packages/mirror
+      '@liberty/module-agents':
+        specifier: workspace:*
+        version: link:../../modules/agents
       '@liberty/module-discord':
         specifier: workspace:*
         version: link:../../modules/connectors/discord
@@ -96,6 +99,9 @@ importers:
       '@liberty/module-gmail':
         specifier: workspace:*
         version: link:../../modules/connectors/gmail
+      '@liberty/module-releases':
+        specifier: workspace:*
+        version: link:../../modules/releases
       '@liberty/module-zitemaker':
         specifier: workspace:*
         version: link:../../modules/connectors/zitemaker

@@ -67,3 +67,18 @@ func TestEncodeDecodeEditAndInput(t *testing.T) {
 		t.Fatalf("skip input must not exist")
 	}
 }
+
+func TestGauntletRulesAcceptsTypeScriptSeconds(t *testing.T) {
+	raw := []byte(`[{"edit":"gauntlet.tighten","rules":{"cooldownSec":60,"roastSec":45,"holdSec":15,"confession":"hold fast","intensity":3}}]`)
+	edits, err := guardapi.DecodeTighteningEdits(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gt, ok := edits[0].(guardapi.GauntletTighten)
+	if !ok {
+		t.Fatalf("expected GauntletTighten, got %T", edits[0])
+	}
+	if gt.Rules.Cooldown != 60*time.Second || gt.Rules.Roast != 45*time.Second || gt.Rules.Hold != 15*time.Second || gt.Rules.Intensity != 3 {
+		t.Fatalf("unexpected rules: %+v", gt.Rules)
+	}
+}

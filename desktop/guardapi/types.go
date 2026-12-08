@@ -49,6 +49,39 @@ type GauntletRules struct {
 	Intensity  int           `json:"intensity"`  // 1..3
 }
 
+// UnmarshalJSON accepts both Go nanosecond durations (`cooldown`/`roast`/`hold`)
+// and TypeScript domain second fields (`cooldownSec`/`roastSec`/`holdSec`).
+func (g *GauntletRules) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Cooldown    time.Duration `json:"cooldown"`
+		Roast       time.Duration `json:"roast"`
+		Hold        time.Duration `json:"hold"`
+		CooldownSec *int64        `json:"cooldownSec"`
+		RoastSec    *int64        `json:"roastSec"`
+		HoldSec     *int64        `json:"holdSec"`
+		Confession  string        `json:"confession"`
+		Intensity   int           `json:"intensity"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	g.Cooldown = raw.Cooldown
+	g.Roast = raw.Roast
+	g.Hold = raw.Hold
+	if raw.CooldownSec != nil {
+		g.Cooldown = time.Duration(*raw.CooldownSec) * time.Second
+	}
+	if raw.RoastSec != nil {
+		g.Roast = time.Duration(*raw.RoastSec) * time.Second
+	}
+	if raw.HoldSec != nil {
+		g.Hold = time.Duration(*raw.HoldSec) * time.Second
+	}
+	g.Confession = raw.Confession
+	g.Intensity = raw.Intensity
+	return nil
+}
+
 func DefaultGauntletRules() GauntletRules {
 	return GauntletRules{
 		Cooldown:   45 * time.Second,

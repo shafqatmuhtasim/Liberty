@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TurnEvent } from '@liberty/domain';
+import type { BlockSpec, TurnEvent } from '@liberty/domain';
+import { bound, f } from '@liberty/domain';
 import type { ModelBackend, ModelEvent, ToolHost } from '../index';
 import {
   buildSystemPrompt,
@@ -37,8 +38,13 @@ function seeded(): FakeWorld {
   return w;
 }
 
+const TEST_MODULE_BLOCKS: Readonly<Record<string, BlockSpec>> = {
+  'agents/queue': bound({ spaceId: f.opt(f.ref('space')) }, () => []),
+  'releases/checklist': bound({ spaceId: f.ref('space') }, () => []),
+};
+
 function say(w: FakeWorld, text: string, backends: ModelBackend[] = [local()], signal = new AbortController().signal) {
-  const liber = createLiber({ open: () => fakePort(w, [`user: ${text}`]), backends: backends as never });
+  const liber = createLiber({ open: () => fakePort(w, [`user: ${text}`]), backends: backends as never, moduleBlocks: TEST_MODULE_BLOCKS });
   return collect(liber.respond(ticket(), signal));
 }
 
@@ -246,5 +252,36 @@ describe('openai-compatible backend', () => {
     const fetchFn = (async () => sse([{ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', function: { name: 'rm_rf', arguments: '{}' } }] } }] }])) as unknown as typeof fetch;
     const events = await say(seeded(), 'hi', [createOpenAICompatibleBackend({ url: 'http://llm.test/v1', model: 'm', fetchFn })]);
     expect(of(events, 'interrupted')[0]?.why).toBe('containment');
+  });
+});
+
+describe('move 2 companion upgrades: module blocks & voice dumps', () => {
+  it('renders the agents/queue module block when asked what to do while waiting', async () => {
+    const events = await say(seeded(), 'what can I do while my agent is working?');
+    const block = of(events, 'part').find((p) => p.part.part === 'block');
+    expect(block?.part).toMatchObject({ part: 'block', block: { type: 'agents/queue' } });
+    expect(textOf(events)).toContain('While you wait');
+  });
+
+  it('renders the releases/checklist module block for plugin releases', async () => {
+    const events = await say(seeded(), 'open the plugin release checklist');
+    const block = of(events, 'part').find((p) => p.part.part === 'block');
+    expect(block?.part).toMatchObject({ part: 'block', block: { type: 'releases/checklist' } });
+  });
+
+  it('splits a multi-item spoken brain dump into separate tasks in one commit', async () => {
+    const w = seeded();
+    const before = [...w.items.values()].filter((i) => i.kind === 'task').length;
+    const events = await say(w, 'I need to ship the webhook fix, call Sarah tomorrow, and write release notes');
+    const after = [...w.items.values()].filter((i) => i.kind === 'task');
+    expect(after.length - before).toBe(3);
+    expect(textOf(events)).toContain('Captured 3 tasks');
+  });
+
+  it('tags micro tasks with size=micro for the While-you-wait queue', async () => {
+    const w = seeded();
+    await say(w, 'add a micro task to check Stripe billing');
+    const created = [...w.items.values()].find((i) => i.kind === 'task' && (i.fields as { title?: string }).title?.includes('Stripe billing'));
+    expect(created?.fields).toMatchObject({ size: 'micro' });
   });
 });

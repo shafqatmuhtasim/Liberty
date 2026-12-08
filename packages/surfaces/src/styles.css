@@ -3,6 +3,8 @@
 
 @source "./";
 @source "../../ds/src";
+/* Module blocks render inside the app, so their utilities belong to the same build. */
+@source "../../../modules";
 
 /* Paper: the canvas itself as a sheet of fine paper, feathered out before the cards start. */
 @utility paper-grain {

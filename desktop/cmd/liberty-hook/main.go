@@ -24,7 +24,8 @@ const (
 type Deliver func(ctx context.Context, ev agentevent.AgentEvent)
 
 func main() {
-	hookMain(os.Args[1:], os.Stdin, os.Stdout, deliverPipe)
+	opts, rest := parseHookFlags(os.Args[1:], os.Getenv)
+	hookMain(rest, os.Stdin, os.Stdout, opts.deliver(deliverPipe))
 	os.Exit(0)
 }
 

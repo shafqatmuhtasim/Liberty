@@ -3,6 +3,11 @@
 import "./styles.css";
 
 export { LibertyApp, NotYetRoom } from "./app";
+export type { LibertyAppProps } from "./app";
+export { ModuleBlockSlot, ModuleRegistryProvider, useModuleBlock } from "./shell/modules";
+export type { ModuleBlock, ModuleBlockRegistry, ModuleBlockSlotProps } from "./shell/modules";
+export { useSystemStatus } from "./shell/system";
+export type { AgentPresence, ConnectorStatus, SystemStatus } from "./shell/system";
 export { SURFACE_COVERAGE } from "./coverage";
 export type { Component, GauntletViews, OutcomeViews, PartViews, PresenceViews, ProposalViews, RoomViews, SurfaceCoverage } from "./coverage";
 export { InertText } from "./shell/inert-text";

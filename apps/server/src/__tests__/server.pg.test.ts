@@ -1,33 +1,49 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import type { AnyItem, Delta, DeviceId, ForgetReport, LedgerMessage, LockdownStatus, Outcome, Proposal, TurnEvent } from '@liberty/domain';
+import type { AnyItem, BlockSpec, Delta, DeviceId, ForgetReport, LedgerMessage, LockdownStatus, Outcome, Proposal, TurnEvent } from '@liberty/domain';
 import { create, MAX_REMOTE_LOCK_MS } from '@liberty/domain';
 import type { LibertyEngine } from '@liberty/engine';
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
 import { createLiber, createLocalCompanionBackend } from '@liberty/liber';
+import { contract as agentsContract } from '@liberty/module-agents';
+import { contract as releasesContract, seedChecklist } from '@liberty/module-releases';
 import { createServerApp } from '../app';
-import { buildMirrorRunner, configureConnectorSpaces } from '../mirror';
+import { type SystemStatus } from '../desktop';
+import { buildManagedMirror, configureConnectorSpaces } from '../mirror';
 import { seedInitialData } from '../seed';
+
+const WEBHOOK_SECRET = 'test-github-webhook-secret';
 
 const url = inject('databaseUrl');
 let engine: LibertyEngine;
 let app: ReturnType<typeof createServerApp>;
 const firstSeed: { result?: string } = {};
 
+const REGISTERED_MODULES = [agentsContract, releasesContract] as const;
+const MODULE_BLOCKS: Readonly<Record<string, BlockSpec>> = Object.fromEntries(
+  REGISTERED_MODULES.flatMap((mod) => Object.entries(mod.blocks ?? {}).map(([name, spec]) => [`${mod.id}/${name}`, spec])),
+);
+
 beforeAll(async () => {
   await migrate({ url });
   await migrate({ url });
-  engine = createEngine({ url }, []);
+  engine = createEngine({ url }, REGISTERED_MODULES);
   firstSeed.result = await seedInitialData(engine.user(mintDeviceAuth('seed' as DeviceId)));
   await configureConnectorSpaces(engine);
-  const mirror = buildMirrorRunner(engine, {});
+  const mirror = buildManagedMirror(engine, { GITHUB_WEBHOOK_SECRET: WEBHOOK_SECRET });
   app = createServerApp({
     engine,
-    liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })] }),
+    liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })], moduleBlocks: MODULE_BLOCKS }),
     syncMirror: async () => {
       const res = await mirror.syncAll();
       return { synced: res.synced, summarized: res.summarized };
     },
+    handleWebhook: async (connector, req) => {
+      const res = await mirror.handleWebhook(connector, req);
+      return { ingested: res.ingested, summarized: res.summarized };
+    },
+    connectorStatuses: () => mirror.statuses(),
+    backendNames: ['local companion'],
     pollMs: 50,
     keepaliveMs: 150,
   });
@@ -249,6 +265,121 @@ describe('mirror connectors & hydrated cards', () => {
     const after = await get<{ cards: { id: string }[] }>('/api/v1/cards');
     expect(after.cards.some((c) => c.id === victim.id)).toBe(false);
     expect(after.cards).toHaveLength(9);
+  });
+
+  it('verifies GitHub HMAC webhooks and rejects tampered signatures', async () => {
+    const payload = JSON.stringify({
+      action: 'completed',
+      repository: { full_name: 'studio/vaultshop' },
+      sender: { login: 'octocat' },
+      workflow_run: {
+        id: 998877,
+        run_number: 404,
+        name: 'deploy-prod',
+        head_branch: 'main',
+        conclusion: 'failure',
+        updated_at: new Date().toISOString(),
+        actor: { login: 'octocat' },
+      },
+    });
+    const badRes = await app.request('/api/v1/webhooks/github', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-github-event': 'workflow_run', 'x-hub-signature-256': 'sha256=0000' },
+      body: payload,
+    });
+    expect(badRes.status).toBe(401);
+
+    const sig = `sha256=${createHmac('sha256', WEBHOOK_SECRET).update(payload).digest('hex')}`;
+    const okRes = await app.request('/api/v1/webhooks/github', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-github-event': 'workflow_run', 'x-hub-signature-256': sig },
+      body: payload,
+    });
+    expect(okRes.status, await okRes.clone().text()).toBe(200);
+    const body = (await okRes.json()) as { ok: boolean; ingested: number; summarized: number };
+    expect(body).toMatchObject({ ok: true, ingested: 1, summarized: 1 });
+  });
+});
+
+describe('desktop uplink, system status & bearer auth', () => {
+  it('tracks live desktop agent presence, lock replicas, and downstream SSE remote_tighten', async () => {
+    const sysBefore = await get<SystemStatus>('/api/v1/system');
+    expect(sysBefore.ok).toBe(true);
+    expect(sysBefore.connectors).toHaveLength(5);
+    expect(sysBefore.liber.backends).toContain('local companion');
+
+    // Report live Claude Code agent working via desktop upstream.
+    await post('/api/v1/desktop/upstream', {
+      type: 'agent',
+      event: { agent: 'claude', state: 'working', summary: 'Refactoring webhook handler' },
+      activity: 'coding',
+    });
+    const sysAgent = await get<SystemStatus>('/api/v1/system');
+    expect(sysAgent.agents).toEqual(expect.arrayContaining([expect.objectContaining({ agent: 'claude', state: 'working', summary: 'Refactoring webhook handler' })]));
+
+    // Connect a desktop downstream SSE listener and trigger a remote tighten.
+    const abort = new AbortController();
+    const sseRes = await app.request('/api/v1/desktop/downstream', {
+      headers: { accept: 'text/event-stream', 'x-liberty-device': 'pc-windows-test' },
+      signal: abort.signal,
+    });
+    expect(sseRes.status).toBe(200);
+    const reader = sseRes.body!.getReader();
+    const dec = new TextDecoder();
+    const firstChunk = dec.decode((await reader.read()).value);
+    expect(firstChunk).toContain(': connected');
+
+    const sysConnected = await get<SystemStatus>('/api/v1/system');
+    expect(sysConnected.lockdown.guardConnected).toBe(true);
+    expect(sysConnected.lockdown.guardDevice).toBe('pc-windows-test');
+
+    const until = new Date(Date.now() + 30 * 60_000).toISOString();
+    await post('/api/v1/lockdown/tighten', { edits: [{ edit: 'lock.start', preset: 'focus', until, why: 'Pipe test' }] });
+
+    const secondChunk = dec.decode((await reader.read()).value);
+    expect(secondChunk).toContain('event: downstream');
+    expect(secondChunk).toContain('"type":"remote_tighten"');
+    abort.abort();
+    await reader.cancel().catch(() => undefined);
+
+    // Push a lock replica upstream and verify lockdown status updates.
+    await post('/api/v1/desktop/upstream', {
+      type: 'lock_replica',
+      status: {
+        lock: { state: 'locked', preset: 'focus', startedAt: new Date().toISOString(), until, why: 'Guard confirmed' },
+        gauntlet: null,
+        integrity: 'ok',
+        enforcers: [{ name: 'windows-guard', healthy: true }],
+      },
+    });
+    const replica = await get<LockdownStatus>('/api/v1/lockdown/status');
+    expect(replica.lock).toMatchObject({ state: 'locked', why: 'Guard confirmed' });
+  });
+
+  it('enforces optional bearer auth token while keeping health public', async () => {
+    const guarded = createServerApp({
+      engine,
+      liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })] }),
+      authToken: 'super-secret-tailscale-token',
+    });
+    expect((await guarded.request('/api/v1/health')).status).toBe(200);
+    expect((await guarded.request('/api/v1/system')).status).toBe(401);
+    expect((await guarded.request('/api/v1/system', { headers: { authorization: 'Bearer wrong' } })).status).toBe(401);
+    expect((await guarded.request('/api/v1/system', { headers: { authorization: 'Bearer super-secret-tailscale-token' } })).status).toBe(200);
+  });
+
+  it('persists releases/release_check items in PG18 and streams verified module blocks from Liber', async () => {
+    const spaces = await items('space');
+    const mc = spaces.find((s) => (s.fields as { name: string }).name === 'Minecraft')!;
+    const out = await post<Outcome>('/api/v1/submit', { commandId: randomUUID(), ops: seedChecklist(mc.id as never) });
+    expect(out.kind).toBe('committed');
+    expect(await items('releases/release_check')).toHaveLength(12);
+
+    const relEvents = await say('open the plugin release checklist');
+    expect(of(relEvents, 'part').some((p) => p.part.part === 'block' && p.part.block.type === 'releases/checklist')).toBe(true);
+
+    const waitEvents = await say('what can I do while my agent is working?');
+    expect(of(waitEvents, 'part').some((p) => p.part.part === 'block' && p.part.block.type === 'agents/queue')).toBe(true);
   });
 });
 
