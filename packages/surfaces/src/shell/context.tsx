@@ -19,8 +19,8 @@ export const ROOM_NAME: Readonly<Record<RailRoom, string>> = {
 };
 
 const DEFAULT_SCENERY: Readonly<Record<RailRoom, SceneryId>> = {
-  today: "dawn",
-  space: "dusk",
+  today: "natural-morning",
+  space: "natural-cabin",
   learn: "natural-falls",
   inbox: "paper",
   lockdown: "night",

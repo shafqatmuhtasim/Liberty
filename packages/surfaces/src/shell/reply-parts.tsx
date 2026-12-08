@@ -6,6 +6,7 @@ import { CORE_BLOCKS, clampRemoteTighten, isCoreBlockName } from "@liberty/domai
 import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { FormattedReply } from "./formatted-reply";
 import { InertText } from "./inert-text";
 import { Tag } from "./parts";
 import { hhmm, nowInstant } from "./time";
@@ -295,7 +296,7 @@ function ConfirmPart({ part }: { readonly part: Extract<ReplyPart, { part: "conf
 
 /** Each kind of reply part has exactly one renderer. Quoted words are sealed until InertText puts them on screen. */
 export const PART_VIEWS: PartViews = {
-  text: ({ part }) => <span className="whitespace-pre-line">{part.text}</span>,
+  text: ({ part }) => <FormattedReply text={part.text} />,
   block: ({ part }) => <BlockView block={part.block} />,
   confirm: ConfirmPart,
   quoted: ({ part }) => <InertText text={part.text} source="Quoted from an inbox card" />,

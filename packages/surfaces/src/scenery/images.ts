@@ -1,13 +1,5 @@
 import type { SceneryGroup as PickerGroup, SceneryInk } from "@liberty/ds";
-import dawn from "./dawn.jpg";
-import dawnBlur from "./dawn.blur.jpg";
-import dawnThumb from "./dawn.thumb.jpg";
-import dusk from "./dusk.jpg";
-import duskBlur from "./dusk.blur.jpg";
-import duskThumb from "./dusk.thumb.jpg";
-import night from "./night.jpg";
-import nightBlur from "./night.blur.jpg";
-import nightThumb from "./night.thumb.jpg";
+import morning from "./natural-morning.jpg";
 import cabin from "./natural-cabin.webp";
 import cabinBlur from "./natural-cabin.blur.jpg";
 import cabinThumb from "./natural-cabin.thumb.jpg";
@@ -17,10 +9,26 @@ import fallsThumb from "./natural-falls.thumb.jpg";
 import oasis from "./natural-oasis.webp";
 import oasisBlur from "./natural-oasis.blur.jpg";
 import oasisThumb from "./natural-oasis.thumb.jpg";
+import night from "./night-sky.jpg";
+import peak from "./halftone-peak.webp";
+import peakBlur from "./halftone-peak.blur.jpg";
+import needle from "./halftone-needle.webp";
+import needleBlur from "./halftone-needle.blur.jpg";
+import tower from "./halftone-tower.webp";
+import towerBlur from "./halftone-tower.blur.jpg";
 import paper from "./paper.png";
 
-export type SceneryId = "dawn" | "dusk" | "night" | "natural-cabin" | "natural-falls" | "natural-oasis" | "paper";
-type SetName = "Atmosphere" | "Natural" | "Paper";
+export type SceneryId =
+  | "natural-morning"
+  | "natural-cabin"
+  | "natural-falls"
+  | "natural-oasis"
+  | "night"
+  | "halftone-peak"
+  | "halftone-needle"
+  | "halftone-tower"
+  | "paper";
+type SetName = "Natural" | "Halftone" | "Paper";
 
 export interface SceneryImage {
   readonly id: SceneryId;
@@ -31,24 +39,30 @@ export interface SceneryImage {
   readonly src: string;
   readonly blur: string;
   readonly thumb: string;
+  /** Thumbnail crop position inside SceneryPicker. */
+  readonly thumbPos: string;
   /** Vertical crop of the banner. */
   readonly banner: string;
   /** Horizontal crop, only seen on a narrow banner. */
   readonly focus: string;
+  /** Narrow-banner zoom to keep halftone subjects clear of the title. */
+  readonly zoom: number;
 }
 
-/** Dawn, Dusk and Night are one ridgeline at three hours; then the photographs and the clean sheet. */
+/** Real landscapes, tactile halftone prints, and the clean paper sheet. */
 export const SCENERY: readonly SceneryImage[] = [
-  { id: "dawn", name: "Dawn", group: "Atmosphere", ink: "dark", src: dawn, blur: dawnBlur, thumb: dawnThumb, banner: "0%", focus: "50%" },
-  { id: "dusk", name: "Golden hour", group: "Atmosphere", ink: "dark", src: dusk, blur: duskBlur, thumb: duskThumb, banner: "0%", focus: "50%" },
-  { id: "night", name: "Night", group: "Atmosphere", ink: "light", src: night, blur: nightBlur, thumb: nightThumb, banner: "100%", focus: "62%" },
-  { id: "natural-cabin", name: "Cabin", group: "Natural", ink: "light", src: cabin, blur: cabinBlur, thumb: cabinThumb, banner: "55%", focus: "50%" },
-  { id: "natural-falls", name: "Falls", group: "Natural", ink: "light", src: falls, blur: fallsBlur, thumb: fallsThumb, banner: "68%", focus: "50%" },
-  { id: "natural-oasis", name: "Oasis", group: "Natural", ink: "light", src: oasis, blur: oasisBlur, thumb: oasisThumb, banner: "66%", focus: "50%" },
-  { id: "paper", name: "Paper", group: "Paper", ink: "dark", src: "", blur: "", thumb: paper, banner: "0%", focus: "50%" },
+  { id: "natural-morning", name: "Morning lake", group: "Natural", ink: "light", src: morning, blur: "", thumb: morning, thumbPos: "center", banner: "52%", focus: "50%", zoom: 1 },
+  { id: "natural-cabin", name: "Cabin", group: "Natural", ink: "light", src: cabin, blur: cabinBlur, thumb: cabinThumb, thumbPos: "center", banner: "55%", focus: "50%", zoom: 1 },
+  { id: "natural-falls", name: "Falls", group: "Natural", ink: "light", src: falls, blur: fallsBlur, thumb: fallsThumb, thumbPos: "center", banner: "68%", focus: "50%", zoom: 1 },
+  { id: "natural-oasis", name: "Oasis", group: "Natural", ink: "light", src: oasis, blur: oasisBlur, thumb: oasisThumb, thumbPos: "center", banner: "66%", focus: "50%", zoom: 1 },
+  { id: "night", name: "Night ridge", group: "Natural", ink: "light", src: night, blur: "", thumb: night, thumbPos: "center", banner: "68%", focus: "62%", zoom: 1 },
+  { id: "halftone-peak", name: "Peak", group: "Halftone", ink: "dark", src: peak, blur: peakBlur, thumb: peak, thumbPos: "100% 100%", banner: "100%", focus: "94%", zoom: 1.5 },
+  { id: "halftone-needle", name: "Needle", group: "Halftone", ink: "dark", src: needle, blur: needleBlur, thumb: needle, thumbPos: "100% 100%", banner: "100%", focus: "100%", zoom: 1.6 },
+  { id: "halftone-tower", name: "Tower", group: "Halftone", ink: "dark", src: tower, blur: towerBlur, thumb: tower, thumbPos: "100% 100%", banner: "100%", focus: "100%", zoom: 1.2 },
+  { id: "paper", name: "Paper", group: "Paper", ink: "dark", src: "", blur: "", thumb: paper, thumbPos: "center", banner: "0%", focus: "50%", zoom: 1 },
 ];
 
-const SETS: readonly SetName[] = ["Atmosphere", "Natural", "Paper"];
+const SETS: readonly SetName[] = ["Natural", "Halftone", "Paper"];
 
 export const isSceneryId = (id: string): id is SceneryId => SCENERY.some((image) => image.id === id);
 
@@ -58,7 +72,12 @@ export function sceneryById(id: SceneryId): SceneryImage {
 
 export const PICKER_GROUPS: readonly PickerGroup[] = SETS.map((title) => ({
   title,
-  choices: SCENERY.filter((image) => image.group === title).map((image) => ({ id: image.id, name: image.name, src: image.thumb })),
+  choices: SCENERY.filter((image) => image.group === title).map((image) => ({
+    id: image.id,
+    name: image.name,
+    src: image.thumb,
+    position: image.thumbPos,
+  })),
 }));
 
 /** Decode every picture once the screen is idle, so choosing a scene never decodes one mid-fade. */

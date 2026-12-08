@@ -428,6 +428,15 @@
   }
 }
 
+/* Streaming Liber replies: each new phrase settles out of a soft blur; each new paragraph glides gently in. */
+@utility stream-chunk {
+  animation: var(--animate-stream-chunk);
+}
+
+@utility stream-block {
+  animation: var(--animate-stream-block);
+}
+
 /*
  * The Liber panel slides 24px in from the side and fades; closed it is hidden once it has left.
  * At 640px and below it is a bottom sheet: it slides the whole way and does not fade.

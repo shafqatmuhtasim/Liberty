@@ -15,7 +15,18 @@ export interface RoomHeaderProps {
 export function RoomHeader({ scenery, top, head }: RoomHeaderProps) {
   const image = sceneryById(scenery);
   if (image.src) {
-    return <Scenery src={image.src} blurSrc={image.blur} position={image.banner} focus={image.focus} ink={image.ink} top={top} head={head} />;
+    return (
+      <Scenery
+        src={image.src}
+        {...(image.blur ? { blurSrc: image.blur } : {})}
+        position={image.banner}
+        focus={image.focus}
+        zoom={image.zoom}
+        ink={image.ink}
+        top={top}
+        head={head}
+      />
+    );
   }
   return (
     <div className="@container relative">

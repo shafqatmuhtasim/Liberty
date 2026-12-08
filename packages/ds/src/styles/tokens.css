@@ -264,9 +264,11 @@
   --shadow-check: inset 0 0 0 1.5px var(--color-control-line), inset 0 2px 3px rgb(24 24 27 / 0.1);
   --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3), inset 0 2px 3px rgb(24 24 27 / 0.1);
   --shadow-check-on: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px var(--color-charcoal-edge);
-  --shadow-field: inset 0 0 0 1px var(--color-control-line), inset 0 1px 2px rgb(24 24 27 / 0.06);
-  --shadow-field-hover: inset 0 0 0 1px var(--color-ink-3), inset 0 1px 2px rgb(24 24 27 / 0.06);
-  --shadow-lock-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.44), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
+  --shadow-field: inset 0 0 0 1px rgb(24 24 27 / 0.14), inset 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-field-hover: inset 0 0 0 1px rgb(24 24 27 / 0.24), inset 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-field-focus: inset 0 0 0 1px rgb(24 24 27 / 0.42), 0 0 0 3px rgb(24 24 27 / 0.065), 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-lock-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.34), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
+  --shadow-lock-field-focus: inset 0 0 0 1px var(--color-ember-400), 0 0 0 3px rgb(240 122 80 / 0.18), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
   /* The charcoal pill: a lit top edge, a dark lower edge, the edge ring, and a tight drop. */
   --shadow-primary:
     inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -1px 0 rgb(0 0 0 / 0.4), 0 0 0 1px #111113, 0 1px 2px rgb(0 0 0 / 0.2),
@@ -289,7 +291,9 @@
   --shadow-edge: inset 0 0 0 1px rgb(24 24 27 / 0.1);
   /* A chosen thumbnail: a gap the colour of the surface, then a 2px charcoal ring around it. */
   --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink);
-  --shadow-composer-focus: inset 0 0 0 1px rgb(24 24 27 / 0.2), 0 0 0 2px var(--color-focus), 0 10px 30px -10px rgb(24 24 27 / 0.16);
+  --shadow-composer-focus:
+    inset 0 0 0 1px rgb(24 24 27 / 0.22), 0 0 0 3.5px rgb(24 24 27 / 0.055), 0 2px 4px rgb(24 24 27 / 0.05),
+    0 12px 32px -10px rgb(24 24 27 / 0.18);
   /* The slide switch: a deep slot, a machined plate, a knurled knob and a lamp. */
   --shadow-slot: inset 0 2px 5px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 1px 0 rgb(255 255 255 / 0.6);
   --shadow-plate: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.08), 0 0 0 1px rgb(24 24 27 / 0.1), 0 6px 14px -8px rgb(24 24 27 / 0.3);
@@ -503,6 +507,23 @@
   --animate-bar-in: scrim-in var(--transition-duration-bar) linear;
   --animate-bar-out: scrim-out var(--transition-duration-bar) linear forwards;
   --animate-caret: caret 1100ms steps(1) infinite;
+  --animate-stream-chunk: stream-chunk 260ms var(--ease-out) both;
+  --animate-stream-block: stream-block 240ms var(--ease-out) both;
+
+  @keyframes stream-chunk {
+    from {
+      opacity: 0;
+      filter: blur(3px);
+    }
+  }
+
+  @keyframes stream-block {
+    from {
+      opacity: 0;
+      translate: 0 5px;
+      filter: blur(2px);
+    }
+  }
 
   @keyframes dot-blink {
     50% {
@@ -817,8 +838,9 @@
   --shadow-check: inset 0 0 0 1.5px var(--color-control-line), inset 0 2px 3px rgb(0 0 0 / 0.5);
   --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3), inset 0 2px 3px rgb(0 0 0 / 0.5);
   --shadow-check-on: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.6);
-  --shadow-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.44), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
-  --shadow-field-hover: inset 0 0 0 1.5px rgb(255 255 255 / 0.6), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
+  --shadow-field: inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
+  --shadow-field-hover: inset 0 0 0 1px rgb(255 255 255 / 0.36), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
+  --shadow-field-focus: inset 0 0 0 1px rgb(255 255 255 / 0.52), 0 0 0 3px rgb(255 255 255 / 0.08), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
   --shadow-primary: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.6), 0 6px 14px -6px rgb(0 0 0 / 0.8);
   --shadow-soft: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 1px rgb(0 0 0 / 0.4);
   --shadow-tile: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.07);
@@ -834,7 +856,8 @@
   --shadow-tooltip: 0 6px 16px -6px rgb(0 0 0 / 0.8);
   --shadow-edge: inset 0 0 0 1px rgb(255 255 255 / 0.12);
   --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink);
-  --shadow-composer-focus: inset 0 0 0 1px rgb(255 255 255 / 0.2), 0 0 0 2px var(--color-focus), 0 10px 30px -10px rgb(0 0 0 / 0.7);
+  --shadow-composer-focus:
+    inset 0 0 0 1px rgb(255 255 255 / 0.26), 0 0 0 3.5px rgb(255 255 255 / 0.07), 0 26px 52px -24px rgb(0 0 0 / 0.92);
   --shadow-plate: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.6), 0 14px 30px -14px rgb(0 0 0 / 0.9);
   --shadow-dot-soft: 0 0 0 3px var(--color-accent-soft);
   --shadow-ok: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.4);

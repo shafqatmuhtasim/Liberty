@@ -28,7 +28,7 @@ export function Message({ from, children, cite, replies, repliesLabel = "Quick r
         className={cn("arrive max-w-[88%] self-end rounded-xl rounded-ee-2xs bg-sunken px-3.5 py-2.25 text-body-sm text-ink shadow-hairline", className)}
         {...props}
       >
-        <p>{children}</p>
+        <div className="whitespace-pre-wrap">{children}</div>
       </div>
     );
   }
@@ -37,7 +37,7 @@ export function Message({ from, children, cite, replies, repliesLabel = "Quick r
       <span role="img" aria-label="Liber" className="mb-1.5 block size-3 text-ink-2">
         <Mark brand="liber" />
       </span>
-      <p className="text-body-sm leading-normal">{children}</p>
+      <div className="text-body-sm leading-normal">{children}</div>
       {cite ? <div className="mt-2">{cite}</div> : null}
       {replies ? (
         <div role="group" aria-label={repliesLabel} className="mt-2.5 flex flex-wrap gap-1.5">

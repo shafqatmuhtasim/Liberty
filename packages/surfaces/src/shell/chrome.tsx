@@ -16,9 +16,10 @@ const LINK: Readonly<Record<SyncStatus["link"], { readonly dot: DotVariant; read
   offline: { dot: "attention", words: "Offline" },
 };
 
-/** Whether this device is in step with the server, and how many changes are still waiting to go. */
+/** Only appears when offline or when local changes are still waiting to sync. Silent when live. */
 export function SyncPill({ variant = "plain" }: { variant?: "plain" | "glass" }) {
   const sync = useSyncStatus();
+  if (sync.link === "live" && sync.unsent === 0) return null;
   const look = LINK[sync.link];
   return (
     <span role="status" aria-live="polite" className="inline-flex">
@@ -31,11 +32,11 @@ export function SyncPill({ variant = "plain" }: { variant?: "plain" | "glass" })
 }
 
 /** The picture behind the room you are in, or one picture for every room. */
-export function SceneryChooser({ trigger }: { trigger: ReactElement }) {
+export function SceneryChooser({ trigger, side = "top", align = "start" }: { trigger: ReactElement; side?: "top" | "bottom"; align?: "start" | "end" }) {
   const { room, sceneryFor, setScenery, setSceneryEverywhere } = useShell();
   const [open, setOpen] = useState(false);
   return (
-    <Popover label={`Scenery for ${ROOM_NAME[room]}`} size="sm" side="top" align="start" open={open} onOpenChange={setOpen} trigger={trigger}>
+    <Popover label={`Scenery for ${ROOM_NAME[room]}`} size="sm" side={side} align={align} open={open} onOpenChange={setOpen} trigger={trigger}>
       <Popover.Header title={`Scenery for ${ROOM_NAME[room]}`} />
       <SceneryPicker
         groups={PICKER_GROUPS}
@@ -51,32 +52,36 @@ export function SceneryChooser({ trigger }: { trigger: ReactElement }) {
   );
 }
 
-/** The bar along the top of a room: where you are, and on a phone the sync and scenery the rail would hold. */
+/** The bar along the top of a room: where you are, plus a direct Scenery switcher right on the banner. */
 export function TopBar({ room, title, orb }: { room: RailRoom; title?: string; orb?: SpaceOrbSpec }) {
   const phone = useSheet();
   return (
-    <div className="flex h-10 w-full items-center gap-2.5 ps-4 text-label @max-scenery-narrow:ps-2">
+    <div className="flex h-10 w-full items-center gap-2.5 ps-2 pe-2 text-label">
       {phone ? (
         <span aria-hidden="true" className="size-5.5 text-ink group-data-[ink=light]/scenery:text-ink-inverse">
           <Mark brand="liberty" />
         </span>
       ) : null}
-      <span className={cn("flex items-center gap-2 font-medium text-ink group-data-[ink=light]/scenery:text-ink-inverse", phone && "sr-only")}>
-        {orb === undefined ? <RoomIcon room={room} size={16} /> : <SpaceOrb space={orb} size="sm" lit />}
-        {title ?? ROOM_NAME[room]}
-      </span>
-      {phone ? (
-        <div className="ms-auto flex items-center gap-2">
-          <SyncPill variant="glass" />
-          <SceneryChooser
-            trigger={
-              <Pill variant="glass" as="button" leading={<ImageIcon size={16} />}>
-                <span className="sr-only">Scenery</span>
-              </Pill>
-            }
-          />
-        </div>
-      ) : null}
+      <div className={cn(phone && "sr-only")}>
+        <Pill
+          variant="glass"
+          leading={orb === undefined ? <RoomIcon room={room} size={15} /> : <SpaceOrb space={orb} size="sm" lit />}
+        >
+          <span className="font-medium text-ink">{title ?? ROOM_NAME[room]}</span>
+        </Pill>
+      </div>
+      <div className="ms-auto flex items-center gap-2">
+        <SyncPill variant="glass" />
+        <SceneryChooser
+          side="bottom"
+          align="end"
+          trigger={
+            <Pill variant="glass" as="button" leading={<ImageIcon size={15} />}>
+              <span className={cn(phone && "sr-only")}>Scenery</span>
+            </Pill>
+          }
+        />
+      </div>
     </div>
   );
 }

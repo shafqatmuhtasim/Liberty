@@ -2,7 +2,7 @@ import { useCards, useItems, useLockdownStatus } from "@liberty/client";
 import { IconButton, Mark, NavItem, SpaceOrb } from "@liberty/ds";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { SceneryNavItem, SyncPill } from "./chrome";
+import { SceneryNavItem } from "./chrome";
 import { ROOM_NAME, useShell } from "./context";
 import type { RailRoom } from "./context";
 import { RoomIcon } from "./icons";
@@ -87,11 +87,8 @@ export function Sidebar() {
             );
           })}
       </nav>
-      <div className="mt-auto flex flex-col gap-2">
+      <div className="mt-auto flex flex-col gap-1">
         <SceneryNavItem />
-        <div className="px-1">
-          <SyncPill />
-        </div>
       </div>
     </aside>
   );

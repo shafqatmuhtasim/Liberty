@@ -6,6 +6,7 @@ import type { LedgerId, LedgerMessage, Outcome, SpaceId, StreamRef, TurnEvent } 
 import { EraserIcon, ShieldWarningIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { COMPANION_STREAM, useShell } from "./context";
+import { FormattedReply } from "./formatted-reply";
 import { OutcomeView } from "./outcomes";
 import { LiberAvatar, PRESENCE_LOOK, useLiberPresence } from "./presence";
 import { ProposalView, useProposalFeed } from "./proposals";
@@ -37,8 +38,9 @@ interface FinishedThought {
 function MessageRow({ message, thought }: { message: LedgerMessage; thought: FinishedThought | undefined }) {
   const store = useLiberty();
   const from = message.principal === "user" ? "user" : "liber";
-  const words = message.parts.filter((part) => part.part === "text");
+  const words = message.parts.filter((part): part is Extract<typeof part, { part: "text" }> => part.part === "text");
   const rest = message.parts.filter((part) => part.part !== "text");
+  const combinedText = words.map((part) => part.text).join("");
   const durable = !String(message.id).startsWith("pending-");
   const forget = () => {
     void store
@@ -53,11 +55,9 @@ function MessageRow({ message, thought }: { message: LedgerMessage; thought: Fin
   return (
     <div className="group/line relative flex flex-col gap-2">
       {thought ? <Thought seconds={thought.seconds} steps={thought.steps} /> : null}
-      {words.length > 0 ? (
+      {combinedText ? (
         <Message from={from}>
-          {words.map((part, index) => (
-            <PartView key={String(index)} part={part} />
-          ))}
+          {from === "liber" ? <FormattedReply text={combinedText} /> : combinedText}
         </Message>
       ) : null}
       {message.label === "external" && from === "liber" ? (
@@ -260,7 +260,11 @@ export function LiberCompanion() {
           <OutcomeView key={id} outcome={outcome} />
         ))}
         {activeTurn.running ? <Thought status="working" steps={activeTurn.steps.map(thoughtStep)} /> : null}
-        {activeTurn.running && activeTurn.streamingText ? <Message from="liber">{activeTurn.streamingText}</Message> : null}
+        {activeTurn.running && activeTurn.streamingText ? (
+          <Message from="liber">
+            <FormattedReply text={activeTurn.streamingText} streaming />
+          </Message>
+        ) : null}
       </div>
     </Drawer>
   );

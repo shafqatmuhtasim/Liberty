@@ -7,7 +7,7 @@ export function Night() {
   return (
     <div
       aria-hidden="true"
-      style={{ "--night": `url("${image.src}"), url("${image.blur}")` } as CSSProperties}
+      style={{ "--night": image.blur ? `url("${image.src}"), url("${image.blur}")` : `url("${image.src}")` } as CSSProperties}
       className="scenery-in absolute inset-0 -z-10 overflow-hidden"
     >
       <i className="absolute inset-0 bg-(image:--night) bg-cover bg-position-[62%_100%] bg-no-repeat" />

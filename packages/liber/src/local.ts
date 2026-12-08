@@ -216,9 +216,9 @@ async function* planDay(turn: Turn): AsyncGenerator<string, void, undefined> {
   await turn.call('show', { block: { type: 'priority_stack', params: { on: turn.today } } });
 
   const carried = (t: Task) => t.due !== null && t.due < turn.today;
-  const lines = top.map((t, i) => `${i + 1}. ${t.title} (${turn.spaceName(spaces, t.spaceId)}${t.due ? `, ${carried(t) ? 'carried from' : 'due'} ${prettyDate(t.due)}` : ''}${t.state === 'doing' ? ', in progress' : ''})`);
-  yield `\n\nHere is today, in order:\n${lines.join('\n')}\n\n`;
-  yield outcome?.kind === 'committed' ? `Start with ${top[0]!.title}. One focused block, then check back in.` : outcomeLine(outcome, '');
+  const lines = top.map((t, i) => `${i + 1}. **${t.title}** — ${turn.spaceName(spaces, t.spaceId)}${t.due ? `, ${carried(t) ? 'carried from' : 'due'} ${prettyDate(t.due)}` : ''}${t.state === 'doing' ? ' · in progress' : ''}`);
+  yield `\n\n### Today, in order\n${lines.join('\n')}\n\n`;
+  yield outcome?.kind === 'committed' ? `Start with **${top[0]!.title}**. One focused block, then check back in.` : outcomeLine(outcome, '');
   const left = rankOpen(tasks).length - top.length;
   if (left > 0) yield ` ${left} other task${left === 1 ? ' is' : 's are'} parked for later.`;
 }
@@ -311,8 +311,8 @@ async function* listTasks(turn: Turn, text: string): AsyncGenerator<string, void
   }
   if (space) await turn.call('show', { block: { type: 'task_board', params: { spaceId: space.id } } });
   else await turn.call('show', { block: { type: 'task_list', params: { ids: open.slice(0, 8).map((t) => t.id) } } });
-  const lines = open.slice(0, 8).map((t) => `- ${t.title}${space ? '' : ` (${turn.spaceName(spaces, t.spaceId)})`}${t.due ? `, due ${prettyDate(t.due)}` : ''}${t.state === 'doing' ? ', in progress' : ''}`);
-  yield `${open.length} open${space ? ` in ${space.name}` : ''}:\n${lines.join('\n')}${open.length > 8 ? `\n…and ${open.length - 8} more.` : ''}`;
+  const lines = open.slice(0, 8).map((t) => `- **${t.title}**${space ? '' : ` · ${turn.spaceName(spaces, t.spaceId)}`}${t.due ? `, due ${prettyDate(t.due)}` : ''}${t.state === 'doing' ? ' · in progress' : ''}`);
+  yield `### ${open.length} open${space ? ` in ${space.name}` : ''}\n${lines.join('\n')}${open.length > 8 ? `\n\n…and ${open.length - 8} more.` : ''}`;
 }
 
 async function* listSpaces(turn: Turn): AsyncGenerator<string, void, undefined> {
@@ -322,7 +322,7 @@ async function* listSpaces(turn: Turn): AsyncGenerator<string, void, undefined> 
     return;
   }
   const open = (s: Space) => rankOpen(tasks.filter((t) => t.spaceId === s.id));
-  yield `Your spaces:\n${spaces.map((s) => `- ${s.name}: ${open(s).length} open${open(s)[0] ? `, next up “${open(s)[0]!.title}”` : ''}`).join('\n')}`;
+  yield `### Your spaces:\n${spaces.map((s) => `- **${s.name}** — ${open(s).length} open${open(s)[0] ? `, next up “${open(s)[0]!.title}”` : ''}`).join('\n')}`;
 }
 
 async function* listHabits(turn: Turn): AsyncGenerator<string, void, undefined> {
@@ -335,7 +335,7 @@ async function* listHabits(turn: Turn): AsyncGenerator<string, void, undefined> 
     await turn.call('sql', { query: `SELECT fields ->> 'habit' AS habit, fields ->> 'result' AS result FROM vfs.items WHERE kind = 'habit_log' AND fields ->> 'on' = '${turn.today}'` }),
   );
   const status = (h: Habit) => logs?.find((l) => l['habit'] === h.id)?.['result'] ?? 'not yet';
-  yield `Today's habits:\n${habits.map((h) => `- ${h.title}: ${status(h)}`).join('\n')}\n\nTell me “I walked outside” or “did my deep work block” and I will log it.`;
+  yield `### Today's habits\n${habits.map((h) => `- **${h.title}** — ${status(h)}`).join('\n')}\n\nTell me “I walked outside” or “did my deep work block” and I will log it.`;
 }
 
 async function* learn(turn: Turn): AsyncGenerator<string, void, undefined> {
@@ -360,7 +360,7 @@ async function* pulse(brief: string): AsyncGenerator<string, void, undefined> {
     .split('\n')
     .filter((l) => /^[1-5]\. /.test(l) && !l.endsWith('—'))
     .map((l) => `- ${l.slice(3)}`);
-  yield `Hey. Here is your pulse:\n${lines.join('\n')}\n\n`;
+  yield `### Your pulse\n${lines.join('\n')}\n\n`;
   yield 'I can plan your day, add or move tasks, log habits, capture ideas, or lock you in for a focus block. What do you need?';
 }
 
@@ -408,11 +408,36 @@ const sleep = (ms: number, signal: AbortSignal) =>
   });
 
 /**
+ * Splits a response segment into natural reading phrases (keeping short lines whole,
+ * breaking long lines into 4-5 word clauses) so streaming feels like smooth thoughts
+ * settling onto paper rather than a mechanical letter/word typewriter.
+ */
+function toPhrases(segment: string): string[] {
+  const out: string[] = [];
+  const lines = segment.match(/[^\n]+\n*|\n+/g) ?? [];
+  for (const line of lines) {
+    if (/^\s+$/.test(line)) {
+      out.push(line);
+      continue;
+    }
+    const tokens = line.match(/\S+\s*/g) ?? [];
+    if (tokens.length <= 5) {
+      out.push(line);
+      continue;
+    }
+    for (let i = 0; i < tokens.length; i += 4) {
+      out.push(tokens.slice(i, i + 4).join(''));
+    }
+  }
+  return out;
+}
+
+/**
  * A deterministic companion that needs no API key: it reads intent from the user's words and acts
  * only through the same ToolHost a real model gets, so every step, commit, proposal and receipt is real.
  */
 export function createLocalCompanionBackend(options: LocalCompanionOptions = {}): ModelBackend {
-  const pace = options.paceMs ?? 14;
+  const pace = options.paceMs ?? 52;
   return {
     id: options.id ?? 'vps_cloud',
     trainingFree: true,
@@ -428,9 +453,9 @@ export function createLocalCompanionBackend(options: LocalCompanionOptions = {})
           ? await route(turn, last.slice('user: '.length).trim(), brief)
           : pulse(brief);
       for await (const segment of script) {
-        for (const word of segment.match(/\S+\s*|\s+/g) ?? []) {
+        for (const phrase of toPhrases(segment)) {
           if (signal.aborted) return;
-          yield { ev: 'text', delta: word };
+          yield { ev: 'text', delta: phrase };
           await sleep(pace, signal);
         }
       }

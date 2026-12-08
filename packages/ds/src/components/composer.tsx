@@ -98,7 +98,7 @@ export function Composer({
       className={cn(
         "flex items-center gap-1.5 rounded-full bg-raised p-1.5 shadow-floating",
         "transition-[box-shadow] duration-hover ease-out",
-        "has-[input:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus",
+        "has-[input:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus data-[force=focus]:outline-none",
         className,
       )}
       {...props}
@@ -132,7 +132,7 @@ export function Composer({
           onChange={(event) => {
             changeText(event.target.value);
           }}
-          className="h-9 min-w-0 flex-1 bg-transparent px-2 text-body text-ink caret-accent outline-none disabled:opacity-50"
+          className="h-9 min-w-0 flex-1 bg-transparent px-2 text-body text-ink caret-accent outline-none focus-visible:outline-none disabled:opacity-50"
         />
       )}
       <button
