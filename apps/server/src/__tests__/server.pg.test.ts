@@ -6,6 +6,7 @@ import type { LibertyEngine } from '@liberty/engine';
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
 import { createLiber, createLocalCompanionBackend } from '@liberty/liber';
 import { createServerApp } from '../app';
+import { buildMirrorRunner, configureConnectorSpaces } from '../mirror';
 import { seedInitialData } from '../seed';
 
 const url = inject('databaseUrl');
@@ -18,9 +19,15 @@ beforeAll(async () => {
   await migrate({ url });
   engine = createEngine({ url }, []);
   firstSeed.result = await seedInitialData(engine.user(mintDeviceAuth('seed' as DeviceId)));
+  await configureConnectorSpaces(engine);
+  const mirror = buildMirrorRunner(engine, {});
   app = createServerApp({
     engine,
     liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })] }),
+    syncMirror: async () => {
+      const res = await mirror.syncAll();
+      return { synced: res.synced, summarized: res.summarized };
+    },
     pollMs: 50,
     keepaliveMs: 150,
   });
@@ -216,6 +223,32 @@ describe('lockdown', () => {
 
     await post('/api/v1/lockdown/tighten', { edits: [{ edit: 'lock.release' }] }, 400);
     await post('/api/v1/lockdown/tighten', { edits: [{ edit: 'lock.shorten', until: new Date().toISOString() }] }, 400);
+  });
+});
+
+describe('mirror connectors & hydrated cards', () => {
+  it('syncs all 5 connectors, serves hydrated CardViews routed to Spaces, and suppresses forgotten cards', async () => {
+    const first = await post<{ synced: number; summarized: number }>('/api/v1/mirror/sync', {});
+    expect(first.synced).toBe(5);
+    expect(first.summarized).toBe(10);
+
+    const { cards } = await get<{
+      cards: { id: string; source: string; spaceId: string | null; sender: string; subject: string; summary: string; urgency: string }[];
+    }>('/api/v1/cards');
+    expect(cards).toHaveLength(10);
+    expect(cards.some((c) => c.source === 'github' && c.subject.includes('CI failed'))).toBe(true);
+    expect(cards.some((c) => c.source === 'zitemaker' && c.urgency === 'now' && c.spaceId !== null)).toBe(true);
+    expect(cards.every((c) => c.summary.length > 0 && c.summary !== '[external text]')).toBe(true);
+
+    // Forgetting a card removes it permanently and keeps it gone across re-syncs.
+    const victim = cards[0]!;
+    const report = await post<ForgetReport>('/api/v1/forget', { kind: 'card', id: victim.id });
+    expect(report.alreadyGone).toBe(false);
+
+    await post('/api/v1/mirror/sync', {});
+    const after = await get<{ cards: { id: string }[] }>('/api/v1/cards');
+    expect(after.cards.some((c) => c.id === victim.id)).toBe(false);
+    expect(after.cards).toHaveLength(9);
   });
 });
 

@@ -1,108 +1,240 @@
 import { useItems } from "@liberty/client";
-import { Button, Card, NavItem, SceneryTitle, SpaceOrb } from "@liberty/ds";
-import type { Item } from "@liberty/domain";
-import { ChatCircleDotsIcon, CheckCircleIcon, SquaresFourIcon } from "@phosphor-icons/react";
+import { Button, Field, IconButton, SceneryTitle, SpaceOrb, Tile } from "@liberty/ds";
+import type { Item, SpaceId } from "@liberty/domain";
+import { create } from "@liberty/domain";
+import { ArrowLeftIcon, ChatCircleDotsIcon, PlusIcon, SquaresFourIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { RoomHeader } from "../scenery/room-header";
+import { useCommit } from "../shell/actions";
 import { TopBar } from "../shell/chrome";
 import { useShell } from "../shell/context";
-import { Empty, RoomBody, SectionHead, Tally } from "../shell/parts";
+import { Empty, RoomBody, SectionHead, Sep, Tally } from "../shell/parts";
 import { orbOf } from "../shell/space-look";
-import { TaskAdd, TaskRow, byOpenThenId, isOpen } from "../shell/tasks";
+import { ActiveWork, isOpenTask, topTask } from "./active-work";
+import { Decisions, isOpenDecision } from "./decisions";
+import { SpaceLedger } from "./space-ledger";
 
-function SpaceTasks({ space }: { space: Item<"space"> }) {
-  const tasks = useItems("task", space.id)
-    .filter((task) => task.fields.state !== "dropped")
-    .toSorted(byOpenThenId);
-  const open = tasks.filter(isOpen).length;
+type Space = Item<"space">;
+
+const HUES = [
+  { hue: 24, name: "Clay" },
+  { hue: 70, name: "Ochre" },
+  { hue: 150, name: "Moss" },
+  { hue: 205, name: "Lake" },
+  { hue: 262, name: "Dusk" },
+  { hue: 330, name: "Rose" },
+] as const;
+
+/** A name and a hue, and the space exists: a room of its own with an orb in that colour. */
+function NewSpace({ onDone }: { onDone: () => void }) {
+  const commit = useCommit();
+  const [name, setName] = useState("");
+  const [hue, setHue] = useState<number>(HUES[3].hue);
   return (
-    <section aria-label={`${space.fields.name} tasks`}>
-      <SectionHead title="Tasks">
-        <Tally>{open} open</Tally>
-      </SectionHead>
-      <Card padding="none" clip>
-        {tasks.length > 0 ? (
-          <ul className="flex flex-col">
-            {tasks.map((task) => (
-              <TaskRow key={task.id} task={task} showSpace={false} />
-            ))}
-          </ul>
-        ) : (
-          <Empty icon={<CheckCircleIcon />} title={`Nothing open in ${space.fields.name}`} line="Add the next thing, or ask Liber to break the big one down." />
-        )}
-        <TaskAdd spaceId={space.id} placeholder={`Add a task to ${space.fields.name}`} />
-      </Card>
-    </section>
+    <form
+      className="arrive flex h-full flex-col gap-3 rounded-lg bg-sunken p-4 shadow-hairline"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const called = name.trim();
+        if (!called) return;
+        void commit(`Made ${called}`, create("space", null, { name: called, accentHue: hue, texture: "plain", effect: null, layout: [] }));
+        onDone();
+      }}
+    >
+      <div className="flex items-center gap-2.5">
+        <SpaceOrb space={hue} size="md" lit />
+        <Field
+          label="Space name"
+          placeholder="Name the space"
+          autoComplete="off"
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+          className="min-w-0 flex-1"
+        />
+      </div>
+      <div role="radiogroup" aria-label="Accent" className="flex flex-wrap items-center gap-1">
+        {HUES.map((each) => (
+          <IconButton
+            key={each.hue}
+            role="radio"
+            aria-checked={hue === each.hue}
+            label={each.name}
+            pressed={hue === each.hue}
+            icon={<SpaceOrb space={each.hue} size="sm" lit={hue === each.hue} />}
+            onClick={() => {
+              setHue(each.hue);
+            }}
+          />
+        ))}
+      </div>
+      <div className="mt-auto flex items-center gap-2">
+        <Button type="submit" variant="primary" size="sm" disabled={!name.trim()}>
+          Make the space
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }
 
-/** Your spaces, each with its own orb, its own tasks and its own conversation with Liber. */
-export function SpacesRoom() {
-  const { spaceId, openSpace, openLiber, stream, sceneryFor } = useShell();
-  const spaces = useItems("space").toSorted((a, b) => a.fields.name.localeCompare(b.fields.name));
-  const tasks = useItems("task");
-  const selected = spaces.find((space) => space.id === spaceId) ?? spaces[0];
-  const talking = selected !== undefined && stream.stream === "space" && stream.spaceId === selected.id;
-  const openIn = (space: Item<"space">) => tasks.filter((task) => task.spaceId === space.id && isOpen(task)).length;
+/** One space on the overview: its orb, what is open, and the one thing it is on. */
+function SpaceCard({ space, onOpen }: { space: Space; onOpen: () => void }) {
+  const tasks = useItems("task", space.id);
+  const decisions = useItems("decision", space.id);
+  const open = tasks.filter(isOpenTask).length;
+  const calls = decisions.filter(isOpenDecision).length;
+  const top = topTask(tasks);
+  return (
+    <Tile onClick={onOpen} className="h-full min-h-40">
+      <span className="flex h-full flex-col">
+        <span className="flex items-center gap-3">
+          <SpaceOrb space={orbOf(space)} size="lg" lit />
+          <span className="min-w-0 flex-1 truncate text-title-sm font-medium text-ink">{space.fields.name}</span>
+        </span>
+        <span className="mt-4 flex-1">
+          <span className="block text-caption text-ink-3">On now</span>
+          <span className="mt-0.5 line-clamp-2 block text-body-sm font-medium text-ink-2">{top ? top.fields.title : "Nothing open"}</span>
+        </span>
+        <span className="mt-4 flex items-center gap-2 text-label text-ink-3 tabular-nums">
+          <span>{open} open</span>
+          <Sep />
+          <span>
+            {calls} {calls === 1 ? "open call" : "open calls"}
+          </span>
+        </span>
+      </span>
+    </Tile>
+  );
+}
 
+function Overview({ spaces, onOpen }: { spaces: readonly Space[]; onOpen: (id: SpaceId) => void }) {
+  const { sceneryFor } = useShell();
+  const [making, setMaking] = useState(false);
+  return (
+    <>
+      <RoomHeader scenery={sceneryFor("space")} top={<TopBar room="space" />} head={<SceneryTitle title="Spaces" subtitle="A room for each part of your life, each with its own thread with Liber." />} />
+      <RoomBody>
+        <section aria-label="Spaces">
+          <SectionHead title="Your spaces">
+            <div className="flex items-center gap-3">
+              <Tally>{spaces.length}</Tally>
+              {making ? null : (
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  icon={<PlusIcon />}
+                  onClick={() => {
+                    setMaking(true);
+                  }}
+                >
+                  New space
+                </Button>
+              )}
+            </div>
+          </SectionHead>
+          {spaces.length === 0 && !making ? (
+            <Empty icon={<SquaresFourIcon />} title="No spaces yet" line="Make one for a project, a game or a part of life." />
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 @max-room-narrow/horizon:grid-cols-1">
+              {spaces.map((space) => (
+                <li key={space.id} className="arrive">
+                  <SpaceCard
+                    space={space}
+                    onOpen={() => {
+                      onOpen(space.id);
+                    }}
+                  />
+                </li>
+              ))}
+              {making ? (
+                <li>
+                  <NewSpace
+                    onDone={() => {
+                      setMaking(false);
+                    }}
+                  />
+                </li>
+              ) : null}
+            </ul>
+          )}
+        </section>
+      </RoomBody>
+    </>
+  );
+}
+
+function Workbench({ space, onBack }: { space: Space; onBack: () => void }) {
+  const { sceneryFor, stream, openLiber } = useShell();
+  const open = useItems("task", space.id).filter(isOpenTask).length;
+  const calls = useItems("decision", space.id).filter(isOpenDecision).length;
+  const talking = stream.stream === "space" && stream.spaceId === space.id;
   return (
     <>
       <RoomHeader
         scenery={sceneryFor("space")}
-        top={<TopBar room="space" {...(selected ? { title: selected.fields.name, orb: orbOf(selected) } : {})} />}
+        top={<TopBar room="space" title={space.fields.name} orb={orbOf(space)} />}
         head={
           <>
             <SceneryTitle
-              title={selected ? selected.fields.name : "Spaces"}
-              subtitle={selected ? `${String(openIn(selected))} open. Liber keeps this space’s thread apart from the rest.` : "A place for each part of your life."}
+              title={space.fields.name}
+              subtitle={`${String(open)} open, ${String(calls)} ${calls === 1 ? "call" : "calls"} to make. Liber keeps this space’s thread apart from the rest.`}
             />
-            {selected ? (
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="md" icon={<ArrowLeftIcon />} onClick={onBack}>
+                All spaces
+              </Button>
               <Button
-                variant={talking ? "secondary" : "primary"}
-                size="sm"
-                icon={<ChatCircleDotsIcon size={15} />}
+                variant="primary"
+                size="md"
+                icon={<ChatCircleDotsIcon />}
                 onClick={() => {
-                  openLiber({ stream: "space", spaceId: selected.id });
+                  openLiber({ stream: "space", spaceId: space.id });
                 }}
               >
-                {talking ? "Talking here" : `Talk in ${selected.fields.name}`}
+                {talking ? "Talking here" : `Talk to Liber in ${space.fields.name}`}
               </Button>
-            ) : null}
+            </div>
           </>
         }
       />
       <RoomBody>
-        {spaces.length === 0 ? (
-          <Empty icon={<SquaresFourIcon />} title="No spaces yet" line="Ask Liber to make one: a project, a game, a part of life." />
-        ) : (
-          <div className="grid grid-cols-[minmax(0,15rem)_minmax(0,1fr)] items-start gap-5 @max-room-narrow/horizon:grid-cols-1">
-            <nav aria-label="Spaces">
-              <SectionHead title="Spaces" />
-              <Card padding="sm">
-                <ul className="flex flex-col gap-px">
-                  {spaces.map((space) => {
-                    const open = openIn(space);
-                    return (
-                      <li key={space.id}>
-                        <NavItem
-                          label={space.fields.name}
-                          current={selected?.id === space.id}
-                          surface="raised"
-                          onClick={() => {
-                            openSpace(space.id);
-                          }}
-                          icon={<SpaceOrb space={orbOf(space)} size="sm" lit={selected?.id === space.id} />}
-                          {...(open > 0 ? { trailing: <span className="tabular-nums">{open}</span> } : {})}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Card>
-            </nav>
-            {selected ? <SpaceTasks space={selected} /> : null}
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,17.5rem)] items-start gap-7 @max-room-narrow/horizon:grid-cols-1">
+          <div className="flex min-w-0 flex-col gap-7">
+            <ActiveWork space={space} />
+            <Decisions space={space} />
           </div>
-        )}
+          <SpaceLedger space={space} />
+        </div>
       </RoomBody>
     </>
+  );
+}
+
+/** Spaces: the overview of every space, or one space's workbench with its work, its calls, its notes and its people. */
+export function SpacesRoom() {
+  const { spaceId, openSpace, closeSpace } = useShell();
+  const spaces = useItems("space").toSorted((a, b) => a.fields.name.localeCompare(b.fields.name));
+  const space = spaces.find((each) => each.id === spaceId);
+  if (!space) {
+    return (
+      <Overview
+        spaces={spaces}
+        onOpen={(id) => {
+          openSpace(id);
+        }}
+      />
+    );
+  }
+  return (
+    <Workbench
+      space={space}
+      onBack={() => {
+        closeSpace();
+      }}
+    />
   );
 }

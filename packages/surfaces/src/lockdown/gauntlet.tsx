@@ -146,26 +146,47 @@ function Roast({ view, send }: ViewProps<"roast">) {
 }
 
 function ShameHold({ view, send }: ViewProps<"shame_hold">) {
+  const hold = (down: boolean) => {
+    send({ in: "hold", down });
+  };
+  const isKey = (key: string) => key === "Enter" || key === " ";
   return (
     <>
       <p className="mt-4 text-label text-ink-2">
-        Hold for <span className="tabular-nums">{Math.round(view.neededMs / 1000)}</span> seconds. Let go and it resets.
+        Hold for <span className="tabular-nums">{Math.round(view.neededMs / 1000)}</span> seconds. Let go and it starts again.
       </p>
-      <Meter label="Held so far" value={(view.heldMs / Math.max(1, view.neededMs)) * 100} segments={20} size="sm" className="mt-3" />
       <Actions
         send={send}
         note="No second chances"
         onward={
-          <HoldButton
-            size="sm"
-            holdMs={view.neededMs}
-            onConfirm={() => {
-              send({ in: "hold", down: true });
-              send({ in: "hold", down: false });
+          <span
+            className="inline-flex"
+            onPointerDown={(event) => {
+              if (event.button === 0) hold(true);
+            }}
+            onPointerUp={() => {
+              hold(false);
+            }}
+            onPointerCancel={() => {
+              hold(false);
+            }}
+            onKeyDown={(event) => {
+              if (isKey(event.key) && !event.repeat) hold(true);
+            }}
+            onKeyUp={(event) => {
+              if (isKey(event.key)) hold(false);
             }}
           >
-            Hold to unlock
-          </HoldButton>
+            <HoldButton
+              size="sm"
+              holdMs={view.neededMs}
+              onConfirm={() => {
+                send({ in: "poll" });
+              }}
+            >
+              Hold to unlock
+            </HoldButton>
+          </span>
         }
       />
     </>

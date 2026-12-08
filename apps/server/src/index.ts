@@ -4,8 +4,16 @@ import { serve } from '@hono/node-server';
 import type { DeviceId } from '@liberty/domain';
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
 import type { ModelBackend } from '@liberty/liber';
-import { createLiber, createLocalCompanionBackend, createOpenAICompatibleBackend, openAICompatibleOptionsFromEnv } from '@liberty/liber';
+import {
+  agyAcpOptionsFromEnv,
+  createAgyAcpBackend,
+  createLiber,
+  createLocalCompanionBackend,
+  createOpenAICompatibleBackend,
+  openAICompatibleOptionsFromEnv,
+} from '@liberty/liber';
 import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
+import { buildMirrorRunner, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { seedInitialData } from './seed';
 
@@ -49,15 +57,33 @@ async function database(): Promise<string> {
 const url = await database();
 const engine = createEngine({ url }, []);
 log(`seed: ${await seedInitialData(engine.user(mintDeviceAuth('server-seed' as DeviceId)))}`);
+await configureConnectorSpaces(engine);
+const mirror = buildMirrorRunner(engine, env);
+const initialSync = await mirror.syncAll();
+log(`mirror: synced ${initialSync.synced} connectors (${initialSync.summarized} cards summarized)`);
 
+const acp = agyAcpOptionsFromEnv(env);
 const llm = openAICompatibleOptionsFromEnv(env);
-const backends: [ModelBackend, ...ModelBackend[]] = llm ? [createOpenAICompatibleBackend(llm), createLocalCompanionBackend()] : [createLocalCompanionBackend()];
-log(`Liber backends: ${llm ? `${llm.model} at ${llm.url}, then the local companion` : 'local companion (set LIBERTY_LLM_URL + LIBERTY_LLM_MODEL for a model)'}`);
+const chain: ModelBackend[] = [];
+if (acp) chain.push(createAgyAcpBackend(acp));
+if (llm) chain.push(createOpenAICompatibleBackend(llm));
+chain.push(createLocalCompanionBackend());
+const backends = chain as [ModelBackend, ...ModelBackend[]];
+const names = [
+  ...(acp ? [`agy acp (${acp.geminiDir ?? '.liberty-acp'})`] : []),
+  ...(llm ? [`${llm.model} at ${llm.url}`] : []),
+  'local companion',
+];
+log(`Liber backends: ${names.join(' → ')}`);
 
 const extraOrigins = (env['LIBERTY_CORS_ORIGINS'] ?? '').split(',').map((o) => o.trim()).filter((o) => o !== '');
 const app = createServerApp({
   engine,
   liber: createLiber({ open: (ticket) => engine.liber(ticket), backends }),
+  syncMirror: async () => {
+    const res = await mirror.syncAll();
+    return { synced: res.synced, summarized: res.summarized };
+  },
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],
   lockdown: env['LIBERTY_LOCKDOWN'] === 'relay' ? 'relay' : 'simulate',
 });

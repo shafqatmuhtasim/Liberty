@@ -10,6 +10,7 @@ export type {
 export {
   LibertyProvider,
   useCards,
+  useCardViews,
   useChat,
   useItem,
   useItems,

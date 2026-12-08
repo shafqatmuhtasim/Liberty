@@ -33,7 +33,7 @@
     "mirror": {
       "package": "@liberty/mirror",
       "dir": "packages/mirror",
-      "deps": ["module-sdk", "engine"],
+      "deps": ["domain", "module-sdk", "engine"],
       "exports": ["."],
       "importOnly": { "engine": ["./ports"] }
     },
@@ -90,6 +90,6 @@
     "globals": ["fetch", "XMLHttpRequest", "WebSocket", "indexedDB", "localStorage", "sessionStorage", "document", "window", "process", "require"]
   },
   "sealed": {
-    "unsealExternalText": ["domain", "engine", "surfaces"]
+    "unsealExternalText": ["domain", "engine", "mirror", "surfaces"]
   }
 }

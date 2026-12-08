@@ -1,0 +1,21 @@
+{
+  "name": "@liberty/module-discord",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/contract.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@liberty/module-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "vitest": "5.1.2"
+  }
+}

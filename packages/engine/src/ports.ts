@@ -6,6 +6,7 @@
 import type {
   AnyOp,
   CardId,
+  CardView,
   ChangeSet,
   CommandId,
   DayAggregate,
@@ -35,6 +36,7 @@ import type {
   ReplyPart,
   SessionId,
   SourceRef,
+  SpaceId,
   Stance,
   StateVersion,
   StreamRef,
@@ -81,6 +83,7 @@ export interface UserPort {
   /** Server side of the remote lockdown bridge. */
   relayTighten(edits: NonEmpty<TighteningEdit>): Promise<'applied' | 'queued_for_pc'>;
   history(stream: StreamRef, before: LedgerId | null): Promise<readonly LedgerMessage[]>;
+  cards(spaceId?: SpaceId): Promise<readonly CardView[]>;
   changes(since: StateVersion): Promise<Delta>;
   metric(metric: MetricName, days: number): Promise<MetricSeries>;
 }

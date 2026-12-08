@@ -78,8 +78,9 @@ export interface LibertyStore extends ItemReader {
   proposals(): readonly Proposal[];
   receipts(): readonly Receipt[];
   cards(spaceId?: SpaceId): readonly CardMeta[];
-  /** Convenience full card views when available; currently mirrors safe CardMeta. */
-  cardViews?(spaceId?: SpaceId): readonly CardView[];
+  /** RAM-only hydrated card views (sender, subject, summary as ExternalText). Never written to IndexedDB. */
+  cardViews(spaceId?: SpaceId): readonly CardView[];
+  syncMirror(): Promise<{ readonly synced: number; readonly summarized: number }>;
   status(): SyncStatus;
   lockdownState(): LockdownStatus | 'pc_offline';
   submit(...ops: NonEmpty<AnyOp>): Submission;
@@ -150,6 +151,8 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
   let cachedProposals: readonly Proposal[] = [];
   let cachedReceipts: readonly Receipt[] = [];
   let cachedCards: readonly CardMeta[] = [];
+  let cachedCardViews: readonly CardView[] = [];
+  const cardViewBySpaceCache = new Map<string, readonly CardView[]>();
   let cachedStatus: SyncStatus = { link, unsent: 0, at: replica.at };
   const listCache = new Map<string, readonly unknown[]>();
 
@@ -164,8 +167,19 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
     cachedProposals = [...replica.proposals.values()].filter((p) => p.status === 'pending');
     cachedReceipts = [...replica.receipts.values()].sort((a, b) => b.at - a.at);
     cachedCards = [...replica.confirmedCards.values()];
+    cardViewBySpaceCache.clear();
     cachedStatus = { link, unsent: replica.pending.length, at: replica.at };
     listCache.clear();
+  };
+
+  const refreshCardViews = async () => {
+    try {
+      const next = await transport.cards();
+      cachedCardViews = next;
+      emit();
+    } catch {
+      // Offline: keep existing RAM views or empty; CardMeta stays available from IndexedDB.
+    }
   };
 
   const emit = () => {
@@ -187,9 +201,15 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
       void vault.write(res.persistWrites, delta.to).catch(() => {});
     }
     if (res.purgedPersistIds.length > 0) {
+      const dead = new Set(res.purgedPersistIds);
+      cachedCardViews = cachedCardViews.filter((c) => !dead.has(c.id));
       void vault.purge(res.purgedPersistIds, delta.to).catch(() => {});
     }
+    const cardTouched = delta.reset || delta.upserts.some((u) => u.e === 'card') || delta.purged.some((p) => p.e === 'card');
     emit();
+    if (cardTouched) {
+      void refreshCardViews();
+    }
   };
 
   const refreshLockdown = async () => {
@@ -222,6 +242,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
     }
     if (disposed) return;
     await syncNow();
+    void refreshCardViews();
     void refreshLockdown();
     if (!disposed && options.autoConnect !== false) {
       stopEvents = transport.subscribeDeltas(
@@ -346,6 +367,22 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
       if (spaceId === undefined) return cachedCards;
       return cachedCards.filter((c) => c.spaceId === spaceId);
     },
+    cardViews(spaceId?: SpaceId) {
+      if (spaceId === undefined) return cachedCardViews;
+      const key = String(spaceId);
+      let filtered = cardViewBySpaceCache.get(key);
+      if (!filtered) {
+        filtered = cachedCardViews.filter((c) => c.spaceId === spaceId);
+        cardViewBySpaceCache.set(key, filtered);
+      }
+      return filtered;
+    },
+    async syncMirror() {
+      const res = await transport.syncMirror();
+      await syncNow();
+      await refreshCardViews();
+      return res;
+    },
     status() {
       return cachedStatus;
     },
@@ -423,6 +460,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
         const nextCards = new Map(replica.confirmedCards);
         nextCards.delete(target.id);
         replica = { ...replica, confirmedCards: nextCards };
+        cachedCardViews = cachedCardViews.filter((c) => c.id !== target.id);
         void vault.purge([target.id], replica.at).catch(() => {});
         emit();
       }

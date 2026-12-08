@@ -1,5 +1,7 @@
+import { sealExternalText } from '@liberty/domain';
 import type {
   CardId,
+  CardView,
   ChangeSet,
   CommandId,
   Decision,
@@ -19,6 +21,7 @@ import type {
   ProposalId,
   Rejection,
   SessionId,
+  SpaceId,
   StateVersion,
   StreamRef,
   TighteningEdit,
@@ -52,6 +55,8 @@ export interface Transport {
   pullCard(stream: StreamRef, card: CardId): Promise<void>;
   cleanReset(stream: StreamRef): Promise<SessionId>;
   metric(metric: MetricName, days: number): Promise<MetricSeries>;
+  cards(spaceId?: SpaceId): Promise<readonly CardView[]>;
+  syncMirror(): Promise<{ readonly synced: number; readonly summarized: number }>;
   lockdownStatus(): Promise<LockdownStatus | 'pc_offline'>;
   lockdownTighten(edits: NonEmpty<TighteningEdit>): Promise<'applied' | 'queued_for_pc'>;
   subscribeDeltas(since: StateVersion, onDelta: (delta: Delta) => void, onStatus: (link: 'live' | 'offline') => void): () => void;
@@ -202,6 +207,25 @@ export function createHttpTransport(config: TransportConfig): Transport {
     },
     metric(metric, days) {
       return requestJson<MetricSeries>(`/api/v1/metrics/${encodeURIComponent(metric)}?days=${days}`, { method: 'GET' });
+    },
+    async cards(spaceId) {
+      const qs = spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : '';
+      const res = await requestJson<{
+        readonly cards: readonly (Omit<CardView, 'sender' | 'subject' | 'summary'> & {
+          readonly sender: string;
+          readonly subject: string;
+          readonly summary: string;
+        })[];
+      }>(`/api/v1/cards${qs}`, { method: 'GET' });
+      return res.cards.map((c) => ({
+        ...c,
+        sender: sealExternalText(c.sender),
+        subject: sealExternalText(c.subject),
+        summary: sealExternalText(c.summary),
+      }));
+    },
+    syncMirror() {
+      return requestJson<{ readonly synced: number; readonly summarized: number }>('/api/v1/mirror/sync', { method: 'POST', body: '{}' });
     },
     async lockdownStatus() {
       try {

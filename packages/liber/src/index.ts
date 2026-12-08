@@ -8,3 +8,5 @@ export type { LocalCompanionOptions } from './local';
 export { createLocalCompanionBackend, parseDue, parseMinutes } from './local';
 export type { OpenAICompatibleOptions } from './openai';
 export { createOpenAICompatibleBackend, openAICompatibleOptionsFromEnv } from './openai';
+export type { AgyAcpOptions } from './agy-acp';
+export { agyAcpOptionsFromEnv, createAgyAcpBackend } from './agy-acp';

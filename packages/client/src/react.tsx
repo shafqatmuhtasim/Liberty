@@ -1,6 +1,7 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import type {
   CardMeta,
+  CardView,
   Item,
   ItemId,
   KindName,
@@ -66,6 +67,15 @@ export function useCards(spaceId?: SpaceId): readonly CardMeta[] {
     store.subscribe,
     () => store.cards(spaceId),
     () => store.cards(spaceId),
+  );
+}
+
+export function useCardViews(spaceId?: SpaceId): readonly CardView[] {
+  const store = useLiberty();
+  return useSyncExternalStore(
+    store.subscribe,
+    () => store.cardViews(spaceId),
+    () => store.cardViews(spaceId),
   );
 }
 

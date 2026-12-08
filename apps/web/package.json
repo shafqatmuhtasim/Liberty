@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@liberty/client": "workspace:*",
+    "@liberty/module-agents": "workspace:*",
+    "@liberty/module-releases": "workspace:*",
     "@liberty/surfaces": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"

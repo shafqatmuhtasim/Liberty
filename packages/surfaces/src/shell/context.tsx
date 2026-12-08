@@ -22,7 +22,7 @@ const DEFAULT_SCENERY: Readonly<Record<RailRoom, SceneryId>> = {
   today: "natural-morning",
   space: "natural-cabin",
   learn: "natural-falls",
-  inbox: "paper",
+  inbox: "halftone-peak",
   lockdown: "night",
 };
 
@@ -34,6 +34,7 @@ export interface Shell {
   /** The space open in the Spaces room. */
   readonly spaceId: SpaceId | null;
   openSpace(id: SpaceId): void;
+  closeSpace(): void;
   /** Where Liber's conversation goes: the companion, or a space's own stream. */
   readonly stream: StreamRef;
   talkIn(stream: StreamRef): void;
@@ -92,11 +93,17 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
   const shell: Shell = {
     room,
-    go: setRoom,
+    go(next) {
+      if (next === "space") setSpaceId(null);
+      setRoom(next);
+    },
     spaceId,
     openSpace(id) {
       setSpaceId(id);
       setRoom("space");
+    },
+    closeSpace() {
+      setSpaceId(null);
     },
     stream,
     talkIn: setStream,

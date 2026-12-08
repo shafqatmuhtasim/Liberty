@@ -13,6 +13,12 @@
     "@liberty/domain": "workspace:*",
     "@liberty/engine": "workspace:*",
     "@liberty/liber": "workspace:*",
+    "@liberty/mirror": "workspace:*",
+    "@liberty/module-discord": "workspace:*",
+    "@liberty/module-gcal": "workspace:*",
+    "@liberty/module-github": "workspace:*",
+    "@liberty/module-gmail": "workspace:*",
+    "@liberty/module-zitemaker": "workspace:*",
     "hono": "^4.7.7"
   },
   "devDependencies": {

@@ -164,6 +164,12 @@ describe('packages/client LibertyStore', () => {
       async metric(metric) {
         return { metric, points: [], missingDays: 0 };
       },
+      async cards() {
+        return [];
+      },
+      async syncMirror() {
+        return { synced: 0, summarized: 0 };
+      },
       async lockdownStatus(): Promise<LockdownStatus> {
         return { lock: { state: 'open' }, gauntlet: null, integrity: 'ok', enforcers: [] };
       },

@@ -16,6 +16,8 @@
     "test:engine": "pnpm --filter @liberty/engine test",
     "test:client": "pnpm --filter @liberty/client test",
     "test:liber": "pnpm --filter @liberty/liber test",
+    "test:mirror": "pnpm --filter @liberty/mirror test",
+    "test:modules": "pnpm --filter \"@liberty/module-*\" test",
     "test:server": "pnpm --filter @liberty/server test",
     "check:dag": "node scripts/check-dag.mjs",
     "contrast": "node packages/ds/scripts/contrast.mjs"

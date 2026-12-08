@@ -1,6 +1,9 @@
 import type {
+  CalendarSpan,
   CardId,
+  CardView,
   CommandId,
+  ConnectorId,
   DeviceId,
   EvidenceRef,
   Instant,
@@ -11,8 +14,10 @@ import type {
   Rejection,
   SessionId,
   SourceRef,
+  SpaceId,
   StreamRef,
   TurnId,
+  Urgency,
 } from '@liberty/domain';
 import { clampRemoteTighten, nudgeGate, parseTighteningEdits, scoreUrgency, sealExternalText, unsealExternalText } from '@liberty/domain';
 import type { ModuleContract } from '@liberty/module-sdk';
@@ -228,6 +233,40 @@ function userPort(db: Db, kinds: KindRegistry): UserPort {
         return rows.reverse().map(toMessage);
       }),
 
+    cards: (spaceId) =>
+      db.read(async (sql) => {
+        const rows = await sql.rows<{
+          id: CardId;
+          source: ConnectorId;
+          space_id: SpaceId | null;
+          urgency: Urgency;
+          rule: string | null;
+          event: CalendarSpan | null;
+          sender: string;
+          subject: string;
+          summary: string | null;
+          ref: string;
+        }>(
+          `SELECT id, source, space_id, urgency, rule, event, sender, subject, summary, ref
+           FROM mirror_cards
+           WHERE ($1::uuid IS NULL OR space_id = $1)
+           ORDER BY CASE urgency WHEN 'now' THEN 0 WHEN 'soon' THEN 1 ELSE 2 END, id DESC`,
+          [spaceId ?? null],
+        );
+        return rows.map((r) => ({
+          id: r.id,
+          source: r.source,
+          spaceId: r.space_id,
+          urgency: r.urgency,
+          rule: r.rule,
+          event: r.event,
+          sender: sealExternalText(r.sender),
+          subject: sealExternalText(r.subject),
+          summary: sealExternalText(r.summary ?? r.subject),
+          ref: r.ref,
+        }));
+      }),
+
     changes: (since) => db.read((sql) => changesSince(sql, kinds, since)),
     metric: (metric, days) => db.read((sql) => metricSeries(sql, metric, days)),
   };
@@ -347,6 +386,35 @@ function readOnlyUrlOf(url: string): string {
   u.username = 'liber_ro';
   u.password = '';
   return u.toString();
+}
+
+export interface CardViewWire {
+  readonly id: CardId;
+  readonly source: ConnectorId;
+  readonly spaceId: SpaceId | null;
+  readonly urgency: Urgency;
+  readonly rule: string | null;
+  readonly event: CalendarSpan | null;
+  readonly sender: string;
+  readonly subject: string;
+  readonly summary: string;
+  readonly ref: string;
+}
+
+/** Wire serializer for GET /api/v1/cards so ExternalText crosses JSON safely and is re-sealed on the client. */
+export function serializeCardView(card: CardView): CardViewWire {
+  return {
+    id: card.id,
+    source: card.source,
+    spaceId: card.spaceId,
+    urgency: card.urgency,
+    rule: card.rule,
+    event: card.event,
+    sender: unsealExternalText(card.sender),
+    subject: unsealExternalText(card.subject),
+    summary: unsealExternalText(card.summary),
+    ref: card.ref,
+  };
 }
 
 export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): LibertyEngine {

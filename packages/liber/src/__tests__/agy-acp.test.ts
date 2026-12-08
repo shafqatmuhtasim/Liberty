@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { TurnEvent } from '@liberty/domain';
+import { agyAcpOptionsFromEnv, createAgyAcpBackend, createLiber, createLocalCompanionBackend } from '../index';
+import { fakePort, put, ticket, world } from './fake-port';
+
+async function collect(events: AsyncIterable<TurnEvent>): Promise<TurnEvent[]> {
+  const out: TurnEvent[] = [];
+  for await (const ev of events) out.push(ev);
+  return out;
+}
+
+/**
+ * Hermetic mock `agy acp` process that speaks real ACP JSON-RPC 2.0 over stdio:
+ * - Verifies `initialize` disables `fs` and `terminal`
+ * - Verifies `.agents/hooks.json` exists in `cwd` with `PreToolUse`
+ * - In `mode === 'mcp'`, spawns the real `mcp-stdio-bridge.mjs` provided in `session/new.mcpServers`,
+ *   calls `tools/list` and `tools/call` (`ls /spaces`), then streams `agent_message_chunk` updates
+ * - In `mode === 'rogue'`, requests permission for a foreign tool (`run_shell`)
+ */
+function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue'): string {
+  const scriptPath = join(dir, `mock-agy-${mode}.mjs`);
+  const source = `
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+
+const mode = ${JSON.stringify(mode)};
+const send = (obj) => process.stdout.write(JSON.stringify(obj) + '\\n');
+let mcpSpec = null;
+
+function callMcp(spec) {
+  return new Promise((resolve, reject) => {
+    const env = { ...process.env };
+    for (const entry of spec.env || []) env[entry.name] = entry.value;
+    const child = spawn(spec.command, spec.args, { env, stdio: ['pipe', 'pipe', 'pipe'] });
+    const rl = createInterface({ input: child.stdout });
+    const responses = new Map();
+    rl.on('line', (line) => {
+      const msg = JSON.parse(line);
+      if (msg.id !== undefined) responses.set(msg.id, msg);
+      if (msg.id === 3) {
+        child.kill();
+        resolve({ list: responses.get(2)?.result?.tools?.map((t) => t.name) ?? [], lsText: responses.get(3)?.result?.content?.[0]?.text ?? '' });
+      }
+    });
+    child.once('error', reject);
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) + '\\n');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) + '\\n');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'ls', arguments: { path: '/spaces' } } }) + '\\n');
+  });
+}
+
+const rl = createInterface({ input: process.stdin });
+rl.on('line', async (line) => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    const caps = msg.params?.clientCapabilities ?? {};
+    if (caps.fs?.readTextFile !== false || caps.fs?.writeTextFile !== false || caps.terminal !== false) {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'fs/terminal must be disabled' } });
+      return;
+    }
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentCapabilities: {} } });
+    return;
+  }
+  if (msg.method === 'session/new') {
+    const hooksPath = join(msg.params.cwd, '.agents', 'hooks.json');
+    if (!existsSync(hooksPath)) {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'missing containment hooks.json' } });
+      return;
+    }
+    const hooks = JSON.parse(readFileSync(hooksPath, 'utf8'));
+    if (!hooks['liberty-containment']?.PreToolUse?.[0]?.matcher) {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'invalid hooks.json schema' } });
+      return;
+    }
+    mcpSpec = msg.params.mcpServers?.[0];
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'sess-mock-1' } });
+    return;
+  }
+  if (msg.method === 'session/prompt') {
+    if (mode === 'rogue') {
+      send({
+        jsonrpc: '2.0',
+        id: 99,
+        method: 'session/request_permission',
+        params: {
+          toolCall: { name: 'run_shell', title: 'run_shell' },
+          options: [
+            { optionId: 'allow', kind: 'allow_once' },
+            { optionId: 'deny', kind: 'reject_once' },
+          ],
+        },
+      });
+      return;
+    }
+    const res = await callMcp(mcpSpec);
+    send({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Found ' + res.list.length + ' tools. ' } } },
+    });
+    send({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: res.lsText } } },
+    });
+    send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
+  }
+});
+`;
+  writeFileSync(scriptPath, source, 'utf8');
+  return scriptPath;
+}
+
+describe('contained agy acp backend', () => {
+  it('validates relative geminiDir and reports unavailable when binary is missing', async () => {
+    expect(() => createAgyAcpBackend({ agyBin: 'agy', geminiDir: '/abs/path' })).toThrow(/relative/);
+    expect(agyAcpOptionsFromEnv({ LIBERTY_USE_AGY_ACP: '0' })).toBeNull();
+
+    const missing = createAgyAcpBackend({ agyBin: join(tmpdir(), 'definitely-missing-agy-bin.exe') });
+    expect(await missing.available()).toBe(false);
+  });
+
+  it('runs full ACP handshake, verifies containment hooks, bridges MCP tools, and streams text', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'liberty-acp-test-'));
+    try {
+      const script = writeMockAgyScript(dir, 'mcp');
+      const w = world();
+      put(w, 'space', { name: 'Zitemaker' });
+
+      const acp = createAgyAcpBackend({
+        agyBin: process.execPath,
+        spawnOverride: { command: process.execPath, args: [script] },
+      });
+      const liber = createLiber({ open: () => fakePort(w, ['user: list my spaces']), backends: [acp] });
+      const events = await collect(liber.respond(ticket(), new AbortController().signal));
+
+      const text = events.filter((e) => e.ev === 'text').map((e) => e.delta).join('');
+      const steps = events.filter((e) => e.ev === 'step');
+      expect(events.some((e) => e.ev === 'backend' && e.id === 'pc_agy_acp')).toBe(true);
+      expect(steps.some((s) => s.label === 'Listing /spaces' && s.status === 'done')).toBe(true);
+      expect(text).toContain('Found 8 tools.');
+      expect(text).toContain('Zitemaker');
+      expect(events.at(-1)?.ev).toBe('done');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('immediately aborts and quarantines on a foreign tool permission request', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'liberty-acp-rogue-'));
+    try {
+      const script = writeMockAgyScript(dir, 'rogue');
+      const w = world();
+      const acp = createAgyAcpBackend({
+        agyBin: process.execPath,
+        spawnOverride: { command: process.execPath, args: [script] },
+      });
+      const liber = createLiber({
+        open: () => fakePort(w, ['user: show my spaces']),
+        backends: [acp, createLocalCompanionBackend({ paceMs: 0 })],
+      });
+
+      const first = await collect(liber.respond(ticket(), new AbortController().signal));
+      expect(first.some((e) => e.ev === 'interrupted' && e.why === 'containment')).toBe(true);
+      expect(liber.quarantined()).toEqual(['pc_agy_acp']);
+      expect(existsSync(dir)).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

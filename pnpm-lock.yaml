@@ -81,6 +81,24 @@ importers:
       '@liberty/liber':
         specifier: workspace:*
         version: link:../../packages/liber
+      '@liberty/mirror':
+        specifier: workspace:*
+        version: link:../../packages/mirror
+      '@liberty/module-discord':
+        specifier: workspace:*
+        version: link:../../modules/connectors/discord
+      '@liberty/module-gcal':
+        specifier: workspace:*
+        version: link:../../modules/connectors/gcal
+      '@liberty/module-github':
+        specifier: workspace:*
+        version: link:../../modules/connectors/github
+      '@liberty/module-gmail':
+        specifier: workspace:*
+        version: link:../../modules/connectors/gmail
+      '@liberty/module-zitemaker':
+        specifier: workspace:*
+        version: link:../../modules/connectors/zitemaker
       hono:
         specifier: ^4.7.7
         version: 4.13.23
@@ -100,6 +118,12 @@ importers:
       '@liberty/client':
         specifier: workspace:*
         version: link:../../packages/client
+      '@liberty/module-agents':
+        specifier: workspace:*
+        version: link:../../modules/agents
+      '@liberty/module-releases':
+        specifier: workspace:*
+        version: link:../../modules/releases
       '@liberty/surfaces':
         specifier: workspace:*
         version: link:../../packages/surfaces
@@ -137,6 +161,109 @@ importers:
       vite:
         specifier: 8.4.1
         version: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
+
+  modules/agents:
+    dependencies:
+      '@liberty/ds':
+        specifier: workspace:*
+        version: link:../../packages/ds
+      '@liberty/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  modules/connectors/discord:
+    dependencies:
+      '@liberty/module-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/module-sdk
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  modules/connectors/gcal:
+    dependencies:
+      '@liberty/module-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/module-sdk
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  modules/connectors/github:
+    dependencies:
+      '@liberty/module-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/module-sdk
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  modules/connectors/gmail:
+    dependencies:
+      '@liberty/module-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/module-sdk
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  modules/connectors/zitemaker:
+    dependencies:
+      '@liberty/module-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/module-sdk
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  modules/releases:
+    dependencies:
+      '@liberty/ds':
+        specifier: workspace:*
+        version: link:../../packages/ds
+      '@liberty/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
   packages/client:
     dependencies:
@@ -231,6 +358,25 @@ importers:
       '@liberty/engine':
         specifier: workspace:*
         version: link:../engine
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/mirror:
+    dependencies:
+      '@liberty/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@liberty/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@liberty/module-sdk':
+        specifier: workspace:*
+        version: link:../module-sdk
     devDependencies:
       '@types/node':
         specifier: 24.19.4

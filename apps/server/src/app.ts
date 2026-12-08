@@ -21,13 +21,15 @@ import type {
 } from '@liberty/domain';
 import { clampRemoteTighten, METRICS, parseTighteningEdits } from '@liberty/domain';
 import type { DeviceAuth, Engine, TurnTicket, UserPort } from '@liberty/engine';
-import { mintDeviceAuth } from '@liberty/engine';
+import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber } from '@liberty/liber';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
 
 export interface ServerDeps {
   readonly engine: Engine;
   readonly liber: Liber;
+  /** Runs registered external connectors via packages/mirror and returns synced/summarized counts. */
+  readonly syncMirror?: () => Promise<{ readonly synced: number; readonly summarized: number }>;
   /** Browser origins allowed to call the API. Defaults to the local Vite dev server. */
   readonly corsOrigins?: readonly string[];
   /** `simulate` applies relayed tightening to the status itself, for dev runs with no PC guard attached. */
@@ -196,6 +198,20 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     );
 
   app.get('/api/v1/changes', async (c) => c.json(await c.var.user.changes(version(c.req.query('since')))));
+
+  app.get('/api/v1/cards', async (c) => {
+    const rawSpace = c.req.query('spaceId');
+    const spaceId = rawSpace ? uuid<ItemId<'space'>>(rawSpace, 'spaceId') : undefined;
+    const cards = await c.var.user.cards(spaceId);
+    return c.json({ cards: cards.map(serializeCardView) });
+  });
+
+  app.post('/api/v1/mirror/sync', async (c) => {
+    if (!deps.syncMirror) return c.json({ synced: 0, summarized: 0 });
+    const res = await deps.syncMirror();
+    hub.poke();
+    return c.json(res);
+  });
 
   app.get('/api/v1/events', (c) => {
     const since = version(c.req.query('since'));
