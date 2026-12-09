@@ -16,10 +16,10 @@ interface ReasonLook {
 }
 
 const LOOK: Readonly<Record<ProposalReason, ReasonLook>> = {
-  tainted: { source: "From outside words, so I’m asking first", icon: <ShieldWarningIcon size={14} />, accept: "Accept", added: "Accepted" },
-  hedged: { source: "You sounded unsure, so I’m checking", icon: <QuestionIcon size={14} />, accept: "Yes, do it", added: "Done" },
-  remember: { source: "You implied this. Want me to remember it?", icon: <BookmarkSimpleIcon size={14} />, accept: "Remember", added: "Remembered" },
-  conflict: { source: "This changed while we were talking", icon: <GitMergeIcon size={14} />, accept: "Use this", added: "Updated" },
+  tainted: { source: "External content · confirm change", icon: <ShieldWarningIcon size={14} />, accept: "Accept", added: "Accepted" },
+  hedged: { source: "Confirm change", icon: <QuestionIcon size={14} />, accept: "Confirm", added: "Done" },
+  remember: { source: "Save to memory?", icon: <BookmarkSimpleIcon size={14} />, accept: "Remember", added: "Remembered" },
+  conflict: { source: "Changed during chat", icon: <GitMergeIcon size={14} />, accept: "Apply", added: "Updated" },
 };
 
 /** Dismissing waits a moment before it reaches the server, so Undo on a dismissal really does bring it back. */
@@ -80,7 +80,7 @@ function LiveProposal({ proposal }: { proposal: Proposal }) {
 
   if (answer?.state === "undone") {
     return (
-      <Receipt state="undone" undoneText="Undone. Nothing changed.">
+      <Receipt state="undone" undoneText="Undone.">
         {title}
       </Receipt>
     );

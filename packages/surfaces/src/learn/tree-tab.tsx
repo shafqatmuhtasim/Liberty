@@ -426,12 +426,12 @@ function Inspector({ model, selected, onSelect, onStudy, onFeynman, onGrill }: I
       <div className="flex flex-col">
         <div className="flex flex-col gap-2 px-5 pt-5 pb-4.5">
           <TreeStructureIcon size={20} aria-hidden="true" className="text-ink-3" />
-          <h2 className="text-body font-medium text-ink">Pick a subskill</h2>
+          <h2 className="text-body font-medium text-ink">Select a node</h2>
           <p className="text-label text-pretty text-ink-3">
-            Select a node to see what it needs, what it unlocks, and which prerequisites an unaided pass refreshes for free. Double-click to study it.
+            Click a node to inspect prerequisites and refresh credit. Double-click to practice.
           </p>
         </div>
-        <InspectorSection title="Across the graph" count={model.graph.subskills.length}>
+        <InspectorSection title="Summary" count={model.graph.subskills.length}>
           <ul className="flex flex-col gap-2">
             {counts.map(({ state, count }) => (
               <li key={state} className="flex items-center gap-2.5 text-body-sm text-ink-2">
@@ -484,7 +484,7 @@ function Inspector({ model, selected, onSelect, onStudy, onFeynman, onGrill }: I
         <p className="text-caption text-ink-3">{STATE_LOOK[state].line}.</p>
         <div className="flex flex-col gap-2">
           <Button variant="primary" size="sm" icon={<StudentIcon />} onClick={() => onStudy(selected)}>
-            Study in Socratic Studio
+            Practice
           </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" size="sm" icon={<NotePencilIcon />} onClick={() => onFeynman(selected)}>
@@ -510,7 +510,7 @@ function Inspector({ model, selected, onSelect, onStudy, onFeynman, onGrill }: I
             ))}
           </div>
         ) : (
-          <p className="text-label text-ink-3">A root: nothing comes before it.</p>
+          <p className="text-label text-ink-3">No prerequisites.</p>
         )}
       </InspectorSection>
 
@@ -527,11 +527,11 @@ function Inspector({ model, selected, onSelect, onStudy, onFeynman, onGrill }: I
             ))}
           </div>
         ) : (
-          <p className="text-label text-ink-3">The top of the graph: this is what the track builds to.</p>
+          <p className="text-label text-ink-3">Top-level subskill.</p>
         )}
       </InspectorSection>
 
-      <InspectorSection title="Encompass refresh credit" count={credit.length}>
+      <InspectorSection title="Refresh credit" count={credit.length}>
         {credit.length > 0 ? (
           <>
             <ul className="flex flex-col gap-2.5">
@@ -552,11 +552,11 @@ function Inspector({ model, selected, onSelect, onStudy, onFeynman, onGrill }: I
             </ul>
             <p className="flex items-start gap-1.5 text-caption text-ink-3">
               <LightningIcon size={12} aria-hidden="true" className="mt-0.5 shrink-0 text-accent-text" />
-              An unaided pass here refreshes each ancestor by its weight: free review, no extra rep.
+              An unaided pass refreshes these prerequisites.
             </p>
           </>
         ) : (
-          <p className="text-label text-ink-3">No ancestors to refresh.</p>
+          <p className="text-label text-ink-3">No prerequisites to refresh.</p>
         )}
       </InspectorSection>
 
@@ -579,7 +579,7 @@ function Inspector({ model, selected, onSelect, onStudy, onFeynman, onGrill }: I
             ))}
           </ul>
         ) : (
-          <p className="text-label text-ink-3">Not drilled yet. The first rep sets its memory.</p>
+          <p className="text-label text-ink-3">No attempts yet.</p>
         )}
       </InspectorSection>
     </div>

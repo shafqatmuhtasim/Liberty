@@ -91,7 +91,7 @@ export function ArmingConsole({
   const arm = async (next: boolean) => {
     if (!next || thrown || busy) return;
     if (!ready) {
-      toast("Dial in how long first.");
+      toast("Pick a duration first.");
       return;
     }
     setThrown(true);
@@ -105,18 +105,18 @@ export function ArmingConsole({
       <p className="mt-3.5 max-w-prose text-body text-ink-2">
         {ready ? (
           <>
-            {preset.name} for {durationWords(minutes)}. It opens by itself at <b className="font-medium text-ink tabular-nums">{hhmm(now + minutes * 60_000)}</b>.
+            {preset.name} for {durationWords(minutes)}, ending at <b className="font-medium text-ink tabular-nums">{hhmm(now + minutes * 60_000)}</b>.
           </>
         ) : (
-          "Dial in how long, then throw the breaker."
-        )}{" "}
-        {offline ? "Your PC is offline, so this queues and takes hold the moment it’s back." : "Leaving early is slow and a little humiliating, on purpose."}
+          "Pick a duration, then slide to lock."
+        )}
+        {offline ? " PC is offline; this activates on reconnect." : ""}
       </p>
 
       <Panel label="Arming console" className="mt-7">
         <div className="px-5 pt-4.5 pb-5">
           <h2 id={presetHead} className="mb-3 text-label font-medium text-ink">
-            What goes dark
+            Preset
           </h2>
           <div role="radiogroup" aria-labelledby={presetHead} className="grid grid-cols-3 gap-2.5 @max-room/horizon:grid-cols-2 @max-room-narrow/horizon:grid-cols-1">
             {presets.map((each) => (
@@ -134,7 +134,7 @@ export function ArmingConsole({
 
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-8 gap-y-5 border-t border-line px-5 py-4.5 @max-room/horizon:grid-cols-1">
           <div className="flex flex-col gap-2.5">
-            <h2 className="text-label font-medium text-ink">For how long</h2>
+            <h2 className="text-label font-medium text-ink">Duration</h2>
             <div className="flex flex-wrap items-center gap-2">
               <Segmented
                 label="Duration"
@@ -162,16 +162,16 @@ export function ArmingConsole({
               ) : null}
             </div>
             <p className="flex items-center gap-2 text-caption text-ink-3 tabular-nums">
-              <span className={cn("rounded-full px-2 py-0.5 shadow-hairline", capped ? "bg-accent-soft text-accent-text" : "bg-wash")}>{capped ? "Capped" : "Cap"} {CAP_HOURS}h</span>
-              <span>From the web or your phone a lock stops at {CAP_HOURS} hours, for safety.</span>
+              <span className={cn("rounded-full px-2 py-0.5 shadow-hairline", capped ? "bg-accent-soft text-accent-text" : "bg-wash")}>{capped ? "Capped" : "Max"} {CAP_HOURS}h</span>
+              <span>Remote locks cap at {CAP_HOURS} hours.</span>
             </p>
           </div>
           <div className="flex min-w-0 flex-col gap-2.5">
-            <h2 className="text-label font-medium text-ink">Why am I locking in?</h2>
+            <h2 className="text-label font-medium text-ink">Goal</h2>
             <Field
               variant="lock"
-              label="Why am I locking in?"
-              placeholder="Ship the sign fix before lunch"
+              label="Goal"
+              placeholder="What are you working on?"
               autoComplete="off"
               maxLength={120}
               value={why}
@@ -180,18 +180,18 @@ export function ArmingConsole({
               }}
               className="w-full"
             />
-            <p className="text-caption text-ink-3">Shown back to you on the clock, and again if you try to leave.</p>
+            <p className="text-caption text-ink-3">Shown on the lock screen.</p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line bg-wash px-5 py-4.5">
           <SlideSwitch label="Lockdown" checked={thrown} disabled={busy} onCheckedChange={(next) => void arm(next)}>
-            <span className="text-body font-medium text-ink">{thrown ? "Locking in" : "Throw to lock in"}</span>
+            <span className="text-body font-medium text-ink">{thrown ? "Locking…" : "Slide to lock"}</span>
             <span className="text-label text-ink-3 tabular-nums">{ready ? `${preset.name} · ${durationWords(minutes)}` : "Pick a duration"}</span>
           </SlideSwitch>
           <p className="flex min-w-0 flex-1 items-center gap-1.5 text-label text-ink-3 @max-room-narrow/horizon:basis-full">
             <CheckIcon size={13} aria-hidden="true" className="shrink-0" />
-            Drag or press it. Once thrown it only tightens: you can add time, never take it off.
+            Once active, you can extend a lock but not shorten it.
           </p>
         </div>
       </Panel>
@@ -222,8 +222,8 @@ export function ScopePreview({ preset }: { preset: Preset | undefined }) {
   return (
     <Panel label="Active scope">
       <PanelHead
-        title={`Scope · ${preset.name}`}
-        line="What the guard will hold the moment the breaker is thrown."
+        title={preset.name}
+        line="Blocked while this preset is active."
         trailing={preset.strict ? <Chip>Strict</Chip> : null}
       />
       <div className="mt-3.5">
@@ -237,7 +237,7 @@ export function ScopePreview({ preset }: { preset: Preset | undefined }) {
               ))}
             </ul>
           ) : (
-            <p className="text-caption text-ink-3">No sites in this preset.</p>
+            <p className="text-caption text-ink-3">No blocked sites.</p>
           )}
         </ScopeGroup>
         <ScopeGroup icon={<AppWindowIcon size={14} />} title="Windows apps" count={preset.processes.length}>
@@ -260,9 +260,9 @@ export function ScopePreview({ preset }: { preset: Preset | undefined }) {
               ))}
             </ul>
           ) : (
-            <p className="text-caption text-ink-3">No apps in this preset.</p>
+            <p className="text-caption text-ink-3">No blocked apps.</p>
           )}
-          {names.length > 0 ? <p className="text-caption text-ink-3">A bare name is kept as a note and blocks nothing. Add the app’s full path to hold it.</p> : null}
+          {names.length > 0 ? <p className="text-caption text-ink-3">Name-only entries are notes and won’t block. Use a full .exe path.</p> : null}
         </ScopeGroup>
         <ScopeGroup icon={<SealCheckIcon size={14} />} title="Always open" count={preset.allowUrls.length}>
           {preset.allowUrls.length > 0 ? (
@@ -274,7 +274,7 @@ export function ScopePreview({ preset }: { preset: Preset | undefined }) {
               ))}
             </ul>
           ) : (
-            <p className="text-caption text-ink-3">No exceptions. Everything listed above goes dark.</p>
+            <p className="text-caption text-ink-3">No exceptions.</p>
           )}
         </ScopeGroup>
         <p className="flex items-start gap-1.5 border-t border-line bg-wash px-5 py-3 text-caption text-ink-3">

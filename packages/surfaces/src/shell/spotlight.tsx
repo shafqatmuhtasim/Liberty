@@ -114,7 +114,7 @@ export function Spotlight() {
         ]
       : []),
     {
-      heading: "Liber and layout",
+      heading: "App",
       items: [
         {
           label: drawer ? "Hide Liber" : "Show Liber",
@@ -131,7 +131,7 @@ export function Spotlight() {
           onSelect: toggleSidebar,
         },
         {
-          label: "Open Settings",
+          label: "Open settings",
           keywords: ["preferences", "ai", "brain", "provider", "model", "api key", "shortcuts"],
           hint: "Ctrl ,",
           current: room === "settings",
@@ -140,14 +140,14 @@ export function Spotlight() {
           },
         },
         {
-          label: "Liber brain and providers",
+          label: "Models & providers",
           keywords: ["ai", "model", "backend", "anthropic", "claude", "gemini", "openai", "ollama", "agy", "api key", "settings"],
           onSelect: () => {
             openSettings("brain");
           },
         },
         {
-          label: "Customize Liber persona",
+          label: "Liber persona",
           keywords: ["persona", "tone", "voice", "rules", "prompt", "personality", "settings"],
           onSelect: () => {
             openSettings("persona");
@@ -166,14 +166,14 @@ export function Spotlight() {
           },
         },
         {
-          label: "Start recommended drill",
+          label: "Start next drill",
           keywords: ["learn", "practice", "study"],
           onSelect: () => {
             go("learn");
           },
         },
         {
-          label: "Open System and connectors",
+          label: "System status",
           keywords: ["settings", "status", "agents", "guard", "backend"],
           onSelect: openSystem,
         },
@@ -184,8 +184,8 @@ export function Spotlight() {
   return (
     <CommandBar
       label="Search Liberty"
-      placeholder="Jump to a room or space, or type a task"
-      emptyText="Nothing matches that."
+      placeholder="Jump to a room, space, or add a task"
+      emptyText="No matches."
       groups={groups}
       open={spotlight}
       onOpenChange={setSpotlight}

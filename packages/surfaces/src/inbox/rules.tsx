@@ -150,7 +150,7 @@ function NewRule({ onAdd, onCancel }: { onAdd: (rule: InboxRuleEntry) => void; o
                   <span className="font-medium text-ink-2">{name.trim()}</span> · {MATCH[matchType].words(value)} → {URGENCY[urgency].label}
                 </>
               ) : (
-                "Name it for what it catches, so a card can say which rule sent it."
+                "Enter a name and match condition."
               )}
             </p>
             <Button variant="ghost" size="sm" onClick={onCancel}>
@@ -223,7 +223,7 @@ export function RulesTab({
         );
       })
       .catch(() => {
-        toast("Couldn’t save the rules. Nothing changed.");
+        toast("Couldn’t save rules.");
         void reload();
       });
   };
@@ -232,7 +232,7 @@ export function RulesTab({
     <div className="flex flex-col gap-9">
       <WorkbenchSection
         title="Triage rules"
-        description={`${String(rules.length)} ${rules.length === 1 ? "rule" : "rules"} · ${String(active)} on. Each sorts the cards it matches into Now, Soon or FYI, and saves the moment you change it.`}
+        description={`${String(active)} of ${String(rules.length)} active.`}
         actions={
           adding ? null : (
             <Button
@@ -292,7 +292,7 @@ export function RulesTab({
               ))}
             </ul>
           ) : (
-            <Empty icon={<FunnelSimpleIcon />} title="No rules yet" line="Without rules every card waits as FYI. Start with the senders and words that really need you." />
+            <Empty icon={<FunnelSimpleIcon />} title="No rules" line="Add a rule to sort incoming signals automatically." />
           )}
         </Card>
       </WorkbenchSection>
@@ -300,8 +300,7 @@ export function RulesTab({
       <p className="flex max-w-prose items-start gap-2.5 rounded-lg bg-sunken px-4.5 py-3.5 text-label text-ink-2 shadow-hairline">
         <ShieldCheckIcon size={16} aria-hidden="true" className="mt-px shrink-0 text-ink-3" />
         <span>
-          Rules are plain data, never prompts. Cards are scored by deterministic rules on their metadata before any model touches their words, so urgency is never a guess and
-          nothing outside can talk its way to Now. Liber can suggest a rule; only you can save one.
+          Rules run deterministically on card metadata before any AI sees the content.
         </span>
       </p>
     </div>

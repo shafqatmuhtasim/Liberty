@@ -86,21 +86,21 @@ function GateInstrument({ model }: { model: TrackModel }) {
                 </Tag>
               ) : (
                 <Tag icon={<LockSimpleIcon size={11} />}>
-                  <span className="tabular-nums">{plural(gate.missing.length, "thing")} to go</span>
+                  <span className="tabular-nums">{plural(gate.missing.length, "requirement")} left</span>
                 </Tag>
               )}
             </h2>
             <p className="mt-1 max-w-150 text-label text-pretty text-ink-3">
-              Mastery is earned, not declared: every subskill held, one integrative final passed unaided, and at least one rep on real work. Phase: {PHASE_WORDS[phase]}.
+              Requires all subskills at level 3+, one unaided final, and one real-world rep. Phase: {PHASE_WORDS[phase]}.
             </p>
           </div>
           {gate.ready && phase !== "assessing" && phase !== "complete" ? (
             <Button variant="primary" size="sm" icon={<GavelIcon />} onClick={() => void commit(`${track.fields.goal} is ready for assessment`, edit(track, { phase: "assessing" }))}>
-              Move to assessing
+              Start assessment
             </Button>
           ) : gate.ready && phase === "assessing" ? (
             <Button variant="primary" size="sm" icon={<TrophyIcon />} onClick={() => void commit(`${track.fields.goal} complete`, edit(track, { phase: "complete" }))}>
-              Mark track complete
+              Complete track
             </Button>
           ) : null}
         </div>
@@ -119,7 +119,7 @@ function GateInstrument({ model }: { model: TrackModel }) {
         </div>
         {gate.ready ? null : (
           <p className="flex flex-wrap items-center gap-1.5 text-label text-ink-2">
-            <span className="me-1 text-caption font-medium text-ink-3">Still to do</span>
+            <span className="me-1 text-caption font-medium text-ink-3">Remaining</span>
             {gate.missing.slice(0, 6).map((line) => (
               <Tag key={line}>{line}</Tag>
             ))}
@@ -170,7 +170,7 @@ function DefenseLogger({ model, challenge, onDone }: { model: TrackModel; challe
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-body-sm font-medium text-ink">Log a defense{challenge ? `: ${challenge.fields.title.slice(proofPrefix(model.track.fields.goal).length)}` : ""}</p>
-          <p className="mt-0.5 text-caption text-ink-3">Grade it honestly. Only an unaided pass on the final opens the gate.</p>
+          <p className="mt-0.5 text-caption text-ink-3">An unaided pass on the final opens the gate.</p>
         </div>
         <IconButton label="Close" icon={<XIcon />} onClick={onDone} />
       </div>
@@ -184,7 +184,7 @@ function DefenseLogger({ model, challenge, onDone }: { model: TrackModel; challe
           }}
         />
         <Select
-          label="Subskill it lands on"
+          label="Subskill"
           size="sm"
           value={target ?? ""}
           options={model.graph.subskills.map((s) => ({ value: s.id, label: s.name }))}
@@ -205,8 +205,8 @@ function DefenseLogger({ model, challenge, onDone }: { model: TrackModel; challe
           }}
         />
         <label className="flex items-center gap-2.5 text-label font-medium text-ink-2">
-          <Switch label="Covered edge case" size="sm" checked={edgeCase} onCheckedChange={setEdgeCase} />
-          Covered an edge case
+          <Switch label="Edge case" size="sm" checked={edgeCase} onCheckedChange={setEdgeCase} />
+          Edge case
         </label>
       </div>
       <GradeBar onGrade={grade} disabled={!target} />
@@ -294,7 +294,7 @@ function AddChallenge({ model }: { model: TrackModel }) {
     >
       <Field
         label="Challenge"
-        placeholder="Build something that only works if you truly get it"
+        placeholder="Project title"
         autoComplete="off"
         value={title}
         onChange={(event) => {
@@ -307,7 +307,7 @@ function AddChallenge({ model }: { model: TrackModel }) {
         hideLabel
         rows={2}
         autoGrow
-        placeholder="What shipping it proves, and how you will know it works"
+        placeholder="What shipping it proves"
         value={brief}
         onChange={(event) => {
           setBrief(event.target.value);
@@ -334,10 +334,10 @@ export function ProofTab({ model }: { model: TrackModel }) {
     <div className="flex flex-col gap-6">
       <GateInstrument model={model} />
       <Panel
-        title="Capstone proof challenges"
+        title="Capstones"
         icon={<TrophyIcon size={16} />}
         count={challenges.length}
-        note={`${plural(shipped, "challenge")} shipped · ${plural(finals, "defense")} logged`}
+        note={`${plural(shipped, "shipped")} · ${plural(finals, "defense")}`}
         actions={
           <>
             <Button
@@ -361,7 +361,7 @@ export function ProofTab({ model }: { model: TrackModel }) {
                 );
               }}
             >
-              Defend capstone with Liber
+              Defend with Liber
             </Button>
           </>
         }
@@ -386,7 +386,7 @@ export function ProofTab({ model }: { model: TrackModel }) {
             ))}
           </ul>
         ) : (
-          <PanelEmpty>No capstones yet. Pick a project that only works if you truly understand {model.track.fields.goal}, ship it, then defend it.</PanelEmpty>
+          <PanelEmpty>No capstones yet. Add a project to test your understanding of {model.track.fields.goal}.</PanelEmpty>
         )}
         <AddChallenge model={model} />
       </Panel>

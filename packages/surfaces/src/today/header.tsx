@@ -20,10 +20,10 @@ export const ENERGY: readonly { readonly value: Energy; readonly label: string; 
 ];
 
 const ENERGY_LINE: Readonly<Record<Energy | "unset", string>> = {
-  unset: "How much have you got today? Pick one and the day bends to it.",
-  low_battery: "Low battery. One small thing counts, and rest is on the plan.",
-  normal: "A steady day. The top three, one at a time.",
-  full_send: "Full send. Biggest, scariest thing first.",
+  unset: "Set your energy for today.",
+  low_battery: "Low energy. Keep it light.",
+  normal: "Steady pace. Three priorities.",
+  full_send: "High energy. Start with the hardest task.",
 };
 
 export const isEnergy = (value: string): value is Energy => ENERGY.some((option) => option.value === value);

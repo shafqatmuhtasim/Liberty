@@ -1,7 +1,7 @@
 import { Button, Card, Meter, Ring, Tile, cn, toast } from "@liberty/ds";
 import type { Instant, ItemId, SubskillId } from "@liberty/domain";
 import { DESIRED_RETENTION, FIRE_MIN_CREDIT, claimSlot, deriveMastery, encompassCredit, instantMs } from "@liberty/domain";
-import { ArrowRightIcon, CardsIcon, GraduationCapIcon, LightningIcon, PauseCircleIcon, RocketLaunchIcon, SealCheckIcon, StudentIcon, TargetIcon, TreeStructureIcon } from "@phosphor-icons/react";
+import { CardsIcon, GraduationCapIcon, LightningIcon, PauseCircleIcon, RocketLaunchIcon, SealCheckIcon, StudentIcon, TargetIcon, TreeStructureIcon } from "@phosphor-icons/react";
 import { useCommit } from "../shell/actions";
 import { Tag } from "../shell/parts";
 import { MetricGrid, MetricTile } from "../shell/workbench";
@@ -42,7 +42,7 @@ function SlotStrip({ model, tracks, slots, attempts, onFocus }: SlotsProps) {
       return;
     }
     const op = claimSlot(slots, active.id);
-    if (op === "full") toast("Both slots are taken. Park one, or swap this track into a slot.");
+    if (op === "full") toast("Both slots are full. Park or swap a track first.");
     else void commit(`Activated ${active.fields.goal}`, op);
   };
 
@@ -58,7 +58,7 @@ function SlotStrip({ model, tracks, slots, attempts, onFocus }: SlotsProps) {
                 <div key={name} className="flex min-h-24 items-center gap-3 rounded-lg px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-caption font-medium text-ink-3">{label} · open</p>
-                    <p className="mt-0.5 text-label text-ink-2">A free slot. Two tracks at once is the cap that keeps both moving.</p>
+                    <p className="mt-0.5 text-label text-ink-2">Available slot.</p>
                   </div>
                   {model.slot === null ? (
                     <Button variant="secondary" size="xs" icon={<RocketLaunchIcon />} onClick={activate}>
@@ -133,8 +133,8 @@ function NextRep({ model, onStudy, onTree }: { model: TrackModel; onStudy: (id: 
         <div className="flex flex-wrap items-center gap-5 p-6">
           <SealCheckIcon size={28} weight="fill" aria-hidden="true" className="text-positive" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-body-lg font-medium text-ink">Nothing due on this track</h2>
-            <p className="mt-0.5 text-label text-ink-3">Every subskill is held above 90% recall. Defend it in Projects & Proof, or come back when the curve dips.</p>
+            <h2 className="text-body-lg font-medium text-ink">Nothing due</h2>
+            <p className="mt-0.5 text-label text-ink-3">All subskills are above 90% recall.</p>
           </div>
         </div>
       </Card>
@@ -163,17 +163,17 @@ function NextRep({ model, onStudy, onTree }: { model: TrackModel; onStudy: (id: 
               <p className="mt-2 max-w-150 text-body text-pretty text-ink-2">
                 {why === "frontier"
                   ? prereqs.length > 0
-                    ? `New ground. ${prereqs.map((id) => model.nameOf(id)).join(" and ")} ${prereqs.length === 1 ? "is" : "are"} held, so this is the highest-leverage step forward on the graph.`
-                    : "New ground at the root of the graph: nothing to wait on, everything builds on it."
-                  : `Your recall has slipped to ${percent(recall)}. A rep now resets the forgetting curve before it costs you a relearn.`}
+                    ? `Ready after ${prereqs.map((id) => model.nameOf(id)).join(" and ")}.`
+                    : "Root subskill. Good place to start."
+                  : `Recall dropped to ${percent(recall)}. Review now to hold it.`}
               </p>
             </div>
             {credit.length > 0 ? (
               <div className="flex flex-col gap-2">
                 <p className="flex items-center gap-1.5 text-label text-ink-2">
                   <LightningIcon size={14} aria-hidden="true" className="text-accent-text" />
-                  An unaided pass refreshes {plural(credit.length, "prerequisite")} for free
-                  {fading.length > 0 ? <span className="text-attention-text">, {fading.length} of them fading</span> : null}
+                  Unaided pass refreshes {plural(credit.length, "prerequisite")}
+                  {fading.length > 0 ? <span className="text-attention-text"> ({fading.length} due)</span> : null}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {credit.map(([id, c]) => (
@@ -186,10 +186,10 @@ function NextRep({ model, onStudy, onTree }: { model: TrackModel; onStudy: (id: 
             ) : null}
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Button variant="primary" size="lg" icon={<StudentIcon />} onClick={() => onStudy(target)}>
-                Launch Socratic session
+                Start session
               </Button>
               <Button variant="ghost" size="lg" icon={<TreeStructureIcon />} onClick={() => onTree(target)}>
-                Show on the tree
+                View on tree
               </Button>
             </div>
           </div>
@@ -229,12 +229,9 @@ function NextRep({ model, onStudy, onTree }: { model: TrackModel; onStudy: (id: 
 /** Every subskill as a cell: its ring, where it stands, its reps and what it builds on. One press to drill it. */
 function MasteryMatrix({ model, onStudy }: { model: TrackModel; onStudy: (id: SubskillId) => void }) {
   return (
-    <section aria-label="Mastery breakdown" className="flex flex-col gap-3">
+    <section aria-label="Subskills" className="flex flex-col gap-3">
       <div className="mx-0.5 flex items-end justify-between gap-4">
-        <div>
-          <h2 className="text-body-lg font-medium tracking-tight text-ink">Mastery breakdown</h2>
-          <p className="mt-0.5 text-label text-ink-3">Every subskill in the track. Press one to drill it.</p>
-        </div>
+        <h2 className="text-body-lg font-medium tracking-tight text-ink">Subskills</h2>
         <p className="text-label text-ink-3 tabular-nums">
           {model.held} of {model.graph.subskills.length} held
         </p>
@@ -294,30 +291,26 @@ export function OverviewTab({ model, tracks, slots, attempts, onFocus, onStudy, 
       <SlotStrip model={model} tracks={tracks} slots={slots} attempts={attempts} onFocus={onFocus} />
       <MetricGrid>
         <MetricTile
-          label="Overall mastery"
+          label="Mastery"
           value={model.overall}
           unit="%"
           tone={model.overall >= 60 ? "positive" : "plain"}
           icon={<GraduationCapIcon size={14} />}
-          caption={`${String(model.held)} of ${plural(model.graph.subskills.length, "subskill")} held`}
+          caption={`${String(model.held)} of ${String(model.graph.subskills.length)} held`}
         />
-        <MetricTile label="Frontier ready" value={model.frontier.size} tone={model.frontier.size > 0 ? "accent" : "plain"} icon={<TargetIcon size={14} />} caption="Every prerequisite held" />
-        <MetricTile label="Active recall reps" value={model.attempts.length} icon={<CardsIcon size={14} />} caption={`${String(week)} this week · ${String(unaided)}% unaided`} />
+        <MetricTile label="Ready" value={model.frontier.size} tone={model.frontier.size > 0 ? "accent" : "plain"} icon={<TargetIcon size={14} />} caption="Frontier subskills" />
+        <MetricTile label="Reps" value={model.attempts.length} icon={<CardsIcon size={14} />} caption={`${String(week)} this week · ${String(unaided)}% unaided`} />
         <MetricTile
-          label="Mastery gate"
+          label="Gate"
           value={model.gate.ready ? "Open" : met}
           unit={model.gate.ready ? undefined : `of ${String(required.length)}`}
           tone={model.gate.ready ? "positive" : "plain"}
           icon={<SealCheckIcon size={14} />}
-          caption={firstMissing ? `Next: ${firstMissing}` : "Ready for assessment"}
+          caption={firstMissing ? `Next: ${firstMissing}` : "Ready"}
         />
       </MetricGrid>
       <NextRep model={model} onStudy={onStudy} onTree={onTree} />
       <MasteryMatrix model={model} onStudy={onStudy} />
-      <p className="mx-0.5 flex items-center gap-1.5 text-caption text-ink-3">
-        <ArrowRightIcon size={12} aria-hidden="true" />
-        Mastery is folded from your attempts every time you look. Undo a rep and every number here is already right.
-      </p>
     </div>
   );
 }

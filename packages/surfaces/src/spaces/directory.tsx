@@ -45,12 +45,11 @@ function NewSpaceCard({ onDone }: { onDone: () => void }) {
           <SpaceOrb space={hue} size="lg" lit />
           <div className="min-w-0 flex-1">
             <p className="text-body font-medium text-ink">New space</p>
-            <p className="text-caption text-ink-3">A room for a project, a game or a part of life.</p>
           </div>
         </div>
         <Field
           label="Space name"
-          placeholder="Name the space"
+          placeholder="Space name"
           autoComplete="off"
           // The card opens because you asked for it: the name is the next thing you type.
           // oxlint-disable-next-line jsx-a11y/no-autofocus
@@ -120,7 +119,7 @@ function SpaceCard({ space, onOpen }: { space: Space; onOpen: () => void }) {
           <span className="min-w-0 flex-1 pt-0.5">
             <span className="block truncate text-title-sm font-medium tracking-tight text-ink">{space.fields.name}</span>
             <span className="mt-0.5 block truncate text-label text-ink-3 tabular-nums">
-              {doing > 0 ? `${plural(doing, "task")} in progress` : open.length > 0 ? `${plural(open.length, "task")} waiting` : "All clear"}
+              {doing > 0 ? `${plural(doing, "task")} in progress` : open.length > 0 ? `${plural(open.length, "open task")}` : "Clear"}
             </span>
           </span>
           <ArrowUpRightIcon size={16} aria-hidden="true" className="mt-1 shrink-0 text-ink-4" />
@@ -128,9 +127,9 @@ function SpaceCard({ space, onOpen }: { space: Space; onOpen: () => void }) {
         <span className="mt-5 flex flex-1 flex-col rounded-sm bg-sunken px-3.5 py-3 shadow-hairline">
           <span className="flex items-center gap-1.5 text-caption font-medium text-ink-3">
             <LightningIcon size={12} weight={top?.fields.state === "doing" ? "fill" : "regular"} aria-hidden="true" />
-            {top?.fields.state === "doing" ? "In focus" : "Up next"}
+            {top?.fields.state === "doing" ? "In progress" : "Next up"}
           </span>
-          <span className="mt-1 line-clamp-2 text-body-sm font-medium text-pretty text-ink">{top ? top.fields.title : "Nothing open. A good moment to plan the next move."}</span>
+          <span className="mt-1 line-clamp-2 text-body-sm font-medium text-pretty text-ink">{top ? top.fields.title : "No open tasks"}</span>
         </span>
         <span className="mt-4 grid grid-cols-4 gap-3 border-t border-line pt-3.5">
           <Stat value={open.length} label="Open tasks" />
@@ -166,7 +165,7 @@ export function SpacesDirectory({ spaces, onOpen }: { spaces: readonly Space[]; 
             <RoomIcon room="space" size={20} />
           </Monogram>
         }
-        subtitle={`${plural(spaces.length, "space")} · ${plural(tasks.length, "open task")} · ${plural(calls, "call")} to make`}
+        subtitle={`${plural(spaces.length, "space")} · ${plural(tasks.length, "open task")}${calls > 0 ? ` · ${plural(calls, "open decision")}` : ""}`}
         actions={
           <>
             <Button
@@ -196,21 +195,20 @@ export function SpacesDirectory({ spaces, onOpen }: { spaces: readonly Space[]; 
       <WorkbenchBody>
         <div className="flex flex-col gap-10">
           <MetricGrid>
-            <MetricTile label="Spaces" value={spaces.length} icon={<SquaresFourIcon size={14} />} caption="Each with its own thread with Liber" />
+            <MetricTile label="Spaces" value={spaces.length} icon={<SquaresFourIcon size={14} />} />
             <MetricTile label="Open tasks" value={tasks.length} tone={doing > 0 ? "accent" : "plain"} icon={<CheckSquareIcon size={14} />} caption={`${String(doing)} in progress`} />
-            <MetricTile label="Open decisions" value={calls} icon={<SignpostIcon size={14} />} caption={calls === 0 ? "Nothing waiting on a call" : "Waiting on a call"} />
+            <MetricTile label="Open decisions" value={calls} icon={<SignpostIcon size={14} />} />
             <MetricTile
               label="Urgent signals"
               value={urgent}
               tone={urgent > 0 ? "attention" : "positive"}
               icon={<LightningIcon size={14} />}
-              caption={`${plural(signals.length, "signal")} across spaces`}
+              caption={`${plural(signals.length, "total signal")}`}
             />
           </MetricGrid>
 
           <WorkbenchSection
-            title="Your spaces"
-            description="A room for each part of your life. Open one to work in it: tasks, docs, decisions, signals and people in one place."
+            title="All spaces"
             actions={
               making ? null : (
                 <Button
@@ -228,7 +226,7 @@ export function SpacesDirectory({ spaces, onOpen }: { spaces: readonly Space[]; 
           >
             {spaces.length === 0 && !making ? (
               <Card variant="inset" padding="none">
-                <Empty icon={<SquaresFourIcon />} title="No spaces yet" line="Make one for a project, a game or a part of life.">
+                <Empty icon={<SquaresFourIcon />} title="No spaces yet" line="Create your first space to organize tasks, docs, and decisions.">
                   <Button
                     variant="primary"
                     size="sm"

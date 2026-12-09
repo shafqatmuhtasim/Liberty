@@ -50,7 +50,7 @@ function Library({
         <Field
           label="Search docs"
           type="search"
-          placeholder="Search titles and words"
+          placeholder="Search docs"
           autoComplete="off"
           value={query}
           onChange={(event) => {
@@ -196,8 +196,8 @@ function Studio({ space, note }: { space: Space; note: Note }) {
               fill
               rows={12}
               value={body}
-              placeholder={"# Heading\n\nWrite in Markdown: lists, - [ ] checklists, **bold**, `code` and > quotes."}
-              hint={`${plural(words, "word")} · ${String(minutes)} min read · Ctrl S saves`}
+              placeholder={"# Heading\n\nWrite in Markdown..."}
+              hint={`${plural(words, "word")} · ${String(minutes)} min read · Ctrl+S to save`}
               onChange={(event) => {
                 setBody(event.target.value);
               }}
@@ -218,7 +218,7 @@ function Studio({ space, note }: { space: Space; note: Note }) {
                 <span>{space.fields.name}</span>
               </p>
             </header>
-            <Prose text={body} empty={<p className="text-body text-ink-3">Nothing written yet. Start on the left; it reads here as you type.</p>} />
+            <Prose text={body} empty={<p className="text-body text-ink-3">Empty document.</p>} />
           </div>
         )}
       </div>
@@ -246,8 +246,8 @@ export function DocsTab({ space, notes, selected, onSelect, onNew }: DocsTabProp
         <div className="grid min-h-0 place-items-center p-8">
           <Empty
             icon={<FileTextIcon />}
-            title={notes.length === 0 ? `No docs in ${space.fields.name} yet` : "Pick a doc"}
-            line={notes.length === 0 ? "Specs, postmortems, plans: write them in Markdown here, beside the work they describe." : "Choose one from the library, or start a new one."}
+            title={notes.length === 0 ? "No docs yet" : "Select a doc"}
+            line={notes.length === 0 ? `Create a Markdown doc in ${space.fields.name}.` : "Choose a document from the list."}
           >
             <Button variant="primary" size="sm" icon={<PlusIcon />} onClick={onNew}>
               New doc

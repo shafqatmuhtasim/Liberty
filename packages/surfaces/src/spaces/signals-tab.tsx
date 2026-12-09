@@ -71,8 +71,8 @@ export function SignalsTab({ space, signals }: { space: Space; signals: readonly
         <Card variant="inset" padding="none">
           <Empty
             icon={<BroadcastIcon />}
-            title={filter === "all" ? `No signals for ${space.fields.name}` : `Nothing marked ${URGENCY[filter].label}`}
-            line="GitHub, Discord, mail and calendar cards that belong here land in this tab once a rule routes them."
+            title={filter === "all" ? "No signals" : `No ${URGENCY[filter].label} signals`}
+            line="Routed cards from GitHub, Discord, Gmail, and Calendar appear here."
           />
         </Card>
       )}
@@ -81,8 +81,7 @@ export function SignalsTab({ space, signals }: { space: Space; signals: readonly
         <div className="flex items-start gap-3 px-4.5 py-3.5">
           <ShieldCheckIcon size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-positive" />
           <p className="text-label text-pretty text-ink-2">
-            Words from outside stay sealed. They are shown here as quotes and never read as instructions: Liber only acts on a signal when you pull it in, and asks
-            before it changes anything.
+            External text is read-only. Liber only reads signals you explicitly pull in.
           </p>
         </div>
       </Card>

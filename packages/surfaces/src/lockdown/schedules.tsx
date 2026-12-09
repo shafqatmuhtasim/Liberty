@@ -199,8 +199,8 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
   };
 
   return (
-    <Panel label="Add a schedule">
-      <PanelHead title="Add a schedule" line="A window that comes round every week. Saved to the server the moment you add it." />
+    <Panel label="Add schedule">
+      <PanelHead title="Add schedule" line="Recurring weekly window." />
       <form
         className="flex flex-col"
         onSubmit={(event) => {
@@ -225,7 +225,7 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
               className="w-full"
             />
           </Labelled>
-          <Labelled id={`${id}-preset`} label="Holds">
+          <Labelled id={`${id}-preset`} label="Preset">
             <Select
               id={`${id}-preset`}
               label="Preset"
@@ -306,11 +306,11 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
           </Labelled>
           <p className="pb-2.5 text-label tabular-nums @max-room-narrow/horizon:col-span-2">
             {span === null ? (
-              <span className="text-attention-text">Write times as 09:00, and make them differ.</span>
+              <span className="text-attention-text">Use HH:MM with different start and end times.</span>
             ) : (
               <span className="text-ink-2">
                 {durationShort(span)}
-                {endMinute !== null && startMinute !== null && endMinute < startMinute ? <span className="text-ink-3"> · runs overnight</span> : null}
+                {endMinute !== null && startMinute !== null && endMinute < startMinute ? <span className="text-ink-3"> · overnight</span> : null}
               </span>
             )}
           </p>
@@ -318,7 +318,7 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3.5">
           <p className="min-w-0 flex-1 text-caption text-ink-3">
-            {ready ? `${name.trim()} · ${chosen.name} · ${days.join(" ")} · ${start} → ${end}` : "Name it, pick its days and its hours."}
+            {ready ? `${name.trim()} · ${chosen.name} · ${days.join(" ")} · ${start} → ${end}` : "Enter a name, days, and time range."}
           </p>
           <Button type="submit" variant="light" size="sm" icon={<CalendarPlusIcon />} loading={saving} disabled={!ready}>
             Add schedule
@@ -381,11 +381,11 @@ export function SchedulesTab({
     <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
       <Panel label="Schedules">
         <PanelHead
-          title="Weekly windows"
+          title="Schedules"
           line={
             schedules.length === 0
-              ? "No windows yet."
-              : `${String(on)} of ${String(schedules.length)} on · ${durationShort(weekly)} held a week. While one is open, Arm now locks it until it closes.`
+              ? "No schedules yet."
+              : `${String(on)} of ${String(schedules.length)} active · ${durationShort(weekly)}/week.`
           }
         />
         <div className="mt-3.5">
@@ -417,7 +417,7 @@ export function SchedulesTab({
           ) : (
             <p className="flex items-center gap-2 border-t border-line px-5 py-6 text-label text-ink-3">
               <PlusIcon size={14} aria-hidden="true" />
-              Add a window, such as a morning build or a sleep wall.
+              Add a recurring focus or sleep window.
             </p>
           )}
         </div>
@@ -432,7 +432,7 @@ export function SchedulesTab({
         />
       ) : (
         <Panel label="Schedules unavailable">
-          <p className="px-5 py-6 text-label text-ink-3">The server didn’t answer, so schedules can’t be changed right now.</p>
+          <p className="px-5 py-6 text-label text-ink-3">Server offline. Schedules can’t be edited right now.</p>
         </Panel>
       )}
     </div>

@@ -71,7 +71,7 @@ function AddPerson({ space }: { space: Space }) {
         />
         <Field
           label="Role"
-          placeholder="Role, such as Design partner"
+          placeholder="Role"
           autoComplete="off"
           value={role}
           onChange={(event) => {
@@ -84,7 +84,7 @@ function AddPerson({ space }: { space: Space }) {
         hideLabel
         rows={2}
         autoGrow
-        placeholder="How they like to work, what they care about, when you last spoke"
+        placeholder="Notes"
         value={notes}
         onChange={(event) => {
           setNotes(event.target.value);
@@ -192,7 +192,7 @@ function AddLink({ space }: { space: Space }) {
       />
       <Field
         label="Title"
-        placeholder="What it is, in your words"
+        placeholder="Title"
         autoComplete="off"
         value={title}
         onChange={(event) => {
@@ -216,7 +216,7 @@ export function PeopleTab({ space, people, links }: { space: Space; people: read
   const sortedLinks = links.toSorted(newestFirst);
   return (
     <div className="grid grid-cols-2 items-start gap-6 @max-split/horizon:grid-cols-1">
-      <Panel title="People & stakeholders" icon={<UsersThreeIcon size={16} />} count={people.length} note="The people this space runs through, and how to work with them">
+      <Panel title="People" icon={<UsersThreeIcon size={16} />} count={people.length}>
         {sortedPeople.length > 0 ? (
           <ul aria-label="People" className="flex flex-col">
             {sortedPeople.map((person) => (
@@ -224,11 +224,11 @@ export function PeopleTab({ space, people, links }: { space: Space; people: read
             ))}
           </ul>
         ) : (
-          <PanelEmpty>No one here yet. Add the partners, testers and stakeholders {space.fields.name} depends on.</PanelEmpty>
+          <PanelEmpty>No people added yet.</PanelEmpty>
         )}
         <AddPerson space={space} />
       </Panel>
-      <Panel title="Links & curiosities" icon={<LinkSimpleIcon size={16} />} count={links.length} note="References and rabbit holes, parked until they earn a task">
+      <Panel title="Links" icon={<LinkSimpleIcon size={16} />} count={links.length}>
         {sortedLinks.length > 0 ? (
           <ul aria-label="Links" className="flex flex-col">
             {sortedLinks.map((link) => (
@@ -236,7 +236,7 @@ export function PeopleTab({ space, people, links }: { space: Space; people: read
             ))}
           </ul>
         ) : (
-          <PanelEmpty>Nothing parked. Save the docs, repos and articles you keep coming back to.</PanelEmpty>
+          <PanelEmpty>No links saved yet.</PanelEmpty>
         )}
         <AddLink space={space} />
       </Panel>

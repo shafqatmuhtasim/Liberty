@@ -11,10 +11,10 @@ type Stage = GauntletStage["stage"];
 const ORDER: readonly Stage[] = ["cooldown", "confession", "roast", "shame_hold"];
 const LABEL: Readonly<Record<Stage, string>> = { cooldown: "Cool down", confession: "Confess", roast: "Roast", shame_hold: "Hold" };
 const STEP_LINE: Readonly<Record<Stage, string>> = {
-  cooldown: "A wait first. Most urges fade inside five minutes.",
-  confession: "Type why you are leaving, word for word. Paste is off.",
-  roast: "Liber says what you told it this morning, plainly.",
-  shame_hold: "Hold for ten seconds. Let go and it starts again.",
+  cooldown: "Wait out the cooldown timer.",
+  confession: "Type the confirmation phrase without pasting.",
+  roast: "Review your stated goal before deciding.",
+  shame_hold: "Hold for 10 seconds without releasing.",
 };
 
 /** The preview runs short clocks, so each step can be felt without waiting out the real ones. */
@@ -59,7 +59,7 @@ function Rehearsal() {
     switch (input.in) {
       case "never_mind":
         go("cooldown");
-        toast("Good. That’s the answer most of the time.");
+        toast("Stayed locked.");
         return;
       case "next": {
         const next = ORDER[ORDER.indexOf(played.stage) + 1];
@@ -74,7 +74,7 @@ function Rehearsal() {
         return;
       }
       case "poll":
-        if (played.stage === "shame_hold") toast("In a real lock, this is where it opens.");
+        if (played.stage === "shame_hold") toast("A real lock would end here.");
         return;
       case "hold":
         return;
@@ -92,7 +92,7 @@ function Rehearsal() {
           if (found) go(found);
         }}
       />
-      <Gauntlet stage={stage} send={send} title="Rehearsal" note="Nothing here opens a lock" />
+      <Gauntlet stage={stage} send={send} title="Preview" note="Demo only" />
     </div>
   );
 }
@@ -104,7 +104,7 @@ export function GauntletPreview() {
     return (
       <section aria-label="Unlock gauntlet rehearsal" className="flex min-w-0 flex-col">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-body font-medium text-ink">Rehearsal</h2>
+          <h2 className="text-body font-medium text-ink">Unlock preview</h2>
           <Button
             variant="quiet"
             size="sm"
@@ -114,7 +114,7 @@ export function GauntletPreview() {
               setOpen(false);
             }}
           >
-            Fold it away
+            Close
           </Button>
         </div>
         <Rehearsal />
@@ -123,7 +123,7 @@ export function GauntletPreview() {
   }
   return (
     <Panel label="Unlock gauntlet preview">
-      <PanelHead title="The way out" line="Four steps stand between you and an early exit. Feel them here; nothing opens." />
+      <PanelHead title="Early unlock" line="Four steps required to end a lock early." />
       <ol aria-label="The four steps" className="mt-3 flex flex-col">
         {ORDER.map((stage, index) => (
           <li key={stage} className="flex items-start gap-3.5 border-t border-line px-5 py-3">
@@ -138,7 +138,7 @@ export function GauntletPreview() {
         ))}
       </ol>
       <div className="flex items-center gap-3 border-t border-line bg-wash px-5 py-3.5">
-        <p className="min-w-0 flex-1 text-caption text-ink-3">Short clocks, so each step can be felt without waiting out the real ones.</p>
+        <p className="min-w-0 flex-1 text-caption text-ink-3">Test the flow with shorter timers.</p>
         <Button
           variant="light"
           size="sm"
@@ -148,7 +148,7 @@ export function GauntletPreview() {
             setOpen(true);
           }}
         >
-          Rehearse
+          Preview
         </Button>
       </div>
     </Panel>

@@ -70,9 +70,9 @@ interface Lane {
 }
 
 const LANES: readonly Lane[] = [
-  { state: "doing", title: "In progress", icon: <CircleHalfIcon size={16} weight="fill" />, empty: "Nothing started. Pick one from To do and press Start." },
-  { state: "todo", title: "To do", icon: <CircleDashedIcon size={16} />, empty: "Nothing waiting. Add the next move below." },
-  { state: "done", title: "Done", icon: <CheckCircleIcon size={16} weight="fill" />, empty: "Finished tasks land here until you clear them." },
+  { state: "doing", title: "In progress", icon: <CircleHalfIcon size={16} weight="fill" />, empty: "No active tasks." },
+  { state: "todo", title: "To do", icon: <CircleDashedIcon size={16} />, empty: "No tasks queued." },
+  { state: "done", title: "Done", icon: <CheckCircleIcon size={16} weight="fill" />, empty: "No completed tasks." },
 ];
 
 /** The board reads left to right, the way work moves. */

@@ -119,7 +119,7 @@ function FilterRail({ signals, spaces, lens, onLens }: { signals: readonly Signa
 
       <p className="mt-auto flex items-start gap-2 px-2.5 pt-8 text-caption text-ink-3">
         <ShieldCheckIcon size={14} aria-hidden="true" className="mt-px shrink-0" />
-        <span>Read-only · Liber never sees unpulled cards</span>
+        <span>Read-only · unpulled cards stay private</span>
       </p>
     </nav>
   );
@@ -142,7 +142,7 @@ function SignalRow({ signal, selected, onSelect, spaceOf, rowRef }: { signal: Si
             <span className="shrink-0">{urgency.label}</span>
           </span>
           <span className={cn("min-w-0 text-body-sm", selected ? "font-medium text-ink" : "text-ink")}>
-            {signal.subject ? <InertText text={signal.subject} variant="line" source="Subject" /> : <span className="text-ink-3">Words not on this device yet</span>}
+            {signal.subject ? <InertText text={signal.subject} variant="line" source="Subject" /> : <span className="text-ink-3">Not synced yet</span>}
           </span>
           {signal.rule || space || signal.event ? (
             <span className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3">
@@ -169,7 +169,7 @@ function SignalRow({ signal, selected, onSelect, spaceOf, rowRef }: { signal: Si
 
 /** The subject as a headline: sealed words opened only to be shown, as plain text with nothing that can run or link. */
 function SealedHeadline({ signal }: { signal: Signal }) {
-  if (!signal.subject) return <h2 className="text-title-sm font-medium tracking-tight text-ink-3">Its words aren’t on this device right now</h2>;
+  if (!signal.subject) return <h2 className="text-title-sm font-medium tracking-tight text-ink-3">Content not synced</h2>;
   return (
     <h2 translate="no" className="text-title-sm font-medium tracking-tight text-pretty wrap-break-word text-ink">
       {unsealExternalText(signal.subject).replace(/\s+/g, " ").trim()}
@@ -222,22 +222,22 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
         <div className="overflow-hidden rounded-xl bg-raised shadow-floating">
           <p className="flex items-center gap-2 border-b border-line bg-sunken px-5 py-2 text-caption text-ink-3">
             <ShieldWarningIcon size={13} aria-hidden="true" className="shrink-0" />
-            <span>External copy · links never auto-open, and nothing in it is followed</span>
+            <span>External content · links disabled</span>
           </p>
           <div className="flex flex-col gap-5 px-6 pt-5.5 pb-6 max-sheet:px-4">
             <SealedHeadline signal={signal} />
             <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-label">
               <dt className="text-ink-3">From</dt>
-              <dd className="min-w-0 text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : "Not on this device"}</dd>
+              <dd className="min-w-0 text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : "Not synced"}</dd>
               <dt className="text-ink-3">Connector</dt>
               <dd className="text-ink-2">{source.name}</dd>
               <dt className="text-ink-3">Triage</dt>
               <dd className="text-ink-2">{urgency.line}</dd>
             </dl>
             {signal.summary ? (
-              <InertText text={signal.summary} source="Summary, quoted from outside" />
+              <InertText text={signal.summary} source="Summary" />
             ) : (
-              <p className="rounded-sm bg-sunken px-3 py-2.5 text-label text-ink-3 shadow-hairline">Sync the connectors to bring its words back. You can still act on it as it is.</p>
+              <p className="rounded-sm bg-sunken px-3 py-2.5 text-label text-ink-3 shadow-hairline">Sync to load content.</p>
             )}
           </div>
           <SignalActions card={signal} className="border-t border-line bg-wash px-5 py-3" />
@@ -247,7 +247,7 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
             <Kbd>J</Kbd>
             <Kbd>K</Kbd>
           </span>
-          move through the queue. Pull into Liber is the only way its words reach a model.
+          to navigate · Pull into Liber to share with AI.
         </p>
       </div>
     </article>
@@ -340,7 +340,7 @@ export function Triage({ signals, onFocus }: { signals: readonly Signal[]; onFoc
           <Field
             type="search"
             label="Search signals"
-            placeholder="Search source, rule, Space or words"
+            placeholder="Search signals"
             autoComplete="off"
             value={lens.query}
             onChange={(event) => {
@@ -360,7 +360,7 @@ export function Triage({ signals, onFocus }: { signals: readonly Signal[]; onFoc
           </div>
           <p className="flex items-center justify-between gap-3 px-1 text-caption text-ink-3">
             <span className="tabular-nums">
-              {visible.length} of {signals.length} · most urgent first
+              {visible.length} of {signals.length}
             </span>
             {narrowed ? (
               <Button
@@ -399,9 +399,9 @@ export function Triage({ signals, onFocus }: { signals: readonly Signal[]; onFoc
             ))}
           </ul>
         ) : signals.length === 0 ? (
-          <Empty icon={<TrayIcon />} title="Nothing needs you here" line="Go build something. Sync the connectors, or let new cards land as they arrive." />
+          <Empty icon={<TrayIcon />} title="Inbox zero" line="Nothing waiting on you." />
         ) : (
-          <Empty icon={<FunnelSimpleIcon />} title="Nothing matches" line="Loosen a filter or clear the search.">
+          <Empty icon={<FunnelSimpleIcon />} title="No matches" line="Try a different filter or search.">
             <Button
               variant="secondary"
               size="sm"
@@ -428,8 +428,8 @@ export function Triage({ signals, onFocus }: { signals: readonly Signal[]; onFoc
           <div className="grid min-h-full place-items-center px-6">
             <Empty
               icon={<TrayIcon />}
-              title={signals.length === 0 ? "Inbox zero" : "Pick a signal"}
-              line={signals.length === 0 ? "Nothing from outside is waiting on you. Rules keep watching while you work." : "Choose one from the queue, or press J to start at the top."}
+              title={signals.length === 0 ? "Inbox zero" : "Select a signal"}
+              line={signals.length === 0 ? "Nothing waiting on you." : "Pick one from the queue or press J."}
             />
           </div>
         )}

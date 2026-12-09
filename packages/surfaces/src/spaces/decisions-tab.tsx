@@ -60,14 +60,14 @@ function Composer({ space, onDone }: { space: Space; onDone: () => void }) {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-body font-medium text-ink">Log a decision</h2>
-            <p className="mt-0.5 text-label text-ink-3">Leave the direction empty to keep the call open while you weigh it.</p>
+            <h2 className="text-body font-medium text-ink">New decision</h2>
+            <p className="mt-0.5 text-label text-ink-3">Leave decision blank to keep it open.</p>
           </div>
           <IconButton label="Close" icon={<XIcon />} onClick={onDone} />
         </div>
         <Field
-          label="The call"
-          placeholder="The call: Which database backs the realtime layer?"
+          label="Question"
+          placeholder="e.g., Which database backs the realtime layer?"
           autoComplete="off"
           value={title}
           onChange={(event) => {
@@ -76,7 +76,7 @@ function Composer({ space, onDone }: { space: Space; onDone: () => void }) {
           className="w-full"
         />
         <Field
-          label="Chosen direction"
+          label="Decision"
           placeholder="Chosen direction (optional)"
           autoComplete="off"
           value={choice}
@@ -89,8 +89,8 @@ function Composer({ space, onDone }: { space: Space; onDone: () => void }) {
           <Textarea
             label="Rejected alternatives"
             rows={4}
-            placeholder={"Postgres LISTEN/NOTIFY\nA hosted pub/sub"}
-            hint="One per line, or separated by commas."
+            placeholder={"Postgres LISTEN/NOTIFY\nHosted pub/sub"}
+            hint="One per line or comma-separated."
             value={rejected}
             onChange={(event) => {
               setRejected(event.target.value);
@@ -99,8 +99,8 @@ function Composer({ space, onDone }: { space: Space; onDone: () => void }) {
           <Textarea
             label="Rationale"
             rows={4}
-            placeholder="Why this, and what would make you change your mind."
-            hint="Markdown. Future you reads this first."
+            placeholder="Trade-offs and reasoning"
+            hint="Markdown"
             value={rationale}
             onChange={(event) => {
               setRationale(event.target.value);
@@ -109,7 +109,7 @@ function Composer({ space, onDone }: { space: Space; onDone: () => void }) {
         </div>
         <div className="flex items-center gap-2 border-t border-line pt-4">
           <Button type="submit" variant="primary" size="sm" icon={<SignpostIcon />} disabled={!question}>
-            {choice.trim() ? "Log decision" : "Open the call"}
+            {choice.trim() ? "Save decision" : "Open decision"}
           </Button>
           <Button variant="ghost" size="sm" onClick={onDone}>
             Cancel
@@ -168,7 +168,7 @@ function DecisionRecord({ decision, number }: { decision: Decision; number: numb
               >
                 <Field
                   label={`Chosen direction for ${title}`}
-                  placeholder="No direction yet. Record the choice"
+                  placeholder="Record decision"
                   autoComplete="off"
                   value={choosing}
                   onChange={(event) => {
@@ -352,8 +352,8 @@ export function DecisionsTab({ space, decisions, composing, onComposingChange }:
         <Card variant="inset" padding="none">
           <Empty
             icon={<SignpostIcon />}
-            title={filter === "all" ? "No calls logged" : `Nothing ${DECISION_STATE[filter].label.toLowerCase()}`}
-            line="Write the big calls down with what you turned down and why. Nothing gets decided twice."
+            title={filter === "all" ? "No decisions yet" : `No ${DECISION_STATE[filter].label.toLowerCase()} decisions`}
+            line="Record key choices, rejected options, and rationale."
           >
             <Button
               variant="secondary"

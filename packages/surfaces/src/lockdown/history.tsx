@@ -11,8 +11,8 @@ import type { Preset } from "./presets";
 type Verdict = "holding" | "completed" | "extended";
 
 const VERDICT: Readonly<Record<Verdict, string>> = {
-  holding: "Holding",
-  completed: "Ran its time",
+  holding: "Active",
+  completed: "Completed",
   extended: "Extended",
 };
 
@@ -24,10 +24,10 @@ function verdictOf(entry: LockdownHistoryEntry, now: number): Verdict {
 }
 
 const ENFORCER: Readonly<Record<string, { readonly name: string; readonly line: string }>> = {
-  hosts: { name: "Hosts file", line: "Points every blocked site at nowhere, for every browser and app on the PC." },
-  "windows-guard": { name: "Windows guard", line: "The service that holds the lock and the gauntlet, and outlives a restart." },
-  "dev-simulator": { name: "Dev simulator", line: "The server is standing in for a guard. Nothing on a PC is blocked." },
-  "dry-run": { name: "Dry run", line: "The guard is running without touching the system: it records what it would block." },
+  hosts: { name: "Hosts file", line: "Blocks domains system-wide via hosts file." },
+  "windows-guard": { name: "Windows guard", line: "Local service enforcing locks across restarts." },
+  "dev-simulator": { name: "Dev simulator", line: "Server simulator. No local blocking." },
+  "dry-run": { name: "Dry run", line: "Logs blocks without modifying the system." },
 };
 
 const enforcerOf = (name: string) => ENFORCER[name] ?? { name: name.replace(/[-_]/g, " ").replace(/^\w/, (c) => c.toUpperCase()), line: "Reported by the guard." };
@@ -95,14 +95,14 @@ export function HistoryTab({
   const longest = sessions.reduce((max, entry) => Math.max(max, entry.minutes), 0);
   const offline = status === "pc_offline";
   const guard = offline
-    ? { value: "Offline", caption: "Your PC hasn’t answered", tone: "attention" as const }
+    ? { value: "Offline", caption: "PC offline", tone: "attention" as const }
     : system === null
-      ? { value: "Checking", caption: "Asking the server", tone: "plain" as const }
+      ? { value: "Checking", caption: "Connecting…", tone: "plain" as const }
       : system.lockdown.mode === "simulate"
-        ? { value: "Simulated", caption: "Dev guard inside the server", tone: "accent" as const }
+        ? { value: "Simulated", caption: "Dev simulator", tone: "accent" as const }
         : system.lockdown.guardConnected
-          ? { value: "Connected", caption: system.lockdown.guardDevice ?? "Guard on your PC", tone: "positive" as const }
-          : { value: "Waiting", caption: "Edits queue until the PC is back", tone: "attention" as const };
+          ? { value: "Connected", caption: system.lockdown.guardDevice ?? "Local PC guard", tone: "positive" as const }
+          : { value: "Waiting", caption: "Queued until PC reconnects", tone: "attention" as const };
   const enforcers = offline ? [] : status.enforcers;
   const healthy = enforcers.filter((each) => each.healthy).length;
 
@@ -110,34 +110,34 @@ export function HistoryTab({
     <div className="flex flex-col gap-7">
       <MetricGrid>
         <MetricTile
-          label="Sessions logged"
+          label="Sessions"
           icon={<StackIcon size={14} />}
           value={String(sessions.length)}
           caption={extensions > 0 ? `${String(extensions)} extended` : "None extended"}
         />
         <MetricTile
-          label="Total locked time"
+          label="Locked time"
           icon={<ClockCountdownIcon size={14} />}
           value={durationShort(lockedMinutes)}
-          caption={longest > 0 ? `Longest ${durationShort(longest)}` : "Nothing locked yet"}
+          caption={longest > 0 ? `Longest ${durationShort(longest)}` : "No sessions yet"}
           tone={lockedMinutes > 0 ? "accent" : "plain"}
         />
         <MetricTile
-          label="Clean completions"
+          label="Completed"
           icon={<TargetIcon size={14} />}
           value={String(finished.length)}
           unit={sessions.length > 0 ? `of ${String(sessions.length)}` : undefined}
-          caption={sessions.length > 0 ? `${String(Math.round((finished.length / sessions.length) * 100))}% ran their full time` : "Start one to begin a record"}
+          caption={sessions.length > 0 ? `${String(Math.round((finished.length / sessions.length) * 100))}% finished` : "No sessions yet"}
           tone={finished.length > 0 ? "positive" : "plain"}
         />
-        <MetricTile label="Guard status" icon={<ShieldCheckIcon size={14} />} value={guard.value} caption={guard.caption} tone={guard.tone} />
+        <MetricTile label="Guard" icon={<ShieldCheckIcon size={14} />} value={guard.value} caption={guard.caption} tone={guard.tone} />
       </MetricGrid>
 
       <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
-        <Panel label="Session ledger">
+        <Panel label="History">
           <PanelHead
-            title="Session ledger"
-            line={history.length > 0 ? `The last ${String(history.length)} entries, newest first. The server keeps forty.` : "Sessions you start land here."}
+            title="History"
+            line={history.length > 0 ? `Last ${String(history.length)} entries (max 40).` : "No sessions yet."}
           />
           <div className="mt-3.5">
             {history.length > 0 ? (
@@ -147,15 +147,15 @@ export function HistoryTab({
                 ))}
               </ol>
             ) : (
-              <p className="border-t border-line px-5 py-6 text-label text-ink-3">No sessions yet. Arm one from Control and it is logged here.</p>
+              <p className="border-t border-line px-5 py-6 text-label text-ink-3">No sessions logged yet.</p>
             )}
           </div>
         </Panel>
 
-        <Panel label="Enforcer health">
+        <Panel label="Enforcers">
           <PanelHead
-            title="Enforcer health"
-            line={offline ? "Your PC is offline, so the guard can’t report." : enforcers.length === 0 ? "No enforcers reported yet." : `${String(healthy)} of ${String(enforcers.length)} holding.`}
+            title="Enforcers"
+            line={offline ? "PC offline." : enforcers.length === 0 ? "None reported." : `${String(healthy)} of ${String(enforcers.length)} healthy.`}
             trailing={<HeartbeatIcon size={16} aria-hidden="true" className="text-ink-3" />}
           />
           <div className="mt-3.5">
@@ -172,7 +172,7 @@ export function HistoryTab({
                         <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
                           {known.name}
                           <span className={enforcer.healthy ? "text-caption font-regular text-ink-3" : "text-caption font-regular text-attention-text"}>
-                            {enforcer.healthy ? "Holding" : "Needs a look"}
+                            {enforcer.healthy ? "Healthy" : "Check"}
                           </span>
                         </p>
                         <p className="mt-0.5 text-caption text-ink-3">{known.line}</p>
@@ -185,7 +185,7 @@ export function HistoryTab({
             {!offline && status.integrity === "recovered" ? (
               <p className="flex items-start gap-2 border-t border-line px-5 py-3.5 text-caption text-ink-3">
                 <ArrowClockwiseIcon size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
-                The guard recovered its state after a restart. Nothing was loosened.
+                State recovered after restart.
               </p>
             ) : null}
             {system?.lockdown.lastReplicaAt ? (

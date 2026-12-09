@@ -32,7 +32,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: "focus" as PresetId,
     name: "Deep Code",
-    line: "Feeds and video off. The editor, docs and your dev servers stay up.",
+    line: "Blocks social feeds and video.",
     domains: ["x.com", "twitter.com", "youtube.com", "reddit.com", "twitch.tv"],
     processes: [],
     allowUrls: [],
@@ -42,7 +42,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: "writing" as PresetId,
     name: "Writing",
-    line: "Every inbox and chat goes quiet too. Just the page.",
+    line: "Blocks feeds, video, and chat.",
     domains: ["x.com", "reddit.com", "youtube.com", "news.ycombinator.com", "discord.com"],
     processes: [],
     allowUrls: [],
@@ -52,7 +52,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: "bedtime" as PresetId,
     name: "Bedtime",
-    line: "Nothing bright and endless after dark. Sleep is the work.",
+    line: "Blocks entertainment sites overnight.",
     domains: ["youtube.com", "twitch.tv", "x.com", "reddit.com", "store.steampowered.com"],
     processes: [],
     allowUrls: [],
@@ -81,7 +81,7 @@ export function presetsFrom(config: LockdownConfig | null): readonly Preset[] {
 export const presetName = (id: string, presets: readonly Preset[] = PRESETS): string =>
   presets.find((preset) => preset.id === id)?.name ?? PRESETS.find((preset) => preset.id === id)?.name ?? id.replace(/[-_]/g, " ");
 
-export const EXACT_PATH_NOTE = "Apps are matched by exact path, never by name, so your dev javaw.exe is never touched.";
+export const EXACT_PATH_NOTE = "Apps match by full .exe path only, so dev runtimes aren’t affected.";
 
 /** A Windows app written as its full path, which is the only way the guard will match it. */
 export const isFullPath = (value: string): boolean => /^[a-z]:[\\/]/i.test(value) || value.startsWith("\\\\");
@@ -131,11 +131,11 @@ export function useTighten(): { readonly busy: boolean; run(edits: NonEmpty<Tigh
     setBusy(true);
     try {
       const result = bridge.role === "remote" ? await bridge.tighten(capped) : (await bridge.apply(edits), "applied" as const);
-      const said = result === "applied" ? done : "Queued for your PC. It locks the moment it’s back.";
-      toast(cut ? `${said} Capped at ${String(CAP_HOURS)} hours from now.` : said);
+      const said = result === "applied" ? done : "Queued until your PC reconnects.";
+      toast(cut ? `${said} Capped at ${String(CAP_HOURS)} hours.` : said);
       return result === "applied" ? "applied" : "queued";
     } catch {
-      toast("That didn’t reach the guard. Nothing changed.");
+      toast("Couldn’t reach the guard.");
       return "failed";
     } finally {
       setBusy(false);

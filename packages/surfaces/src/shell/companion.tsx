@@ -51,7 +51,7 @@ function MessageRow({ message, thought }: { message: LedgerMessage; thought: Fin
         toast(report.needsReview.length > 0 ? `Forgotten. ${String(report.needsReview.length)} things it shaped are marked for review.` : "Forgotten.");
       })
       .catch(() => {
-        toast("That didn’t reach the server. Try again.");
+        toast("Couldn’t reach the server. Try again.");
       });
   };
   return (
@@ -65,13 +65,13 @@ function MessageRow({ message, thought }: { message: LedgerMessage; thought: Fin
       {message.label === "external" && from === "liber" ? (
         <p className="flex items-center gap-1.5 text-caption text-ink-3">
           <ShieldWarningIcon size={13} aria-hidden="true" />
-          Written with outside words in view
+          Based on external content
         </p>
       ) : null}
       {rest.map((part, index) => (
         <PartView key={String(index)} part={part} />
       ))}
-      {message.interrupted ? <p className="text-caption text-ink-3">Stopped before it finished.</p> : null}
+      {message.interrupted ? <p className="text-caption text-ink-3">Stopped early.</p> : null}
       {durable ? (
         <span
           className={cn(
@@ -106,11 +106,11 @@ function useTurns(channel: ChatChannel, context: ViewContext) {
           const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
           setThoughts((map) => new Map(map).set(id, { steps: [...steps.values()], seconds }));
         } else if (ev.ev === "interrupted") {
-          toast(ev.why === "backend_lost" ? "Liber lost its connection mid-answer." : "Liber stopped.");
+          toast(ev.why === "backend_lost" ? "Connection lost." : "Stopped.");
         }
       }
     } catch {
-      toast("Liber couldn’t answer. Check the connection and try again.");
+      toast("Couldn’t reach Liber. Check your connection.");
     }
   };
 
@@ -352,10 +352,10 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
       .cleanReset()
       .then(() => {
         turns.clear();
-        toast("Clean slate. Outside words are out of this chat.");
+        toast("Chat reset. External content cleared.");
       })
       .catch(() => {
-        toast("That didn’t reach the server. Try again.");
+        toast("Couldn’t reach the server. Try again.");
       });
   };
 
@@ -389,8 +389,8 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
                   Clean reset
                 </Button>
               ) : null}
-              <Tooltip label="Liber Brain & Persona" shortcut="Ctrl ,">
-                <IconButton label="Liber Brain & Persona" icon={<SlidersHorizontalIcon />} onClick={openSettings} />
+              <Tooltip label="Liber settings" shortcut="Ctrl ,">
+                <IconButton label="Liber settings" icon={<SlidersHorizontalIcon />} onClick={openSettings} />
               </Tooltip>
               <Tooltip label="Hide Liber" shortcut="Ctrl L">
                 <IconButton
@@ -412,7 +412,7 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
           <div className="px-2.5 pt-1 pb-3">
             <Composer
               label="Message Liber"
-              placeholder={locked ? "Tell Liber what’s pulling you" : "Ramble to Liber"}
+              placeholder={locked ? "What’s pulling your focus?" : "Ask Liber…"}
               disabled={activeTurn.running}
               listening={listening}
               onListeningChange={setListening}
@@ -427,11 +427,11 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
           {taint === "tainted" ? (
             <p className="arrive flex items-start gap-2 rounded-sm bg-accent-soft px-3 py-2.5 text-label text-accent-text">
               <ShieldWarningIcon size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
-              Outside words are in this chat, so I’ll ask before changing anything. A clean reset clears them.
+              External content is in this chat. Liber will ask before making changes.
             </p>
           ) : null}
           {messages.length === 0 && !activeTurn.running ? (
-            <p className="self-center py-6 text-center text-label text-ink-3">Say anything. A plan, a worry, a half-thought.</p>
+            <p className="self-center py-6 text-center text-label text-ink-3">Ask a question, plan your day, or work through a problem.</p>
           ) : null}
           {messages.map((message) => (
             <MessageRow key={message.id} message={message} thought={turns.thoughts.get(message.id)} />

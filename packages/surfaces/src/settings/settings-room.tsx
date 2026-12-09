@@ -17,9 +17,9 @@ import { WorkspaceTab } from "./workspace-tab";
 const TABS_ID = "settings";
 
 const TABS: readonly (TabItem & { readonly id: SettingsTab; readonly subtitle: string })[] = [
-  { id: "brain", label: "AI Brain & Providers", icon: <BrainIcon />, subtitle: "Which models Liber thinks with, and whether they answer." },
-  { id: "persona", label: "Liber Persona & Prompt", icon: <UserFocusIcon />, subtitle: "Who Liber is talking to, how it sounds, and how it acts in each room." },
-  { id: "workspace", label: "Workspace & Shortcuts", icon: <KeyboardIcon />, subtitle: "Scenery, the frame around your rooms, and every key that matters." },
+  { id: "brain", label: "Models", icon: <BrainIcon />, subtitle: "Model routing and API keys." },
+  { id: "persona", label: "Persona", icon: <UserFocusIcon />, subtitle: "Liber's voice, profile, and room instructions." },
+  { id: "workspace", label: "Workspace", icon: <KeyboardIcon />, subtitle: "Scenery, layout, and shortcuts." },
 ];
 
 const isSettingsTab = (id: string): id is SettingsTab => TABS.some((tab) => tab.id === id);
@@ -31,7 +31,7 @@ function TabBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeof us
   if (settings === null) {
     if (loading) return <SettingsSkeleton />;
     return (
-      <Empty icon={<CloudSlashIcon />} title="Settings aren’t reachable" line={error ?? "Liberty’s server didn’t answer. Your rooms still work here and sync when it’s back."}>
+      <Empty icon={<CloudSlashIcon />} title="Server unreachable" line={error ?? "Couldn't load settings. Local changes will sync when reconnected."}>
         <Button
           variant="secondary"
           size="sm"

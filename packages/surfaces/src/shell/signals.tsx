@@ -72,8 +72,8 @@ export interface UrgencyLook {
 }
 
 export const URGENCY: Readonly<Record<Urgency, UrgencyLook>> = {
-  now: { label: "Now", tone: "accent", dot: "accent", rank: 0, line: "Needs you now" },
-  soon: { label: "Soon", tone: "attention", dot: "attention", rank: 1, line: "Today, when you surface" },
+  now: { label: "Now", tone: "accent", dot: "accent", rank: 0, line: "Urgent" },
+  soon: { label: "Soon", tone: "attention", dot: "attention", rank: 1, line: "Today" },
   fyi: { label: "FYI", tone: "plain", dot: "positive", rank: 2, line: "No reply needed" },
 };
 
@@ -144,10 +144,10 @@ export function useSignalActions(card: Signal) {
       .pull(card.id)
       .then(() => {
         openLiber();
-        toast("Pulled in. Liber treats it as outside words and asks before acting.");
+        toast("Pulled into Liber.");
       })
       .catch(() => {
-        toast("That didn’t reach the server. Try again.");
+        toast("Couldn’t reach the server. Try again.");
       })
       .finally(() => {
         setPulling(false);
@@ -170,10 +170,10 @@ export function useSignalActions(card: Signal) {
     store
       .forget({ kind: "card", id: card.id })
       .then(() => {
-        toast("Forgotten everywhere. It won’t come back on the next sync.");
+        toast("Forgotten.");
       })
       .catch(() => {
-        toast("That didn’t reach the server. Try again.");
+        toast("Couldn’t reach the server. Try again.");
       });
   };
 
@@ -193,7 +193,7 @@ export function SignalActions({ card, className }: { card: Signal; className?: s
       </Button>
       <span className="flex-1" />
       <Button variant={confirming ? "danger" : "ghost"} size="sm" icon={<EraserIcon />} onClick={forget}>
-        {confirming ? "Forget for good" : "Forget"}
+        {confirming ? "Confirm forget" : "Forget"}
       </Button>
     </div>
   );
@@ -241,18 +241,18 @@ export function SignalCard({ card, inSpace = false }: { card: Signal; inSpace?: 
               <InertText text={card.subject} source="Subject" className="bg-transparent px-0 py-0 shadow-none" />
             </div>
           ) : (
-            <p className="text-label text-ink-3">Its words aren’t on this device right now. Sync to read them, or act on it as it is.</p>
+            <p className="text-label text-ink-3">Not synced yet.</p>
           )}
-          {card.summary ? <InertText text={card.summary} source="Summary, quoted from outside" /> : null}
+          {card.summary ? <InertText text={card.summary} source="Summary" /> : null}
 
           <p className="flex items-center gap-1.5 text-caption text-ink-3">
             <FunnelSimpleIcon size={12} aria-hidden="true" />
             {card.rule ? (
               <span>
-                Matched rule: <span className="font-medium text-ink-2">{card.rule}</span>
+                Rule: <span className="font-medium text-ink-2">{card.rule}</span>
               </span>
             ) : (
-              <span>No rule matched, so it waits quietly.</span>
+              <span>No matching rule</span>
             )}
           </p>
         </div>

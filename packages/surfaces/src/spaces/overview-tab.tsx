@@ -39,9 +39,9 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
   };
   return (
     <Panel
-      title="Space brief"
+      title="Brief"
       icon={<CompassIcon size={16} />}
-      note={editing ? "Markdown. Liber reads this before it answers in this space." : body.brief ? `${plural(wordCount(body.brief), "word")}` : "Not written yet"}
+      {...(editing ? { note: "Markdown" } : body.brief ? { note: plural(wordCount(body.brief), "word") } : {})}
       actions={
         editing ? (
           <>
@@ -80,8 +80,8 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
             autoGrow
             rows={7}
             value={draft}
-            placeholder={`# ${space.fields.name}\n\nWhat this space is for, what done looks like, and what to protect.`}
-            hint="Ctrl Enter saves."
+            placeholder={`# ${space.fields.name}\n\nGoals, scope, and current focus.`}
+            hint="Ctrl+Enter to save"
             onChange={(event) => {
               setDraft(event.target.value);
             }}
@@ -100,7 +100,7 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
             text={body.brief}
             empty={
               <p className="text-body text-pretty text-ink-3">
-                No brief yet. Write what {space.fields.name} is for and what done looks like, so every task, doc and answer from Liber pulls the same way.
+                No brief yet. Add goals and context for {space.fields.name}.
               </p>
             }
           />
@@ -181,27 +181,25 @@ export function OverviewTab({ space, body, tasks, decisions, notes, signals, onT
   const calls = decisions.filter(isOpenDecision);
   const urgent = signals.filter((signal) => signal.urgency === "now").length;
   const keyCalls = decisions.toSorted((a, b) => Number(isOpenDecision(b)) - Number(isOpenDecision(a)) || newestFirst(a, b)).slice(0, 3);
-  const words = notes.reduce((sum, note) => sum + wordCount(note.body), 0);
 
   return (
     <div className="flex flex-col gap-6">
       <MetricGrid>
-        <MetricTile label="Open tasks" value={open.length} icon={<CheckSquareIcon size={14} />} caption={micro > 0 ? `${String(micro)} small, for while you wait` : `${plural(tasks.length - open.length, "task")} done`} />
+        <MetricTile label="Open tasks" value={open.length} icon={<CheckSquareIcon size={14} />} caption={micro > 0 ? `${String(micro)} micro` : `${String(tasks.length - open.length)} done`} />
         <MetricTile
           label="In progress"
           value={doing.length}
           tone={doing.length > 0 ? "accent" : "plain"}
           icon={<LightningIcon size={14} />}
-          caption={doing[0] ? doing[0].fields.title : "Nothing started"}
+          caption={doing[0] ? doing[0].fields.title : "None active"}
         />
-        <MetricTile label="Open decisions" value={calls.length} icon={<SignpostIcon size={14} />} caption={`${plural(decisions.length, "call")} logged`} />
+        <MetricTile label="Open decisions" value={calls.length} icon={<SignpostIcon size={14} />} caption={`${String(decisions.length)} logged`} />
         <MetricTile
-          label="Docs & signals"
+          label="Docs"
           value={notes.length}
-          unit={notes.length === 1 ? "doc" : "docs"}
           tone={urgent > 0 ? "attention" : "plain"}
           icon={<FileTextIcon size={14} />}
-          caption={`${plural(signals.length, "signal")}, ${String(urgent)} urgent · ${String(words)} words`}
+          caption={`${plural(signals.length, "signal")}${urgent > 0 ? ` · ${String(urgent)} urgent` : ""}`}
         />
       </MetricGrid>
 
@@ -209,10 +207,10 @@ export function OverviewTab({ space, body, tasks, decisions, notes, signals, onT
         <div className="flex min-w-0 flex-col gap-6">
           <Brief space={space} body={body} />
           <Panel
-            title="Active focus"
+            title="Active tasks"
             icon={<LightningIcon size={16} />}
             count={open.length}
-            note={doing.length > 0 ? `${plural(doing.length, "task")} in progress` : "Start the one that moves this space most"}
+            {...(doing.length > 0 ? { note: `${String(doing.length)} in progress` } : {})}
             actions={
               <SeeAll
                 onClick={() => {
@@ -230,7 +228,7 @@ export function OverviewTab({ space, body, tasks, decisions, notes, signals, onT
                 ))}
               </ul>
             ) : (
-              <PanelEmpty>Nothing open in {space.fields.name}. Add the next move, or ask Liber to break the big one down.</PanelEmpty>
+              <PanelEmpty>No open tasks in {space.fields.name}.</PanelEmpty>
             )}
             <TaskAdd spaceId={space.id} placeholder={`Add a task to ${space.fields.name}`} sizable />
           </Panel>
@@ -274,7 +272,7 @@ export function OverviewTab({ space, body, tasks, decisions, notes, signals, onT
                 })}
               </ul>
             ) : (
-              <PanelEmpty>No calls logged. Write the big ones down with what you turned down: future you will ask.</PanelEmpty>
+              <PanelEmpty>No decisions logged yet.</PanelEmpty>
             )}
           </Panel>
 
@@ -299,7 +297,7 @@ export function OverviewTab({ space, body, tasks, decisions, notes, signals, onT
                 ))}
               </ul>
             ) : (
-              <PanelEmpty>Nothing from your connectors for this space. When something lands, it shows here, sealed and inert.</PanelEmpty>
+              <PanelEmpty>No signals routed to this space.</PanelEmpty>
             )}
           </Panel>
 
@@ -307,8 +305,8 @@ export function OverviewTab({ space, body, tasks, decisions, notes, signals, onT
             <h2 className="mx-0.5 text-caption font-medium text-ink-3">Quick actions</h2>
             <QuickAction
               icon={<TreeStructureIcon />}
-              title="Ask Liber to architect the roadmap"
-              line="Milestones, risks and the next three moves"
+              title="Draft roadmap with Liber"
+              line="Milestones, risks, and next steps"
               onClick={() => {
                 const focus = open
                   .slice(0, 5)
@@ -319,12 +317,12 @@ export function OverviewTab({ space, body, tasks, decisions, notes, signals, onT
                 );
               }}
             />
-            <QuickAction icon={<FilePlusIcon />} title="New doc" line="A Markdown page in this space" onClick={onNewDoc} />
-            <QuickAction icon={<SignpostIcon />} title="Log a decision" line="The call, the choice and what you turned down" onClick={onLogDecision} />
+            <QuickAction icon={<FilePlusIcon />} title="New doc" line="Markdown document" onClick={onNewDoc} />
+            <QuickAction icon={<SignpostIcon />} title="Log decision" line="Choice, alternatives, and rationale" onClick={onLogDecision} />
             <QuickAction
               icon={<ChatCircleDotsIcon />}
-              title={`What should I do next in ${space.fields.name}?`}
-              line="Liber weighs open work against the brief"
+              title="What's next?"
+              line="Ask Liber to prioritize open tasks"
               onClick={() => {
                 ask(`Looking at my ${space.fields.name} space, what is the single most valuable thing I should do next, and why?`);
               }}

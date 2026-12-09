@@ -12,14 +12,14 @@ interface Look {
 }
 
 export const PRESENCE_LOOK: Readonly<Record<Presence, Look>> = {
-  resting: { avatar: "idle", line: "Here when you need me" },
+  resting: { avatar: "idle", line: "Ready" },
   listening: { avatar: "listening", line: "Listening" },
-  thinking: { avatar: "thinking", line: "Thinking it through" },
-  watching: { avatar: "watching", line: "Watching your agents with you" },
-  needs_you: { avatar: "watching", line: "An agent is waiting on your answer" },
-  careful: { avatar: "idle", line: "Outside words are in this chat, so I ask first" },
-  locked: { avatar: "idle", line: "Holding the line with you" },
-  offline: { avatar: "idle", line: "Offline. Changes wait on this device" },
+  thinking: { avatar: "thinking", line: "Thinking" },
+  watching: { avatar: "watching", line: "Watching agents" },
+  needs_you: { avatar: "watching", line: "Agent needs input" },
+  careful: { avatar: "idle", line: "External content in chat" },
+  locked: { avatar: "idle", line: "Lockdown active" },
+  offline: { avatar: "idle", line: "Offline · saved locally" },
 };
 
 export function LiberAvatar({ presence, size = "md" }: { presence: Presence; size?: PresenceSize }) {

@@ -10,17 +10,17 @@ import { SettingRow, SettingsCard } from "./parts";
 
 /** The two rooms that keep a picture across the top. The workbenches stay plain. */
 const SCENIC: readonly { readonly room: RailRoom; readonly line: string }[] = [
-  { room: "today", line: "The morning view over your plan." },
-  { room: "lockdown", line: "The night you hold the line in." },
+  { room: "today", line: "Today header" },
+  { room: "lockdown", line: "Lockdown backdrop" },
 ];
 
 const SHORTCUTS: readonly { readonly keys: readonly string[]; readonly words: string; readonly where?: string }[] = [
-  { keys: ["Ctrl", "K"], words: "Search, jump, or capture a task" },
-  { keys: ["Ctrl", "L"], words: "Show or hide Liber" },
-  { keys: ["Ctrl", "\\"], words: "Fold or open the sidebar" },
+  { keys: ["Ctrl", "K"], words: "Search or quick capture" },
+  { keys: ["Ctrl", "L"], words: "Toggle Liber" },
+  { keys: ["Ctrl", "\\"], words: "Toggle sidebar" },
   { keys: ["Ctrl", ","], words: "Open Settings" },
-  { keys: ["1–4"], words: "Grade a drill card", where: "Learn" },
-  { keys: ["Esc"], words: "Close Liber, a popover, or the search" },
+  { keys: ["1–4"], words: "Grade drill card", where: "Learn" },
+  { keys: ["Esc"], words: "Close overlay" },
 ];
 
 function SceneryCard({ room, line }: { room: RailRoom; line: string }) {
@@ -82,7 +82,7 @@ export function WorkspaceTab() {
 
   return (
     <div className="flex flex-col gap-10">
-      <WorkbenchSection title="Scenery" description="Today and Lockdown keep a picture across the top. Spaces, Learn, Inbox and Settings stay plain, so the work is the view.">
+      <WorkbenchSection title="Scenery">
         <div className="grid grid-cols-2 gap-4 @max-split/horizon:grid-cols-1">
           {SCENIC.map((each) => (
             <SceneryCard key={each.room} room={each.room} line={each.line} />
@@ -90,21 +90,21 @@ export function WorkspaceTab() {
         </div>
       </WorkbenchSection>
 
-      <WorkbenchSection title="Layout" description="How the frame around your rooms opens. Liberty remembers each choice on this device.">
+      <WorkbenchSection title="Layout">
         <SettingsCard>
           <SettingRow
-            title="Fold the sidebar to a rail"
-            description="Icons only, with names on hover, for the widest rooms. Ctrl \ switches it anywhere."
-            control={<Switch label="Fold the sidebar to a rail" checked={sidebarCollapsed} onCheckedChange={setSidebarCollapsed} />}
+            title="Collapsed sidebar"
+            description="Show icons only (Ctrl \)."
+            control={<Switch label="Collapsed sidebar" checked={sidebarCollapsed} onCheckedChange={setSidebarCollapsed} />}
           />
           <SettingRow
-            title="Liber beside the room"
-            description="Keep Liber’s panel open on the right. Ctrl L shows or hides it from anywhere."
-            control={<Switch label="Show Liber beside the room" checked={drawer} onCheckedChange={setDrawer} />}
+            title="Show Liber panel"
+            description="Keep Liber open beside the current room (Ctrl L)."
+            control={<Switch label="Show Liber panel" checked={drawer} onCheckedChange={setDrawer} />}
           />
           <SettingRow
             title="Liber panel width"
-            description="Drag the panel’s left edge to any width, or focus it and use the arrow keys. A double-click on the edge resets it."
+            description="Drag the left edge to resize, or double-click to reset."
             control={
               <>
                 <span className="inline-flex h-8 items-baseline gap-1 rounded-full bg-sunken px-3 pt-1.5 text-label shadow-hairline">
@@ -120,7 +120,7 @@ export function WorkspaceTab() {
                     setDrawerWidth(DEFAULT_DRAWER_WIDTH);
                   }}
                 >
-                  Reset to {DEFAULT_DRAWER_WIDTH}
+                  Reset
                 </Button>
               </>
             }
@@ -128,7 +128,7 @@ export function WorkspaceTab() {
         </SettingsCard>
       </WorkbenchSection>
 
-      <WorkbenchSection title="Keyboard shortcuts" description="Every one works from any room.">
+      <WorkbenchSection title="Shortcuts">
         <Card padding="none" clip className="grid grid-cols-2 @max-split/horizon:grid-cols-1">
           <ul className="divide-y divide-line">
             {SHORTCUTS.slice(0, half).map((shortcut) => (

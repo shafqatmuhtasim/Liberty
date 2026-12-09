@@ -41,7 +41,7 @@ function Extend({ lock }: { lock: Locked }) {
           {each.label}
         </Button>
       ))}
-      <span className="text-label text-ink-3">Tighten any time. It never loosens from here.</span>
+      <span className="text-label text-ink-3">You can extend time, not shorten it.</span>
     </div>
   );
 }
@@ -58,7 +58,7 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
     else if (input.in === "never_mind") setAsked(false);
   };
 
-  if (gauntlet) return <Gauntlet stage={gauntlet.stage} send={send} title="Leaving early" note="Folding early goes in your weekly review" />;
+  if (gauntlet) return <Gauntlet stage={gauntlet.stage} send={send} title="Unlock early" note="Logged in weekly review" />;
 
   if (!asked) {
     return (
@@ -76,24 +76,23 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
           void bridge
             .apply([{ edit: "lock.release" }])
             .catch(() => {
-              toast("The guard didn’t answer. Still locked in.");
+              toast("Guard didn’t respond. Still locked.");
             })
             .finally(() => {
               setStarting(false);
             });
         }}
       >
-        Need to fold early?
+        Unlock early
       </Button>
     );
   }
 
   return (
     <div className="arrive max-w-xl rounded-xl bg-glass-strong px-5 py-4.5 shadow-floating backdrop-blur-veil">
-      <h2 className="text-label font-medium text-ink">The way out runs at your PC</h2>
+      <h2 className="text-label font-medium text-ink">Unlock from your PC</h2>
       <p className="mt-2 text-body-sm text-ink-2">
-        This device can only tighten. To leave early, sit at the PC keyboard: a cool-down, a typed confession, a word from Liber and a ten-second hold. In a real
-        emergency the PC’s break-glass track opens it, and that lands in your weekly review.
+        This device can only extend locks. Early unlock requires your PC keyboard (cooldown, phrase, prompt, and 10-second hold).
       </p>
       <Button
         variant="light"
@@ -103,7 +102,7 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
           setAsked(false);
         }}
       >
-        Stay locked in
+        Stay locked
       </Button>
     </div>
   );
@@ -129,7 +128,7 @@ export function FocusCurtain({ lock, now, gauntlet, presets }: { lock: Locked; n
       <BigClock seconds={(until - now) / 1000} label="Time left locked in" tone="live" />
       {lock.why ? <p className="mt-3 max-w-prose text-body-lg text-ink-2">“{lock.why}”</p> : null}
       <p className="mt-2 text-label text-ink-3">
-        Opens by itself at <span className="font-medium text-ink-2 tabular-nums">{hhmm(until)}</span>
+        Ends at <span className="font-medium text-ink-2 tabular-nums">{hhmm(until)}</span>
         <span className="tabular-nums"> · {minutesIn} min in</span>
       </p>
       <Meter

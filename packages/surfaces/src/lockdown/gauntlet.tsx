@@ -27,7 +27,7 @@ function Stay({ send }: { send: (input: GauntletInput) => void }) {
         send({ in: "never_mind" });
       }}
     >
-      Never mind, stay locked in
+      Stay locked
     </Button>
   );
 }
@@ -48,12 +48,12 @@ function Cooldown({ view, send }: ViewProps<"cooldown">) {
   return (
     <>
       <p className="mt-4 text-label text-ink-2">
-        {view.why}. You lasted <span className="tabular-nums">{view.minutesLasted}</span> minutes. Most urges fade in five.
+        {view.why}. <span className="tabular-nums">{view.minutesLasted}</span> min elapsed.
       </p>
       <Counter label="Cool-off time left" value={clock(view.secondsLeft)} size="lg" className="mt-2" />
       <Actions
         send={send}
-        note={waiting ? "Wait it out to keep going" : "You waited. Still want out?"}
+        note={waiting ? "Wait to continue" : "Ready"}
         onward={
           <Button
             variant="secondary"
@@ -63,7 +63,7 @@ function Cooldown({ view, send }: ViewProps<"cooldown">) {
               send({ in: "next" });
             }}
           >
-            Keep going
+            Continue
           </Button>
         }
       />
@@ -76,7 +76,7 @@ function Confession({ view, send }: ViewProps<"confession">) {
   const done = view.accepted >= view.phrase.length;
   return (
     <>
-      <p className="mt-4 text-label text-ink-2">Type it word for word. Paste is off.</p>
+      <p className="mt-4 text-label text-ink-2">Type the exact phrase below. Paste is disabled.</p>
       <p className="mt-2 text-body text-ink-3">{view.phrase}</p>
       <Field
         variant="lock"
@@ -93,13 +93,13 @@ function Confession({ view, send }: ViewProps<"confession">) {
         }}
         onPaste={(event) => {
           event.preventDefault();
-          toast("No pasting. Type every letter of it.");
+          toast("Paste is disabled.");
         }}
       />
       <Meter label="Sentence typed" value={(view.accepted / Math.max(1, view.phrase.length)) * 100} segments={32} size="sm" className="mt-3" />
       <Actions
         send={send}
-        note="Finish the sentence to keep going"
+        note="Finish typing to continue"
         onward={
           <Button
             variant="secondary"
@@ -109,7 +109,7 @@ function Confession({ view, send }: ViewProps<"confession">) {
               send({ in: "next" });
             }}
           >
-            Keep going
+            Continue
           </Button>
         }
       />
@@ -127,7 +127,7 @@ function Roast({ view, send }: ViewProps<"roast">) {
       </div>
       <Actions
         send={send}
-        note={view.secondsLeft > 0 ? `Read it. ${clock(view.secondsLeft)}` : "One more step"}
+        note={view.secondsLeft > 0 ? clock(view.secondsLeft) : "One step left"}
         onward={
           <Button
             variant="secondary"
@@ -137,7 +137,7 @@ function Roast({ view, send }: ViewProps<"roast">) {
               send({ in: "next" });
             }}
           >
-            I heard you. Continue
+            Continue
           </Button>
         }
       />
@@ -153,11 +153,11 @@ function ShameHold({ view, send }: ViewProps<"shame_hold">) {
   return (
     <>
       <p className="mt-4 text-label text-ink-2">
-        Hold for <span className="tabular-nums">{Math.round(view.neededMs / 1000)}</span> seconds. Let go and it starts again.
+        Hold for <span className="tabular-nums">{Math.round(view.neededMs / 1000)}</span> seconds without releasing.
       </p>
       <Actions
         send={send}
-        note="No second chances"
+        note="Releasing resets the timer"
         onward={
           <span
             className="inline-flex"

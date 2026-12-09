@@ -62,7 +62,7 @@ function SyncButton() {
         });
       }}
     >
-      Sync connectors
+      Sync
     </Button>
   );
 }
@@ -99,12 +99,12 @@ export function InboxRoom() {
 
   const subtitle =
     tab === "rules"
-      ? "The rules that sort every card into Now, Soon or FYI."
+      ? "Sort incoming signals into Now, Soon, or FYI."
       : tab === "connectors"
-        ? "Every mirror, its last sync and where its webhook lands."
+        ? "Sync status and webhook endpoints."
         : now > 0
-          ? `${String(now)} ${now === 1 ? "thing needs" : "things need"} you now. The rest can wait.`
-          : "Nothing urgent. The rest can wait.";
+          ? `${String(now)} urgent.`
+          : "Nothing urgent.";
 
   return (
     <Workbench flush={tab === "triage"}>
@@ -129,7 +129,7 @@ export function InboxRoom() {
                 ask(ASK_TRIAGE);
               }}
             >
-              Ask Liber to triage
+              Triage with Liber
             </Button>
           </>
         }

@@ -113,7 +113,7 @@ function HabitAdd() {
     >
       <Field
         label="New habit"
-        placeholder="A habit to build"
+        placeholder="New habit"
         autoComplete="off"
         value={text}
         onChange={(event) => {
@@ -148,15 +148,14 @@ export function useHabitPulse() {
 
 /** Habits today: one press for today's answer on each, its week as seven pips, and how the week adds up. */
 export function HabitsSection() {
-  const { habits, logs, answered, done, aim } = useHabitPulse();
+  const { habits, logs, answered } = useHabitPulse();
   return (
     <WorkbenchSection
-      title="Habits today"
-      description={habits.length > 0 ? `${String(done)} of ${String(aim)} done this week across every habit.` : "The few things you do every day."}
+      title="Habits"
       actions={
         habits.length > 0 ? (
           <Tally>
-            {answered} of {habits.length} answered
+            {answered}/{habits.length} today
           </Tally>
         ) : null
       }
@@ -169,7 +168,7 @@ export function HabitsSection() {
             ))}
           </ul>
         ) : (
-          <Empty icon={<ArrowsClockwiseIcon />} title="No habits yet" line="Add one you want to build. One press a day keeps the rhythm." />
+          <Empty icon={<ArrowsClockwiseIcon />} title="No habits yet" line="Add a daily habit below." />
         )}
         <HabitAdd />
       </Card>

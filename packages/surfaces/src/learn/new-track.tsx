@@ -10,10 +10,10 @@ import { intoSlot } from "./model";
 
 /** The starter shape: two foundations feed the core idea, and the core feeds using it for real. */
 const STARTER: readonly { readonly role: string; readonly placeholder: string }[] = [
-  { role: "First foundation", placeholder: "Such as Reading a stack trace" },
-  { role: "Second foundation", placeholder: "Such as Ownership and borrowing" },
-  { role: "The core idea", placeholder: "Such as Lifetimes" },
-  { role: "Applying it", placeholder: "Such as Designing a safe API" },
+  { role: "Foundation 1", placeholder: "e.g. Stack traces" },
+  { role: "Foundation 2", placeholder: "e.g. Ownership" },
+  { role: "Core idea", placeholder: "e.g. Lifetimes" },
+  { role: "Applied", placeholder: "e.g. Safe APIs" },
 ];
 
 const EDGES: readonly { readonly from: number; readonly to: number; readonly encompass: number }[] = [
@@ -81,7 +81,7 @@ export function NewTrack({ slots, variant = "secondary", onCreated }: NewTrackPr
         </Button>
       }
     >
-      <Popover.Header title="New learning track" meta="Starts in diagnosis" />
+      <Popover.Header title="New track" meta="4 starter subskills" />
       <form
         className="flex flex-col gap-3 px-1.5 pb-1.5"
         onSubmit={(event) => {
@@ -102,8 +102,8 @@ export function NewTrack({ slots, variant = "secondary", onCreated }: NewTrackPr
         }}
       >
         <Field
-          label="What do you want to master?"
-          placeholder="Such as Rust for systems work"
+          label="Goal"
+          placeholder="e.g. Rust systems programming"
           autoComplete="off"
           maxLength={80}
           value={goal}
@@ -115,7 +115,7 @@ export function NewTrack({ slots, variant = "secondary", onCreated }: NewTrackPr
         <div className="flex flex-col gap-2 rounded-md bg-sunken p-3 shadow-hairline">
           <p className="flex items-center gap-1.5 text-caption font-medium text-ink-2">
             <TreeStructureIcon size={14} aria-hidden="true" />
-            Four subskills, already wired
+            Starter subskills
           </p>
           <div className="grid grid-cols-2 gap-2 max-sheet:grid-cols-1">
             {STARTER.map((slot, index) => (
@@ -134,15 +134,15 @@ export function NewTrack({ slots, variant = "secondary", onCreated }: NewTrackPr
               />
             ))}
           </div>
-          <p className="text-caption text-pretty text-ink-3">Both foundations feed the core idea, and the core feeds applying it. Add or rewire subskills later with Liber.</p>
+          <p className="text-caption text-pretty text-ink-3">Foundations feed the core idea, which feeds applying it.</p>
         </div>
         <Button type="submit" variant="primary" size="sm" icon={<PlusIcon />} disabled={!ready}>
-          Start the track
+          Create track
         </Button>
       </form>
       <div className="mt-1.5 border-t border-line px-1.5 pt-2.5 pb-1">
         <Button variant="ghost" size="sm" icon={<ChatCircleDotsIcon />} onClick={architect}>
-          {aim ? "Ask Liber to architect the full graph" : "Ask Liber to architect a track"}
+          {aim ? "Have Liber build the full graph" : "Ask Liber to suggest a track"}
         </Button>
       </div>
     </Popover>

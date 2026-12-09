@@ -31,17 +31,17 @@ import { StudioTab } from "./studio-tab";
 import { TreeTab } from "./tree-tab";
 
 const TABS_ID = "learn";
-const ROOM_TITLE = "Learn Mastery Academy";
+const ROOM_TITLE = "Learn";
 
 type LearnTab = "overview" | "tree" | "studio" | "review" | "projects" | "notes";
 
 const TAB_LABELS: Readonly<Record<LearnTab, string>> = {
   overview: "Overview",
-  tree: "Skill Tree",
-  studio: "Study & Socratic",
-  review: "Review Queue",
-  projects: "Projects & Proof",
-  notes: "Notes & Resources",
+  tree: "Skill tree",
+  studio: "Practice",
+  review: "Review",
+  projects: "Proof",
+  notes: "Notes",
 };
 
 const isLearnTab = (id: string): id is LearnTab => Object.hasOwn(TAB_LABELS, id);
@@ -74,17 +74,17 @@ const STEPS: readonly { readonly icon: ReactNode; readonly title: string; readon
   {
     icon: <TreeStructureIcon size={20} />,
     title: "Map it",
-    line: "A goal becomes a graph of subskills, each wired to what it builds on and how much of it a rep exercises.",
+    line: "Break your goal into linked subskills.",
   },
   {
     icon: <StudentIcon size={20} />,
     title: "Drill it",
-    line: "Teach-backs, applied problems and spaced reviews. Mastery is folded from your reps, never from reading.",
+    line: "Build mastery through recall and spaced review.",
   },
   {
     icon: <SealCheckIcon size={20} />,
     title: "Prove it",
-    line: "The gate opens only when every subskill holds. Then defend it in a capstone and ship something real.",
+    line: "Pass the assessment gate and ship a capstone.",
   },
 ];
 
@@ -100,7 +100,7 @@ function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreate
       <WorkbenchHeader
         title={ROOM_TITLE}
         leading={<RoomMark />}
-        subtitle="Two tracks at a time, mastery you earn rep by rep, and proof you can show."
+        subtitle="Two active tracks, active recall, and spaced review."
         actions={<AskLiber />}
       />
       <WorkbenchBody>
@@ -113,8 +113,7 @@ function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreate
               <div className="max-w-150">
                 <h2 className="text-heading font-medium text-ink">Start your first track</h2>
                 <p className="mt-2 text-body text-pretty text-ink-2">
-                  Name what you want to master and the four subskills it rests on. You can start with a small graph and let Liber architect the rest, or have Liber map the
-                  whole thing from your goal.
+                  Pick a goal and four starter subskills, or have Liber map the full graph for you.
                 </p>
               </div>
               <NewTrack slots={slots} variant="primary" onCreated={onCreated} />
@@ -207,7 +206,7 @@ function Academy({ track, tracks, slots, attempts, tab, onTab, onTrack }: Academ
     { id: "tree", label: TAB_LABELS.tree, icon: <TreeStructureIcon />, count: model.graph.subskills.length },
     { id: "studio", label: TAB_LABELS.studio, icon: <StudentIcon /> },
     { id: "review", label: TAB_LABELS.review, icon: <CardsIcon />, count: model.due, dot: model.due > 0, dotLabel: `${plural(model.due, "rep")} due` },
-    { id: "projects", label: TAB_LABELS.projects, icon: <SealCheckIcon />, dot: model.gate.ready, dotLabel: "The mastery gate is open" },
+    { id: "projects", label: TAB_LABELS.projects, icon: <SealCheckIcon />, dot: model.gate.ready, dotLabel: "Mastery gate open" },
     { id: "notes", label: TAB_LABELS.notes, icon: <NotebookIcon /> },
   ];
 
@@ -264,7 +263,7 @@ function Academy({ track, tracks, slots, attempts, tab, onTab, onTrack }: Academ
             </Tag>
           </>
         }
-        subtitle={`${plural(model.graph.subskills.length, "subskill")} · ${String(model.frontier.size)} on the frontier · ${plural(model.due, "rep")} due · ${plural(model.attempts.length, "rep")} logged`}
+        subtitle={`${plural(model.graph.subskills.length, "subskill")} · ${String(model.frontier.size)} ready · ${plural(model.due, "rep")} due`}
         actions={
           <>
             {tracks.length > 1 ? (

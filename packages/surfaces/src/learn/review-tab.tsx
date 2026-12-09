@@ -112,16 +112,16 @@ function FlashRep({ model, entry, onNext, onFeynman }: FlashProps) {
         </div>
         <div className="flex flex-col gap-5 p-5">
           <div className="rounded-lg bg-sunken px-4.5 py-4 shadow-hairline">
-            <p className="text-caption font-medium text-ink-3">From memory</p>
-            <p className="mt-1 text-body-lg font-medium text-pretty text-ink">What is the core idea of {name}, and where does it break?</p>
+            <p className="text-caption font-medium text-ink-3">Prompt</p>
+            <p className="mt-1 text-body-lg font-medium text-pretty text-ink">Explain the core idea of {name} and where it breaks.</p>
           </div>
           <Textarea
             label="Your recall"
             rows={6}
             value={text}
             disabled={logged !== null}
-            placeholder="A few honest lines. No peeking yet."
-            hint={`${plural(wordCount(text), "word")} · Write first, then reveal your note to check yourself.`}
+            placeholder="Write from memory..."
+            hint={plural(wordCount(text), "word")}
             onChange={(event) => {
               setText(event.target.value);
             }}
@@ -139,9 +139,9 @@ function FlashRep({ model, entry, onNext, onFeynman }: FlashProps) {
                   setRevealed(!revealed);
                 }}
               >
-                {revealed ? "Hide my Feynman note" : "Reveal my Feynman note"}
+                {revealed ? "Hide note" : "Show Feynman note"}
               </Button>
-              {revealedBlank ? <span className="text-caption text-attention-text">Revealed before writing: this rep logs as after-reveal.</span> : null}
+              {revealedBlank ? <span className="text-caption text-attention-text">Revealed before writing (logged as after-reveal).</span> : null}
             </div>
             {revealed ? (
               note && note.body.trim() ? (
@@ -150,9 +150,9 @@ function FlashRep({ model, entry, onNext, onFeynman }: FlashProps) {
                 </div>
               ) : (
                 <div className="arrive flex flex-wrap items-center gap-3 rounded-lg bg-sunken px-4.5 py-3.5 shadow-hairline">
-                  <p className="min-w-0 flex-1 text-label text-ink-2">No Feynman note for {name} yet. Writing one is the fastest way to find the gaps.</p>
+                  <p className="min-w-0 flex-1 text-label text-ink-2">No Feynman note for {name} yet.</p>
                   <Button variant="ghost" size="xs" icon={<NotePencilIcon />} onClick={() => onFeynman(entry.id)}>
-                    Write it
+                    Write note
                   </Button>
                 </div>
               )
@@ -163,7 +163,7 @@ function FlashRep({ model, entry, onNext, onFeynman }: FlashProps) {
             <div aria-live="polite" className="arrive flex flex-wrap items-center gap-3 rounded-lg bg-sunken px-4.5 py-3.5 shadow-hairline">
               <CheckCircleIcon size={17} weight="fill" aria-hidden="true" className="text-positive" />
               <p className="min-w-0 flex-1 text-body-sm text-ink">
-                Logged <span className="font-medium">{GRADE_WORDS[logged]}</span>. Retention is recomputed from every rep.
+                Logged <span className="font-medium">{GRADE_WORDS[logged]}</span>.
               </p>
               <Button variant="primary" size="sm" onClick={onNext}>
                 Next rep
@@ -200,8 +200,8 @@ export function ReviewTab({ model, selected, onSelect, onFeynman }: ReviewTabPro
       <Card variant="inset" padding="lg">
         <div className="flex flex-col items-center gap-2 py-8 text-center">
           <CardsIcon size={22} aria-hidden="true" className="text-ink-3" />
-          <p className="text-body font-medium text-ink">Nothing to review yet</p>
-          <p className="max-w-96 text-label text-ink-3">Reps show up here once a subskill is on the frontier or held. Start on the frontier in the Socratic studio.</p>
+          <p className="text-body font-medium text-ink">Nothing to review</p>
+          <p className="max-w-96 text-label text-ink-3">Subskills appear here once they are ready or due for review.</p>
         </div>
       </Card>
     );
@@ -214,7 +214,7 @@ export function ReviewTab({ model, selected, onSelect, onFeynman }: ReviewTabPro
           <h2 className="mx-0.5 flex items-center gap-2 text-body-sm font-medium text-ink">
             Due now
             <Count>{due.length}</Count>
-            <span className="ms-auto text-caption font-regular text-ink-3">Ranked by frontier progress plus free ancestor refresh</span>
+            <span className="ms-auto text-caption font-regular text-ink-3">Sorted by priority</span>
           </h2>
           {due.length > 0 ? (
             <ul className="flex flex-col gap-2">
@@ -223,7 +223,7 @@ export function ReviewTab({ model, selected, onSelect, onFeynman }: ReviewTabPro
               ))}
             </ul>
           ) : (
-            <p className="rounded-lg px-4 py-5 text-label text-ink-3 shadow-edge">Nothing due. Every held subskill is above 90% recall.</p>
+            <p className="rounded-lg px-4 py-5 text-label text-ink-3 shadow-edge">All caught up.</p>
           )}
         </section>
         {holding.length > 0 ? (

@@ -25,9 +25,9 @@ const TABS_ID = "lockdown";
 const TAB_KEY = "liberty.lockdown.tab";
 const TAB_NAME: Readonly<Record<LockdownTab, string>> = {
   control: "Control",
-  presets: "Blocklists & Presets",
+  presets: "Presets",
   schedules: "Schedules",
-  history: "History & Stats",
+  history: "History",
 };
 const isLockdownTab = (id: string | null): id is LockdownTab => id === "control" || id === "presets" || id === "schedules" || id === "history";
 
@@ -66,14 +66,14 @@ function GuardPill({ offline, system }: { offline: boolean; system: SystemStatus
   if (mode === "simulate") {
     return (
       <Pill variant="glass" leading={<Dot variant="accent" />}>
-        <span className="text-ink-2">Simulated (dev)</span>
+        <span className="text-ink-2">Simulated</span>
       </Pill>
     );
   }
   return (
     <Pill variant="glass" leading={<Dot variant={guardConnected ? "positive" : "attention"} />}>
       <span className="text-ink-2">
-        {guardConnected ? "PC Guard connected" : "PC Guard away"}
+        {guardConnected ? "Guard connected" : "Guard offline"}
         {guardConnected && guardDevice ? <span className="text-ink-3"> · {guardDevice}</span> : null}
       </span>
     </Pill>
@@ -152,7 +152,7 @@ export function LockdownRoom() {
                   <Lamp on={false} />
                   Open
                   <Sep />
-                  <span className="text-ink-2">{offline ? "Your PC is offline. Locks queue until it’s back." : "Nothing is locked"}</span>
+                  <span className="text-ink-2">{offline ? "PC offline. Locks queue until it reconnects." : "No active lock"}</span>
                 </p>
                 <div className="mt-6 grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
                   <ArmingConsole

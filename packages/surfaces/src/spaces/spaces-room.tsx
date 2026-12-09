@@ -48,10 +48,9 @@ function ReleasesTab({ space }: { space: Space }) {
       <Card variant="inset" padding="none">
         <div className="flex flex-col gap-3 p-5">
           <RocketLaunchIcon size={20} aria-hidden="true" className="text-ink-3" />
-          <h2 className="text-body font-medium text-ink">Release readiness</h2>
+          <h2 className="text-body font-medium text-ink">Release check</h2>
           <p className="text-label text-pretty text-ink-2">
-            Every step you tick is saved with {space.fields.name} and synced to your other devices. Before you ship, let Liber walk the list with you and name what is
-            still risky.
+            Have Liber review remaining items and flag risks before shipping.
           </p>
           <Button
             variant="secondary"
@@ -64,7 +63,7 @@ function ReleasesTab({ space }: { space: Space }) {
               );
             }}
           >
-            Ask Liber about release readiness
+            Review with Liber
           </Button>
         </div>
       </Card>
@@ -194,12 +193,12 @@ function SpaceWorkbench({ space, onBack }: { space: Space; onBack: () => void })
             </Tag>
             {calls > 0 ? (
               <Tag>
-                <span className="tabular-nums">{plural(calls, "call")} to make</span>
+                <span className="tabular-nums">{plural(calls, "open decision")}</span>
               </Tag>
             ) : null}
           </>
         }
-        subtitle={brief || "Liber keeps this space’s thread apart from the rest. Write a brief on the Overview to give it direction."}
+        {...(brief ? { subtitle: brief } : {})}
         actions={
           <>
             <SyncPill />
@@ -211,7 +210,7 @@ function SpaceWorkbench({ space, onBack }: { space: Space; onBack: () => void })
                 openLiber({ stream: "space", spaceId: space.id });
               }}
             >
-              {talking ? "Talking here" : "Ask Liber"}
+              {talking ? "Liber active" : "Ask Liber"}
             </Button>
           </>
         }

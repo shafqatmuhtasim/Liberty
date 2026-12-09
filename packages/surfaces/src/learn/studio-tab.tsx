@@ -33,23 +33,23 @@ function promptFor(mode: StudyMode, name: string, foundations: string): { readon
   switch (mode) {
     case "teach_back_text":
       return {
-        title: "Explain the core invariant from first principles",
-        body: `Teach ${name} to someone who knows ${foundations}. State the one rule everything else follows from, why it has to hold, and what goes wrong without it. No notes, no searching.`,
+        title: "Explain from first principles",
+        body: `Explain ${name} to someone who knows ${foundations}. Cover the core rule, why it holds, and what breaks without it.`,
       };
     case "applied":
       return {
-        title: "Solve a concrete failure scenario without references",
-        body: `Invent a specific situation where ${name} is the difference between working and broken. Walk through the failure, then fix it step by step, naming each decision you make.`,
+        title: "Walk through a failure scenario",
+        body: `Describe a case where ${name} decides whether things work or break, then fix it step by step.`,
       };
     case "diagnostic":
       return {
-        title: "Pinpoint what breaks under edge cases",
-        body: `List the boundary conditions of ${name}: empty, concurrent, partial, maximal. For each, say exactly what fails, how you would notice, and why it fails there.`,
+        title: "Find the edge cases",
+        body: `List the boundary cases for ${name} (empty, concurrent, partial, max) and explain what fails in each.`,
       };
     case "real_world_rep":
       return {
-        title: "Connect it to real production code you wrote",
-        body: `Point to a place ${name} showed up in work you shipped or debugged. What did you do, what would you change now, and what does that change prove you understand?`,
+        title: "Connect to real work",
+        body: `Point to where ${name} came up in something you shipped. What did you do, and what would you change now?`,
       };
   }
 }
@@ -120,13 +120,13 @@ function Session({ model, subskill, onSelect }: SessionProps) {
   const phaseLine =
     phase.phase === "asking"
       ? phase.attempts === 0
-        ? "Fresh drill. Write your attempt first, then grade how much you truly recalled."
-        : "One miss. Narrow it: take the smallest case you are sure of and build out from there."
+        ? "Write your answer from memory, then grade your recall."
+        : "Start with the smallest case you are sure of and build up."
       : phase.phase === "struggling"
-        ? `${plural(phase.attempts, "miss", "misses")}. Keep narrowing, or take the reveal: it logs as after-reveal and caps this rep at level 1.`
+        ? `${plural(phase.attempts, "miss", "misses")}. Narrow down, or reveal (caps this rep at level 1).`
         : phase.phase === "passed"
-          ? "Passed. Mastery moved on the graph."
-          : "Revealed. Come back tomorrow and do it unaided: that is the rep that counts.";
+          ? "Passed. Mastery updated."
+          : "Revealed. Try again unaided tomorrow.";
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-6 @max-split/horizon:grid-cols-1">
@@ -134,7 +134,7 @@ function Session({ model, subskill, onSelect }: SessionProps) {
         <Card padding="none">
           <div className="flex flex-col gap-4 p-5">
             <Select
-              label="Subskill to study"
+              label="Subskill"
               value={subskill}
               options={graph.subskills.map((s) => ({ value: s.id, label: `${s.name} · ${STATE_LOOK[model.stateOf(s.id)].label}` }))}
               onValueChange={(value) => {
@@ -164,7 +164,7 @@ function Session({ model, subskill, onSelect }: SessionProps) {
                 ))}
               </div>
             ) : (
-              <p className="text-caption text-ink-3">A root of the graph: it builds on nothing else here.</p>
+              <p className="text-caption text-ink-3">No prerequisites.</p>
             )}
           </div>
         </Card>
@@ -173,7 +173,7 @@ function Session({ model, subskill, onSelect }: SessionProps) {
           <div className="flex flex-col gap-3 p-5">
             <p className="flex items-center gap-2 text-caption font-medium text-ink-3">
               <QuestionIcon size={14} aria-hidden="true" />
-              Mastery prompt · {MODE_WORDS[mode]}
+              {MODE_WORDS[mode]}
             </p>
             <h3 className="text-title-sm font-medium tracking-tight text-pretty text-ink">{prompt.title}</h3>
             <p className="text-body text-pretty text-ink-2">{prompt.body}</p>
@@ -191,8 +191,8 @@ function Session({ model, subskill, onSelect }: SessionProps) {
         <Card variant="inset" padding="none">
           <div className="flex flex-col gap-3 p-5">
             <div>
-              <h3 className="text-body-sm font-medium text-ink">Liber, as a Socratic tutor</h3>
-              <p className="mt-0.5 text-label text-pretty text-ink-3">It asks, narrows and pushes back. It never hands you the answer unless you take the reveal.</p>
+              <h3 className="text-body-sm font-medium text-ink">Socratic coach</h3>
+              <p className="mt-0.5 text-label text-pretty text-ink-3">Asks follow-up questions without giving away the answer.</p>
             </div>
             <div className="flex flex-col gap-2">
               <Button
@@ -205,7 +205,7 @@ function Session({ model, subskill, onSelect }: SessionProps) {
                   );
                 }}
               >
-                Ask Liber for a Socratic probe
+                Ask for a probe
               </Button>
               <Button
                 variant="secondary"
@@ -218,7 +218,7 @@ function Session({ model, subskill, onSelect }: SessionProps) {
                   );
                 }}
               >
-                Ask Liber to critique my attempt
+                Critique my attempt
               </Button>
               {moves.includes("reveal") ? (
                 <Button
@@ -230,7 +230,7 @@ function Session({ model, subskill, onSelect }: SessionProps) {
                     ask(`I’m stuck on “${name}” after two genuine attempts. Walk me through it now, then give me one smaller question to check I followed.`);
                   }}
                 >
-                  Take the reveal
+                  Reveal answer
                 </Button>
               ) : null}
             </div>
@@ -241,9 +241,9 @@ function Session({ model, subskill, onSelect }: SessionProps) {
       <Card padding="none">
         <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
-            <h2 className="flex-1 text-body-sm font-medium text-ink">Active recall</h2>
+            <h2 className="flex-1 text-body-sm font-medium text-ink">Recall</h2>
             <Segmented
-              label="Kind of rep"
+              label="Rep mode"
               value={mode}
               options={STUDY_MODES}
               onValueChange={(value) => {
@@ -253,12 +253,12 @@ function Session({ model, subskill, onSelect }: SessionProps) {
           </div>
           <div className="flex flex-col gap-5 p-5">
             <Textarea
-              label="Your attempt"
+              label="Your answer"
               rows={9}
               value={text}
               disabled={closed}
-              placeholder={`${prompt.title}. In your own words, from memory.`}
-              hint={`${plural(words, "word")} · Reading counts for zero: write from memory first, then grade.`}
+              placeholder="Write from memory..."
+              hint={plural(words, "word")}
               onChange={(event) => {
                 setText(event.target.value);
               }}
@@ -268,7 +268,7 @@ function Session({ model, subskill, onSelect }: SessionProps) {
               <div className="flex items-center gap-2.5">
                 <span className="text-caption font-medium text-ink-3">Help</span>
                 <Segmented
-                  label="How much help you had"
+                  label="Help level"
                   value={help}
                   options={helpOptions}
                   onValueChange={(value) => {
@@ -277,15 +277,15 @@ function Session({ model, subskill, onSelect }: SessionProps) {
                 />
               </div>
               <label className="flex items-center gap-2.5 text-label font-medium text-ink-2">
-                <Switch label="Covered edge case" size="sm" checked={edgeCase} onCheckedChange={setEdgeCase} />
-                Covered an edge case
+                <Switch label="Edge case" size="sm" checked={edgeCase} onCheckedChange={setEdgeCase} />
+                Edge case
               </label>
             </div>
 
             {closed ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="primary" size="md" icon={<ArrowClockwiseIcon />} onClick={again}>
-                  Drill it again
+                  Practice again
                 </Button>
                 {nextId ? (
                   <Button variant="secondary" size="md" icon={<ArrowRightIcon />} onClick={() => onSelect(nextId)}>
@@ -296,7 +296,7 @@ function Session({ model, subskill, onSelect }: SessionProps) {
             ) : (
               <div className="flex flex-col gap-2">
                 <GradeBar onGrade={grade} />
-                <p className="text-caption text-ink-3">Press 1 to 4 when you are not typing. Each grade is an append-only attempt: mastery is folded from them, never stored.</p>
+                <p className="text-caption text-ink-3">Keys 1–4 to grade when not typing.</p>
               </div>
             )}
 
@@ -320,9 +320,9 @@ function Session({ model, subskill, onSelect }: SessionProps) {
                     ))}
                   </p>
                 ) : receipt.grade === "again" ? (
-                  <p className="text-label text-ink-3">A miss is data. Narrow the question and go again.</p>
+                  <p className="text-label text-ink-3">Narrow the scope and try again.</p>
                 ) : help !== "unaided" ? (
-                  <p className="text-label text-ink-3">With help, ancestors get no free refresh. Unaided passes are the ones that compound.</p>
+                  <p className="text-label text-ink-3">Only unaided passes refresh prerequisites.</p>
                 ) : null}
               </div>
             ) : null}

@@ -11,9 +11,9 @@ import { Prose } from "./prose";
 type NewKind = Exclude<CustomSpaceTabKind, "board">;
 
 const KINDS: readonly { readonly kind: NewKind; readonly name: string; readonly line: string; readonly icon: ReactNode }[] = [
-  { kind: "page", name: "Page", line: "A Markdown canvas with a live preview", icon: <FileTextIcon size={18} /> },
-  { kind: "checklist", name: "Checklist", line: "Rows you tick off, kept with the space", icon: <ListChecksIcon size={18} /> },
-  { kind: "links", name: "Links", line: "A curated board of URLs with notes", icon: <LinkSimpleIcon size={18} /> },
+  { kind: "page", name: "Page", line: "Markdown doc with preview", icon: <FileTextIcon size={18} /> },
+  { kind: "checklist", name: "Checklist", line: "Trackable checklist items", icon: <ListChecksIcon size={18} /> },
+  { kind: "links", name: "Links", line: "Saved URLs and notes", icon: <LinkSimpleIcon size={18} /> },
 ];
 
 /** The icon a custom tab wears in the strip. */
@@ -55,7 +55,7 @@ export function AddTab({ body, release, onAdded }: AddTabProps) {
         </Button>
       }
     >
-      <Popover.Header title="Add a tab" meta="Saved with the space" />
+      <Popover.Header title="Add tab" />
       <form
         className="flex flex-col gap-3 px-1.5 pb-1.5"
         onSubmit={(event) => {
@@ -71,7 +71,7 @@ export function AddTab({ body, release, onAdded }: AddTabProps) {
       >
         <Field
           label="Tab name"
-          placeholder="Tab name, such as Roadmap"
+          placeholder="Tab name"
           autoComplete="off"
           maxLength={40}
           value={label}
@@ -163,7 +163,7 @@ function PageCanvas({ tab, save }: { tab: CustomSpaceTab; save: (content: string
             }}
           />
           <span className="flex-1" />
-          <span className="text-caption text-ink-3 tabular-nums">{dirty ? "Unsaved changes" : "Saved with the space"}</span>
+          <span className="text-caption text-ink-3 tabular-nums">{dirty ? "Unsaved" : "Saved"}</span>
           <Button
             variant={dirty ? "primary" : "secondary"}
             size="sm"
@@ -194,7 +194,7 @@ function PageCanvas({ tab, save }: { tab: CustomSpaceTab; save: (content: string
           )}
           {mode === "write" ? null : (
             <div className="px-7 py-6">
-              <Prose text={draft} empty={<p className="text-body text-ink-3">An empty page. Write on the left and it reads here.</p>} />
+              <Prose text={draft} empty={<p className="text-body text-ink-3">Empty page.</p>} />
             </div>
           )}
         </div>
@@ -251,7 +251,7 @@ function ChecklistCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (do
           ))}
         </ul>
       ) : (
-        <PanelEmpty>No rows yet. Add the first one below.</PanelEmpty>
+        <PanelEmpty>No items yet.</PanelEmpty>
       )}
       <form
         className="flex items-center gap-2 border-t border-line px-3.5 py-3"
@@ -349,7 +349,7 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
           })}
         </ul>
       ) : (
-        <PanelEmpty>No links yet. Collect the docs, dashboards and threads this space keeps reaching for.</PanelEmpty>
+        <PanelEmpty>No links yet.</PanelEmpty>
       )}
       <form
         className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] items-center gap-2 border-t border-line bg-sunken p-3.5 @max-split/horizon:grid-cols-1"

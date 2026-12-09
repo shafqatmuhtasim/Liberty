@@ -123,8 +123,8 @@ function DayCanvas({ blocks, now }: { blocks: readonly Block[]; now: number }) {
           <p className="text-body-lg font-medium tracking-tight text-ink">{dateLine(now)}</p>
           <p className="mt-0.5 text-label text-ink-3 tabular-nums">
             {blocks.length === 0
-              ? "Nothing blocked yet. Add a block, or let Liber shape the day."
-              : `${String(blocks.length)} ${blocks.length === 1 ? "block" : "blocks"} · ${minutesWords(scheduled)} scheduled · ${minutesWords(left)} open before midnight`}
+              ? "No blocks scheduled."
+              : `${String(blocks.length)} ${blocks.length === 1 ? "block" : "blocks"} · ${minutesWords(scheduled)} scheduled · ${minutesWords(left)} open`}
           </p>
         </div>
         <div className="flex items-center gap-4 text-caption text-ink-3">
@@ -238,8 +238,8 @@ function AddBlock({ blocks, now }: { blocks: readonly Block[]; now: number }) {
           submit();
         }}
       >
-        <Labelled id={`${id}-title`} label="What">
-          <Field id={`${id}-title`} label="Block title" placeholder="Deep work: checkout flow" autoComplete="off" value={title} onChange={(event) => {
+        <Labelled id={`${id}-title`} label="Title">
+          <Field id={`${id}-title`} label="Block title" placeholder="Deep work" autoComplete="off" value={title} onChange={(event) => {
               setTitle(event.target.value);
             }}
             className="w-full"
@@ -272,7 +272,7 @@ function AddBlock({ blocks, now }: { blocks: readonly Block[]; now: number }) {
           </Labelled>
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="text-caption font-medium text-ink-3">How long</span>
+          <span className="text-caption font-medium text-ink-3">Duration</span>
           <Segmented label="Block length" value={length} options={LENGTHS} onValueChange={setLength} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -280,7 +280,7 @@ function AddBlock({ blocks, now }: { blocks: readonly Block[]; now: number }) {
               setFlex(value === "fixed" ? "fixed" : "movable");
             }}
           />
-          <span className="text-caption text-ink-3">{flex === "fixed" ? "Fixed holds its time." : "Liber may move it to fit the day."}</span>
+          <span className="text-caption text-ink-3">{flex === "fixed" ? "Locked time" : "Flexible"}</span>
         </div>
         <Labelled id={`${id}-notes`} label="Notes">
           <Field id={`${id}-notes`} label="Notes" placeholder="Optional" autoComplete="off" maxLength={240} value={notes} onChange={(event) => {
@@ -293,7 +293,7 @@ function AddBlock({ blocks, now }: { blocks: readonly Block[]; now: number }) {
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
           <p className="min-w-0 flex-1 text-label tabular-nums">
             {from === null ? (
-              <span className="text-attention-text">Write the start as 14:00.</span>
+              <span className="text-attention-text">Use HH:MM format.</span>
             ) : clash ? (
               <span className="inline-flex items-center gap-1.5 text-attention-text">
                 <WarningIcon size={14} aria-hidden="true" />
@@ -325,7 +325,7 @@ function QuickBlock({ blocks, now }: { blocks: readonly Block[]; now: number }) 
   const block = (task: Task) => {
     const at = nextFreeSlot(blocks, QUICK_MINUTES, now);
     if (at === null) {
-      toast("No free hour left today. Tomorrow is a fresh canvas.");
+      toast("No open hour left today.");
       return;
     }
     void commit(
@@ -373,7 +373,7 @@ function QuickBlock({ blocks, now }: { blocks: readonly Block[]; now: number }) 
           })}
         </ul>
       ) : (
-        <p className="px-4.5 py-5 text-label text-ink-3">No open tasks to block. Add some on the Today tab.</p>
+        <p className="px-4.5 py-5 text-label text-ink-3">No open tasks.</p>
       )}
     </Card>
   );
@@ -386,17 +386,16 @@ export function TimelineTab() {
   const free = nextFreeSlot(blocks, QUICK_MINUTES, now);
   return (
     <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
-      <WorkbenchSection title="Day schedule" description="Fixed blocks hold their time. Movable ones are where Liber has room to shuffle.">
+      <WorkbenchSection title="Schedule">
         <DayCanvas blocks={blocks} now={now} />
       </WorkbenchSection>
       <div className="flex min-w-0 flex-col gap-9">
-        <WorkbenchSection title="Add a time block" description="Commits a real block to the day.">
+        <WorkbenchSection title="New block">
           <AddBlock blocks={blocks} now={now} />
         </WorkbenchSection>
         <WorkbenchSection
-          title="Quick-block tasks"
-          description="One press puts a task in the next free hour."
-          actions={<Tally>{free === null ? "Day full" : `Next free ${hhmm(free)}`}</Tally>}
+          title="Quick-block"
+          actions={<Tally>{free === null ? "Full" : `Next free ${hhmm(free)}`}</Tally>}
         >
           <QuickBlock blocks={blocks} now={now} />
         </WorkbenchSection>

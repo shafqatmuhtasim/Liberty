@@ -15,17 +15,17 @@ const PRESETS: readonly { readonly id: PersonaPreset; readonly icon: Icon; reado
   { id: "socratic", icon: CompassToolIcon, label: PERSONA_PRESET_TEMPLATES.socratic.label, summary: PERSONA_PRESET_TEMPLATES.socratic.summary },
   { id: "calm", icon: WavesIcon, label: PERSONA_PRESET_TEMPLATES.calm.label, summary: PERSONA_PRESET_TEMPLATES.calm.summary },
   { id: "terse", icon: CrownSimpleIcon, label: PERSONA_PRESET_TEMPLATES.terse.label, summary: PERSONA_PRESET_TEMPLATES.terse.summary },
-  { id: "custom", icon: PencilSimpleLineIcon, label: "Custom", summary: "Your own voice and rules, written below." },
+  { id: "custom", icon: PencilSimpleLineIcon, label: "Custom", summary: "Custom tone and rules." },
 ];
 
 const ROOMS: readonly RailRoom[] = ["today", "space", "learn", "inbox", "lockdown"];
 
 const ROOM_PROMPT: Readonly<Record<RailRoom, string>> = {
-  today: "How Liber plans your day: how many priorities, how it splits a brain-dump, when it nudges.",
-  space: "How Liber works inside a project: specs, decisions, milestones, how candid to be about trade-offs.",
-  learn: "How Liber teaches: when to ask before explaining, how hard to drill, what proves mastery.",
-  inbox: "How Liber triages what comes in from outside: what counts as urgent, when to draft a reply.",
-  lockdown: "How Liber holds a boundary with you: how firm, how brief, what it offers when you push.",
+  today: "Priority limits, daily planning, and nudges.",
+  space: "Specs, decisions, and roadmap feedback.",
+  learn: "Questioning depth, drilling pace, and mastery standards.",
+  inbox: "Urgency thresholds and reply drafting.",
+  lockdown: "Tone and firmness during focus sessions.",
 };
 
 const LIMIT = { profile: 4000, tone: 1200, rules: 2400, room: 1200 } as const;
@@ -102,10 +102,10 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
     update({ persona: { ...draft } })
       .then((next) => {
         setDraft(next.persona);
-        toast("Persona saved. Liber speaks this way from your next message.");
+        toast("Persona saved.");
       })
       .catch(() => {
-        toast("Couldn’t save. Check the server and try again.");
+        toast("Save failed. Try again.");
       });
   };
 
@@ -120,8 +120,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
   return (
     <div className="flex flex-col gap-10">
       <WorkbenchSection
-        title="Persona preset"
-        description="A starting voice. Choosing one rewrites the tone and rules below; change either and it becomes your own."
+        title="Preset"
         actions={
           <Button
             variant="secondary"
@@ -150,12 +149,12 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
       </WorkbenchSection>
 
       <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-6 @max-split/horizon:grid-cols-1">
-        <WorkbenchSection title="Who Liber is talking to" description="Plain words, as you would brief a new co-founder. Liber reads them before every answer.">
+        <WorkbenchSection title="Profile & Voice">
           <Card padding="none">
             <div className="flex flex-col gap-6 px-5 pt-5 pb-5.5">
               <Textarea
-                label="About you, your profile and projects"
-                hint="What you are building, what you are learning, and what good looks like this season."
+                label="About you"
+                hint="Current projects, goals, and context."
                 autoGrow
                 rows={4}
                 maxLength={LIMIT.profile}
@@ -166,8 +165,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
               />
               <div key={applied} className="flex flex-col gap-6 text-swap">
                 <Textarea
-                  label="Voice and communication tone"
-                  hint="How Liber sounds: direct or gentle, brief or thorough."
+                  label="Tone"
                   autoGrow
                   rows={3}
                   maxLength={LIMIT.tone}
@@ -177,8 +175,8 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
                   }}
                 />
                 <Textarea
-                  label="Core personal rules"
-                  hint="What Liber always or never does with you, one rule per line."
+                  label="Rules"
+                  hint="One per line."
                   autoGrow
                   rows={4}
                   maxLength={LIMIT.rules}
@@ -192,7 +190,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
           </Card>
         </WorkbenchSection>
 
-        <WorkbenchSection title="Per-room behavior" description="How Liber acts in each room, on top of the voice on the left.">
+        <WorkbenchSection title="Room instructions">
           <Card padding="none" className="flex flex-col">
             <div className="px-3.5 pt-3">
               <Tabs
@@ -208,7 +206,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
             </div>
             <div key={room} className="px-5 pt-4 pb-5.5 text-swap">
               <Textarea
-                label={`How Liber acts in ${ROOM_NAME[room]}`}
+                label={ROOM_NAME[room]}
                 hint={ROOM_PROMPT[room]}
                 autoGrow
                 rows={6}
@@ -224,10 +222,9 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
             <div className="flex items-start gap-3 px-4.5 py-4">
               <ShieldCheckIcon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-positive-text" />
               <div className="min-w-0">
-                <p className="text-label font-medium text-ink">Your persona can’t loosen Liber’s safety</p>
+                <p className="text-label font-medium text-ink">Safety boundaries stay fixed</p>
                 <p className="mt-1 text-label text-pretty text-ink-3">
-                  Everything here rides in the user-context layer. Liber’s constitution and its prompt-injection containment sit above it and stay fixed, so a
-                  persona shapes tone and focus but never unlocks tools, skips a confirmation, or makes outside words into orders.
+                  Persona instructions shape tone and focus only. Tool permissions, confirmations, and prompt-injection isolation cannot be overridden.
                 </p>
               </div>
             </div>
@@ -237,8 +234,8 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
 
       <SaveBar
         open={dirty}
-        note="Persona changes not saved"
-        saveLabel="Save persona"
+        note="Unsaved changes"
+        saveLabel="Save"
         saving={saving}
         onSave={save}
         onDiscard={() => {

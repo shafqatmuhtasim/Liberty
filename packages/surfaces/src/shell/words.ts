@@ -82,12 +82,12 @@ export function rejectionWords(rejection: Rejection): string {
     case "invalid":
       return rejection.issues[0];
     case "source_forgotten":
-      return "Its source was forgotten, so it can’t land.";
+      return "Source was forgotten.";
     case "session_cut":
-      return "That conversation was reset, so this didn’t land.";
+      return "Chat was reset.";
     case "undo_unavailable":
-      return "That can’t be undone any more.";
+      return "Can no longer be undone.";
     case "needs_ui_confirmation":
-      return "This needs you to confirm it here first.";
+      return "Requires confirmation.";
   }
 }

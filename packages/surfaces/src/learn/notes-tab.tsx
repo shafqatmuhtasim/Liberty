@@ -97,14 +97,14 @@ function FeynmanEditor({ model, subskill, note, onBack }: { model: TrackModel; s
             rows={14}
             autoGrow
             value={draft}
-            placeholder={`# ${name} (own words)\n\nExplain it to a smart 12-year-old. Where your words go vague, that is the gap to drill.`}
-            hint="Markdown · Ctrl S saves · No copying: write it from memory."
+            placeholder={`# ${name}\n\nExplain it simply in your own words.`}
+            hint="Markdown · Ctrl S to save"
             onChange={(event) => {
               setDraft(event.target.value);
             }}
           />
         ) : (
-          <Prose text={draft} empty={<p className="text-body text-ink-3">Nothing written yet. Switch to Write and explain it in your own words.</p>} />
+          <Prose text={draft} empty={<p className="text-body text-ink-3">Nothing written yet.</p>} />
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-line px-4.5 py-3">
@@ -122,7 +122,7 @@ function FeynmanEditor({ model, subskill, note, onBack }: { model: TrackModel; s
             );
           }}
         >
-          Check my explanation with Liber
+          Check with Liber
         </Button>
         <span className="flex-1" />
         {note ? (
@@ -162,7 +162,7 @@ function Coverage({ model, notes, onOpen }: { model: TrackModel; notes: Readonly
                     <Tag tone={STATE_LOOK[state].tone}>{STATE_LOOK[state].label}</Tag>
                   </span>
                   <span className="mt-1 line-clamp-2 text-caption text-ink-3">
-                    {note ? `${plural(words, "word")} · ${note.body.replace(/[#>*`_-]/g, "").replace(/\s+/g, " ").trim().slice(0, 140)}` : "Not explained yet. Writing it is the fastest way to find the gaps."}
+                    {note ? `${plural(words, "word")} · ${note.body.replace(/[#>*`_-]/g, "").replace(/\s+/g, " ").trim().slice(0, 140)}` : "No note yet."}
                   </span>
                 </span>
               </span>
@@ -245,8 +245,8 @@ function AddResource({ model }: { model: TrackModel }) {
       }}
     >
       <Field
-        label="Resource title"
-        placeholder="The Raft paper, a talk, a chapter"
+        label="Title"
+        placeholder="Paper, talk, or chapter"
         autoComplete="off"
         value={title}
         onChange={(event) => {
@@ -270,7 +270,7 @@ function AddResource({ model }: { model: TrackModel }) {
         <Button type="submit" variant="secondary" size="sm" icon={<PlusIcon />} disabled={bad || (!title.trim() && !href)}>
           Add resource
         </Button>
-        {bad ? <p className="text-caption text-attention-text">Only web links open from here.</p> : null}
+        {bad ? <p className="text-caption text-attention-text">Enter a valid http(s) URL.</p> : null}
       </div>
     </form>
   );
@@ -299,13 +299,13 @@ export function NotesTab({ model, open, onOpen }: NotesTabProps) {
   return (
     <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start gap-6 @max-split/horizon:grid-cols-1">
       <Panel
-        title="Your Feynman explanations"
+        title="Feynman notes"
         icon={<NotePencilIcon size={16} />}
         count={byId.size}
-        note={`${String(byId.size)} of ${plural(model.graph.subskills.length, "subskill")} explained in your own words`}
+        note={`${String(byId.size)} of ${String(model.graph.subskills.length)} written`}
         actions={
           <Select
-            label="Show the note for"
+            label="Filter by subskill"
             size="sm"
             value={open ?? "all"}
             options={[{ value: "all", label: "All subskills" }, ...model.graph.subskills.map((s) => ({ value: s.id, label: s.name }))]}
@@ -324,7 +324,7 @@ export function NotesTab({ model, open, onOpen }: NotesTabProps) {
       </Panel>
 
       <div className="flex min-w-0 flex-col gap-5">
-        <Panel title="Study resources & references" icon={<LinkSimpleIcon size={16} />} count={filed.length} note={`Filed under ${model.track.fields.goal}`}>
+        <Panel title="Resources" icon={<LinkSimpleIcon size={16} />} count={filed.length}>
           {filed.length > 0 ? (
             <ul aria-label="Study resources" className="flex flex-col">
               {filed.map((link) => (
@@ -332,11 +332,11 @@ export function NotesTab({ model, open, onOpen }: NotesTabProps) {
               ))}
             </ul>
           ) : (
-            <PanelEmpty>No references filed yet. Keep the paper, the talk and the chapter here, beside the reps they feed.</PanelEmpty>
+            <PanelEmpty>No resources yet.</PanelEmpty>
           )}
           {loose.length > 0 ? (
             <div className="border-t border-line">
-              <p className="px-4.5 pt-3 text-caption font-medium text-ink-3">Unfiled curiosities</p>
+              <p className="px-4.5 pt-3 text-caption font-medium text-ink-3">Unfiled</p>
               <ul aria-label="Unfiled curiosities" className="flex flex-col">
                 {loose.slice(0, 5).map((link) => (
                   <ResourceRow key={link.id} link={link} filed={false} trackId={model.track.id} />
@@ -350,7 +350,7 @@ export function NotesTab({ model, open, onOpen }: NotesTabProps) {
           <div className="flex items-start gap-3 px-4.5 py-4">
             <BookOpenTextIcon size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-3" />
             <p className="text-label text-pretty text-ink-2">
-              Passive reading never moves mastery. Read, close the tab, then explain it here or drill it in the studio: only attempts count.
+              Reading alone does not update mastery. Log an attempt after you study.
             </p>
           </div>
         </Card>

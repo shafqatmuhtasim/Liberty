@@ -58,7 +58,7 @@ function Quiet({ children }: { children: ReactNode }) {
 
 function LiberBrain({ status }: { status: SystemStatus }) {
   const { backends, quarantined } = status.liber;
-  if (backends.length === 0) return <Quiet>No backend is answering yet.</Quiet>;
+  if (backends.length === 0) return <Quiet>No backend configured.</Quiet>;
   return (
     <ol className="flex flex-col">
       {backends.map((backend, index) => {
@@ -68,7 +68,7 @@ function LiberBrain({ status }: { status: SystemStatus }) {
             key={backend}
             lead={<Dot variant={resting ? "attention" : "positive"} />}
             name={backendWords(backend)}
-            note={resting ? "Resting after errors" : index === 0 ? "Answers first" : "Steps in if the one above fails"}
+            note={resting ? "Paused after errors" : index === 0 ? "Primary" : "Fallback"}
           />
         );
       })}
@@ -77,7 +77,7 @@ function LiberBrain({ status }: { status: SystemStatus }) {
 }
 
 function Agents({ agents }: { agents: readonly AgentPresence[] }) {
-  if (agents.length === 0) return <Quiet>No desktop hooks reporting yet.</Quiet>;
+  if (agents.length === 0) return <Quiet>No agents connected.</Quiet>;
   return (
     <ul className="flex flex-col">
       {agents.map((agent) => (
@@ -119,23 +119,23 @@ function Guard({ lockdown }: { lockdown: SystemStatus["lockdown"] }) {
     return (
       <Row
         lead={<Dot variant="positive" />}
-        name="PC Guard connected"
-        note={[lockdown.guardDevice, replica ? `Checked in ${replica}` : null].filter(Boolean).join(" · ") || null}
+        name="Guard connected"
+        note={[lockdown.guardDevice, replica ? `Last seen ${replica}` : null].filter(Boolean).join(" · ") || null}
       />
     );
   }
-  if (lockdown.mode === "simulate") return <Row lead={<Dot variant="accent" />} name="Simulated (dev)" note="Locks are acted out here; no PC enforces them." />;
-  return <Row lead={<Dot variant="attention" />} name="PC Guard offline" note={replica ? `Last checked in ${replica}` : "It hasn’t checked in yet."} />;
+  if (lockdown.mode === "simulate") return <Row lead={<Dot variant="accent" />} name="Simulated" note="Dev simulator. No local blocking." />;
+  return <Row lead={<Dot variant="attention" />} name="Guard offline" note={replica ? `Last seen ${replica}` : "Not connected yet."} />;
 }
 
 function Shortcuts() {
   return (
     <ul className="flex flex-col">
-      <Row name="Search and jump" end={<Kbd>Ctrl K</Kbd>} />
-      <Row name="Show or hide Liber" end={<Kbd>Ctrl L</Kbd>} />
-      <Row name="Fold the sidebar" end={<Kbd>Ctrl \</Kbd>} />
-      <Row name="Open Settings" end={<Kbd>Ctrl ,</Kbd>} />
-      <Row name="Grade a drill card in Learn" end={<Kbd>1–4</Kbd>} />
+      <Row name="Search" end={<Kbd>Ctrl K</Kbd>} />
+      <Row name="Toggle Liber" end={<Kbd>Ctrl L</Kbd>} />
+      <Row name="Toggle sidebar" end={<Kbd>Ctrl \</Kbd>} />
+      <Row name="Settings" end={<Kbd>Ctrl ,</Kbd>} />
+      <Row name="Grade drill (Learn)" end={<Kbd>1–4</Kbd>} />
     </ul>
   );
 }
@@ -153,14 +153,14 @@ export function SystemPanel({ status, onOpenSettings }: { status: SystemStatus |
   const checked = status ? at(status.at) : null;
   return (
     <>
-      <Popover.Header title="System" meta={status === null ? "Server not reachable" : checked ? `Checked ${checked}` : undefined} />
+      <Popover.Header title="System" meta={status === null ? "Offline" : checked ? `Checked ${checked}` : undefined} />
       {status === null ? (
         <Section title="Status">
-          <Quiet>Liberty’s server isn’t answering. What you do still saves here and syncs when it’s back.</Quiet>
+          <Quiet>Server offline. Changes are saved locally and sync on reconnect.</Quiet>
         </Section>
       ) : (
         <>
-          <Section title="Liber brain">
+          <Section title="Models">
             <LiberBrain status={status} />
           </Section>
           <Section title="Coding agents">
@@ -170,13 +170,13 @@ export function SystemPanel({ status, onOpenSettings }: { status: SystemStatus |
             title="Connectors"
             action={
               <Button variant="ghost" size="xs" loading={syncing} onClick={sync}>
-                Sync now
+                Sync
               </Button>
             }
           >
             <Connectors connectors={status.connectors} />
           </Section>
-          <Section title="Desktop guard">
+          <Section title="Guard">
             <Guard lockdown={status.lockdown} />
           </Section>
         </>
@@ -187,7 +187,7 @@ export function SystemPanel({ status, onOpenSettings }: { status: SystemStatus |
       {onOpenSettings ? (
         <div className="border-t border-line px-2 pt-2 pb-1">
           <Button variant="secondary" size="sm" icon={<SlidersHorizontalIcon />} onClick={onOpenSettings} className="w-full">
-            Open AI & Persona Settings
+            Open settings
           </Button>
         </div>
       ) : null}

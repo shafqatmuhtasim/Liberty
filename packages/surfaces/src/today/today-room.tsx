@@ -17,7 +17,7 @@ type TodayTab = "today" | "timeline" | "review";
 
 const TABS_ID = "today";
 const TAB_KEY = "liberty.today.tab";
-const TAB_NAME: Readonly<Record<TodayTab, string>> = { today: "Today", timeline: "Timeline", review: "Daily Review & Pulse" };
+const TAB_NAME: Readonly<Record<TodayTab, string>> = { today: "Today", timeline: "Timeline", review: "Review" };
 const isTodayTab = (id: string | null): id is TodayTab => id === "today" || id === "timeline" || id === "review";
 
 const PLAN_DAY =
@@ -92,7 +92,7 @@ export function TodayRoom() {
                 }}
                 className="@max-room-narrow/horizon:hidden"
               >
-                Plan day with Liber
+                Plan day
               </Button>
             }
           />

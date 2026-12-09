@@ -25,7 +25,7 @@ function ago(at: number, now: number): string {
 }
 
 function syncWords(lastSyncAt: string | null, now: number): string {
-  if (!lastSyncAt) return "Not since the server started";
+  if (!lastSyncAt) return "Not synced yet";
   const at = Date.parse(lastSyncAt);
   const day = localDay(at) === localDay(now) ? "" : `${new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} `;
   return `${day}${hhmm(at)} · ${ago(at, now)}`;
@@ -73,7 +73,7 @@ function ConnectorCard({ id, status, signals, spaces, now }: { id: string; statu
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-body font-medium text-ink">{name}</h3>
             <p className="mt-0.5 text-caption text-ink-3 tabular-nums">
-              {mine.length === 0 ? "No cards in the inbox" : URGENCIES.map((urgency) => `${String(mine.filter((signal) => signal.urgency === urgency).length)} ${URGENCY[urgency].label}`).join(" · ")}
+              {mine.length === 0 ? "No cards" : URGENCIES.map((urgency) => `${String(mine.filter((signal) => signal.urgency === urgency).length)} ${URGENCY[urgency].label}`).join(" · ")}
             </p>
           </div>
           {live ? (
@@ -86,11 +86,11 @@ function ConnectorCard({ id, status, signals, spaces, now }: { id: string; statu
         </div>
         <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line px-5 py-4 text-label max-sheet:px-3.5">
           <Row term="Last sync">
-            <span className="tabular-nums">{status ? syncWords(status.lastSyncAt, now) : "Server hasn’t answered"}</span>
+            <span className="tabular-nums">{status ? syncWords(status.lastSyncAt, now) : "Offline"}</span>
           </Row>
           <Row term="Cursor">
             <span className="block truncate tabular-nums" title={status?.cursor ?? undefined}>
-              {status?.cursor ?? "Starts fresh on the next sync"}
+              {status?.cursor ?? "None"}
             </span>
           </Row>
           <Row term="Webhook">
@@ -101,7 +101,7 @@ function ConnectorCard({ id, status, signals, spaces, now }: { id: string; statu
           </Row>
           <Row term="Routes into">
             {routes.length === 0 ? (
-              <span className="text-ink-3">Nothing routed yet</span>
+              <span className="text-ink-3">None</span>
             ) : (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 {routes.map((space) =>
@@ -123,7 +123,7 @@ function ConnectorCard({ id, status, signals, spaces, now }: { id: string; statu
         </dl>
         <p className="mt-auto flex items-start gap-2 border-t border-line bg-wash px-5 py-3 text-caption text-ink-3 max-sheet:px-3.5">
           <KeyIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
-          {live ? "Its key is set on the server. New cards arrive on every sync and by webhook." : "No key on the server yet, so it runs on starter cards. Set its key to go live."}
+          {live ? "API key set. Syncs on schedule and via webhook." : "Using sample cards. Add an API key on the server to go live."}
         </p>
       </article>
     </Card>
@@ -155,18 +155,18 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
   return (
     <div className="flex flex-col gap-9">
       <MetricGrid>
-        <MetricTile label="Connectors" value={String(ids.length)} caption="Pulled on sync, pushed by webhook" />
-        <MetricTile label="Live" value={String(live)} unit={`of ${String(ids.length)}`} caption={live === ids.length ? "Every key is set" : "The rest run on starter cards"} tone={live > 0 ? "positive" : "plain"} />
-        <MetricTile label="Starter" value={String(ids.length - live)} caption="No key on the server yet" />
-        <MetricTile label="Last sync" value={last ? hhmm(last) : "—"} caption={last ? ago(last, now) : `${String(unrouted)} unrouted ${unrouted === 1 ? "card" : "cards"}`} />
+        <MetricTile label="Connectors" value={String(ids.length)} caption="Sync + webhook" />
+        <MetricTile label="Live" value={String(live)} unit={`of ${String(ids.length)}`} caption={live === ids.length ? "All connected" : "Others using sample data"} tone={live > 0 ? "positive" : "plain"} />
+        <MetricTile label="Starter" value={String(ids.length - live)} caption="Missing API key" />
+        <MetricTile label="Last sync" value={last ? hhmm(last) : "—"} caption={last ? ago(last, now) : `${String(unrouted)} unrouted`} />
       </MetricGrid>
 
       <WorkbenchSection
-        title="Mirrors"
-        description="Read-only copies of the outside. Words are summarised in a sealed box and shown inert; nothing here can act."
+        title="Connectors"
+        description="Read-only external feeds."
         actions={
           <Button variant="primary" size="sm" icon={<ArrowsClockwiseIcon />} loading={busy} onClick={syncAll}>
-            Sync all now
+            Sync all
           </Button>
         }
       >
@@ -179,7 +179,7 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
 
       <p className="flex max-w-prose items-start gap-2.5 rounded-lg bg-sunken px-4.5 py-3.5 text-label text-ink-2 shadow-hairline">
         <ShieldCheckIcon size={16} aria-hidden="true" className="mt-px shrink-0 text-ink-3" />
-        <span>Each webhook is checked against its connector’s own signature before anything lands. Whatever arrives is summarised in a sealed box and shown inert, never followed.</span>
+        <span>Webhooks verify signatures before accepting payloads. Summaries are isolated and read-only.</span>
       </p>
     </div>
   );

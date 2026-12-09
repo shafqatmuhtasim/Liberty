@@ -150,7 +150,7 @@ const DEFAULT_LOCKDOWN: LockdownConfig = {
     {
       id: 'focus',
       name: 'Deep Code',
-      tagline: 'Blocks social, video, Reddit, and games. Keeps docs, terminals, and IDE open.',
+      tagline: 'Blocks social, video, and games. Keeps docs and dev tools open.',
       defaultMinutes: 90,
       domains: ['x.com', 'twitter.com', 'youtube.com', 'reddit.com', 'twitch.tv', 'instagram.com', 'tiktok.com', 'news.ycombinator.com'],
       processes: ['Discord.exe', 'Steam.exe', 'javaw.exe', 'EpicGamesLauncher.exe'],
@@ -160,7 +160,7 @@ const DEFAULT_LOCKDOWN: LockdownConfig = {
     {
       id: 'writing',
       name: 'Writing',
-      tagline: 'Quiet desk for specs, investor updates, and deep study. Blocks chat & feeds.',
+      tagline: 'Blocks social, video, and chat.',
       defaultMinutes: 60,
       domains: ['x.com', 'youtube.com', 'reddit.com', 'twitch.tv', 'discord.com', 'slack.com', 'instagram.com'],
       processes: ['Discord.exe', 'Steam.exe', 'Spotify.exe'],
@@ -170,7 +170,7 @@ const DEFAULT_LOCKDOWN: LockdownConfig = {
     {
       id: 'bedtime',
       name: 'Bedtime',
-      tagline: 'Hard cutoff for sleep protection. Full entertainment & browser wall until morning.',
+      tagline: 'Blocks entertainment sites overnight.',
       defaultMinutes: 480,
       domains: ['x.com', 'youtube.com', 'reddit.com', 'twitch.tv', 'netflix.com', 'instagram.com', 'tiktok.com', 'discord.com', 'github.com'],
       processes: ['Discord.exe', 'Steam.exe', 'javaw.exe', 'Code.exe'],

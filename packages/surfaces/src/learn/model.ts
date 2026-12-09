@@ -40,10 +40,10 @@ export const PHASE_WORDS: Readonly<Record<Phase, string>> = {
 };
 
 export const GRADES: readonly { readonly value: Grade; readonly label: string; readonly key: string; readonly line: string }[] = [
-  { value: "again", label: "Again", key: "1", line: "Couldn’t recall it" },
-  { value: "hard", label: "Hard", key: "2", line: "Got there, with effort" },
-  { value: "good", label: "Good", key: "3", line: "Recalled it cleanly" },
-  { value: "easy", label: "Easy", key: "4", line: "Effortless, could teach it" },
+  { value: "again", label: "Again", key: "1", line: "Missed it" },
+  { value: "hard", label: "Hard", key: "2", line: "Recalled with effort" },
+  { value: "good", label: "Good", key: "3", line: "Recalled cleanly" },
+  { value: "easy", label: "Easy", key: "4", line: "Instant recall" },
 ];
 
 export const GRADE_WORDS: Readonly<Record<Grade, string>> = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
@@ -63,11 +63,11 @@ export const HELP_WORDS: Readonly<Record<Help, string>> = { unaided: "Unaided", 
 export type NodeState = "mastered" | "fading" | "progress" | "frontier" | "locked";
 
 export const STATE_LOOK: Readonly<Record<NodeState, { readonly label: string; readonly tone: TagTone; readonly line: string }>> = {
-  mastered: { label: "Mastered", tone: "plain", line: "Held at level 3 or above, recall above 90%" },
-  fading: { label: "Review due", tone: "attention", line: "Held, but recall has slipped under 90%" },
-  progress: { label: "In progress", tone: "accent", line: "On the frontier, partly built" },
-  frontier: { label: "Frontier", tone: "accent", line: "Every prerequisite held: ready to learn" },
-  locked: { label: "Locked", tone: "plain", line: "Waiting on a prerequisite" },
+  mastered: { label: "Mastered", tone: "plain", line: "Level 3+ with >90% recall" },
+  fading: { label: "Review due", tone: "attention", line: "Recall below 90%" },
+  progress: { label: "In progress", tone: "accent", line: "In progress on the frontier" },
+  frontier: { label: "Frontier", tone: "accent", line: "Ready to learn" },
+  locked: { label: "Locked", tone: "plain", line: "Prerequisites needed" },
 };
 
 export interface QueueEntry {
@@ -197,11 +197,11 @@ export function buildTrackModel(read: ItemReader, track: Track, allAttempts: rea
   const realWorld = attempts.some((a) => a.fields.mode === "real_world_rep");
 
   const conditions: GateCondition[] = [
-    { id: "coverage", label: "Frontier coverage", line: "Every subskill held at level 3 or above", have: held, need: n, required: true },
-    { id: "final", label: "Integrative final", line: "One unaided pass on a final that ties the graph together", have: final ? 1 : 0, need: 1, required: true },
-    { id: "real_world", label: "Real-world rep", line: "At least one rep on real work you shipped", have: realWorld ? 1 : 0, need: 1, required: true },
-    { id: "unaided", label: "Unaided proof", line: "A pass without hints on each subskill", have: unaided, need: n, required: false },
-    { id: "edge", label: "Edge-case mastery", line: "Level 5: an edge case, unaided, a week after the last pass", have: edgeHeld, need: n, required: false },
+    { id: "coverage", label: "Coverage", line: "Every subskill at level 3+", have: held, need: n, required: true },
+    { id: "final", label: "Integrative final", line: "One unaided integrative final", have: final ? 1 : 0, need: 1, required: true },
+    { id: "real_world", label: "Real-world rep", line: "One rep on shipped work", have: realWorld ? 1 : 0, need: 1, required: true },
+    { id: "unaided", label: "Unaided proof", line: "Unaided pass on every subskill", have: unaided, need: n, required: false },
+    { id: "edge", label: "Edge cases", line: "Level 5 on every subskill", have: edgeHeld, need: n, required: false },
   ];
 
   const next = nextDrill(focusReader(read, track, slots), now);

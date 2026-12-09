@@ -50,7 +50,7 @@ function AgentsAtWork() {
       </ul>
       <span className="flex items-center gap-1.5 text-caption text-ink-3">
         <HourglassSimpleIcon size={13} aria-hidden="true" />
-        Clear a small task meanwhile
+        Quick tasks ready
       </span>
     </div>
   );
@@ -67,12 +67,12 @@ function FocusThree() {
   const open = MAX_PRIORITIES - tasks.length;
   const line =
     tasks.length === 0
-      ? "Nothing pinned yet. Today is for the few things you choose."
+      ? "Pin up to three priorities from your queue."
       : done === tasks.length
-        ? "All of today’s three are done. Anything more is a bonus."
-        : `${String(tasks.length - done)} to go. One at a time.`;
+        ? "All priorities complete."
+        : `${String(tasks.length - done)} remaining`;
   return (
-    <WorkbenchSection title="Focus three" description="Pin from the queue below with the pin on any task.">
+    <WorkbenchSection title="Priorities">
       <Card padding="none" clip>
         <div className="flex items-center gap-4 border-b border-line px-4.5 py-4 max-sheet:px-3.5">
           <Ring value={share} size="lg" label="Today’s three, done" />
@@ -117,7 +117,7 @@ function FocusThree() {
         </ul>
         {tasks.length === 0 ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line bg-wash px-4.5 py-3.5 max-sheet:px-3.5">
-            <p className="min-w-0 flex-1 text-label text-ink-2">Not sure which three? Liber weighs your energy, what’s due and what’s been waiting.</p>
+            <p className="min-w-0 flex-1 text-label text-ink-2">Let Liber pick your top three.</p>
             <Button
               variant="primary"
               size="sm"
@@ -126,7 +126,7 @@ function FocusThree() {
                 ask(PICK_THREE);
               }}
             >
-              Ask Liber to pick today’s 3
+              Pick with Liber
             </Button>
           </div>
         ) : null}
@@ -173,8 +173,7 @@ function TaskQueue() {
 
   return (
     <WorkbenchSection
-      title="Task queue"
-      description="Open first, then done. The hourglass sends a small task to While you wait."
+      title="Tasks"
       actions={
         <>
           {finished.length > 0 ? (
@@ -220,8 +219,8 @@ function TaskQueue() {
           <div className="border-t border-line">
             <Empty
               icon={<CheckCircleIcon />}
-              title={scope === "all" ? "Nothing on the list" : "Nothing here"}
-              line={scope === "all" ? "Add a task, or tell Liber what’s on your mind." : "Nothing open in this Space. Add one below."}
+              title={scope === "all" ? "No tasks" : "Nothing here"}
+              line={scope === "all" ? "Add a task below." : "No open tasks in this Space."}
             />
           </div>
         )}
@@ -238,7 +237,7 @@ function TaskQueue() {
 /** Small tasks to clear while a coding agent works, as the agents module draws them. */
 function WhileYouWait() {
   return (
-    <WorkbenchSection title="While you wait" description="Two-minute tasks for while an agent builds.">
+    <WorkbenchSection title="While you wait">
       <ModuleBlockSlot
         moduleId="agents"
         blockId="queue"
@@ -249,7 +248,7 @@ function WhileYouWait() {
           <Card padding="none">
             <p className="flex items-start gap-2.5 px-4.5 py-4 text-label text-ink-3">
               <HourglassSimpleIcon size={15} aria-hidden="true" className="mt-px shrink-0" />
-              Mark a task small with its hourglass and it waits here for the next build.
+              Tag 2-minute tasks with the hourglass to queue them here.
             </p>
           </Card>
         }
@@ -263,15 +262,15 @@ function WaitingOnYou() {
   const proposals = useProposalFeed();
   if (proposals.length === 0) {
     return (
-      <section aria-label="Waiting on you" className="flex">
+      <section aria-label="Suggestions" className="flex">
         <Pill variant="solid" leading={<CheckCircleIcon size={15} weight="fill" />}>
-          <span className="text-ink-2">Nothing from Liber needs your answer</span>
+          <span className="text-ink-2">No pending suggestions</span>
         </Pill>
       </section>
     );
   }
   return (
-    <WorkbenchSection title="Waiting on you" description="Liber asks before outside words or a hunch change anything." actions={<Tally>{proposals.length}</Tally>}>
+    <WorkbenchSection title="Suggestions" actions={<Tally>{proposals.length}</Tally>}>
       <div className="flex flex-col gap-2.5">
         {proposals.map((proposal) => (
           <ProposalView key={proposal.id} proposal={proposal} />
@@ -312,7 +311,7 @@ function SpacesPulse() {
   if (spaces.length === 0) return null;
   const openIn = (id: SpaceId) => tasks.filter((task) => task.spaceId === id && isOpen(task)).length;
   return (
-    <WorkbenchSection title="Spaces" description="Where the rest of the work lives.">
+    <WorkbenchSection title="Spaces">
       <div className="grid grid-cols-2 gap-2.5">
         {spaces.map((space) => (
           <SpaceTile key={space.id} space={space} open={openIn(space.id)} />

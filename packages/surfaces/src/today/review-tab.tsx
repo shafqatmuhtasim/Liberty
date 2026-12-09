@@ -73,32 +73,32 @@ function Readings({ series, loading }: { series: Series; loading: boolean }) {
   return (
     <MetricGrid>
       <MetricTile
-        label="Today’s energy"
+        label="Energy"
         icon={<BatteryMediumIcon size={14} />}
         value={energy ? energy.label : "Not set"}
-        caption={checkIn?.fields.mood ? `Mood ${String(checkIn.fields.mood)} of 5 · ${moodWord(checkIn.fields.mood)}` : checkIn ? "No mood logged" : "Check in below"}
+        caption={checkIn?.fields.mood ? `Mood ${String(checkIn.fields.mood)}/5 · ${moodWord(checkIn.fields.mood)}` : checkIn ? "No mood logged" : "Not logged"}
         tone={energy ? "accent" : "plain"}
       />
       <MetricTile
-        label="Tasks completed today"
+        label="Completed today"
         icon={<CheckCircleIcon size={14} />}
         value={doneToday === null ? (series.tasks_done ? "0" : pending) : String(Math.round(doneToday))}
-        caption={series.tasks_done ? `${String(Math.round(total(series.tasks_done)))} this week` : "From the command log"}
+        caption={series.tasks_done ? `${String(Math.round(total(series.tasks_done)))} this week` : "This week"}
         tone={doneToday ? "positive" : "plain"}
       />
       <MetricTile
-        label="Habit hit rate"
+        label="Habits"
         icon={<ArrowsClockwiseIcon size={14} />}
         value={hit === null ? pending : String(Math.round(hit * 100))}
         {...(hit === null ? {} : { unit: "%" })}
-        caption={hit === null ? "No habit answers this week" : "Done of every answer, last 7 days"}
+        caption={hit === null ? "No logs yet" : "7-day rate"}
       />
       <MetricTile
-        label="Avg sleep"
+        label="Sleep"
         icon={<MoonStarsIcon size={14} />}
         value={sleep === null ? pending : sleep.toFixed(1)}
         {...(sleep === null ? {} : { unit: "h" })}
-        caption={`${String(nights)} of ${String(WEEK)} nights logged`}
+        caption={`${String(nights)}/${String(WEEK)} nights`}
         tone={sleepTone}
       />
     </MetricGrid>
@@ -151,7 +151,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
       >
         <div className="flex flex-col gap-3 px-5 pt-4.5 pb-5 max-sheet:px-3.5">
           <h3 id={head} className="text-label font-medium text-ink">
-            Energy right now
+            Energy
           </h3>
           <div role="radiogroup" aria-labelledby={head} className="grid grid-cols-3 gap-2.5 @max-room-narrow/horizon:grid-cols-1">
             {[...ENERGY].reverse().map((option) => {
@@ -197,9 +197,8 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
 
         <div className="border-t border-line px-5 py-4 max-sheet:px-3.5">
           <Textarea
-            label="Reflection"
-            hint="Optional. One honest line is plenty; Liber reads it in your Life Pulse."
-            placeholder="What made today easier or harder?"
+            label="Notes"
+            placeholder="Optional reflection"
             rows={2}
             autoGrow
             maxLength={600}
@@ -212,7 +211,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3.5 max-sheet:px-3.5">
           <p className="min-w-0 flex-1 text-label text-ink-3">
-            {checkIn ? (dirty ? "Unsaved changes to today’s check-in." : "Checked in today. Change anything and save again.") : "Not checked in yet today."}
+            {checkIn ? (dirty ? "Unsaved changes" : "Saved") : "Not logged today"}
           </p>
           {dirty ? (
             <Button
@@ -314,11 +313,11 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
           </div>
           <p className="pb-2 text-end @max-room-narrow/horizon:col-span-2 @max-room-narrow/horizon:text-start">
             <span className="block text-title-sm font-medium tracking-tight text-ink tabular-nums">{ready ? minutesWords(slept) : "—"}</span>
-            <span className="block text-caption text-ink-3">{ready ? "in bed" : "Write times as 23:30"}</span>
+            <span className="block text-caption text-ink-3">{ready ? "slept" : "Use HH:MM"}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 px-5 pt-3 max-sheet:px-3.5">
-          <span className="me-1 text-caption text-ink-3">Or slept</span>
+          <span className="me-1 text-caption text-ink-3">Quick set</span>
           {HOURS.map((hours) => (
             <ChipButton
               key={hours}
@@ -351,7 +350,7 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
                     return `${new Date(to).toLocaleDateString(undefined, { weekday: "short" })} ${minutesWords((to - from) / 60_000)}`;
                   })
                   .join(" · ")}`
-              : "Approximate is fine. Liber reads it next to how the day went."}
+              : "No recent logs"}
           </p>
           <Button type="submit" variant="secondary" size="sm" icon={<BedIcon />} disabled={!ready}>
             Log sleep
@@ -383,7 +382,7 @@ const TRENDS: readonly TrendSpec[] = [
     readout: (series) => ({ value: String(Math.round(total(series))), unit: "this week" }),
     gauge: (series) => {
       const active = values(series).filter((value) => value > 0).length;
-      return { share: (active / WEEK) * 100, words: `${String(active)} of ${String(WEEK)} days with a finish` };
+      return { share: (active / WEEK) * 100, words: `${String(active)}/${String(WEEK)} active days` };
     },
     ceiling: (series) => Math.max(3, ...values(series)),
     day: (value) => `${String(Math.round(value))} done`,
@@ -398,7 +397,7 @@ const TRENDS: readonly TrendSpec[] = [
     },
     gauge: (series) => {
       const hit = average(series);
-      return hit === null ? null : { share: hit * 100, words: `${String(Math.round(hit * 100))}% of answers were done` };
+      return hit === null ? null : { share: hit * 100, words: `${String(Math.round(hit * 100))}% completed` };
     },
     ceiling: () => 1,
     day: (value) => `${String(Math.round(value * 100))}%`,
@@ -413,7 +412,7 @@ const TRENDS: readonly TrendSpec[] = [
     },
     gauge: (series) => {
       const avg = average(series);
-      return avg === null ? null : { share: Math.min(100, (avg / SLEEP_TARGET_H) * 100), words: `${avg.toFixed(1)} of ${String(SLEEP_TARGET_H)} hours a night` };
+      return avg === null ? null : { share: Math.min(100, (avg / SLEEP_TARGET_H) * 100), words: `${avg.toFixed(1)}h / ${String(SLEEP_TARGET_H)}h target` };
     },
     ceiling: (series) => Math.max(9, ...values(series)),
     day: (value) => `${value.toFixed(1)}h`,
@@ -482,11 +481,11 @@ function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSerie
             ))}
           </ol>
         ) : (
-          <p className="grid h-16 place-items-center rounded-sm bg-sunken text-caption text-ink-3 shadow-hairline">{loading ? "Reading the week…" : "The server didn’t answer"}</p>
+          <p className="grid h-16 place-items-center rounded-sm bg-sunken text-caption text-ink-3 shadow-hairline">{loading ? "Loading…" : "Unavailable"}</p>
         )}
         <div className="flex flex-col gap-1.5">
-          <Meter label={`${spec.title}, this week`} value={gauge?.share ?? 0} segments={21} size="sm" valueText={gauge?.words ?? "Nothing logged"} />
-          <p className="truncate text-caption text-ink-3 tabular-nums">{gauge?.words ?? "Nothing logged this week yet"}</p>
+          <Meter label={`${spec.title}, this week`} value={gauge?.share ?? 0} segments={21} size="sm" valueText={gauge?.words ?? "No data"} />
+          <p className="truncate text-caption text-ink-3 tabular-nums">{gauge?.words ?? "No data yet"}</p>
         </div>
       </div>
     </Card>
@@ -506,17 +505,16 @@ export function ReviewTab() {
       <Readings series={series} loading={loading} />
       <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-9">
-          <WorkbenchSection title="Daily check-in" description="Feeds Liber’s Life Pulse the moment you save it.">
+          <WorkbenchSection title="Check-in">
             <CheckIn onSaved={refresh} />
           </WorkbenchSection>
-          <WorkbenchSection title="Last night’s sleep" description="Logged as an approximate observation, never as a judgement.">
+          <WorkbenchSection title="Sleep">
             <SleepLogger onSaved={refresh} />
           </WorkbenchSection>
         </div>
         <div className="flex min-w-0 flex-col gap-9">
           <WorkbenchSection
-            title="The last 7 days"
-            description="Straight from the server’s ledger. Gaps are days nothing was logged."
+            title="Last 7 days"
             actions={failed ? <Tally>Offline</Tally> : null}
           >
             <div className="grid grid-cols-2 gap-3 @max-room-narrow/horizon:grid-cols-1">
@@ -528,8 +526,8 @@ export function ReviewTab() {
           <Card padding="none">
             <div className="flex flex-col gap-3.5 px-5 py-4.5 max-sheet:px-3.5">
               <div>
-                <h3 className="text-body font-medium text-ink">Evening wrap</h3>
-                <p className="mt-0.5 text-label text-ink-3">What you finished, how the energy held, and the one move for tomorrow.</p>
+                <h3 className="text-body font-medium text-ink">Evening review</h3>
+                <p className="mt-0.5 text-label text-ink-3">Recap today and pick tomorrow's top priority.</p>
               </div>
               <Button
                 variant="primary"
@@ -540,7 +538,7 @@ export function ReviewTab() {
                 }}
                 className="self-start"
               >
-                Run Evening Wrap with Liber
+                Start review
               </Button>
             </div>
           </Card>

@@ -159,7 +159,7 @@ function Editor({
     <Panel label={`Edit ${preset.name}`}>
       <PanelHead
         title={preset.name.trim() || "Untitled preset"}
-        line={saved ? "Saved on the server. Changes apply to the next lock you arm with it." : "Not saved yet."}
+        line={saved ? "Applies to your next lock." : "Unsaved."}
         trailing={
           dirty ? (
             <span className="inline-flex items-center gap-1.5 text-caption text-ink-3">
@@ -188,12 +188,12 @@ function Editor({
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-line`} className="text-caption font-medium text-ink-3">
-            What it’s for
+            Description
           </label>
           <Field
             id={`${id}-line`}
-            label="Tagline"
-            placeholder="Blocks feeds and video. Keeps docs and the terminal open."
+            label="Description"
+            placeholder="e.g. Blocks feeds and video"
             autoComplete="off"
             maxLength={120}
             value={preset.tagline}
@@ -208,7 +208,7 @@ function Editor({
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line px-5 py-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-minutes`} className="text-caption font-medium text-ink-3">
-            Default length, minutes
+            Default duration (min)
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <Field
@@ -242,7 +242,7 @@ function Editor({
         <div className="ms-auto flex items-center gap-3 @max-room-narrow/horizon:ms-0">
           <span className="flex flex-col items-end text-end @max-room-narrow/horizon:items-start @max-room-narrow/horizon:text-start">
             <span className="text-label font-medium text-ink">Strict</span>
-            <span className="text-caption text-ink-3">A hard wall, such as sleep</span>
+            <span className="text-caption text-ink-3">Hard block (e.g. sleep)</span>
           </span>
           <Switch
             label="Strict preset"
@@ -275,7 +275,7 @@ function Editor({
         onChange={(processes) => {
           onChange({ processes });
         }}
-        note={names > 0 ? `${String(names)} ${names === 1 ? "is a bare name" : "are bare names"}: kept as a note and never blocked. ${EXACT_PATH_NOTE}` : EXACT_PATH_NOTE}
+        note={names > 0 ? `${String(names)} name-only ${names === 1 ? "entry" : "entries"} won’t block. ${EXACT_PATH_NOTE}` : EXACT_PATH_NOTE}
       />
       <ChipList
         title="Always open"
@@ -283,11 +283,11 @@ function Editor({
         items={preset.allowUrls}
         placeholder="docs.rs, developer.mozilla.org"
         clean={cleanDomain}
-        invalid="Only sites like docs.rs were added."
+        invalid="Only domains like docs.rs were added."
         onChange={(allowUrls) => {
           onChange({ allowUrls });
         }}
-        note="Exceptions are kept with the preset. Only the PC itself can open a site the guard is already holding."
+        note="Allowed domains for this preset."
       />
 
       <div className="flex flex-wrap items-center gap-2.5 border-t border-line bg-wash px-5 py-4">
@@ -308,17 +308,17 @@ function Editor({
               setConfirming(false);
             }}
           >
-            {confirming ? "Delete for good" : "Delete preset"}
+            {confirming ? "Confirm delete" : "Delete"}
           </Button>
         ) : null}
         <span className="flex-1" />
         {dirty ? (
           <Button variant="quiet" size="sm" onClick={onDiscard}>
-            Discard changes
+            Discard
           </Button>
         ) : null}
         <Button variant="light" size="sm" icon={<FloppyDiskIcon />} loading={saving} disabled={!dirty || !ready} onClick={onSave}>
-          Save preset
+          Save
         </Button>
       </div>
     </Panel>
@@ -365,14 +365,14 @@ export function PresetsTab({ config, loading, save }: { config: LockdownConfig |
   if (loading && !config) {
     return (
       <Panel label="Loading presets">
-        <p className="px-5 py-8 text-label text-ink-3">Reading your presets from the server…</p>
+        <p className="px-5 py-8 text-label text-ink-3">Loading presets…</p>
       </Panel>
     );
   }
   if (!config) {
     return (
       <Panel label="Presets unavailable">
-        <p className="px-5 py-8 text-label text-ink-3">The server didn’t answer, so presets can’t be edited right now. Arming still works with the built-in three.</p>
+        <p className="px-5 py-8 text-label text-ink-3">Server offline. Using built-in presets.</p>
       </Panel>
     );
   }

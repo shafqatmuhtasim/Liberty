@@ -15,7 +15,7 @@ export interface InertTextProps {
  * Words someone outside wrote, shown and never obeyed: plain text in a quiet inset, with no links, no markup and
  * nothing that can run. The surfaces open sealed text here and only here, and only to put it on screen.
  */
-export function InertText({ text, source = "Quoted from outside", className, variant = "block" }: InertTextProps) {
+export function InertText({ text, source = "External content", className, variant = "block" }: InertTextProps) {
   if (variant === "line") {
     return (
       <span translate="no" title={source} className={cn("block min-w-0 truncate", className)}>

@@ -24,12 +24,12 @@ import { FormField, SaveBar, SettingRow, SettingsCard } from "./parts";
 type Ai = PublicLibertySettings["ai"];
 
 const MODES: readonly (SelectOption & { readonly value: AiProviderMode; readonly line: string })[] = [
-  { value: "auto", label: "Auto (Best Available)", line: "Tries every provider you have set up, best first, and falls back the moment one fails." },
-  { value: "agy_acp", label: "Antigravity ACP", line: "Only the local agy acp bridge, on its own signed-in profile." },
-  { value: "anthropic", label: "Anthropic Claude", line: "Only Claude, with your Anthropic key." },
-  { value: "gemini", label: "Google Gemini", line: "Only Gemini, with your Google AI key." },
-  { value: "openai_compatible", label: "OpenAI-Compatible", line: "Only the endpoint you name: OpenAI, OpenRouter, or Ollama on this machine." },
-  { value: "local", label: "Local Offline Only", line: "Nothing leaves this machine. Liber answers from its offline rules alone." },
+  { value: "auto", label: "Auto", line: "Uses the first available provider and falls back automatically." },
+  { value: "agy_acp", label: "Antigravity ACP", line: "Local agy CLI bridge." },
+  { value: "anthropic", label: "Anthropic", line: "Claude API." },
+  { value: "gemini", label: "Google Gemini", line: "Google AI Studio API." },
+  { value: "openai_compatible", label: "OpenAI-compatible", line: "OpenAI, OpenRouter, or local Ollama." },
+  { value: "local", label: "Offline only", line: "Built-in rules only. No external calls." },
 ];
 
 const CLAUDE_MODELS = ["claude-sonnet-4-20250514", "claude-opus-4-20250514"] as const;
@@ -135,7 +135,7 @@ function CopyCommand({ command }: { command: string }) {
                 setCopied(true);
               })
               .catch(() => {
-                toast("Couldn’t reach the clipboard. Select the command and copy it.");
+                toast("Copy failed. Select and copy manually.");
               });
           }}
         />
@@ -151,14 +151,14 @@ function BrainStatus({ settings }: { settings: PublicLibertySettings }) {
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<BackendTestResult | null>(null);
   const lamp: DotVariant = result ? (result.ok ? "live" : "attention") : thinking ? "positive" : "attention";
-  const state = result ? (result.ok ? "Answering" : "Not answering") : thinking ? "Ready" : "Offline rules only";
+  const state = result ? (result.ok ? "Connected" : "Unavailable") : thinking ? "Ready" : "Offline only";
 
   const test = () => {
     setTesting(true);
     testLiberBackend()
       .then(setResult)
       .catch((error: unknown) => {
-        setResult({ ok: false, provider: chain[0] ?? "none", latencyMs: 0, message: error instanceof Error ? error.message : "The server didn’t answer." });
+        setResult({ ok: false, provider: chain[0] ?? "none", latencyMs: 0, message: error instanceof Error ? error.message : "No response from server." });
       })
       .finally(() => {
         setTesting(false);
@@ -172,10 +172,10 @@ function BrainStatus({ settings }: { settings: PublicLibertySettings }) {
           <Dot variant={lamp} label={state} />
           <p className="text-label font-medium text-ink">{state}</p>
           <span aria-hidden="true" className="size-0.75 rounded-full bg-ink-4" />
-          <p className="text-label text-ink-3">The chain Liber answers through, first to last</p>
+          <p className="text-label text-ink-3">Fallback order</p>
         </div>
         {!thinking ? (
-          <p className="text-body-sm text-pretty text-ink-2">No model is set up yet, so Liber answers from its offline rules. Turn on Antigravity ACP or add a key below, then test the connection.</p>
+          <p className="text-body-sm text-pretty text-ink-2">No model configured. Enable Antigravity ACP or add an API key below.</p>
         ) : (
           <ol aria-label="Backend chain" className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
             {chain.map((name, index) => (
@@ -281,8 +281,8 @@ function KeyField({
   return (
     <FormField
       label={label}
-      aside={saved ? <span className="tabular-nums">Saved {preview}</span> : clear ? "Will be cleared" : "Not set"}
-      hint={saved ? "Leave it empty to keep the saved key. A new one replaces it." : "Stored on this machine’s server only; Liber’s pages never see it."}
+      aside={saved ? <span className="tabular-nums">Saved {preview}</span> : clear ? "Will clear" : "Not set"}
+      hint={saved ? "Leave blank to keep current key." : "Stored locally on the server only."}
     >
       {({ id, describedBy }) => (
         <div className="flex items-center gap-2">
@@ -383,10 +383,10 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
     update(patchOf(draft))
       .then((next) => {
         setDraft(draftOf(next.ai));
-        toast("AI settings saved and live");
+        toast("Saved.");
       })
       .catch(() => {
-        toast("Couldn’t save. Check the server and try again.");
+        toast("Save failed. Try again.");
       });
   };
 
@@ -394,14 +394,14 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
     <div className="flex flex-col gap-10">
       <BrainStatus settings={settings} />
 
-      <WorkbenchSection title="Routing" description="Which brain answers. Whatever you choose, the constitution and the safety checks around Liber stay the same.">
+      <WorkbenchSection title="Routing">
         <SettingsCard>
           <SettingRow
-            title="Provider mode"
+            title="Mode"
             description={mode?.line}
             control={
               <Select
-                label="Provider mode"
+                label="Routing mode"
                 value={draft.provider}
                 options={MODES}
                 onValueChange={(value) => {
@@ -415,17 +415,17 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         </SettingsCard>
       </WorkbenchSection>
 
-      <WorkbenchSection title="Providers" description="Set up as many as you like. In Auto, Liber uses them in this order and steps down when one fails.">
+      <WorkbenchSection title="Providers">
         <div className="grid grid-cols-2 gap-4 @max-split/horizon:grid-cols-1">
           <ProviderCard
             icon={<RocketLaunchIcon />}
             name="Antigravity ACP"
-            line="The local agy acp bridge, on a signed-in profile of its own."
+            line="Local agy CLI bridge."
             active={chainHas(/^agy acp/)}
             status={
               <>
                 {statusTag(env.agyInstalled ? "plain" : "attention", env.agyInstalled ? "Installed" : "Not found")}
-                {env.agyInstalled ? statusTag(env.agyAuthReady ? "accent" : "attention", env.agyAuthReady ? "Ready" : "Login needed") : null}
+                {env.agyInstalled ? statusTag(env.agyAuthReady ? "accent" : "attention", env.agyAuthReady ? "Ready" : "Sign-in needed") : null}
               </>
             }
             end={
@@ -438,11 +438,11 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
               />
             }
           >
-            <FormField label="Profile directory" hint="A folder name inside your home folder. Liberty keeps its own sign-in there, apart from yours.">
+            <FormField label="Profile folder" hint="Relative folder inside your home directory.">
               {({ id, describedBy }) => (
                 <Field
                   id={id}
-                  label="Profile directory"
+                  label="Profile folder"
                   spellCheck={false}
                   placeholder=".liberty-acp"
                   value={draft.geminiDir}
@@ -454,23 +454,23 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
               )}
             </FormField>
             {!env.agyInstalled ? (
-              <p className="text-label text-pretty text-ink-2">agy wasn’t found on this machine. Install Antigravity, then come back and test the connection.</p>
+              <p className="text-label text-pretty text-ink-2">agy binary not found. Install Antigravity and test again.</p>
             ) : !env.agyAuthReady ? (
               <div className="flex flex-col gap-2">
-                <p className="text-label text-pretty text-ink-2">Sign this profile in once from a terminal, then test the connection.</p>
+                <p className="text-label text-pretty text-ink-2">Sign in once from your terminal:</p>
                 <CopyCommand command={loginCommand} />
               </div>
             ) : env.agyBin ? (
               <p className="truncate text-caption text-ink-3" title={env.agyBin}>
-                Using {env.agyBin}
+                {env.agyBin}
               </p>
             ) : null}
           </ProviderCard>
 
           <ProviderCard
             icon={<SparkleIcon />}
-            name="Anthropic Claude"
-            line="Claude through the Anthropic API, with your key."
+            name="Anthropic"
+            line="Direct Claude API."
             active={chainHas(/^anthropic ·/)}
             status={statusTag(ai.anthropic.hasApiKey ? "accent" : "plain", ai.anthropic.hasApiKey ? "Key saved" : "No key")}
           >
@@ -501,7 +501,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
           <ProviderCard
             icon={<GoogleLogoIcon />}
             name="Google Gemini"
-            line="Gemini through Google AI Studio, with your key."
+            line="Google AI Studio API."
             active={chainHas(/^gemini ·/)}
             status={statusTag(ai.gemini.hasApiKey ? "accent" : "plain", ai.gemini.hasApiKey ? "Key saved" : "No key")}
           >
@@ -531,10 +531,10 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
 
           <ProviderCard
             icon={<PlugsConnectedIcon />}
-            name="OpenAI-Compatible"
-            line="Any endpoint that speaks the OpenAI API: Ollama here, OpenRouter, or OpenAI."
+            name="OpenAI-compatible"
+            line="OpenAI, OpenRouter, or local Ollama."
             active={endpointHost !== null && env.activeBackends.some((name) => name.endsWith(`(${endpointHost})`))}
-            status={statusTag(draft.openaiUrl.trim() ? "plain" : "attention", draft.openaiUrl.trim() ? "Endpoint set" : "No endpoint")}
+            status={statusTag(draft.openaiUrl.trim() ? "plain" : "attention", draft.openaiUrl.trim() ? "Configured" : "Not set")}
           >
             <FormField label="Base URL">
               {({ id }) => (
@@ -596,13 +596,13 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
 
       <p className="-mt-4 flex items-center gap-2 text-caption text-ink-3">
         <BrainIcon size={14} aria-hidden="true" />
-        Keys stay on this machine’s server. The pages you see only ever get the last four characters back.
+        API keys stay on your local server and are masked in the browser.
       </p>
 
       <SaveBar
         open={dirty}
-        note="Provider changes not saved"
-        saveLabel="Save provider settings"
+        note="Unsaved changes"
+        saveLabel="Save"
         saving={saving}
         onSave={save}
         onDiscard={() => {
