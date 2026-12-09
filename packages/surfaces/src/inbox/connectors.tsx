@@ -11,7 +11,7 @@ import { orbOf } from "../shell/space-look";
 import { CONNECTOR_NAME, syncConnectors, useSystemStatus } from "../shell/system";
 import type { ConnectorStatus } from "../shell/system";
 import { hhmm, localDay, useNow } from "../shell/time";
-import { MetricGrid, MetricTile, WorkbenchSection } from "../shell/workbench";
+import { WorkbenchSection } from "../shell/workbench";
 
 const webhookPath = (id: string) => `/api/v1/webhooks/${encodeURIComponent(id)}`;
 
@@ -154,16 +154,9 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
 
   return (
     <div className="flex flex-col gap-9">
-      <MetricGrid>
-        <MetricTile label="Connectors" value={String(ids.length)} caption="Sync + webhook" />
-        <MetricTile label="Live" value={String(live)} unit={`of ${String(ids.length)}`} caption={live === ids.length ? "All connected" : "Others using sample data"} tone={live > 0 ? "positive" : "plain"} />
-        <MetricTile label="Starter" value={String(ids.length - live)} caption="Missing API key" />
-        <MetricTile label="Last sync" value={last ? hhmm(last) : "—"} caption={last ? ago(last, now) : `${String(unrouted)} unrouted`} />
-      </MetricGrid>
-
       <WorkbenchSection
         title="Connectors"
-        description="Read-only external feeds."
+        description={`${String(live)} of ${String(ids.length)} live · ${last ? `last sync ${hhmm(last)}, ${ago(last, now)}` : "not synced yet"}${unrouted > 0 ? ` · ${String(unrouted)} unrouted` : ""}`}
         actions={
           <Button variant="primary" size="sm" icon={<ArrowsClockwiseIcon />} loading={busy} onClick={syncAll}>
             Sync all
@@ -177,9 +170,9 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
         </div>
       </WorkbenchSection>
 
-      <p className="flex max-w-prose items-start gap-2.5 rounded-lg bg-sunken px-4.5 py-3.5 text-label text-ink-2 shadow-hairline">
-        <ShieldCheckIcon size={16} aria-hidden="true" className="mt-px shrink-0 text-ink-3" />
-        <span>Webhooks verify signatures before accepting payloads. Summaries are isolated and read-only.</span>
+      <p className="-mt-4 flex items-start gap-1.5 px-1 text-caption text-ink-3">
+        <ShieldCheckIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
+        Webhooks check signatures before accepting a payload. Card text stays sealed and read-only.
       </p>
     </div>
   );

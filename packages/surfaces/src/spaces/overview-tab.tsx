@@ -1,32 +1,26 @@
-import { Button, Dot, Monogram, Textarea, Tile } from "@liberty/ds";
-import {
-  ArrowRightIcon,
-  BroadcastIcon,
-  ChatCircleDotsIcon,
-  CheckSquareIcon,
-  CompassIcon,
-  FilePlusIcon,
-  FileTextIcon,
-  LightningIcon,
-  NotePencilIcon,
-  SignpostIcon,
-  TreeStructureIcon,
-} from "@phosphor-icons/react";
+import { Button, Dot, Textarea } from "@liberty/ds";
+import { ArrowRightIcon, NotePencilIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { useShell } from "../shell/context";
 import { InertText } from "../shell/inert-text";
 import { Sep, Tag } from "../shell/parts";
 import type { Signal } from "../shell/signals";
 import { URGENCY, sourceLook } from "../shell/signals";
 import { TaskAdd, TaskRow } from "../shell/tasks";
-import { MetricGrid, MetricTile } from "../shell/workbench";
-import { DECISION_STATE } from "./decisions-tab";
-import type { CoreTab, Decision, Note, Space, SpaceBody, Task } from "./model";
-import { byWork, excerpt, isOpenDecision, isOpenTask, newestFirst, plural, wordCount } from "./model";
+import { DECISION_STATE, byDecision } from "./decisions";
+import type { Decision, Space, SpaceBody, SpaceMode, Task } from "./model";
+import { byWork, isOpenTask } from "./model";
 import { Panel, PanelEmpty } from "./parts";
 import { Prose } from "./prose";
 
+function SeeAll({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <Button variant="ghost" size="xs" onClick={onClick}>
+      {children}
+      <ArrowRightIcon size={13} aria-hidden="true" />
+    </Button>
+  );
+}
 
 /** The space's brief: what it is for and what done looks like, in Markdown, edited where it is read. */
 function Brief({ space, body }: { space: Space; body: SpaceBody }) {
@@ -40,8 +34,6 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
   return (
     <Panel
       title="Brief"
-      icon={<CompassIcon size={16} />}
-      {...(editing ? { note: "Markdown" } : body.brief ? { note: plural(wordCount(body.brief), "word") } : {})}
       actions={
         editing ? (
           <>
@@ -55,7 +47,7 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
               Cancel
             </Button>
             <Button variant="primary" size="xs" disabled={draft.trim() === body.brief.trim()} onClick={save}>
-              Save brief
+              Save
             </Button>
           </>
         ) : (
@@ -73,15 +65,15 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
       }
     >
       {editing ? (
-        <div className="p-4.5">
+        <div className="p-4">
           <Textarea
             label="Space brief"
             hideLabel
             autoGrow
             rows={7}
             value={draft}
-            placeholder={`# ${space.fields.name}\n\nGoals, scope, and current focus.`}
-            hint="Ctrl+Enter to save"
+            placeholder={`# ${space.fields.name}\n\nGoals, scope, current focus.`}
+            hint="Markdown · Ctrl+Enter saves · Esc cancels"
             onChange={(event) => {
               setDraft(event.target.value);
             }}
@@ -95,27 +87,11 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
           />
         </div>
       ) : (
-        <div className="px-5.5 py-5">
-          <Prose
-            text={body.brief}
-            empty={
-              <p className="text-body text-pretty text-ink-3">
-                No brief yet. Add goals and context for {space.fields.name}.
-              </p>
-            }
-          />
+        <div className="px-6 py-5.5">
+          <Prose text={body.brief} empty={<p className="text-body text-pretty text-ink-3">No brief yet. What is {space.fields.name} for, and what does done look like?</p>} />
         </div>
       )}
     </Panel>
-  );
-}
-
-function SeeAll({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-  return (
-    <Button variant="ghost" size="xs" onClick={onClick}>
-      {children}
-      <ArrowRightIcon size={13} aria-hidden="true" />
-    </Button>
   );
 }
 
@@ -125,38 +101,21 @@ function SignalLine({ signal }: { signal: Signal }) {
   const Glyph = source.icon;
   return (
     <li className="flex items-start gap-3 border-t border-line px-4.5 py-3 first:border-t-0">
-      <span className="mt-0.5 inline-grid size-7 shrink-0 place-items-center rounded-xs bg-sunken text-ink-2 shadow-hairline">
-        <Glyph size={15} aria-hidden="true" />
-      </span>
+      <Glyph size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-3" />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-caption text-ink-3">
+        {signal.subject ? (
+          <InertText variant="line" text={signal.subject} source={`Subject, from ${source.name}`} className="text-body-sm font-medium text-ink" />
+        ) : (
+          <span className="block text-body-sm text-ink-3">Words not on this device yet</span>
+        )}
+        <span className="mt-0.5 flex items-center gap-1.75 text-caption text-ink-3">
           <Dot variant={urgency.dot} />
-          <span className="font-medium text-ink-2">{source.name}</span>
+          <span>{source.name}</span>
           <Sep />
           <span>{urgency.line}</span>
         </span>
-        {signal.subject ? (
-          <InertText variant="line" text={signal.subject} source={`Subject, from ${source.name}`} className="mt-0.5 text-body-sm font-medium text-ink" />
-        ) : (
-          <span className="mt-0.5 block text-body-sm text-ink-3">Words not on this device yet</span>
-        )}
       </span>
     </li>
-  );
-}
-
-function QuickAction({ icon, title, line, onClick }: { icon: ReactNode; title: string; line: string; onClick: () => void }) {
-  return (
-    <Tile onClick={onClick}>
-      <span className="flex items-center gap-3">
-        <Monogram size="sm">{icon}</Monogram>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-sm font-medium text-ink">{title}</span>
-          <span className="block truncate text-caption text-ink-3">{line}</span>
-        </span>
-        <ArrowRightIcon size={14} aria-hidden="true" className="shrink-0 text-ink-4" />
-      </span>
-    </Tile>
   );
 }
 
@@ -165,170 +124,83 @@ export interface OverviewTabProps {
   readonly body: SpaceBody;
   readonly tasks: readonly Task[];
   readonly decisions: readonly Decision[];
-  readonly notes: readonly Note[];
   readonly signals: readonly Signal[];
-  onTab(tab: CoreTab): void;
-  onNewDoc(): void;
-  onLogDecision(): void;
+  onMode(mode: SpaceMode): void;
 }
 
-/** The space at a glance: four readings, its brief and focus on the left, its calls, signals and next moves on the right. */
-export function OverviewTab({ space, body, tasks, decisions, notes, signals, onTab, onNewDoc, onLogDecision }: OverviewTabProps) {
-  const { ask } = useShell();
+/** The space's home: its brief and the work in flight on the left, the latest calls and signals on the right. */
+export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: OverviewTabProps) {
   const open = tasks.filter(isOpenTask).toSorted(byWork);
-  const doing = open.filter((task) => task.fields.state === "doing");
-  const micro = open.filter((task) => task.fields.size === "micro").length;
-  const calls = decisions.filter(isOpenDecision);
-  const urgent = signals.filter((signal) => signal.urgency === "now").length;
-  const keyCalls = decisions.toSorted((a, b) => Number(isOpenDecision(b)) - Number(isOpenDecision(a)) || newestFirst(a, b)).slice(0, 3);
+  const doing = open.filter((task) => task.fields.state === "doing").length;
+  const recent = decisions.toSorted(byDecision).slice(0, 4);
+  const toDetails = () => {
+    onMode("details");
+  };
 
   return (
-    <div className="flex flex-col gap-6">
-      <MetricGrid>
-        <MetricTile label="Open tasks" value={open.length} icon={<CheckSquareIcon size={14} />} caption={micro > 0 ? `${String(micro)} micro` : `${String(tasks.length - open.length)} done`} />
-        <MetricTile
-          label="In progress"
-          value={doing.length}
-          tone={doing.length > 0 ? "accent" : "plain"}
-          icon={<LightningIcon size={14} />}
-          caption={doing[0] ? doing[0].fields.title : "None active"}
-        />
-        <MetricTile label="Open decisions" value={calls.length} icon={<SignpostIcon size={14} />} caption={`${String(decisions.length)} logged`} />
-        <MetricTile
-          label="Docs"
-          value={notes.length}
-          tone={urgent > 0 ? "attention" : "plain"}
-          icon={<FileTextIcon size={14} />}
-          caption={`${plural(signals.length, "signal")}${urgent > 0 ? ` · ${String(urgent)} urgent` : ""}`}
-        />
-      </MetricGrid>
-
-      <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-6 @max-split/horizon:grid-cols-1">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Brief space={space} body={body} />
-          <Panel
-            title="Active tasks"
-            icon={<LightningIcon size={16} />}
-            count={open.length}
-            {...(doing.length > 0 ? { note: `${String(doing.length)} in progress` } : {})}
-            actions={
-              <SeeAll
-                onClick={() => {
-                  onTab("tasks");
-                }}
-              >
-                All tasks
-              </SeeAll>
-            }
-          >
-            {open.length > 0 ? (
-              <ul aria-label="Focus tasks" className="flex flex-col">
-                {open.slice(0, 6).map((task) => (
-                  <TaskRow key={task.id} task={task} showSpace={false} sizable />
-                ))}
-              </ul>
-            ) : (
-              <PanelEmpty>No open tasks in {space.fields.name}.</PanelEmpty>
-            )}
-            <TaskAdd spaceId={space.id} placeholder={`Add a task to ${space.fields.name}`} sizable />
-          </Panel>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <Panel
-            title="Key decisions"
-            icon={<SignpostIcon size={16} />}
-            count={decisions.length}
-            actions={
-              <SeeAll
-                onClick={() => {
-                  onTab("decisions");
-                }}
-              >
-                Decision log
-              </SeeAll>
-            }
-          >
-            {keyCalls.length > 0 ? (
-              <ul aria-label="Key decisions" className="flex flex-col">
-                {keyCalls.map((decision) => {
-                  const look = DECISION_STATE[decision.fields.state];
-                  return (
-                    <li key={decision.id} className="flex flex-col gap-1.5 border-t border-line px-4.5 py-3.5 first:border-t-0">
-                      <span className="flex items-start gap-2.5">
-                        <Tag tone={look.tone}>{look.label}</Tag>
-                        <span className="min-w-0 flex-1 text-body-sm font-medium text-pretty text-ink">{decision.fields.title}</span>
-                      </span>
-                      {decision.fields.choice ? (
-                        <span className="line-clamp-2 text-label text-ink-2">
-                          <span className="text-ink-3">Chose </span>
-                          {decision.fields.choice}
-                        </span>
-                      ) : (
-                        <span className="text-label text-ink-3">{decision.fields.rejected.length > 0 ? `Weighing ${plural(decision.fields.rejected.length, "option")}` : "Still open"}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <PanelEmpty>No decisions logged yet.</PanelEmpty>
-            )}
-          </Panel>
-
-          <Panel
-            title="Latest signals"
-            icon={<BroadcastIcon size={16} />}
-            count={signals.length}
-            actions={
-              <SeeAll
-                onClick={() => {
-                  onTab("signals");
-                }}
-              >
-                Signals
-              </SeeAll>
-            }
-          >
-            {signals.length > 0 ? (
-              <ul aria-label="Latest signals" className="flex flex-col">
-                {signals.slice(0, 3).map((signal) => (
-                  <SignalLine key={signal.id} signal={signal} />
-                ))}
-              </ul>
-            ) : (
-              <PanelEmpty>No signals routed to this space.</PanelEmpty>
-            )}
-          </Panel>
-
-          <section aria-label="Quick actions" className="flex flex-col gap-2.5">
-            <h2 className="mx-0.5 text-caption font-medium text-ink-3">Quick actions</h2>
-            <QuickAction
-              icon={<TreeStructureIcon />}
-              title="Draft roadmap with Liber"
-              line="Milestones, risks, and next steps"
+    <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start gap-10 @max-split/horizon:grid-cols-1">
+      <div className="flex min-w-0 flex-col gap-10">
+        <Brief space={space} body={body} />
+        <Panel
+          title="Active tasks"
+          count={open.length}
+          {...(doing > 0 ? { note: `${String(doing)} in progress` } : {})}
+          actions={
+            <SeeAll
               onClick={() => {
-                const focus = open
-                  .slice(0, 5)
-                  .map((task) => `- ${task.fields.title}${task.fields.state === "doing" ? " (in progress)" : ""}`)
-                  .join("\n");
-                ask(
-                  `Architect a roadmap for my ${space.fields.name} space.${body.brief ? `\n\nBrief: ${excerpt(body.brief, 600)}` : ""}${focus ? `\n\nOpen work:\n${focus}` : ""}\n\nGive me milestones, the riskiest assumption in each, and the next three concrete moves.`,
+                onMode("tasks");
+              }}
+            >
+              All tasks
+            </SeeAll>
+          }
+        >
+          {open.length > 0 ? (
+            <ul aria-label="Active tasks" className="flex flex-col">
+              {open.slice(0, 7).map((task) => (
+                <TaskRow key={task.id} task={task} showSpace={false} sizable />
+              ))}
+            </ul>
+          ) : (
+            <PanelEmpty>Nothing open.</PanelEmpty>
+          )}
+          <TaskAdd spaceId={space.id} placeholder="Add a task" sizable />
+        </Panel>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-10">
+        <Panel title="Recent decisions" count={decisions.length} actions={<SeeAll onClick={toDetails}>Log</SeeAll>}>
+          {recent.length > 0 ? (
+            <ul aria-label="Recent decisions" className="flex flex-col">
+              {recent.map((decision) => {
+                const look = DECISION_STATE[decision.fields.state];
+                return (
+                  <li key={decision.id} className="flex items-start gap-3 border-t border-line px-4.5 py-3 first:border-t-0">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-body-sm font-medium text-pretty text-ink">{decision.fields.title}</span>
+                      <span className="mt-0.5 line-clamp-1 text-label text-ink-3">{decision.fields.choice ? `Chose ${decision.fields.choice}` : "No direction yet"}</span>
+                    </span>
+                    <Tag tone={look.tone}>{look.label}</Tag>
+                  </li>
                 );
-              }}
-            />
-            <QuickAction icon={<FilePlusIcon />} title="New doc" line="Markdown document" onClick={onNewDoc} />
-            <QuickAction icon={<SignpostIcon />} title="Log decision" line="Choice, alternatives, and rationale" onClick={onLogDecision} />
-            <QuickAction
-              icon={<ChatCircleDotsIcon />}
-              title="What's next?"
-              line="Ask Liber to prioritize open tasks"
-              onClick={() => {
-                ask(`Looking at my ${space.fields.name} space, what is the single most valuable thing I should do next, and why?`);
-              }}
-            />
-          </section>
-        </div>
+              })}
+            </ul>
+          ) : (
+            <PanelEmpty>No decisions yet.</PanelEmpty>
+          )}
+        </Panel>
+
+        <Panel title="Latest signals" count={signals.length} actions={<SeeAll onClick={toDetails}>All</SeeAll>}>
+          {signals.length > 0 ? (
+            <ul aria-label="Latest signals" className="flex flex-col">
+              {signals.slice(0, 4).map((signal) => (
+                <SignalLine key={signal.id} signal={signal} />
+              ))}
+            </ul>
+          ) : (
+            <PanelEmpty>Nothing routed here.</PanelEmpty>
+          )}
+        </Panel>
       </div>
     </div>
   );

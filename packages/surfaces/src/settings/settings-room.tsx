@@ -1,7 +1,7 @@
-import { Button, Monogram, TabPanel } from "@liberty/ds";
-import type { TabItem } from "@liberty/ds";
-import { ArrowClockwiseIcon, BrainIcon, CloudSlashIcon, KeyboardIcon, UserFocusIcon } from "@phosphor-icons/react";
+import { Button, Monogram, NavItem, Segmented } from "@liberty/ds";
+import { ArrowClockwiseIcon, BrainIcon, CloudSlashIcon, SlidersHorizontalIcon, UserFocusIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { SyncPill } from "../shell/chrome";
 import { useShell } from "../shell/context";
 import type { SettingsTab } from "../shell/context";
@@ -14,24 +14,22 @@ import { SettingsSkeleton } from "./parts";
 import { PersonaTab } from "./persona-tab";
 import { WorkspaceTab } from "./workspace-tab";
 
-const TABS_ID = "settings";
-
-const TABS: readonly (TabItem & { readonly id: SettingsTab; readonly subtitle: string })[] = [
-  { id: "brain", label: "Models", icon: <BrainIcon />, subtitle: "Model routing and API keys." },
-  { id: "persona", label: "Persona", icon: <UserFocusIcon />, subtitle: "Liber's voice, profile, and room instructions." },
-  { id: "workspace", label: "Workspace", icon: <KeyboardIcon />, subtitle: "Scenery, layout, and shortcuts." },
+const SECTIONS: readonly { readonly id: SettingsTab; readonly label: string; readonly icon: ReactNode }[] = [
+  { id: "brain", label: "Models", icon: <BrainIcon size={17} /> },
+  { id: "persona", label: "Persona", icon: <UserFocusIcon size={17} /> },
+  { id: "workspace", label: "Workspace", icon: <SlidersHorizontalIcon size={17} /> },
 ];
 
-const isSettingsTab = (id: string): id is SettingsTab => TABS.some((tab) => tab.id === id);
+const isSettingsTab = (id: string): id is SettingsTab => SECTIONS.some((section) => section.id === id);
 
-/** The open tab's contents, or a calm state while the server's half of Settings loads or can't be reached. */
-function TabBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeof useLibertySettings> }) {
+/** The open section, or a calm state while the server's half of Settings loads or can't be reached. */
+function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeof useLibertySettings> }) {
   const { settings, loading, saving, error, reload, update } = state;
   if (tab === "workspace") return <WorkspaceTab />;
   if (settings === null) {
     if (loading) return <SettingsSkeleton />;
     return (
-      <Empty icon={<CloudSlashIcon />} title="Server unreachable" line={error ?? "Couldn't load settings. Local changes will sync when reconnected."}>
+      <Empty icon={<CloudSlashIcon />} title="Server unreachable" line={error ?? "Couldn't load settings. Local changes sync when it's back."}>
         <Button
           variant="secondary"
           size="sm"
@@ -49,20 +47,19 @@ function TabBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeof us
 }
 
 /**
- * Settings: a plain workbench with three tabs. AI Brain & Providers shows the live chain, times a test and sets up
- * each provider; Liber Persona & Prompt sets the voice, the rules and each room's behaviour; Workspace & Shortcuts
- * picks the two scenic rooms' pictures, the frame's layout, and lists the keys. The tab you were on is kept.
+ * Settings as one sheet: a narrow column of three places on the start side, and the open one on a calm reading
+ * measure beside it. Under the split width the column folds into a segmented switch over the page. Ctrl+, and Spotlight
+ * open a place through the shell, so the choice here is the shell's own.
  */
 export function SettingsRoom() {
   const { settingsTab, openSettings, setViewContext } = useShell();
-  // Loaded once for the room, so moving between tabs never flashes a loading state.
+  // Loaded once for the room, so moving between places never flashes a loading state.
   const state = useLibertySettings();
-  const tab = TABS.find((each) => each.id === settingsTab) ?? TABS[0];
+  const section = SECTIONS.find((each) => each.id === settingsTab) ?? SECTIONS[0];
 
-  // Liber always knows which part of Settings is open.
   useEffect(() => {
-    setViewContext({ tab: tab?.label ?? null });
-  }, [setViewContext, tab]);
+    setViewContext({ tab: section?.label ?? null });
+  }, [setViewContext, section]);
 
   return (
     <Workbench>
@@ -73,24 +70,37 @@ export function SettingsRoom() {
             <RoomIcon room="settings" size={20} />
           </Monogram>
         }
-        subtitle={tab?.subtitle}
         actions={<SyncPill />}
-        tabs={{
-          id: TABS_ID,
-          label: "Settings sections",
-          items: TABS,
-          value: settingsTab,
-          onValueChange: (id) => {
-            if (isSettingsTab(id)) openSettings(id);
-          },
-        }}
       />
       <WorkbenchBody>
-        <TabPanel tabs={TABS_ID} value={settingsTab}>
-          <div key={settingsTab} className="arrive">
-            <TabBody tab={settingsTab} state={state} />
+        <div className="grid grid-cols-[12.25rem_minmax(0,42rem)] justify-center gap-x-14 @max-split/horizon:grid-cols-1 @max-split/horizon:gap-y-7">
+          <nav aria-label="Settings" className="sticky top-26 flex flex-col gap-0.5 self-start @max-split/horizon:hidden">
+            {SECTIONS.map((each) => (
+              <NavItem
+                key={each.id}
+                label={each.label}
+                icon={each.icon}
+                current={each.id === settingsTab}
+                onClick={() => {
+                  openSettings(each.id);
+                }}
+              />
+            ))}
+          </nav>
+          <div className="hidden @max-split/horizon:block">
+            <Segmented
+              label="Settings section"
+              value={settingsTab}
+              options={SECTIONS.map((each) => ({ value: each.id, label: each.label }))}
+              onValueChange={(id) => {
+                if (isSettingsTab(id)) openSettings(id);
+              }}
+            />
           </div>
-        </TabPanel>
+          <div key={settingsTab} className="arrive min-w-0 pt-1">
+            <SectionBody tab={settingsTab} state={state} />
+          </div>
+        </div>
       </WorkbenchBody>
     </Workbench>
   );

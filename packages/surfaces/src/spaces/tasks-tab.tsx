@@ -1,4 +1,4 @@
-import { Button, Card, Field, IconButton, Segmented, Tabs, cn } from "@liberty/ds";
+import { Button, Card, Field, IconButton, Segmented, Select, cn } from "@liberty/ds";
 import { archive, create, edit } from "@liberty/domain";
 import {
   ArchiveIcon,
@@ -14,53 +14,51 @@ import {
   PauseIcon,
   PlayIcon,
   PlusIcon,
+  RocketLaunchIcon,
   ShieldWarningIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
+import { useShell } from "../shell/context";
+import { ModuleBlockSlot } from "../shell/modules";
 import { Tag } from "../shell/parts";
 import { TaskAdd, TaskRow } from "../shell/tasks";
 import { localDay } from "../shell/time";
 import type { Space, Task, TaskState } from "./model";
+import type { ReleaseChecklist } from "./model";
 import { byWork, plural } from "./model";
 import { Count, Panel, PanelEmpty } from "./parts";
 
-type View = "list" | "board";
+type View = "list" | "board" | "release";
 type Filter = "all" | "open" | "doing" | "micro" | "done";
 
 const FILTERS: readonly { readonly id: Filter; readonly label: string; readonly keep: (task: Task) => boolean }[] = [
-  { id: "all", label: "All", keep: () => true },
+  { id: "all", label: "All tasks", keep: () => true },
   { id: "open", label: "Open", keep: (task) => task.fields.state === "todo" || task.fields.state === "doing" },
   { id: "doing", label: "In progress", keep: (task) => task.fields.state === "doing" },
-  { id: "micro", label: "Micro", keep: (task) => task.fields.size === "micro" },
+  { id: "micro", label: "Small tasks", keep: (task) => task.fields.size === "micro" },
   { id: "done", label: "Done", keep: (task) => task.fields.state === "done" },
 ];
 
 const isFilter = (id: string): id is Filter => FILTERS.some((each) => each.id === id);
 
-const VIEWS = [
-  {
-    value: "list",
-    label: (
-      <span className="inline-flex items-center gap-1.5">
-        <ListBulletsIcon size={14} aria-hidden="true" />
-        List
+const viewOption = (value: View, label: string, icon: ReactNode) => ({
+  value,
+  ariaLabel: label,
+  label: (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden="true" className="inline-grid">
+        {icon}
       </span>
-    ),
-    ariaLabel: "List",
-  },
-  {
-    value: "board",
-    label: (
-      <span className="inline-flex items-center gap-1.5">
-        <KanbanIcon size={14} aria-hidden="true" />
-        Board
-      </span>
-    ),
-    ariaLabel: "Board",
-  },
-] as const;
+      {label}
+    </span>
+  ),
+});
+
+const LIST_VIEW = viewOption("list", "List", <ListBulletsIcon size={14} />);
+const BOARD_VIEW = viewOption("board", "Board", <KanbanIcon size={14} />);
+const RELEASE_VIEW = viewOption("release", "Release", <RocketLaunchIcon size={14} />);
 
 interface Lane {
   readonly state: Exclude<TaskState, "dropped">;
@@ -214,13 +212,13 @@ function Board({ space, tasks }: { space: Space; tasks: readonly Task[] }) {
 function List({ space, tasks, filter }: { space: Space; tasks: readonly Task[]; filter: Filter }) {
   const lanes = LANES.filter((lane) => (filter === "open" ? lane.state !== "done" : filter === "doing" ? lane.state === "doing" : filter === "done" ? lane.state === "done" : true));
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       {lanes.map((lane) => {
         const rows = tasks.filter((task) => task.fields.state === lane.state);
         const hostsAdd = lane.state === "todo";
         if (rows.length === 0 && !hostsAdd && filter !== lane.state) return null;
         return (
-          <Panel key={lane.state} title={lane.title} icon={lane.icon} count={rows.length}>
+          <Panel key={lane.state} title={lane.title} count={rows.length}>
             {rows.length > 0 ? (
               <ul aria-label={`${lane.title} tasks`} className="flex flex-col">
                 {rows.map((task) => (
@@ -238,15 +236,42 @@ function List({ space, tasks, filter }: { space: Space; tasks: readonly Task[]; 
   );
 }
 
-/** Every task in the space, as a grouped list or a three-lane board, with filters and a sweep for what is done. */
-export function TasksTab({ space, tasks }: { space: Space; tasks: readonly Task[] }) {
+/** The release module's live checklist, with Liber one press away for a readiness review. */
+function Release({ space }: { space: Space }) {
+  const { ask } = useShell();
+  return (
+    <Panel
+      title="Release checklist"
+      bare
+      actions={
+        <Button
+          variant="ghost"
+          size="xs"
+          icon={<RocketLaunchIcon />}
+          onClick={() => {
+            ask(`Is ${space.fields.name} ready to release? Walk the release checklist with me: what is still unchecked, what is risky, and what must happen before I ship.`);
+          }}
+        >
+          Review with Liber
+        </Button>
+      }
+    >
+      <ModuleBlockSlot moduleId="releases" blockId="checklist" space={space.id} params={{ spaceId: space.id }} live done="Checked off" />
+    </Panel>
+  );
+}
+
+/** Every task in the space, as a grouped list or a three-lane board, with the release checklist beside them when the space ships. */
+export function TasksTab({ space, tasks, release }: { space: Space; tasks: readonly Task[]; release: ReleaseChecklist }) {
   const commit = useCommit();
   const [view, setView] = useState<View>("list");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>("open");
   const sorted = tasks.filter((task) => task.fields.state !== "dropped").toSorted(byWork);
   const keep = FILTERS.find((each) => each.id === filter)?.keep ?? (() => true);
   const shown = sorted.filter(keep);
   const done = sorted.filter((task) => task.fields.state === "done");
+  const views = release.shown ? [LIST_VIEW, BOARD_VIEW, RELEASE_VIEW] : [LIST_VIEW, BOARD_VIEW];
+  const current: View = view === "release" && !release.shown ? "list" : view;
 
   const clearDone = () => {
     const [first, ...rest] = done.map((task) => archive(task));
@@ -254,33 +279,49 @@ export function TasksTab({ space, tasks }: { space: Space; tasks: readonly Task[
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Tabs
-          label="Filter tasks"
-          variant="pill"
-          items={FILTERS.map((each) => ({ id: each.id, label: each.label, count: sorted.filter(each.keep).length }))}
-          value={filter}
-          onValueChange={(id) => {
-            if (isFilter(id)) setFilter(id);
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+        <Segmented
+          label="Task view"
+          value={current}
+          options={views}
+          onValueChange={(value) => {
+            setView(value === "board" || value === "release" ? value : "list");
           }}
-          className="min-w-0 flex-1"
         />
-        <div className="flex shrink-0 items-center gap-2">
-          <Button variant="ghost" size="sm" icon={<BroomIcon />} disabled={done.length === 0} onClick={clearDone}>
-            Clear done
-          </Button>
-          <Segmented
-            label="Task view"
-            value={view}
-            options={VIEWS}
-            onValueChange={(value) => {
-              setView(value === "board" ? "board" : "list");
+        <span className="flex-1" />
+        {release.available && !release.shown ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<RocketLaunchIcon />}
+            onClick={() => {
+              release.show();
+              setView("release");
             }}
-          />
-        </div>
+          >
+            Release checklist
+          </Button>
+        ) : null}
+        {current === "release" ? null : (
+          <>
+            <Button variant="ghost" size="sm" icon={<BroomIcon />} disabled={done.length === 0} onClick={clearDone}>
+              Clear done
+            </Button>
+            <Select
+              label="Show"
+              size="sm"
+              value={filter}
+              options={FILTERS.map((each) => ({ value: each.id, label: `${each.label} · ${String(sorted.filter(each.keep).length)}` }))}
+              onValueChange={(value) => {
+                if (isFilter(value)) setFilter(value);
+              }}
+              className="w-44"
+            />
+          </>
+        )}
       </div>
-      {view === "board" ? <Board space={space} tasks={shown} /> : <List space={space} tasks={shown} filter={filter} />}
+      {current === "release" ? <Release space={space} /> : current === "board" ? <Board space={space} tasks={shown} /> : <List space={space} tasks={shown} filter={filter} />}
     </div>
   );
 }

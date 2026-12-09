@@ -1,133 +1,24 @@
-import { Button, Card, Check, Field, IconButton, Popover, Segmented, Textarea, Tile, cn, toast } from "@liberty/ds";
-import { ArrowSquareOutIcon, CopyIcon, FileTextIcon, FloppyDiskIcon, LinkSimpleIcon, ListChecksIcon, PencilSimpleIcon, PlusIcon, RocketLaunchIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { Button, Card, Check, Field, IconButton, Segmented, Textarea, cn, toast } from "@liberty/ds";
+import { ArrowSquareOutIcon, CopyIcon, FileTextIcon, FloppyDiskIcon, LinkSimpleIcon, ListChecksIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { CustomSpaceTab, CustomSpaceTabKind } from "../shell/space-tabs";
 import type { SpaceBody } from "./model";
-import { CUSTOM_PREFIX, domainOf, localId, plural, safeHref } from "./model";
-import { Count, PanelEmpty } from "./parts";
+import { domainOf, localId, plural, safeHref } from "./model";
+import { PanelEmpty } from "./parts";
 import { Prose } from "./prose";
 
-type NewKind = Exclude<CustomSpaceTabKind, "board">;
-
-const KINDS: readonly { readonly kind: NewKind; readonly name: string; readonly line: string; readonly icon: ReactNode }[] = [
-  { kind: "page", name: "Page", line: "Markdown doc with preview", icon: <FileTextIcon size={18} /> },
-  { kind: "checklist", name: "Checklist", line: "Trackable checklist items", icon: <ListChecksIcon size={18} /> },
-  { kind: "links", name: "Links", line: "Saved URLs and notes", icon: <LinkSimpleIcon size={18} /> },
-];
-
-/** The icon a custom tab wears in the strip. */
-export function customTabIcon(kind: CustomSpaceTabKind): ReactNode {
-  return kind === "page" ? <FileTextIcon /> : kind === "links" ? <LinkSimpleIcon /> : <ListChecksIcon />;
+/** The icon a page wears in the docs library. */
+export function customTabIcon(kind: CustomSpaceTabKind, size = 16): ReactNode {
+  return kind === "page" ? <FileTextIcon size={size} /> : kind === "links" ? <LinkSimpleIcon size={size} /> : <ListChecksIcon size={size} />;
 }
 
-export interface AddTabProps {
-  readonly body: SpaceBody;
-  /** The release checklist, when its module is installed and this space doesn't show it yet. */
-  readonly release: { readonly offer: boolean; show(): void };
-  onAdded(tabId: string): void;
-}
-
-/** The add-tab button at the end of a space's strip, and the small form it opens. The tab is saved with the space. */
-export function AddTab({ body, release, onAdded }: AddTabProps) {
-  const [open, setOpen] = useState(false);
-  const [label, setLabel] = useState("");
-  const [kind, setKind] = useState<NewKind>("page");
-  const called = label.trim();
-  const close = () => {
-    setOpen(false);
-    setLabel("");
-    setKind("page");
-  };
-  return (
-    <Popover
-      label="Add a tab"
-      size="sm"
-      align="end"
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setOpen(true);
-        else close();
-      }}
-      trigger={
-        <Button variant="ghost" size="xs" icon={<PlusIcon />}>
-          Add tab
-        </Button>
-      }
-    >
-      <Popover.Header title="Add tab" />
-      <form
-        className="flex flex-col gap-3 px-1.5 pb-1.5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!called) return;
-          const id = localId();
-          const tab: CustomSpaceTab =
-            kind === "page" ? { id, label: called, kind, content: `# ${called}\n\n` } : { id, label: called, kind, content: "", items: [] };
-          body.write(`Added the ${called} tab`, (current) => ({ ...current, customTabs: [...current.customTabs, tab] }));
-          onAdded(`${CUSTOM_PREFIX}${id}`);
-          close();
-        }}
-      >
-        <Field
-          label="Tab name"
-          placeholder="Tab name"
-          autoComplete="off"
-          maxLength={40}
-          value={label}
-          onChange={(event) => {
-            setLabel(event.target.value);
-          }}
-          className="w-full"
-        />
-        <div role="radiogroup" aria-label="Kind of tab" className="flex flex-col gap-1.5">
-          {KINDS.map((each) => {
-            const chosen = each.kind === kind;
-            return (
-              <Tile
-                key={each.kind}
-                role="radio"
-                selected={chosen}
-                aria-checked={chosen}
-                onClick={() => {
-                  setKind(each.kind);
-                }}
-              >
-                <span className="flex items-center gap-3">
-                  <span aria-hidden="true" className={cn("inline-grid shrink-0", chosen ? "text-ink" : "text-ink-3")}>
-                    {each.icon}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-body-sm font-medium text-ink">{each.name}</span>
-                    <span className="block truncate text-caption text-ink-3">{each.line}</span>
-                  </span>
-                </span>
-              </Tile>
-            );
-          })}
-        </div>
-        <Button type="submit" variant="primary" size="sm" icon={<PlusIcon />} disabled={!called}>
-          Add tab
-        </Button>
-      </form>
-      {release.offer ? (
-        <div className="mt-1.5 border-t border-line px-1.5 pt-2.5 pb-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<RocketLaunchIcon />}
-            onClick={() => {
-              release.show();
-              onAdded("releases");
-              close();
-            }}
-          >
-            Show the release checklist
-          </Button>
-        </div>
-      ) : null}
-    </Popover>
-  );
+/** How much a page holds, in a word or two. */
+export function pageMeta(tab: CustomSpaceTab): string {
+  const items = tab.items ?? [];
+  if (tab.kind === "page") return "Page";
+  if (tab.kind === "links") return plural(items.length, "link");
+  return `${String(items.filter((item) => item.done).length)}/${String(items.length)}`;
 }
 
 type PageMode = "write" | "preview" | "split";
@@ -138,22 +29,42 @@ const PAGE_MODES = [
   { value: "split", label: "Split" },
 ] as const;
 
-function PageCanvas({ tab, save }: { tab: CustomSpaceTab; save: (content: string) => void }) {
+/** A Markdown page, written beside its preview. Ctrl S saves; leaving the page saves too. */
+function PageCanvas({ tab, save, bar }: { tab: CustomSpaceTab; save: (content: string) => void; bar: (tools: ReactNode) => ReactNode }) {
   const [draft, setDraft] = useState(tab.content);
   const [mode, setMode] = useState<PageMode>("split");
-  const dirty = draft !== tab.content;
+  // What was last sent, so a blur and the unmount that follows it never save the same words twice.
+  const [sent, setSent] = useState<string | null>(null);
+  const dirty = draft !== tab.content && draft !== sent;
+  const latest = useRef({ draft, dirty, save });
+  latest.current = { draft, dirty, save };
+  const keep = () => {
+    if (!latest.current.dirty) return;
+    latest.current.save(latest.current.draft);
+    latest.current.dirty = false;
+    setSent(latest.current.draft);
+  };
+  useEffect(() => {
+    const last = latest;
+    return () => {
+      if (last.current.dirty) last.current.save(last.current.draft);
+    };
+  }, []);
   return (
-    <Card padding="none">
-      <div
-        className="flex flex-col"
-        onKeyDown={(event) => {
-          if (event.key.toLowerCase() === "s" && (event.ctrlKey || event.metaKey)) {
-            event.preventDefault();
-            if (dirty) save(draft);
-          }
-        }}
-      >
-        <div className="flex flex-wrap items-center gap-3 border-b border-line px-4.5 py-2.5">
+    <div
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      onKeyDown={(event) => {
+        if (event.key.toLowerCase() === "s" && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          keep();
+        }
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) keep();
+      }}
+    >
+      {bar(
+        <>
           <Segmented
             label="Page layout"
             value={mode}
@@ -162,44 +73,34 @@ function PageCanvas({ tab, save }: { tab: CustomSpaceTab; save: (content: string
               setMode(value === "write" || value === "preview" ? value : "split");
             }}
           />
-          <span className="flex-1" />
-          <span className="text-caption text-ink-3 tabular-nums">{dirty ? "Unsaved" : "Saved"}</span>
-          <Button
-            variant={dirty ? "primary" : "secondary"}
-            size="sm"
-            icon={<FloppyDiskIcon />}
-            disabled={!dirty}
-            aria-keyshortcuts="Control+S"
-            onClick={() => {
-              save(draft);
-            }}
-          >
+          <Button variant={dirty ? "primary" : "ghost"} size="sm" icon={<FloppyDiskIcon />} disabled={!dirty} aria-keyshortcuts="Control+S" onClick={keep}>
             {dirty ? "Save" : "Saved"}
           </Button>
-        </div>
-        <div className={cn("grid", mode === "split" ? "grid-cols-2 @max-split/horizon:grid-cols-1" : "grid-cols-1")}>
-          {mode === "preview" ? null : (
-            <div className={cn("p-5", mode === "split" && "border-e border-line @max-split/horizon:border-e-0 @max-split/horizon:border-b")}>
-              <Textarea
-                label={`${tab.label} page`}
-                hideLabel
-                rows={20}
-                value={draft}
-                hint="Markdown · Ctrl S saves"
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                }}
-              />
-            </div>
-          )}
-          {mode === "write" ? null : (
-            <div className="px-7 py-6">
-              <Prose text={draft} empty={<p className="text-body text-ink-3">Empty page.</p>} />
-            </div>
-          )}
-        </div>
+        </>,
+      )}
+      <div className={cn("grid min-h-0 flex-1", mode === "split" ? "grid-cols-2 @max-split/horizon:grid-cols-1" : "grid-cols-1")}>
+        {mode === "preview" ? null : (
+          <div className={cn("flex min-h-0 flex-col overflow-y-auto px-6 py-5 scrollbar-quiet", mode === "split" && "border-e border-line @max-split/horizon:border-e-0 @max-split/horizon:border-b")}>
+            <Textarea
+              label={`${tab.label} page`}
+              hideLabel
+              fill
+              rows={12}
+              value={draft}
+              hint="Markdown · Ctrl+S saves"
+              onChange={(event) => {
+                setDraft(event.target.value);
+              }}
+            />
+          </div>
+        )}
+        {mode === "write" ? null : (
+          <div className="min-h-0 overflow-y-auto px-8 py-7 scrollbar-quiet">
+            <Prose text={draft} empty={<p className="text-body text-ink-3">Empty page.</p>} />
+          </div>
+        )}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -397,7 +298,7 @@ export interface CustomTabViewProps {
   onRemoved(): void;
 }
 
-/** A tab you added to this space: a page, a checklist or a links board, saved in the space itself. */
+/** A page you added to this space (a Markdown page, a checklist or a link board), open in the docs studio. */
 export function CustomTabView({ tab, body, onRemoved }: CustomTabViewProps) {
   const [confirming, setConfirming] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
@@ -422,87 +323,94 @@ export function CustomTabView({ tab, body, onRemoved }: CustomTabViewProps) {
     const called = naming?.trim();
     setNaming(null);
     if (!called || called === tab.label) return;
-    change(`Renamed the tab to ${called}`, (current) => ({ ...current, label: called }));
+    change(`Renamed the page to ${called}`, (current) => ({ ...current, label: called }));
   };
 
-  const items = tab.items ?? [];
-  const kindName = KINDS.find((each) => each.kind === tab.kind)?.name ?? "Checklist";
-
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        {naming === null ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <h2 className="truncate text-body-lg font-medium tracking-tight text-ink">{tab.label}</h2>
-            <Count>{tab.kind === "page" ? kindName : plural(items.length, tab.kind === "links" ? "link" : "row")}</Count>
-            <IconButton
-              label={`Rename ${tab.label}`}
-              icon={<PencilSimpleIcon />}
-              onClick={() => {
-                setNaming(tab.label);
-              }}
-            />
-          </div>
-        ) : (
-          <form
-            className="flex min-w-0 flex-1 items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              rename();
+  const bar = (tools: ReactNode = null) => (
+    <div className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-line px-6 py-3 @max-room-narrow/horizon:px-4">
+      {naming === null ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span aria-hidden="true" className="inline-grid shrink-0 text-ink-3">
+            {customTabIcon(tab.kind)}
+          </span>
+          <h2 className="truncate text-body-lg font-medium tracking-tight text-ink">{tab.label}</h2>
+          <IconButton
+            label={`Rename ${tab.label}`}
+            icon={<PencilSimpleIcon />}
+            onClick={() => {
+              setNaming(tab.label);
             }}
-          >
-            <Field
-              label="Tab name"
-              autoComplete="off"
-              maxLength={40}
-              value={naming}
-              onChange={(event) => {
-                setNaming(event.target.value);
-              }}
-              className="w-64 min-w-0"
-            />
-            <Button type="submit" variant="secondary" size="sm" disabled={!naming.trim()}>
-              Rename
-            </Button>
-            <IconButton
-              label="Keep the name"
-              icon={<XIcon />}
-              onClick={() => {
-                setNaming(null);
-              }}
-            />
-          </form>
-        )}
-        <Button
-          variant={confirming ? "danger" : "ghost"}
-          size="sm"
-          icon={<TrashIcon />}
-          onClick={() => {
-            if (!confirming) {
-              setConfirming(true);
-              return;
-            }
-            setConfirming(false);
-            body.write(`Removed the ${tab.label} tab`, (current) => ({ ...current, customTabs: current.customTabs.filter((each) => each.id !== tab.id) }));
-            onRemoved();
+          />
+        </div>
+      ) : (
+        <form
+          className="flex min-w-0 flex-1 items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            rename();
           }}
         >
-          {confirming ? "Remove for good" : "Remove tab"}
-        </Button>
-      </div>
-      {tab.kind === "page" ? (
-        <PageCanvas
-          key={tab.id}
-          tab={tab}
-          save={(content) => {
-            change(`Saved ${tab.label}`, (current) => ({ ...current, content }));
-          }}
-        />
-      ) : tab.kind === "links" ? (
-        <LinksCanvas tab={tab} setItems={setItems} />
-      ) : (
-        <ChecklistCanvas tab={tab} setItems={setItems} />
+          <Field
+            label="Page name"
+            autoComplete="off"
+            maxLength={40}
+            value={naming}
+            onChange={(event) => {
+              setNaming(event.target.value);
+            }}
+            className="w-64 min-w-0"
+          />
+          <Button type="submit" variant="secondary" size="sm" disabled={!naming.trim()}>
+            Rename
+          </Button>
+          <IconButton
+            label="Keep the name"
+            icon={<XIcon />}
+            onClick={() => {
+              setNaming(null);
+            }}
+          />
+        </form>
       )}
+      {tools}
+      <Button
+        variant={confirming ? "danger" : "ghost"}
+        size="sm"
+        icon={<TrashIcon />}
+        onClick={() => {
+          if (!confirming) {
+            setConfirming(true);
+            return;
+          }
+          setConfirming(false);
+          body.write(`Removed the ${tab.label} page`, (current) => ({ ...current, customTabs: current.customTabs.filter((each) => each.id !== tab.id) }));
+          onRemoved();
+        }}
+      >
+        {confirming ? "Remove for good" : "Remove"}
+      </Button>
+    </div>
+  );
+
+  if (tab.kind === "page") {
+    return (
+      <PageCanvas
+        key={tab.id}
+        tab={tab}
+        bar={bar}
+        save={(content) => {
+          change(`Saved ${tab.label}`, (current) => ({ ...current, content }));
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {bar()}
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-7 scrollbar-quiet @max-room-narrow/horizon:px-4">
+        <div className="mx-auto w-full max-w-split">{tab.kind === "links" ? <LinksCanvas tab={tab} setItems={setItems} /> : <ChecklistCanvas tab={tab} setItems={setItems} />}</div>
+      </div>
     </div>
   );
 }

@@ -2,13 +2,12 @@ import { useItems } from "@liberty/client";
 import { Button, Card, Field, IconButton, cn } from "@liberty/ds";
 import type { IsoDate, Item } from "@liberty/domain";
 import { create } from "@liberty/domain";
-import { ArrowsClockwiseIcon, CheckIcon, SkipForwardIcon, XIcon } from "@phosphor-icons/react";
+import { CheckIcon, SkipForwardIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
-import { Empty, Tally } from "../shell/parts";
+import { SectionHead, Tally } from "../shell/parts";
 import { lastDays, localDay } from "../shell/time";
-import { WorkbenchSection } from "../shell/workbench";
 
 type Habit = Item<"habit">;
 type HabitLog = Item<"habit_log">;
@@ -41,9 +40,9 @@ const PIP: Readonly<Record<Result | "none", string>> = {
   none: "bg-track",
 };
 
-const weekday = (day: IsoDate) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
 const weekdayLong = (day: IsoDate) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long" });
 
+/** One habit on one line: its name and the week as seven pips, then today's three answers a press away. */
 function HabitRow({ habit, logs }: { habit: Habit; logs: readonly HabitLog[] }) {
   const commit = useCommit();
   const today = localDay();
@@ -58,41 +57,41 @@ function HabitRow({ habit, logs }: { habit: Habit; logs: readonly HabitLog[] }) 
     void commit(`${habit.fields.title}: ${said}`, create("habit_log", habit.spaceId, { habit: habit.id, on: today, result }));
   };
   return (
-    <li className="arrive flex flex-col gap-3 border-t border-line px-4.5 py-3.5 first:border-t-0 max-sheet:px-3.5">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1 pt-0.5">
-          <p className="text-body font-medium wrap-break-word text-ink">{habit.fields.title}</p>
-          <p className="mt-0.5 text-label text-ink-3 tabular-nums">
-            {words.kind} · <span className="font-medium text-ink-2">{hit}</span> of {habit.fields.perWeek} this week
-          </p>
-        </div>
-        <div role="group" aria-label={`Today, ${habit.fields.title}`} className="flex shrink-0 items-center gap-0.5 rounded-full bg-sunken p-0.5 shadow-hairline">
-          {ANSWERS.map((each) => (
-            <IconButton
-              key={each.result}
-              label={`${each.word(words)} today`}
-              pressed={answer === each.result}
-              icon={each.icon}
-              onClick={() => {
-                log(each.result);
-              }}
-            />
-          ))}
+    <li className="arrive flex min-h-14 items-center gap-3 border-t border-line py-2 ps-4.5 pe-2 first:border-t-0 max-sheet:ps-3.5">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body-sm font-medium text-ink">{habit.fields.title}</p>
+        <div className="mt-1 flex items-center gap-2">
+          <ol aria-label={`${habit.fields.title}, the last 7 days`} className="flex items-center gap-0.75">
+            {week.map(({ day, result }) => (
+              <li key={day} className="flex">
+                <span
+                  aria-hidden="true"
+                  className={cn("size-1.5 rounded-full transition-[background-color] duration-hover ease-out", PIP[result ?? "none"], day === today && "ring-1 ring-ink-3 ring-offset-1 ring-offset-raised")}
+                />
+                <span className="sr-only">
+                  {weekdayLong(day)}: {result === null ? "no answer" : result}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <span className="text-caption text-ink-3 tabular-nums">
+            {hit}/{habit.fields.perWeek}
+          </span>
         </div>
       </div>
-      <ol aria-label={`${habit.fields.title}, the last 7 days`} className="grid grid-cols-7 gap-1.5">
-        {week.map(({ day, result }) => (
-          <li key={day} className="flex flex-col items-center gap-1.5">
-            <span aria-hidden="true" className={cn("h-1.5 w-full rounded-full transition-[background-color] duration-hover ease-out", PIP[result ?? "none"])} />
-            <span aria-hidden="true" className={cn("text-micro", day === today ? "font-medium text-ink" : "text-ink-3")}>
-              {weekday(day)}
-            </span>
-            <span className="sr-only">
-              {weekdayLong(day)}: {result === null ? "no answer" : result}
-            </span>
-          </li>
+      <div role="group" aria-label={`Today, ${habit.fields.title}`} className="flex shrink-0 items-center gap-0.5 rounded-full bg-sunken p-0.5 shadow-hairline">
+        {ANSWERS.map((each) => (
+          <IconButton
+            key={each.result}
+            label={`${each.word(words)} today`}
+            pressed={answer === each.result}
+            icon={each.icon}
+            onClick={() => {
+              log(each.result);
+            }}
+          />
         ))}
-      </ol>
+      </div>
     </li>
   );
 }
@@ -113,7 +112,7 @@ function HabitAdd() {
     >
       <Field
         label="New habit"
-        placeholder="New habit"
+        placeholder="Add a habit"
         autoComplete="off"
         value={text}
         onChange={(event) => {
@@ -146,20 +145,18 @@ export function useHabitPulse() {
   return { habits, logs, answered, done, aim };
 }
 
-/** Habits today: one press for today's answer on each, its week as seven pips, and how the week adds up. */
+/** Habits today: one press for today's answer on each, and its week as seven pips. */
 export function HabitsSection() {
   const { habits, logs, answered } = useHabitPulse();
   return (
-    <WorkbenchSection
-      title="Habits"
-      actions={
-        habits.length > 0 ? (
+    <section aria-label="Habits">
+      <SectionHead title="Habits">
+        {habits.length > 0 ? (
           <Tally>
             {answered}/{habits.length} today
           </Tally>
-        ) : null
-      }
-    >
+        ) : null}
+      </SectionHead>
       <Card padding="none" clip>
         {habits.length > 0 ? (
           <ul aria-label="Habits" className="flex flex-col">
@@ -168,10 +165,10 @@ export function HabitsSection() {
             ))}
           </ul>
         ) : (
-          <Empty icon={<ArrowsClockwiseIcon />} title="No habits yet" line="Add a daily habit below." />
+          <p className="px-4.5 py-4 text-label text-ink-3 max-sheet:px-3.5">No habits yet.</p>
         )}
         <HabitAdd />
       </Card>
-    </WorkbenchSection>
+    </section>
   );
 }

@@ -1,35 +1,34 @@
-import { Button, Card, ChipButton, Dot, Field, IconButton, Monogram, Select, Switch, Tooltip, cn, toast } from "@liberty/ds";
+import { Button, ChipButton, Dot, Field, IconButton, Select, Switch, Tooltip, cn, toast } from "@liberty/ds";
 import type { DotVariant, SelectOption } from "@liberty/ds";
 import {
   ArrowRightIcon,
-  BrainIcon,
+  CaretDownIcon,
   CheckIcon,
   CopyIcon,
-  CubeIcon,
   GoogleLogoIcon,
   LightningIcon,
+  LockSimpleIcon,
   PlugsConnectedIcon,
   RocketLaunchIcon,
   SparkleIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Tag } from "../shell/parts";
 import type { TagTone } from "../shell/parts";
 import { testLiberBackend } from "../shell/settings-api";
 import type { AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
-import { WorkbenchSection } from "../shell/workbench";
-import { FormField, SaveBar, SettingRow, SettingsCard } from "./parts";
+import { FormField, SaveBar, SettingRow, SettingsGroup, SettingsPage } from "./parts";
 
 type Ai = PublicLibertySettings["ai"];
 
 const MODES: readonly (SelectOption & { readonly value: AiProviderMode; readonly line: string })[] = [
-  { value: "auto", label: "Auto", line: "Uses the first available provider and falls back automatically." },
-  { value: "agy_acp", label: "Antigravity ACP", line: "Local agy CLI bridge." },
-  { value: "anthropic", label: "Anthropic", line: "Claude API." },
-  { value: "gemini", label: "Google Gemini", line: "Google AI Studio API." },
-  { value: "openai_compatible", label: "OpenAI-compatible", line: "OpenAI, OpenRouter, or local Ollama." },
-  { value: "local", label: "Offline only", line: "Built-in rules only. No external calls." },
+  { value: "auto", label: "Auto", line: "First available provider, with fallback." },
+  { value: "agy_acp", label: "Antigravity ACP", line: "Local agy CLI bridge only." },
+  { value: "anthropic", label: "Anthropic", line: "Claude API only." },
+  { value: "gemini", label: "Google Gemini", line: "Google AI Studio only." },
+  { value: "openai_compatible", label: "OpenAI-compatible", line: "OpenAI, OpenRouter or local Ollama only." },
+  { value: "local", label: "Offline only", line: "Built-in rules. No external calls." },
 ];
 
 const CLAUDE_MODELS = ["claude-sonnet-4-20250514", "claude-opus-4-20250514"] as const;
@@ -39,6 +38,8 @@ const ENDPOINTS = [
   { label: "OpenRouter", url: "https://openrouter.ai/api/v1" },
   { label: "OpenAI", url: "https://api.openai.com/v1" },
 ] as const;
+
+type ProviderId = "agy" | "anthropic" | "gemini" | "openai";
 
 /** What you are editing. A key field holds only a new key you typed; empty leaves the saved one alone. */
 interface Draft {
@@ -135,7 +136,7 @@ function CopyCommand({ command }: { command: string }) {
                 setCopied(true);
               })
               .catch(() => {
-                toast("Copy failed. Select and copy manually.");
+                toast("Copy failed. Select it and copy by hand.");
               });
           }}
         />
@@ -144,14 +145,18 @@ function CopyCommand({ command }: { command: string }) {
   );
 }
 
-/** The live readout at the top: the chain Liber answers through, a status lamp, and a test that times a round trip. */
-function BrainStatus({ settings }: { settings: PublicLibertySettings }) {
+/**
+ * The live readout: a lamp and its word, the chain Liber answers through in order, the last round trip in
+ * milliseconds and the test that times one. A failed or passed test reads on its own line under it.
+ */
+function StatusRow({ settings }: { settings: PublicLibertySettings }) {
   const chain = settings.environment.activeBackends;
   const thinking = chain.some((name) => name !== LOCAL);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<BackendTestResult | null>(null);
   const lamp: DotVariant = result ? (result.ok ? "live" : "attention") : thinking ? "positive" : "attention";
   const state = result ? (result.ok ? "Connected" : "Unavailable") : thinking ? "Ready" : "Offline only";
+  const latency = result && result.latencyMs > 0 ? result.latencyMs.toLocaleString() : "—";
 
   const test = () => {
     setTesting(true);
@@ -166,102 +171,120 @@ function BrainStatus({ settings }: { settings: PublicLibertySettings }) {
   };
 
   return (
-    <Card padding="none" clip className="grid grid-cols-[minmax(0,1fr)_auto] @max-split/horizon:grid-cols-1">
-      <div className="flex min-w-0 flex-col gap-4 px-5.5 pt-5 pb-5.5">
-        <div className="flex items-center gap-2.5">
-          <Dot variant={lamp} label={state} />
-          <p className="text-label font-medium text-ink">{state}</p>
-          <span aria-hidden="true" className="size-0.75 rounded-full bg-ink-4" />
-          <p className="text-label text-ink-3">Fallback order</p>
-        </div>
-        {!thinking ? (
-          <p className="text-body-sm text-pretty text-ink-2">No model configured. Enable Antigravity ACP or add an API key below.</p>
-        ) : (
-          <ol aria-label="Backend chain" className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
-            {chain.map((name, index) => (
-              <li key={name} className="flex items-center gap-1.5">
-                {index > 0 ? <ArrowRightIcon size={13} aria-hidden="true" className="shrink-0 text-ink-3" /> : null}
-                <span
-                  className={cn(
-                    "inline-flex h-7.5 items-center gap-2 rounded-full ps-1.5 pe-3 text-label font-medium",
-                    index === 0 ? "material-soft text-ink" : "bg-sunken text-ink-2 shadow-hairline",
-                  )}
-                >
-                  <span className="grid size-4.5 place-items-center rounded-full bg-wash-2 text-micro font-medium text-ink-2 tabular-nums">{index + 1}</span>
-                  {backendWords(name)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-        {result ? (
-          <p role="status" className={cn("arrive flex items-start gap-2 text-label text-pretty", result.ok ? "text-positive-text" : "text-attention-text")}>
-            <span className="mt-1.5 shrink-0">
-              <Dot variant={result.ok ? "positive" : "attention"} />
-            </span>
-            <span className="min-w-0">
-              <span className="font-medium">{backendWords(result.provider)}</span>
-              <span className="text-ink-2"> · {result.message}</span>
-            </span>
+    <>
+      <div className="flex items-center gap-5 px-5 py-4">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2.5 text-body-sm font-medium text-ink">
+            <Dot variant={lamp} label={state} />
+            {state}
           </p>
-        ) : null}
-      </div>
-      <div className="flex min-w-60 flex-col justify-between gap-4 bg-sunken px-5.5 py-5 shadow-flush @max-split/horizon:shadow-rule">
-        <div>
-          <p className="text-caption font-medium text-ink-3">Round trip</p>
-          <p className="mt-1.5 flex items-baseline gap-1.5" aria-live="polite">
-            <span className="text-title-lg font-medium tracking-tight text-ink tabular-nums">{result && result.latencyMs > 0 ? result.latencyMs.toLocaleString() : "—"}</span>
-            <span className="text-label text-ink-3">ms</span>
-          </p>
+          {thinking ? (
+            <ol aria-label="Fallback order" className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 ps-4.25 text-label">
+              {chain.map((name, index) => (
+                <li key={name} className={cn("flex min-w-0 items-center gap-1.5", index === 0 ? "font-medium text-ink-2" : "text-ink-3")}>
+                  {index > 0 ? <ArrowRightIcon size={11} aria-hidden="true" className="shrink-0 text-ink-4" /> : null}
+                  <span className="truncate">{backendWords(name)}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-1 ps-4.25 text-label text-pretty text-ink-3">No model set up. Turn on Antigravity or add a key below.</p>
+          )}
         </div>
-        <Button variant="secondary" size="md" icon={<LightningIcon />} loading={testing} onClick={test}>
-          Test connection
+        <p aria-live="polite" className="flex shrink-0 items-baseline gap-1">
+          <span className="text-body-lg font-medium tracking-tight text-ink tabular-nums">{latency}</span>
+          <span className="text-caption text-ink-3">ms</span>
+        </p>
+        <Button variant="secondary" size="sm" icon={<LightningIcon />} loading={testing} onClick={test}>
+          Test
         </Button>
       </div>
-    </Card>
+      {result ? (
+        <p role="status" className="arrive flex items-start gap-2.5 bg-wash px-5 py-2.75 text-label text-pretty">
+          <span className="mt-1.5 shrink-0">
+            <Dot variant={result.ok ? "positive" : "attention"} />
+          </span>
+          <span className="min-w-0">
+            <span className={cn("font-medium", result.ok ? "text-positive-text" : "text-attention-text")}>{backendWords(result.provider)}</span>
+            <span className="text-ink-2"> · {result.message}</span>
+          </span>
+        </p>
+      ) : null}
+    </>
   );
 }
 
-function ProviderCard({
+/** Presses on these inside a provider's head work on their own and leave the row as it is. */
+const OWN_CONTROLS = "button, input, label, a, [role='switch']";
+
+/**
+ * One provider as a single calm row: its mark, its name with a lamp while it sits in the live chain, a summary
+ * of what is set, and its state. Pressing the row, or its caret, opens its fields under it; one is open at a time.
+ */
+function ProviderRow({
   icon,
   name,
-  line,
+  summary,
   status,
-  end,
+  live,
+  control,
+  open,
+  onToggle,
   children,
-  active,
 }: {
   icon: ReactNode;
   name: string;
-  line: string;
+  summary: string;
   status: ReactNode;
-  end?: ReactNode;
-  children: ReactNode;
   /** In the live chain right now. */
-  active: boolean;
+  live: boolean;
+  /** A control in the head, such as the on switch. */
+  control?: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
 }) {
+  const bodyId = useId();
+  const pressRow = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target instanceof Element && event.target.closest(OWN_CONTROLS)) return;
+    onToggle();
+  };
   return (
-    <Card padding="none" className="flex min-w-0 flex-col">
-      <div className="flex items-start gap-3 px-5 pt-4.5 pb-4">
-        <Monogram size="md" current={active}>
+    <div className={cn("transition-[background-color] duration-hover ease-out", open && "bg-wash")}>
+      <div
+        onClick={pressRow}
+        className="flex min-h-16 cursor-pointer items-center gap-3.5 px-5 py-3 transition-[background-color] duration-hover ease-out hover-fine:bg-wash"
+      >
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xs bg-raised text-ink-2 shadow-hairline">
           {icon}
-        </Monogram>
+        </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="text-body font-medium tracking-tight text-ink">{name}</h3>
-            {status}
-          </div>
-          <p className="mt-0.5 text-label text-pretty text-ink-3">{line}</p>
+          <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
+            {name}
+            {live ? <Dot variant="positive" label="In the chain" /> : null}
+          </p>
+          <p className="truncate text-caption text-ink-3 tabular-nums">{summary}</p>
         </div>
-        {end ? <div className="shrink-0 pt-0.5">{end}</div> : null}
+        <span className="@max-room-narrow/horizon:hidden">{status}</span>
+        {control}
+        <IconButton
+          label={open ? `Close ${name}` : `Set up ${name}`}
+          aria-expanded={open}
+          aria-controls={bodyId}
+          icon={<CaretDownIcon className={cn("transition-[rotate] duration-hover ease-out", open && "rotate-180")} />}
+          onClick={onToggle}
+        />
       </div>
-      <div className="flex flex-1 flex-col gap-4 px-5 pt-4 pb-5 shadow-rule">{children}</div>
-    </Card>
+      {open ? (
+        <div id={bodyId} className="arrive flex flex-col gap-5 pt-1 pe-5 pb-5.5 ps-16.5 @max-room-narrow/horizon:ps-5">
+          {children}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 function KeyField({
-  label,
   hasKey,
   preview,
   typed,
@@ -269,7 +292,6 @@ function KeyField({
   onTyped,
   onClear,
 }: {
-  label: string;
   hasKey: boolean;
   preview: string;
   typed: string;
@@ -280,15 +302,15 @@ function KeyField({
   const saved = hasKey && !clear;
   return (
     <FormField
-      label={label}
-      aside={saved ? <span className="tabular-nums">Saved {preview}</span> : clear ? "Will clear" : "Not set"}
-      hint={saved ? "Leave blank to keep current key." : "Stored locally on the server only."}
+      label="API key"
+      aside={saved ? <span className="tabular-nums">Saved {preview}</span> : clear ? "Clears on save" : "Not set"}
+      hint={saved ? "Leave blank to keep the saved key." : "Stored on your server only."}
     >
       {({ id, describedBy }) => (
         <div className="flex items-center gap-2">
           <Field
             id={id}
-            label={label}
+            label="API key"
             type="password"
             autoComplete="off"
             spellCheck={false}
@@ -317,14 +339,15 @@ function KeyField({
   );
 }
 
-function ModelField({ label, value, onChange, models, placeholder }: { label: string; value: string; onChange: (value: string) => void; models: readonly string[]; placeholder: string }) {
+/** A model name to type, with a few known ones a press away. */
+function ModelField({ value, onChange, models, placeholder }: { value: string; onChange: (value: string) => void; models: readonly string[]; placeholder: string }) {
   return (
-    <FormField label={label}>
+    <FormField label="Model">
       {({ id }) => (
         <div className="flex flex-col gap-2">
           <Field
             id={id}
-            label={label}
+            label="Model"
             spellCheck={false}
             placeholder={placeholder}
             value={value}
@@ -332,52 +355,65 @@ function ModelField({ label, value, onChange, models, placeholder }: { label: st
               onChange(event.target.value);
             }}
           />
-          {models.length > 0 ? (
-            <div role="group" aria-label={`Quick ${label.toLowerCase()} choices`} className="flex flex-wrap gap-1.5">
-              {models.map((model) => (
-                <ChipButton
-                  key={model}
-                  aria-pressed={value === model}
-                  onClick={() => {
-                    onChange(model);
-                  }}
-                  className="gap-1.5"
-                >
-                  {value === model ? <CheckIcon size={12} aria-hidden="true" /> : null}
-                  <span className="tabular-nums">{model}</span>
-                </ChipButton>
-              ))}
-            </div>
-          ) : null}
+          {models.length > 0 ? <QuickChips label="Known models" choices={models.map((model) => ({ label: model, value: model }))} value={value} onChoose={onChange} /> : null}
         </div>
       )}
     </FormField>
   );
 }
 
-const statusTag = (tone: TagTone, words: string, icon?: ReactNode) => (
-  <Tag tone={tone} {...(icon ? { icon } : {})}>
-    {words}
-  </Tag>
-);
+function QuickChips({ label, choices, value, onChoose }: { label: string; choices: readonly { readonly label: string; readonly value: string }[]; value: string; onChoose: (value: string) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {choices.map((choice) => {
+        const on = value === choice.value;
+        return (
+          <ChipButton
+            key={choice.value}
+            aria-pressed={on}
+            onClick={() => {
+              onChoose(choice.value);
+            }}
+            className="gap-1.5"
+          >
+            {on ? <CheckIcon size={12} weight="bold" aria-hidden="true" /> : null}
+            <span className="tabular-nums">{choice.label}</span>
+          </ChipButton>
+        );
+      })}
+    </div>
+  );
+}
+
+const tag = (tone: TagTone, words: string) => <Tag tone={tone}>{words}</Tag>;
+const keyTag = (hasKey: boolean, clear: boolean) => (hasKey && !clear ? tag("accent", "Key saved") : tag("plain", "No key"));
 
 /**
- * AI Brain & Providers: the live chain and a timed test, the routing mode, and one card per provider. Edits stay in
- * a draft until saved; a key you type is never shown back, only its last four characters once the server has it.
+ * Models: the live status and routing in one card, then every provider as a row that opens onto its fields.
+ * Edits stay in a draft until saved; a key you type is never shown back, only its last four characters.
  */
 export function AiBrainTab({ settings, saving, update }: { settings: PublicLibertySettings; saving: boolean; update: (patch: SettingsUpdatePatch) => Promise<PublicLibertySettings> }) {
   const base = draftOf(settings.ai);
   const [draft, setDraft] = useState<Draft>(base);
+  const [open, setOpen] = useState<ProviderId | null>(null);
   const env = settings.environment;
   const ai = settings.ai;
   const dirty = !sameDraft(draft, base);
   const mode = MODES.find((each) => each.value === draft.provider) ?? MODES[0];
   const chainHas = (needle: RegExp) => env.activeBackends.some((name) => needle.test(name.toLowerCase()));
-  const endpointHost = hostOf(ai.openaiCompatible.url);
+  const endpointHost = hostOf(draft.openaiUrl);
+  const savedHost = hostOf(ai.openaiCompatible.url);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((last) => ({ ...last, [key]: value }));
   };
-  const loginCommand = `agy acp --gemini-dir ${draft.geminiDir.trim() || ".liberty-acp"} --login`;
+  const toggle = (id: ProviderId) => () => {
+    setOpen((last) => (last === id ? null : id));
+  };
+  const profile = draft.geminiDir.trim() || ".liberty-acp";
+  const loginCommand = `agy acp --gemini-dir ${profile} --login`;
+  const inChain = [chainHas(/^agy acp/), chainHas(/^anthropic ·/), chainHas(/^gemini ·/), savedHost !== null && env.activeBackends.some((name) => name.endsWith(`(${savedHost})`))];
+
+  const agyTag = !draft.agyEnabled ? tag("plain", "Off") : !env.agyInstalled ? tag("attention", "Not found") : env.agyAuthReady ? tag("accent", "Ready") : tag("attention", "Sign in");
 
   const save = () => {
     update(patchOf(draft))
@@ -391,213 +427,204 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
   };
 
   return (
-    <div className="flex flex-col gap-10">
-      <BrainStatus settings={settings} />
+    <SettingsPage title="Models" line="Where Liber thinks, in what order, and with which keys.">
+      <SettingsGroup title="Status">
+        <StatusRow settings={settings} />
+        <SettingRow
+          title="Routing"
+          description={mode?.line}
+          control={
+            <Select
+              label="Routing mode"
+              size="sm"
+              value={draft.provider}
+              options={MODES}
+              onValueChange={(value) => {
+                const next = MODES.find((each) => each.value === value);
+                if (next) set("provider", next.value);
+              }}
+              className="w-52 @max-room-narrow/horizon:w-full"
+            />
+          }
+        />
+      </SettingsGroup>
 
-      <WorkbenchSection title="Routing">
-        <SettingsCard>
-          <SettingRow
-            title="Mode"
-            description={mode?.line}
-            control={
-              <Select
-                label="Routing mode"
-                value={draft.provider}
-                options={MODES}
-                onValueChange={(value) => {
-                  const next = MODES.find((each) => each.value === value);
-                  if (next) set("provider", next.value);
+      <SettingsGroup
+        title="Providers"
+        aside={`${String(inChain.filter(Boolean).length)} in chain`}
+        note={
+          <>
+            <LockSimpleIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
+            Keys stay on your server and are masked here.
+          </>
+        }
+      >
+        <ProviderRow
+          icon={<RocketLaunchIcon size={16} />}
+          name="Antigravity ACP"
+          summary={draft.agyEnabled ? `Local agy bridge · ${profile}` : "Local agy bridge · off"}
+          status={agyTag}
+          live={inChain[0] === true}
+          open={open === "agy"}
+          onToggle={toggle("agy")}
+          control={
+            <Switch
+              size="sm"
+              label="Use Antigravity ACP"
+              checked={draft.agyEnabled}
+              onCheckedChange={(on) => {
+                set("agyEnabled", on);
+              }}
+            />
+          }
+        >
+          <FormField label="Profile folder" hint="A folder inside your home directory.">
+            {({ id, describedBy }) => (
+              <Field
+                id={id}
+                label="Profile folder"
+                spellCheck={false}
+                placeholder=".liberty-acp"
+                value={draft.geminiDir}
+                onChange={(event) => {
+                  set("geminiDir", event.target.value);
                 }}
-                className="w-64 @max-room-narrow/horizon:w-full"
+                {...(describedBy ? { "aria-describedby": describedBy } : {})}
               />
-            }
+            )}
+          </FormField>
+          {!env.agyInstalled ? (
+            <p className="text-label text-pretty text-ink-2">agy isn't on this machine. Install Antigravity, then test again.</p>
+          ) : !env.agyAuthReady ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-label text-ink-2">Sign in once from a terminal:</p>
+              <CopyCommand command={loginCommand} />
+            </div>
+          ) : env.agyBin ? (
+            <p className="truncate text-caption text-ink-3" title={env.agyBin}>
+              {env.agyBin}
+            </p>
+          ) : null}
+        </ProviderRow>
+
+        <ProviderRow
+          icon={<SparkleIcon size={16} />}
+          name="Anthropic"
+          summary={draft.anthropicModel.trim() || "No model"}
+          status={keyTag(ai.anthropic.hasApiKey, draft.anthropicClear)}
+          live={inChain[1] === true}
+          open={open === "anthropic"}
+          onToggle={toggle("anthropic")}
+        >
+          <ModelField
+            placeholder="claude-sonnet-4-20250514"
+            value={draft.anthropicModel}
+            models={CLAUDE_MODELS}
+            onChange={(value) => {
+              set("anthropicModel", value);
+            }}
           />
-        </SettingsCard>
-      </WorkbenchSection>
+          <KeyField
+            hasKey={ai.anthropic.hasApiKey}
+            preview={ai.anthropic.apiKeyPreview}
+            typed={draft.anthropicKey}
+            clear={draft.anthropicClear}
+            onTyped={(value) => {
+              set("anthropicKey", value);
+            }}
+            onClear={(clear) => {
+              set("anthropicClear", clear);
+            }}
+          />
+        </ProviderRow>
 
-      <WorkbenchSection title="Providers">
-        <div className="grid grid-cols-2 gap-4 @max-split/horizon:grid-cols-1">
-          <ProviderCard
-            icon={<RocketLaunchIcon />}
-            name="Antigravity ACP"
-            line="Local agy CLI bridge."
-            active={chainHas(/^agy acp/)}
-            status={
-              <>
-                {statusTag(env.agyInstalled ? "plain" : "attention", env.agyInstalled ? "Installed" : "Not found")}
-                {env.agyInstalled ? statusTag(env.agyAuthReady ? "accent" : "attention", env.agyAuthReady ? "Ready" : "Sign-in needed") : null}
-              </>
-            }
-            end={
-              <Switch
-                label="Use Antigravity ACP"
-                checked={draft.agyEnabled}
-                onCheckedChange={(on) => {
-                  set("agyEnabled", on);
-                }}
-              />
-            }
-          >
-            <FormField label="Profile folder" hint="Relative folder inside your home directory.">
-              {({ id, describedBy }) => (
+        <ProviderRow
+          icon={<GoogleLogoIcon size={16} />}
+          name="Google Gemini"
+          summary={draft.geminiModel.trim() || "No model"}
+          status={keyTag(ai.gemini.hasApiKey, draft.geminiClear)}
+          live={inChain[2] === true}
+          open={open === "gemini"}
+          onToggle={toggle("gemini")}
+        >
+          <ModelField
+            placeholder="gemini-2.5-pro"
+            value={draft.geminiModel}
+            models={GEMINI_MODELS}
+            onChange={(value) => {
+              set("geminiModel", value);
+            }}
+          />
+          <KeyField
+            hasKey={ai.gemini.hasApiKey}
+            preview={ai.gemini.apiKeyPreview}
+            typed={draft.geminiKey}
+            clear={draft.geminiClear}
+            onTyped={(value) => {
+              set("geminiKey", value);
+            }}
+            onClear={(clear) => {
+              set("geminiClear", clear);
+            }}
+          />
+        </ProviderRow>
+
+        <ProviderRow
+          icon={<PlugsConnectedIcon size={16} />}
+          name="OpenAI-compatible"
+          summary={endpointHost ? `${endpointHost}${draft.openaiModel.trim() ? ` · ${draft.openaiModel.trim()}` : ""}` : "OpenAI, OpenRouter or Ollama"}
+          status={draft.openaiUrl.trim() ? tag("plain", "Set") : tag("plain", "Not set")}
+          live={inChain[3] === true}
+          open={open === "openai"}
+          onToggle={toggle("openai")}
+        >
+          <FormField label="Base URL">
+            {({ id }) => (
+              <div className="flex flex-col gap-2">
                 <Field
                   id={id}
-                  label="Profile folder"
+                  label="Base URL"
+                  type="url"
                   spellCheck={false}
-                  placeholder=".liberty-acp"
-                  value={draft.geminiDir}
+                  placeholder="http://localhost:11434/v1"
+                  value={draft.openaiUrl}
                   onChange={(event) => {
-                    set("geminiDir", event.target.value);
+                    set("openaiUrl", event.target.value);
                   }}
-                  {...(describedBy ? { "aria-describedby": describedBy } : {})}
                 />
-              )}
-            </FormField>
-            {!env.agyInstalled ? (
-              <p className="text-label text-pretty text-ink-2">agy binary not found. Install Antigravity and test again.</p>
-            ) : !env.agyAuthReady ? (
-              <div className="flex flex-col gap-2">
-                <p className="text-label text-pretty text-ink-2">Sign in once from your terminal:</p>
-                <CopyCommand command={loginCommand} />
+                <QuickChips
+                  label="Known endpoints"
+                  choices={ENDPOINTS.map((endpoint) => ({ label: endpoint.label, value: endpoint.url }))}
+                  value={draft.openaiUrl}
+                  onChoose={(value) => {
+                    set("openaiUrl", value);
+                  }}
+                />
               </div>
-            ) : env.agyBin ? (
-              <p className="truncate text-caption text-ink-3" title={env.agyBin}>
-                {env.agyBin}
-              </p>
-            ) : null}
-          </ProviderCard>
-
-          <ProviderCard
-            icon={<SparkleIcon />}
-            name="Anthropic"
-            line="Direct Claude API."
-            active={chainHas(/^anthropic ·/)}
-            status={statusTag(ai.anthropic.hasApiKey ? "accent" : "plain", ai.anthropic.hasApiKey ? "Key saved" : "No key")}
-          >
-            <ModelField
-              label="Model"
-              placeholder="claude-sonnet-4-20250514"
-              value={draft.anthropicModel}
-              models={CLAUDE_MODELS}
-              onChange={(value) => {
-                set("anthropicModel", value);
-              }}
-            />
-            <KeyField
-              label="API key"
-              hasKey={ai.anthropic.hasApiKey}
-              preview={ai.anthropic.apiKeyPreview}
-              typed={draft.anthropicKey}
-              clear={draft.anthropicClear}
-              onTyped={(value) => {
-                set("anthropicKey", value);
-              }}
-              onClear={(clear) => {
-                set("anthropicClear", clear);
-              }}
-            />
-          </ProviderCard>
-
-          <ProviderCard
-            icon={<GoogleLogoIcon />}
-            name="Google Gemini"
-            line="Google AI Studio API."
-            active={chainHas(/^gemini ·/)}
-            status={statusTag(ai.gemini.hasApiKey ? "accent" : "plain", ai.gemini.hasApiKey ? "Key saved" : "No key")}
-          >
-            <ModelField
-              label="Model"
-              placeholder="gemini-2.5-pro"
-              value={draft.geminiModel}
-              models={GEMINI_MODELS}
-              onChange={(value) => {
-                set("geminiModel", value);
-              }}
-            />
-            <KeyField
-              label="API key"
-              hasKey={ai.gemini.hasApiKey}
-              preview={ai.gemini.apiKeyPreview}
-              typed={draft.geminiKey}
-              clear={draft.geminiClear}
-              onTyped={(value) => {
-                set("geminiKey", value);
-              }}
-              onClear={(clear) => {
-                set("geminiClear", clear);
-              }}
-            />
-          </ProviderCard>
-
-          <ProviderCard
-            icon={<PlugsConnectedIcon />}
-            name="OpenAI-compatible"
-            line="OpenAI, OpenRouter, or local Ollama."
-            active={endpointHost !== null && env.activeBackends.some((name) => name.endsWith(`(${endpointHost})`))}
-            status={statusTag(draft.openaiUrl.trim() ? "plain" : "attention", draft.openaiUrl.trim() ? "Configured" : "Not set")}
-          >
-            <FormField label="Base URL">
-              {({ id }) => (
-                <div className="flex flex-col gap-2">
-                  <Field
-                    id={id}
-                    label="Base URL"
-                    type="url"
-                    spellCheck={false}
-                    placeholder="http://localhost:11434/v1"
-                    value={draft.openaiUrl}
-                    onChange={(event) => {
-                      set("openaiUrl", event.target.value);
-                    }}
-                  />
-                  <div role="group" aria-label="Quick endpoints" className="flex flex-wrap gap-1.5">
-                    {ENDPOINTS.map((endpoint) => (
-                      <ChipButton
-                        key={endpoint.label}
-                        aria-pressed={draft.openaiUrl === endpoint.url}
-                        onClick={() => {
-                          set("openaiUrl", endpoint.url);
-                        }}
-                        className="gap-1.5"
-                      >
-                        {draft.openaiUrl === endpoint.url ? <CheckIcon size={12} aria-hidden="true" /> : <CubeIcon size={12} aria-hidden="true" />}
-                        {endpoint.label}
-                      </ChipButton>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </FormField>
-            <ModelField
-              label="Model"
-              placeholder="llama3.1, gpt-4.1, anthropic/claude-sonnet-4"
-              value={draft.openaiModel}
-              models={[]}
-              onChange={(value) => {
-                set("openaiModel", value);
-              }}
-            />
-            <KeyField
-              label="API key"
-              hasKey={ai.openaiCompatible.hasApiKey}
-              preview={ai.openaiCompatible.apiKeyPreview}
-              typed={draft.openaiKey}
-              clear={draft.openaiClear}
-              onTyped={(value) => {
-                set("openaiKey", value);
-              }}
-              onClear={(clear) => {
-                set("openaiClear", clear);
-              }}
-            />
-          </ProviderCard>
-        </div>
-      </WorkbenchSection>
-
-      <p className="-mt-4 flex items-center gap-2 text-caption text-ink-3">
-        <BrainIcon size={14} aria-hidden="true" />
-        API keys stay on your local server and are masked in the browser.
-      </p>
+            )}
+          </FormField>
+          <ModelField
+            placeholder="llama3.1, gpt-4.1, anthropic/claude-sonnet-4"
+            value={draft.openaiModel}
+            models={[]}
+            onChange={(value) => {
+              set("openaiModel", value);
+            }}
+          />
+          <KeyField
+            hasKey={ai.openaiCompatible.hasApiKey}
+            preview={ai.openaiCompatible.apiKeyPreview}
+            typed={draft.openaiKey}
+            clear={draft.openaiClear}
+            onTyped={(value) => {
+              set("openaiKey", value);
+            }}
+            onClear={(clear) => {
+              set("openaiClear", clear);
+            }}
+          />
+        </ProviderRow>
+      </SettingsGroup>
 
       <SaveBar
         open={dirty}
@@ -609,6 +636,6 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
           setDraft(base);
         }}
       />
-    </div>
+    </SettingsPage>
   );
 }

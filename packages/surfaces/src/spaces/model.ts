@@ -15,8 +15,15 @@ export type Person = Item<"person">;
 export type Curiosity = Item<"curiosity">;
 export type TaskState = Task["fields"]["state"];
 
-/** The sections every space has. Custom tabs live beside them as `custom:<id>`. */
-export type CoreTab = "overview" | "tasks" | "docs" | "decisions" | "signals" | "people" | "releases";
+/** The four modes every space has. Custom pages live in Docs as `custom:<id>`; the release checklist lives in Tasks. */
+export type SpaceMode = "overview" | "tasks" | "docs" | "details";
+
+export const SPACE_MODES: readonly { readonly value: SpaceMode; readonly label: string }[] = [
+  { value: "overview", label: "Overview" },
+  { value: "tasks", label: "Tasks" },
+  { value: "docs", label: "Docs" },
+  { value: "details", label: "Details" },
+];
 
 export const CUSTOM_PREFIX = "custom:";
 
@@ -104,7 +111,13 @@ export function useSpaceBody(space: Space) {
 }
 
 /** A Minecraft space, or one already tracking a release, shows the checklist; any other space can ask for it. */
-export function useReleaseChecklist(space: Space): { readonly available: boolean; readonly shown: boolean; show(): void } {
+export interface ReleaseChecklist {
+  readonly available: boolean;
+  readonly shown: boolean;
+  show(): void;
+}
+
+export function useReleaseChecklist(space: Space): ReleaseChecklist {
   const available = useModuleBlock("releases", "checklist") !== null;
   const tracking = useItems(RELEASE_CHECK, space.id).length > 0;
   const [asked, setAsked] = useState(false);

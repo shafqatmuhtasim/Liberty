@@ -1,18 +1,16 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, Card, ChipButton, Field, Meter, Segmented, Textarea, Tile, cn } from "@liberty/ds";
+import { Button, Card, ChipButton, Field, Segmented, Textarea, cn } from "@liberty/ds";
 import type { IsoDate, MetricName, MetricSeries } from "@liberty/domain";
 import { create, edit, instantFromMs } from "@liberty/domain";
-import { ArrowsClockwiseIcon, BatteryMediumIcon, BedIcon, CheckCircleIcon, MoonStarsIcon, SmileyIcon, SparkleIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowsClockwiseIcon, BatteryMediumIcon, BedIcon, CheckCircleIcon, MoonStarsIcon, SmileyIcon, SparkleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
-import { Tally } from "../shell/parts";
-import { hhmm, localDay } from "../shell/time";
-import { MetricGrid, MetricTile, WorkbenchSection } from "../shell/workbench";
-import type { MetricTone } from "../shell/workbench";
+import { SectionHead, Tally } from "../shell/parts";
+import { localDay } from "../shell/time";
 import { dayStartMs, minutesWords, parseClock } from "./day";
-import { ENERGY } from "./header";
+import { ENERGY, isEnergy } from "./header";
 import type { Energy } from "./header";
 
 const WEEK = 7;
@@ -51,59 +49,12 @@ const average = (series: MetricSeries | undefined): number | null => {
   return known.length === 0 ? null : known.reduce((sum, value) => sum + value, 0) / known.length;
 };
 const total = (series: MetricSeries | undefined): number => values(series).reduce((sum, value) => sum + value, 0);
-const latest = (series: MetricSeries | undefined): number | null => series?.points.at(-1)?.value ?? null;
 
 const weekday = (day: IsoDate) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
 const weekdayLong = (day: IsoDate) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long" });
 
 const MOOD_WORDS = ["Rough", "Low", "Okay", "Good", "Great"] as const;
 const moodWord = (mood: number) => MOOD_WORDS[Math.min(5, Math.max(1, Math.round(mood))) - 1] ?? "";
-
-/** The four readings across the top: energy and mood from today's check-in, then three week-long figures from the server. */
-function Readings({ series, loading }: { series: Series; loading: boolean }) {
-  const today = localDay();
-  const checkIn = useItems("check_in").find((item) => item.fields.on === today);
-  const energy = ENERGY.find((option) => option.value === checkIn?.fields.energy);
-  const doneToday = latest(series.tasks_done);
-  const hit = average(series.habit_hit_rate);
-  const sleep = average(series.sleep_hours);
-  const nights = values(series.sleep_hours).length;
-  const pending = loading ? "…" : "—";
-  const sleepTone: MetricTone = sleep === null ? "plain" : sleep >= 7 ? "positive" : sleep < 6 ? "attention" : "plain";
-  return (
-    <MetricGrid>
-      <MetricTile
-        label="Energy"
-        icon={<BatteryMediumIcon size={14} />}
-        value={energy ? energy.label : "Not set"}
-        caption={checkIn?.fields.mood ? `Mood ${String(checkIn.fields.mood)}/5 · ${moodWord(checkIn.fields.mood)}` : checkIn ? "No mood logged" : "Not logged"}
-        tone={energy ? "accent" : "plain"}
-      />
-      <MetricTile
-        label="Completed today"
-        icon={<CheckCircleIcon size={14} />}
-        value={doneToday === null ? (series.tasks_done ? "0" : pending) : String(Math.round(doneToday))}
-        caption={series.tasks_done ? `${String(Math.round(total(series.tasks_done)))} this week` : "This week"}
-        tone={doneToday ? "positive" : "plain"}
-      />
-      <MetricTile
-        label="Habits"
-        icon={<ArrowsClockwiseIcon size={14} />}
-        value={hit === null ? pending : String(Math.round(hit * 100))}
-        {...(hit === null ? {} : { unit: "%" })}
-        caption={hit === null ? "No logs yet" : "7-day rate"}
-      />
-      <MetricTile
-        label="Sleep"
-        icon={<MoonStarsIcon size={14} />}
-        value={sleep === null ? pending : sleep.toFixed(1)}
-        {...(sleep === null ? {} : { unit: "h" })}
-        caption={`${String(nights)}/${String(WEEK)} nights`}
-        tone={sleepTone}
-      />
-    </MetricGrid>
-  );
-}
 
 interface Draft {
   readonly energy: Energy | null;
@@ -123,7 +74,6 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
   const checkIn = useItems("check_in").find((item) => item.fields.on === today);
   const [draft, setDraft] = useState<Draft | null>(null);
   const shown: Draft = draft ?? { energy: checkIn?.fields.energy ?? null, mood: checkIn?.fields.mood ?? null, note: checkIn?.body ?? "" };
-  const head = useId();
   const change = (patch: Partial<Draft>) => {
     setDraft({ ...shown, ...patch });
   };
@@ -149,40 +99,26 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
           save();
         }}
       >
-        <div className="flex flex-col gap-3 px-5 pt-4.5 pb-5 max-sheet:px-3.5">
-          <h3 id={head} className="text-label font-medium text-ink">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 px-5 py-4 max-sheet:px-3.5">
+          <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
+            <BatteryMediumIcon size={15} aria-hidden="true" className="text-ink-3" />
             Energy
-          </h3>
-          <div role="radiogroup" aria-labelledby={head} className="grid grid-cols-3 gap-2.5 @max-room-narrow/horizon:grid-cols-1">
-            {[...ENERGY].reverse().map((option) => {
-              const chosen = shown.energy === option.value;
-              return (
-                <Tile
-                  key={option.value}
-                  role="radio"
-                  selected={chosen}
-                  aria-checked={chosen}
-                  onClick={() => {
-                    change({ energy: option.value });
-                  }}
-                  className="h-full"
-                >
-                  <span className="flex h-full flex-col gap-2.5">
-                    <span className={cn("inline-grid size-8 place-items-center rounded-full shadow-hairline", chosen ? "bg-accent-soft text-accent-text" : "bg-sunken text-ink-3")}>
-                      {option.icon}
-                    </span>
-                    <span className="text-body-sm font-medium text-ink">{option.label}</span>
-                  </span>
-                </Tile>
-              );
-            })}
-          </div>
+          </span>
+          <Segmented
+            label="Energy today"
+            value={shown.energy ?? ""}
+            options={ENERGY.map((option) => ({ value: option.value, label: option.short, ariaLabel: option.label }))}
+            onValueChange={(value) => {
+              if (isEnergy(value)) change({ energy: value });
+            }}
+          />
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-line px-5 py-4 max-sheet:px-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 border-t border-line px-5 py-4 max-sheet:px-3.5">
           <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
             <SmileyIcon size={15} aria-hidden="true" className="text-ink-3" />
             Mood
+            <span className="font-regular text-ink-3">{shown.mood === null ? "· optional" : `· ${moodWord(shown.mood)}`}</span>
           </span>
           <Segmented
             label="Mood, 1 to 5"
@@ -192,7 +128,6 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
               change({ mood: value === "skip" ? null : Number(value) });
             }}
           />
-          <span className="text-label text-ink-3">{shown.mood === null ? "Optional" : moodWord(shown.mood)}</span>
         </div>
 
         <div className="border-t border-line px-5 py-4 max-sheet:px-3.5">
@@ -211,7 +146,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3.5 max-sheet:px-3.5">
           <p className="min-w-0 flex-1 text-label text-ink-3">
-            {checkIn ? (dirty ? "Unsaved changes" : "Saved") : "Not logged today"}
+            {checkIn ? (dirty ? "Unsaved changes" : "Saved for today") : "Not logged today"}
           </p>
           {dirty ? (
             <Button
@@ -225,7 +160,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
             </Button>
           ) : null}
           <Button type="submit" variant="primary" size="sm" disabled={!shown.energy || (checkIn !== undefined && !dirty)}>
-            {checkIn ? "Update check-in" : "Save check-in"}
+            {checkIn ? "Update" : "Check in"}
           </Button>
         </div>
       </form>
@@ -316,7 +251,7 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
             <span className="block text-caption text-ink-3">{ready ? "slept" : "Use HH:MM"}</span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 px-5 pt-3 max-sheet:px-3.5">
+        <div className="flex flex-wrap items-center gap-1.5 px-5 pt-3 pb-4.5 max-sheet:px-3.5">
           <span className="me-1 text-caption text-ink-3">Quick set</span>
           {HOURS.map((hours) => (
             <ChipButton
@@ -329,16 +264,6 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
               <span className="tabular-nums">{hours}h</span>
             </ChipButton>
           ))}
-        </div>
-        <div className="px-5 pt-4 pb-5 max-sheet:px-3.5">
-          <Meter
-            label="Time in bed against eight hours"
-            value={ready ? Math.min(100, (slept / (SLEEP_TARGET_H * 60)) * 100) : 0}
-            segments={24}
-            size="sm"
-            valueText={ready ? `${minutesWords(slept)} of ${String(SLEEP_TARGET_H)} hours` : "Not set"}
-            labels={{ start: ready && bedMs !== null ? hhmm(bedMs) : "Bed", end: `${String(SLEEP_TARGET_H)}h` }}
-          />
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3.5 max-sheet:px-3.5">
           <p className="min-w-0 flex-1 text-label text-ink-3 tabular-nums">
@@ -434,7 +359,7 @@ const TRENDS: readonly TrendSpec[] = [
   },
 ];
 
-/** One week of one measure: the figure, a bar a day (today in terracotta, a gap where nothing was logged) and a gauge. */
+/** One week of one measure on one line: its name and figure, how it sits against its mark, and a bar a day. */
 function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSeries | undefined; loading: boolean }) {
   const readout = series ? spec.readout(series) : null;
   const gauge = series ? spec.gauge(series) : null;
@@ -442,58 +367,54 @@ function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSerie
   const points = series?.points ?? [];
   const lastIndex = points.length - 1;
   return (
-    <Card padding="none">
-      <div className="flex flex-col gap-3.5 px-4.5 pt-4 pb-4.5">
-        <div className="flex items-start justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-caption font-medium text-ink-3">
-            <span aria-hidden="true" className="inline-grid">
-              {spec.icon}
-            </span>
-            {spec.title}
-          </p>
-          <p className="flex items-baseline gap-1">
-            <span className="text-title-sm font-medium tracking-tight text-ink tabular-nums">{readout ? readout.value : loading ? "…" : "—"}</span>
-            {readout ? <span className="text-caption text-ink-3">{readout.unit}</span> : null}
-          </p>
-        </div>
-        {points.length > 0 ? (
-          <ol aria-label={`${spec.title}, last ${String(WEEK)} days`} className="grid h-16 grid-cols-7 items-end gap-1.5">
-            {points.map((point, index) => (
-              <li key={point.day} className="flex h-full flex-col items-center justify-end gap-1.5">
-                <span className="relative flex w-full flex-1 items-end">
-                  {point.value === null ? (
-                    <span aria-hidden="true" className="h-0.5 w-full rounded-full bg-track" />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className={cn("w-full rounded-xs", index === lastIndex ? "bg-accent" : "bg-ink-4")}
-                      style={{ height: `${String(Math.max(6, Math.min(100, (point.value / Math.max(ceiling, 0.0001)) * 100)))}%` }}
-                    />
-                  )}
-                </span>
-                <span aria-hidden="true" className={cn("text-micro", index === lastIndex ? "font-medium text-ink" : "text-ink-3")}>
-                  {weekday(point.day)}
-                </span>
-                <span className="sr-only">
-                  {weekdayLong(point.day)}: {point.value === null ? "nothing logged" : spec.day(point.value)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="grid h-16 place-items-center rounded-sm bg-sunken text-caption text-ink-3 shadow-hairline">{loading ? "Loading…" : "Unavailable"}</p>
-        )}
-        <div className="flex flex-col gap-1.5">
-          <Meter label={`${spec.title}, this week`} value={gauge?.share ?? 0} segments={21} size="sm" valueText={gauge?.words ?? "No data"} />
-          <p className="truncate text-caption text-ink-3 tabular-nums">{gauge?.words ?? "No data yet"}</p>
-        </div>
+    <li className="flex items-center gap-5 border-t border-line px-5 py-4 first:border-t-0 max-sheet:px-3.5">
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 text-caption font-medium text-ink-3">
+          <span aria-hidden="true" className="inline-grid">
+            {spec.icon}
+          </span>
+          {spec.title}
+        </p>
+        <p className="mt-1 flex items-baseline gap-1">
+          <span className="text-title-sm font-medium tracking-tight text-ink tabular-nums">{readout ? readout.value : loading ? "…" : "—"}</span>
+          {readout ? <span className="text-caption text-ink-3">{readout.unit}</span> : null}
+        </p>
+        <p className="mt-0.5 truncate text-caption text-ink-3 tabular-nums">{gauge?.words ?? (loading ? "Loading" : "No data yet")}</p>
       </div>
-    </Card>
+      {points.length > 0 ? (
+        <ol aria-label={`${spec.title}, last ${String(WEEK)} days`} className="grid h-14 w-36 shrink-0 grid-cols-7 items-end gap-1.25">
+          {points.map((point, index) => (
+            <li key={point.day} className="flex h-full flex-col items-center justify-end gap-1">
+              <span className="relative flex w-full flex-1 items-end">
+                {point.value === null ? (
+                  <span aria-hidden="true" className="h-0.5 w-full rounded-full bg-track" />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={cn("w-full rounded-2xs", index === lastIndex ? "bg-accent" : "bg-ink-4")}
+                    style={{ height: `${String(Math.max(6, Math.min(100, (point.value / Math.max(ceiling, 0.0001)) * 100)))}%` }}
+                  />
+                )}
+              </span>
+              <span aria-hidden="true" className={cn("text-micro", index === lastIndex ? "font-medium text-ink" : "text-ink-3")}>
+                {weekday(point.day)}
+              </span>
+              <span className="sr-only">
+                {weekdayLong(point.day)}: {point.value === null ? "nothing logged" : spec.day(point.value)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </li>
   );
 }
 
-/** The end of the day: check in and log sleep on the left; the week's four measures and the evening wrap on the right. */
-export function ReviewTab() {
+/**
+ * Check-in, one press from Today and back: today's energy, mood and a line of reflection, last night's sleep, and
+ * the week's four measures as one list. Saving either form reads the week again.
+ */
+export function ReviewView({ onBack }: { onBack: () => void }) {
   const { ask } = useShell();
   const [nonce, setNonce] = useState(0);
   const { series, loading, failed } = useWeekSeries(nonce);
@@ -501,48 +422,43 @@ export function ReviewTab() {
     setNonce((n) => n + 1);
   };
   return (
-    <div className="flex flex-col gap-9">
-      <Readings series={series} loading={loading} />
-      <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button variant="ghost" size="sm" icon={<ArrowLeftIcon />} onClick={onBack} className="-ms-3">
+          Back to Today
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<SparkleIcon />}
+          onClick={() => {
+            ask(EVENING_WRAP);
+          }}
+        >
+          Evening review
+        </Button>
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-8 gap-y-9 @max-split/horizon:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-9">
-          <WorkbenchSection title="Check-in">
+          <section aria-label="Check-in">
+            <SectionHead title="Check-in" />
             <CheckIn onSaved={refresh} />
-          </WorkbenchSection>
-          <WorkbenchSection title="Sleep">
+          </section>
+          <section aria-label="Sleep">
+            <SectionHead title="Sleep" />
             <SleepLogger onSaved={refresh} />
-          </WorkbenchSection>
+          </section>
         </div>
-        <div className="flex min-w-0 flex-col gap-9">
-          <WorkbenchSection
-            title="Last 7 days"
-            actions={failed ? <Tally>Offline</Tally> : null}
-          >
-            <div className="grid grid-cols-2 gap-3 @max-room-narrow/horizon:grid-cols-1">
+        <section aria-label="Last 7 days">
+          <SectionHead title="Last 7 days">{failed ? <Tally>Offline</Tally> : null}</SectionHead>
+          <Card padding="none" clip>
+            <ul aria-label="This week" className="flex flex-col">
               {TRENDS.map((spec) => (
                 <Trend key={spec.name} spec={spec} series={series[spec.name]} loading={loading} />
               ))}
-            </div>
-          </WorkbenchSection>
-          <Card padding="none">
-            <div className="flex flex-col gap-3.5 px-5 py-4.5 max-sheet:px-3.5">
-              <div>
-                <h3 className="text-body font-medium text-ink">Evening review</h3>
-                <p className="mt-0.5 text-label text-ink-3">Recap today and pick tomorrow's top priority.</p>
-              </div>
-              <Button
-                variant="primary"
-                size="md"
-                icon={<SparkleIcon />}
-                onClick={() => {
-                  ask(EVENING_WRAP);
-                }}
-                className="self-start"
-              >
-                Start review
-              </Button>
-            </div>
+            </ul>
           </Card>
-        </div>
+        </section>
       </div>
     </div>
   );

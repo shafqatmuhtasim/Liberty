@@ -2,12 +2,35 @@ import { Button, Card, cn } from "@liberty/ds";
 import { useId } from "react";
 import type { ReactElement, ReactNode } from "react";
 
-/** A card of settings: rows on one raised surface, a hairline between each. */
-export function SettingsCard({ children, className }: { children: ReactNode; className?: string }) {
+/** One Settings page: its name and a single quiet line, an action at the end, then its groups. */
+export function SettingsPage({ title, line, actions, children }: { title: string; line: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <Card padding="none" clip {...(className ? { className } : {})}>
-      <div className="divide-y divide-line">{children}</div>
-    </Card>
+    <div className="flex flex-col gap-9">
+      <header className="flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-title-sm font-medium tracking-tight text-ink">{title}</h2>
+          <p className="mt-1.5 text-label text-pretty text-ink-3">{line}</p>
+        </div>
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      </header>
+      {children}
+    </div>
+  );
+}
+
+/** A group of settings: a quiet name over one raised card of rows split by hairlines, and an optional note under it. */
+export function SettingsGroup({ title, aside, note, children }: { title: string; aside?: ReactNode; note?: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex min-w-0 flex-col gap-2.5">
+      <div className="flex min-h-6 items-center justify-between gap-3 px-1">
+        <h3 className="text-label font-medium text-ink-2">{title}</h3>
+        {aside ? <div className="flex items-center gap-2 text-caption text-ink-3 tabular-nums">{aside}</div> : null}
+      </div>
+      <Card padding="none" clip>
+        <div className="divide-y divide-line">{children}</div>
+      </Card>
+      {note ? <div className="flex items-start gap-1.5 px-1 text-caption text-pretty text-ink-3">{note}</div> : null}
+    </section>
   );
 }
 
@@ -17,11 +40,11 @@ export function SettingsCard({ children, className }: { children: ReactNode; cla
  */
 export function SettingRow({ title, description, control, children }: { title: string; description?: ReactNode; control?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 px-5 py-4">
+    <div className="flex flex-col gap-3.5 px-5 py-4">
       <div className="flex items-center justify-between gap-6 @max-room-narrow/horizon:flex-col @max-room-narrow/horizon:items-start @max-room-narrow/horizon:gap-3">
         <div className="min-w-0">
           <p className="text-body-sm font-medium text-ink">{title}</p>
-          {description ? <p className="mt-0.5 max-w-130 text-label text-pretty text-ink-3">{description}</p> : null}
+          {description ? <p className="mt-0.5 text-label text-pretty text-ink-3">{description}</p> : null}
         </div>
         {control ? <div className="flex shrink-0 items-center gap-2">{control}</div> : null}
       </div>
@@ -90,7 +113,7 @@ export function SaveBar({
 }) {
   if (!open) return null;
   return (
-    <div className="pointer-events-none sticky bottom-5 z-20 mt-8 flex justify-center max-sheet:bottom-24">
+    <div className="pointer-events-none sticky bottom-5 z-20 -mt-3 flex justify-center max-sheet:bottom-24">
       <div
         role="region"
         aria-label="Unsaved changes"
@@ -109,15 +132,16 @@ export function SaveBar({
   );
 }
 
-/** A quiet state while settings load, or when the server can't be reached, in the shape of what will be there. */
+/** A quiet state while settings load, in the shape of what will be there: a heading, then two groups of rows. */
 export function SettingsSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-4">
-      <div className="h-30 rounded-lg bg-sunken shadow-hairline" />
-      <div className="grid grid-cols-2 gap-4 @max-split/horizon:grid-cols-1">
-        <div className="h-64 rounded-lg bg-sunken shadow-hairline" />
-        <div className="h-64 rounded-lg bg-sunken shadow-hairline" />
+    <div aria-hidden="true" className="flex flex-col gap-9">
+      <div className="flex flex-col gap-2">
+        <div className="h-6 w-28 rounded-xs bg-sunken" />
+        <div className="h-4 w-64 rounded-xs bg-sunken" />
       </div>
+      <div className="h-36 rounded-lg bg-sunken shadow-hairline" />
+      <div className="h-64 rounded-lg bg-sunken shadow-hairline" />
     </div>
   );
 }

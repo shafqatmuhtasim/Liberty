@@ -28,8 +28,11 @@ const ENERGY_LINE: Readonly<Record<Energy | "unset", string>> = {
 
 export const isEnergy = (value: string): value is Energy => ENERGY.some((option) => option.value === value);
 
-/** The day, the greeting and the energy you have, over the picture. Choosing energy writes today's check-in. */
-export function TodayHeader() {
+/**
+ * The day, the greeting and the energy you have, over the picture, with the room's few actions at the end of the
+ * head. Choosing energy writes today's check-in.
+ */
+export function TodayHeader({ actions }: { actions?: ReactNode }) {
   const { sceneryFor } = useShell();
   const commit = useCommit();
   const now = useNow(30_000);
@@ -68,16 +71,19 @@ export function TodayHeader() {
       scenery={sceneryFor("today")}
       top={<TopBar room="today" />}
       head={
-        <div className="min-w-0 flex-1">
-          <p className="mb-2.5 flex items-center gap-2 text-label text-ink-art group-data-[ink=light]/scenery:text-ink-inverse group-data-[ink=light]/scenery:glow-subtitle">
-            <span>{dateLine(now)}</span>
-            <span aria-hidden="true" className="size-0.75 rounded-full bg-current opacity-70" />
-            <time className="tabular-nums">{hhmm(now)}</time>
-          </p>
-          <SceneryTitle title={greeting(now)} subtitle={ENERGY_LINE[energy ?? "unset"]} />
-          {switcher(false, "mt-5 @max-scenery-narrow:hidden")}
-          {switcher(true, "mt-4 w-full @min-scenery-narrow:hidden")}
-        </div>
+        <>
+          <div className="min-w-0 flex-1">
+            <p className="mb-2.5 flex items-center gap-2 text-label text-ink-art group-data-[ink=light]/scenery:text-ink-inverse group-data-[ink=light]/scenery:glow-subtitle">
+              <span>{dateLine(now)}</span>
+              <span aria-hidden="true" className="size-0.75 rounded-full bg-current opacity-70" />
+              <time className="tabular-nums">{hhmm(now)}</time>
+            </p>
+            <SceneryTitle title={greeting(now)} subtitle={ENERGY_LINE[energy ?? "unset"]} />
+            {switcher(false, "mt-5 @max-scenery-narrow:hidden")}
+            {switcher(true, "mt-4 w-full @min-scenery-narrow:hidden")}
+          </div>
+          {actions ? <div className="flex shrink-0 items-center gap-2 pb-1">{actions}</div> : null}
+        </>
       }
     />
   );

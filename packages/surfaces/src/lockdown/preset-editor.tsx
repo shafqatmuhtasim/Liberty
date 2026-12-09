@@ -205,7 +205,7 @@ function Editor({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line px-5 py-4">
+      <div className="border-t border-line px-5 py-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-minutes`} className="text-caption font-medium text-ink-3">
             Default duration (min)
@@ -239,19 +239,20 @@ function Editor({
           </div>
           {minutesOk ? null : <p className="text-caption text-attention-text">Between 1 minute and {CAP_HOURS} hours.</p>}
         </div>
-        <div className="ms-auto flex items-center gap-3 @max-room-narrow/horizon:ms-0">
-          <span className="flex flex-col items-end text-end @max-room-narrow/horizon:items-start @max-room-narrow/horizon:text-start">
-            <span className="text-label font-medium text-ink">Strict</span>
-            <span className="text-caption text-ink-3">Hard block (e.g. sleep)</span>
-          </span>
-          <Switch
-            label="Strict preset"
-            checked={preset.strict}
-            onCheckedChange={(strict) => {
-              onChange({ strict });
-            }}
-          />
-        </div>
+      </div>
+
+      <div className="flex items-center gap-4 border-t border-line px-5 py-4">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-label font-medium text-ink">Strict</span>
+          <span className="text-caption text-ink-3">Hard block (e.g. sleep)</span>
+        </span>
+        <Switch
+          label="Strict preset"
+          checked={preset.strict}
+          onCheckedChange={(strict) => {
+            onChange({ strict });
+          }}
+        />
       </div>
 
       <ChipList

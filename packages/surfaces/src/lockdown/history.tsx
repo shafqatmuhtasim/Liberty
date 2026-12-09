@@ -1,9 +1,9 @@
 import type { LockdownStatus } from "@liberty/domain";
-import { ArrowClockwiseIcon, ClockCountdownIcon, HeartbeatIcon, ShieldCheckIcon, StackIcon, TargetIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, HeartbeatIcon } from "@phosphor-icons/react";
+import { Sep } from "../shell/parts";
 import type { LockdownConfig, LockdownHistoryEntry } from "../shell/settings-api";
 import type { SystemStatus } from "../shell/system";
 import { hhmm } from "../shell/time";
-import { MetricGrid, MetricTile } from "../shell/workbench";
 import { Chip, Lamp, Panel, PanelHead } from "./instrument";
 import { durationShort, presetName } from "./presets";
 import type { Preset } from "./presets";
@@ -94,44 +94,34 @@ export function HistoryTab({
   const finished = sessions.filter((entry) => verdictOf(entry, now) === "completed");
   const longest = sessions.reduce((max, entry) => Math.max(max, entry.minutes), 0);
   const offline = status === "pc_offline";
-  const guard = offline
-    ? { value: "Offline", caption: "PC offline", tone: "attention" as const }
-    : system === null
-      ? { value: "Checking", caption: "Connecting…", tone: "plain" as const }
-      : system.lockdown.mode === "simulate"
-        ? { value: "Simulated", caption: "Dev simulator", tone: "accent" as const }
-        : system.lockdown.guardConnected
-          ? { value: "Connected", caption: system.lockdown.guardDevice ?? "Local PC guard", tone: "positive" as const }
-          : { value: "Waiting", caption: "Queued until PC reconnects", tone: "attention" as const };
   const enforcers = offline ? [] : status.enforcers;
   const healthy = enforcers.filter((each) => each.healthy).length;
 
   return (
     <div className="flex flex-col gap-7">
-      <MetricGrid>
-        <MetricTile
-          label="Sessions"
-          icon={<StackIcon size={14} />}
-          value={String(sessions.length)}
-          caption={extensions > 0 ? `${String(extensions)} extended` : "None extended"}
-        />
-        <MetricTile
-          label="Locked time"
-          icon={<ClockCountdownIcon size={14} />}
-          value={durationShort(lockedMinutes)}
-          caption={longest > 0 ? `Longest ${durationShort(longest)}` : "No sessions yet"}
-          tone={lockedMinutes > 0 ? "accent" : "plain"}
-        />
-        <MetricTile
-          label="Completed"
-          icon={<TargetIcon size={14} />}
-          value={String(finished.length)}
-          unit={sessions.length > 0 ? `of ${String(sessions.length)}` : undefined}
-          caption={sessions.length > 0 ? `${String(Math.round((finished.length / sessions.length) * 100))}% finished` : "No sessions yet"}
-          tone={finished.length > 0 ? "positive" : "plain"}
-        />
-        <MetricTile label="Guard" icon={<ShieldCheckIcon size={14} />} value={guard.value} caption={guard.caption} tone={guard.tone} />
-      </MetricGrid>
+      {sessions.length > 0 ? (
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label text-ink-3 tabular-nums">
+          <span>
+            <b className="font-medium text-ink">{sessions.length}</b> {sessions.length === 1 ? "session" : "sessions"}
+          </span>
+          <Sep />
+          <span>
+            <b className="font-medium text-ink">{durationShort(lockedMinutes)}</b> locked
+          </span>
+          <Sep />
+          <span>
+            <b className="font-medium text-ink">{finished.length}</b> of {sessions.length} finished
+          </span>
+          <Sep />
+          <span>longest {durationShort(longest)}</span>
+          {extensions > 0 ? (
+            <>
+              <Sep />
+              <span>{extensions} extended</span>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
         <Panel label="History">

@@ -9,13 +9,13 @@ import {
   LockSimpleIcon,
   MagnifyingGlassMinusIcon,
   MagnifyingGlassPlusIcon,
-  NotePencilIcon,
   StudentIcon,
   TreeStructureIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Tag } from "../shell/parts";
+import { FeynmanDrawer } from "./feynman";
 import { layoutGraph } from "./graph-layout";
 import type { NodeState, TrackModel } from "./model";
 import { GRADE_WORDS, HELP_WORDS, MODE_WORDS, STATE_LOOK, percent, plural, prereqsOf, weightWords } from "./model";
@@ -333,15 +333,17 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
                     )}
                   />
                   <span className={cn("relative flex h-full flex-col", state === "locked" && refresh === undefined && !chosen && "opacity-55")}>
-                    <span className="flex items-center gap-1.5 text-caption font-medium text-ink-3">
+                    <span className="flex shrink-0 items-center gap-1.5 text-caption font-medium text-ink-3">
                       <StateMark state={state} />
                       <span className={cn(state === "frontier" || state === "progress" ? "text-accent-text" : state === "mastered" ? "text-positive-text" : state === "fading" ? "text-attention-text" : "")}>
                         {refresh === undefined ? STATE_LOOK[state].label : `Refresh ${weightWords(refresh)}`}
                       </span>
                       <span className="ms-auto tabular-nums">L{level}</span>
                     </span>
-                    <span className="mt-1.5 line-clamp-2 text-body-sm leading-snug font-medium text-pretty text-ink">{subskill.name}</span>
-                    <span className="mt-auto flex flex-col gap-1.5">
+                    <span title={subskill.name} className="mt-1.5 line-clamp-2 shrink-0 text-body-sm font-medium text-pretty text-ink">
+                      {subskill.name}
+                    </span>
+                    <span className="mt-auto flex shrink-0 flex-col gap-1.5 pt-2">
                       <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-track">
                         <span style={fill} className={cn("block h-full rounded-full transition-[width] duration-ring ease-out", BAR[state])} />
                       </span>
@@ -412,11 +414,10 @@ interface InspectorProps {
   readonly selected: SubskillId | null;
   onSelect(id: SubskillId): void;
   onStudy(id: SubskillId): void;
-  onFeynman(id: SubskillId): void;
   onGrill(id: SubskillId): void;
 }
 
-function Inspector({ model, selected, onSelect, onStudy, onFeynman, onGrill }: InspectorProps) {
+function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorProps) {
   if (!selected) {
     const counts = (["frontier", "progress", "fading", "mastered", "locked"] as const).map((state) => ({
       state,
@@ -482,19 +483,18 @@ function Inspector({ model, selected, onSelect, onStudy, onFeynman, onGrill }: I
           </div>
         </div>
         <p className="text-caption text-ink-3">{STATE_LOOK[state].line}.</p>
-        <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Button variant="primary" size="sm" icon={<StudentIcon />} onClick={() => onStudy(selected)}>
             Practice
           </Button>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" size="sm" icon={<NotePencilIcon />} onClick={() => onFeynman(selected)}>
-              Feynman note
-            </Button>
-            <Button variant="secondary" size="sm" icon={<ChatCircleDotsIcon />} onClick={() => onGrill(selected)}>
-              Grill me
-            </Button>
-          </div>
+          <Button variant="secondary" size="sm" icon={<ChatCircleDotsIcon />} onClick={() => onGrill(selected)}>
+            Grill me
+          </Button>
         </div>
+      </div>
+
+      <div className="border-t border-line bg-sunken px-5 py-2.5">
+        <FeynmanDrawer key={selected} model={model} subskill={selected} />
       </div>
 
       <InspectorSection title="Prerequisites" count={prereqs.length}>

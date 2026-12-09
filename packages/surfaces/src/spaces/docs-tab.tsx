@@ -1,14 +1,14 @@
-import { Button, Field, Segmented, Textarea, Tile, cn } from "@liberty/ds";
-import type { ItemId } from "@liberty/domain";
-import { archive, edit } from "@liberty/domain";
+import { Button, Field, IconButton, NavItem, Popover, Segmented, Textarea, cn } from "@liberty/ds";
+import { archive, create, edit } from "@liberty/domain";
 import { ArchiveIcon, ChatCircleDotsIcon, FileTextIcon, FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
 import { Empty } from "../shell/parts";
-import type { Note, Space } from "./model";
-import { excerpt, plural, wordCount } from "./model";
-import { Count } from "./parts";
+import type { CustomSpaceTab } from "../shell/space-tabs";
+import { CustomTabView, customTabIcon, pageMeta } from "./custom-tabs";
+import type { Note, Space, SpaceBody } from "./model";
+import { CUSTOM_PREFIX, excerpt, localId, plural, wordCount } from "./model";
 import { Prose } from "./prose";
 
 type Mode = "write" | "preview" | "split";
@@ -21,36 +21,119 @@ const MODES = [
 
 const isMode = (value: string): value is Mode => value === "write" || value === "preview" || value === "split";
 
-/** The doc library: every note in the space, searchable, newest first. */
+type NewKind = "doc" | "checklist" | "links";
+
+const NEW_KINDS = [
+  { value: "doc", label: "Doc" },
+  { value: "checklist", label: "Checklist" },
+  { value: "links", label: "Links" },
+] as const;
+
+/** One form for anything new in the studio: a Markdown doc, a checklist or a link board. */
+function NewItem({ body, onDoc, onPage }: { body: SpaceBody; onDoc: (title: string) => void; onPage: (key: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState<NewKind>("doc");
+  const called = name.trim();
+  const close = () => {
+    setOpen(false);
+    setName("");
+    setKind("doc");
+  };
+  return (
+    <Popover
+      label="New"
+      size="sm"
+      align="end"
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setOpen(true);
+        else close();
+      }}
+      trigger={<IconButton label="New doc or page" icon={<PlusIcon />} />}
+    >
+      <Popover.Header title="New" />
+      <form
+        className="flex flex-col gap-3 px-1.5 pb-1.5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (kind === "doc") {
+            onDoc(called || "Untitled doc");
+          } else {
+            if (!called) return;
+            const id = localId();
+            const tab: CustomSpaceTab = { id, label: called, kind, content: "", items: [] };
+            body.write(`Added ${called}`, (current) => ({ ...current, customTabs: [...current.customTabs, tab] }));
+            onPage(`${CUSTOM_PREFIX}${id}`);
+          }
+          close();
+        }}
+      >
+        <Segmented
+          label="Kind"
+          value={kind}
+          options={NEW_KINDS}
+          onValueChange={(value) => {
+            setKind(value === "checklist" || value === "links" ? value : "doc");
+          }}
+          className="w-full"
+        />
+        <Field
+          label="Name"
+          placeholder={kind === "doc" ? "Untitled doc" : kind === "checklist" ? "e.g. Launch checklist" : "e.g. References"}
+          autoComplete="off"
+          maxLength={80}
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+          className="w-full"
+        />
+        <Button type="submit" variant="primary" size="sm" disabled={kind !== "doc" && !called}>
+          Create
+        </Button>
+      </form>
+    </Popover>
+  );
+}
+
+function GroupHead({ children }: { children: string }) {
+  return <p className="px-2.5 pt-3 pb-1 text-caption font-medium text-ink-3">{children}</p>;
+}
+
+/** The library: pages first, then every doc, newest first, searchable. */
 function Library({
   notes,
+  pages,
   selected,
+  body,
   onSelect,
-  onNew,
+  onDoc,
 }: {
   notes: readonly Note[];
-  selected: ItemId<"note"> | null;
-  onSelect: (id: ItemId<"note">) => void;
-  onNew: () => void;
+  pages: readonly CustomSpaceTab[];
+  selected: string | null;
+  body: SpaceBody;
+  onSelect: (key: string) => void;
+  onDoc: (title: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
-  const shown = needle ? notes.filter((note) => `${note.fields.title}\n${note.body}`.toLowerCase().includes(needle)) : notes;
+  const docs = needle ? notes.filter((note) => `${note.fields.title}\n${note.body}`.toLowerCase().includes(needle)) : notes;
+  const shownPages = needle ? pages.filter((page) => `${page.label}\n${page.content}`.toLowerCase().includes(needle)) : pages;
   return (
-    <aside aria-label="Doc library" className="flex min-h-0 flex-col border-e border-line bg-sunken @max-split/horizon:max-h-72 @max-split/horizon:border-e-0 @max-split/horizon:border-b">
-      <div className="flex flex-col gap-3 px-4 pt-4.5 pb-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-body-sm font-medium text-ink">Docs & notes</h2>
-          <Count>{notes.length}</Count>
+    <aside aria-label="Docs library" className="flex min-h-0 flex-col border-e border-line bg-sunken @max-split/horizon:max-h-72 @max-split/horizon:border-e-0 @max-split/horizon:border-b">
+      <div className="flex flex-col gap-3 px-3.5 pt-4 pb-2">
+        <div className="flex min-h-8.5 items-center gap-2 ps-1">
+          <h2 className="text-body-sm font-medium text-ink">Library</h2>
+          <span className="text-label text-ink-3 tabular-nums">{notes.length + pages.length}</span>
           <span className="flex-1" />
-          <Button variant="secondary" size="xs" icon={<PlusIcon />} onClick={onNew}>
-            New doc
-          </Button>
+          <NewItem body={body} onDoc={onDoc} onPage={onSelect} />
         </div>
         <Field
           label="Search docs"
           type="search"
-          placeholder="Search docs"
+          placeholder="Search"
           autoComplete="off"
           value={query}
           onChange={(event) => {
@@ -59,53 +142,72 @@ function Library({
           className="w-full"
         />
       </div>
-      <ul aria-label="Docs" className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 pt-0.5 pb-4 scrollbar-quiet">
-        {shown.map((note) => {
-          const current = note.id === selected;
-          const words = wordCount(note.body);
-          return (
-            <li key={note.id}>
-              <Tile
-                selected={current}
-                aria-current={current ? "true" : undefined}
+      <nav aria-label="Docs and pages" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pb-4 scrollbar-quiet">
+        {shownPages.length > 0 ? (
+          <>
+            <GroupHead>Pages</GroupHead>
+            {shownPages.map((page) => {
+              const key = `${CUSTOM_PREFIX}${page.id}`;
+              return (
+                <NavItem
+                  key={key}
+                  label={page.label}
+                  icon={customTabIcon(page.kind)}
+                  current={selected === key}
+                  trailing={pageMeta(page)}
+                  onClick={() => {
+                    onSelect(key);
+                  }}
+                />
+              );
+            })}
+          </>
+        ) : null}
+        {docs.length > 0 ? (
+          <>
+            {shownPages.length > 0 ? <GroupHead>Docs</GroupHead> : <span className="h-1.5" />}
+            {docs.map((note) => (
+              <NavItem
+                key={note.id}
+                label={note.fields.title || "Untitled"}
+                icon={<FileTextIcon size={16} />}
+                activeIcon={<FileTextIcon size={16} weight="fill" />}
+                current={selected === note.id}
+                trailing={String(wordCount(note.body))}
                 onClick={() => {
                   onSelect(note.id);
                 }}
-              >
-                <span className="flex items-start gap-2.5">
-                  <FileTextIcon size={15} weight={current ? "fill" : "regular"} aria-hidden="true" className={cn("mt-0.5 shrink-0", current ? "text-ink" : "text-ink-3")} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body-sm font-medium text-ink">{note.fields.title || "Untitled"}</span>
-                    <span className="mt-0.5 line-clamp-2 text-caption text-ink-3">{excerpt(note.body, 110) || "Empty doc"}</span>
-                    <span className="mt-1.5 block text-micro font-medium text-ink-3 tabular-nums">{plural(words, "word")}</span>
-                  </span>
-                </span>
-              </Tile>
-            </li>
-          );
-        })}
-        {shown.length === 0 ? <li className="px-2 py-6 text-center text-label text-ink-3">{needle ? `No doc mentions “${query.trim()}”.` : "No docs yet."}</li> : null}
-      </ul>
+              />
+            ))}
+          </>
+        ) : null}
+        {docs.length === 0 && shownPages.length === 0 ? <p className="px-2.5 py-6 text-center text-label text-ink-3">{needle ? `Nothing mentions “${query.trim()}”.` : "No docs yet."}</p> : null}
+      </nav>
     </aside>
   );
 }
 
-/** One doc open in the studio: its title, its words in Markdown, and the preview beside or instead of them. */
+/** One doc open in the studio: its title, its words in Markdown, and the preview beside or instead of them. Leaving it saves it. */
 function Studio({ space, note }: { space: Space; note: Note }) {
   const commit = useCommit();
   const { ask } = useShell();
   const [title, setTitle] = useState(note.fields.title);
   const [body, setBody] = useState(note.body);
   const [mode, setMode] = useState<Mode>("split");
-  const dirty = title.trim() !== note.fields.title || body !== note.body;
-  // What leaving the doc should keep: the latest draft on the latest version, unless it was archived on the way out.
-  const latest = useRef({ note, title, body, dirty, commit, gone: false });
-  latest.current = { note, title, body, dirty, commit, gone: latest.current.gone };
+  // The words last sent, so a blur and the switch that follows it never save the same draft twice.
+  const [sent, setSent] = useState<{ readonly title: string; readonly body: string } | null>(null);
+  const called = title.trim() || "Untitled";
+  const changed = called !== note.fields.title || body !== note.body;
+  const dirty = changed && (sent === null || sent.title !== called || sent.body !== body);
+  const latest = useRef({ note, called, body, dirty, commit, gone: false });
+  latest.current = { note, called, body, dirty, commit, gone: latest.current.gone };
 
   const save = () => {
-    if (!dirty) return;
-    const called = title.trim() || "Untitled";
-    void commit(`Saved “${called}”`, edit(note, { title: called }, body));
+    const last = latest.current;
+    if (!last.dirty || last.gone) return;
+    void last.commit(`Saved “${last.called}”`, edit(last.note, { title: last.called }, last.body));
+    last.dirty = false;
+    setSent({ title: last.called, body: last.body });
   };
 
   // Moving to another doc keeps your words: an unsaved draft is saved as you leave it.
@@ -114,8 +216,7 @@ function Studio({ space, note }: { space: Space; note: Note }) {
     return () => {
       const last = draft.current;
       if (!last.dirty || last.gone) return;
-      const called = last.title.trim() || "Untitled";
-      void last.commit(`Saved “${called}”`, edit(last.note, { title: called }, last.body));
+      void last.commit(`Saved “${last.called}”`, edit(last.note, { title: last.called }, last.body));
     };
   }, []);
 
@@ -132,8 +233,11 @@ function Studio({ space, note }: { space: Space; note: Note }) {
           save();
         }
       }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) save();
+      }}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-line px-6 py-3 @max-room-narrow/horizon:px-4">
+      <div className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-line px-6 py-3 @max-room-narrow/horizon:px-4">
         <Field
           label="Doc title"
           placeholder="Untitled"
@@ -152,33 +256,25 @@ function Studio({ space, note }: { space: Space; note: Note }) {
             if (isMode(value)) setMode(value);
           }}
         />
-        <div className="flex items-center gap-1.5">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<ChatCircleDotsIcon />}
-            onClick={() => {
-              ask(
-                `Read my “${title.trim() || "Untitled"}” doc in ${space.fields.name} and tell me what is missing, unclear or risky. Then suggest the next section to write.\n\n${excerpt(body, 1400)}`,
-              );
-            }}
-          >
-            Ask Liber
-          </Button>
-          <Button variant={dirty ? "primary" : "secondary"} size="sm" icon={<FloppyDiskIcon />} disabled={!dirty} onClick={save} aria-keyshortcuts="Control+S">
+        <div className="flex items-center gap-1">
+          <Button variant={dirty ? "primary" : "ghost"} size="sm" icon={<FloppyDiskIcon />} disabled={!dirty} onClick={save} aria-keyshortcuts="Control+S">
             {dirty ? "Save" : "Saved"}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+          <IconButton
+            label="Ask Liber about this doc"
+            icon={<ChatCircleDotsIcon />}
+            onClick={() => {
+              ask(`Read my “${called}” doc in ${space.fields.name} and tell me what is missing, unclear or risky. Then suggest the next section to write.\n\n${excerpt(body, 1400)}`);
+            }}
+          />
+          <IconButton
+            label={`Archive ${called}`}
             icon={<ArchiveIcon />}
             onClick={() => {
               latest.current.gone = true;
               void commit(`Archived “${note.fields.title}”`, archive(note));
             }}
-          >
-            Archive
-          </Button>
+          />
         </div>
       </div>
 
@@ -196,8 +292,8 @@ function Studio({ space, note }: { space: Space; note: Note }) {
               fill
               rows={12}
               value={body}
-              placeholder={"# Heading\n\nWrite in Markdown..."}
-              hint={`${plural(words, "word")} · ${String(minutes)} min read · Ctrl+S to save`}
+              placeholder={"# Heading\n\nWrite in Markdown"}
+              hint={`${plural(words, "word")} · ${String(minutes)} min read · Ctrl+S saves`}
               onChange={(event) => {
                 setBody(event.target.value);
               }}
@@ -206,19 +302,17 @@ function Studio({ space, note }: { space: Space; note: Note }) {
         )}
         {mode === "write" ? null : (
           <div className="min-h-0 overflow-y-auto px-8 py-7 scrollbar-quiet @max-room-narrow/horizon:px-4">
-            {/* The document's own head, ruled off, so a Markdown heading below reads as the first section, not a second title. */}
             <header className="mb-7 border-b border-line pb-4.5">
-              <p className="text-caption font-medium text-ink-3">Preview</p>
-              <h2 className="mt-2 text-title font-medium tracking-tight text-pretty text-ink">{title.trim() || "Untitled"}</h2>
+              <h2 className="text-title font-medium tracking-tight text-pretty text-ink">{called}</h2>
               <p className="mt-2.5 flex flex-wrap items-center gap-x-2 text-caption text-ink-3 tabular-nums">
                 <span>{plural(words, "word")}</span>
                 <span aria-hidden="true">·</span>
                 <span>{minutes} min read</span>
-                <span aria-hidden="true">·</span>
-                <span>{space.fields.name}</span>
               </p>
             </header>
-            <Prose text={body} empty={<p className="text-body text-ink-3">Empty document.</p>} />
+            <div className="mx-auto w-full max-w-prose">
+              <Prose text={body} empty={<p className="text-body text-ink-3">Empty doc.</p>} />
+            </div>
           </div>
         )}
       </div>
@@ -229,27 +323,44 @@ function Studio({ space, note }: { space: Space; note: Note }) {
 export interface DocsTabProps {
   readonly space: Space;
   readonly notes: readonly Note[];
-  readonly selected: ItemId<"note"> | null;
-  onSelect(id: ItemId<"note">): void;
-  onNew(): void;
+  readonly body: SpaceBody;
+  /** A note id, or `custom:<id>` for a page. */
+  readonly selected: string | null;
+  onSelect(key: string): void;
+  onNewDoc(title: string): void;
 }
 
-/** Docs & notes as a document studio: the library on the left, the open doc in Markdown on the right. */
-export function DocsTab({ space, notes, selected, onSelect, onNew }: DocsTabProps) {
-  const note = notes.find((each) => each.id === selected) ?? null;
+/** The document studio: the library on the left, the open doc or page on the right. */
+export function DocsTab({ space, notes, body, selected, onSelect, onNewDoc }: DocsTabProps) {
+  const pages = body.customTabs.filter((tab) => tab.kind !== "board");
+  const page = selected?.startsWith(CUSTOM_PREFIX) ? pages.find((each) => `${CUSTOM_PREFIX}${each.id}` === selected) : undefined;
+  const note = page ? null : (notes.find((each) => each.id === selected) ?? null);
+  const current = page ? `${CUSTOM_PREFIX}${page.id}` : (note?.id ?? null);
   return (
-    <div className="grid min-h-0 w-full flex-1 grid-cols-[18.5rem_minmax(0,1fr)] @max-split/horizon:grid-cols-1 @max-split/horizon:grid-rows-[auto_minmax(0,1fr)]">
-      <Library notes={notes} selected={note?.id ?? null} onSelect={onSelect} onNew={onNew} />
-      {note ? (
+    <div className="grid min-h-0 w-full flex-1 grid-cols-[17rem_minmax(0,1fr)] @max-split/horizon:grid-cols-1 @max-split/horizon:grid-rows-[auto_minmax(0,1fr)]">
+      <Library notes={notes} pages={pages} selected={current} body={body} onSelect={onSelect} onDoc={onNewDoc} />
+      {page ? (
+        <CustomTabView
+          key={page.id}
+          tab={page}
+          body={body}
+          onRemoved={() => {
+            onSelect(notes[0]?.id ?? "");
+          }}
+        />
+      ) : note ? (
         <Studio key={note.id} space={space} note={note} />
       ) : (
         <div className="grid min-h-0 place-items-center p-8">
-          <Empty
-            icon={<FileTextIcon />}
-            title={notes.length === 0 ? "No docs yet" : "Select a doc"}
-            line={notes.length === 0 ? `Create a Markdown doc in ${space.fields.name}.` : "Choose a document from the list."}
-          >
-            <Button variant="primary" size="sm" icon={<PlusIcon />} onClick={onNew}>
+          <Empty icon={<FileTextIcon />} title="No docs yet" line={`Write the first doc for ${space.fields.name}.`}>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<PlusIcon />}
+              onClick={() => {
+                onNewDoc("Untitled doc");
+              }}
+            >
               New doc
             </Button>
           </Empty>
@@ -258,3 +369,5 @@ export function DocsTab({ space, notes, selected, onSelect, onNew }: DocsTabProp
     </div>
   );
 }
+
+export const newDocOp = (space: Space, title: string) => create("note", space.id, { title }, `# ${title}\n\n`);

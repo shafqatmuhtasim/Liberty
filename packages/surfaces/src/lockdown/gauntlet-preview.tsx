@@ -4,18 +4,11 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useNow } from "../shell/time";
 import { Gauntlet } from "./gauntlet";
-import { Panel, PanelHead } from "./instrument";
 
 type Stage = GauntletStage["stage"];
 
 const ORDER: readonly Stage[] = ["cooldown", "confession", "roast", "shame_hold"];
 const LABEL: Readonly<Record<Stage, string>> = { cooldown: "Cool down", confession: "Confess", roast: "Roast", shame_hold: "Hold" };
-const STEP_LINE: Readonly<Record<Stage, string>> = {
-  cooldown: "Wait out the cooldown timer.",
-  confession: "Type the confirmation phrase without pasting.",
-  roast: "Review your stated goal before deciding.",
-  shame_hold: "Hold for 10 seconds without releasing.",
-};
 
 /** The preview runs short clocks, so each step can be felt without waiting out the real ones. */
 const COOLDOWN_S = 10;
@@ -81,7 +74,7 @@ function Rehearsal() {
     }
   };
   return (
-    <div className="arrive mt-4 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <Segmented
         label="Rehearse a step"
         variant="glass"
@@ -97,60 +90,34 @@ function Rehearsal() {
   );
 }
 
-/** The four steps of the way out, laid out as a card: what each asks, and a rehearsal you can run with nothing locked. */
+/**
+ * The early-unlock flow, on demand: one quiet disclosure counts the four steps, and opening it runs a rehearsal with
+ * short clocks right here, so the real thing is never a surprise.
+ */
 export function GauntletPreview() {
   const [open, setOpen] = useState(false);
-  if (open) {
-    return (
-      <section aria-label="Unlock gauntlet rehearsal" className="flex min-w-0 flex-col">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-body font-medium text-ink">Unlock preview</h2>
-          <Button
-            variant="quiet"
-            size="sm"
-            aria-expanded
-            icon={<CaretDownIcon className="rotate-180" />}
-            onClick={() => {
-              setOpen(false);
-            }}
-          >
-            Close
-          </Button>
-        </div>
-        <Rehearsal />
-      </section>
-    );
-  }
   return (
-    <Panel label="Unlock gauntlet preview">
-      <PanelHead title="Early unlock" line="Four steps required to end a lock early." />
-      <ol aria-label="The four steps" className="mt-3 flex flex-col">
-        {ORDER.map((stage, index) => (
-          <li key={stage} className="flex items-start gap-3.5 border-t border-line px-5 py-3">
-            <span aria-hidden="true" className="mt-0.5 grid size-5.5 shrink-0 place-items-center rounded-full bg-wash text-micro font-medium text-ink-2 shadow-hairline tabular-nums">
-              {index + 1}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-label font-medium text-ink">{LABEL[stage]}</span>
-              <span className="block text-caption text-ink-3">{STEP_LINE[stage]}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className="flex items-center gap-3 border-t border-line bg-wash px-5 py-3.5">
-        <p className="min-w-0 flex-1 text-caption text-ink-3">Test the flow with shorter timers.</p>
+    <section aria-label="Early unlock preview" className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center gap-3">
         <Button
-          variant="light"
+          variant="quiet"
           size="sm"
-          aria-expanded={false}
-          icon={<CaretDownIcon />}
+          aria-expanded={open}
+          icon={<CaretDownIcon className={open ? "rotate-180" : undefined} />}
           onClick={() => {
-            setOpen(true);
+            setOpen((last) => !last);
           }}
+          className="-ms-3"
         >
-          Preview
+          {open ? "Close preview" : "Preview early unlock flow"}
         </Button>
+        {open ? null : <span className="shrink-0 text-caption whitespace-nowrap text-ink-3 tabular-nums">{ORDER.length} steps</span>}
       </div>
-    </Panel>
+      {open ? (
+        <div className="arrive">
+          <Rehearsal />
+        </div>
+      ) : null}
+    </section>
   );
 }

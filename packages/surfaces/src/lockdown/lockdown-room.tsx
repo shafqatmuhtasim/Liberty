@@ -1,7 +1,6 @@
 import { useLockdownStatus } from "@liberty/client";
-import { Dot, Pill, TabPanel, Tabs } from "@liberty/ds";
-import type { TabItem } from "@liberty/ds";
-import { CalendarCheckIcon, ChartLineUpIcon, ListChecksIcon, LockSimpleIcon, PlugsIcon } from "@phosphor-icons/react";
+import { Button, Dot, Pill } from "@liberty/ds";
+import { ArrowLeftIcon, LockSimpleIcon, PlugsIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { SyncPill } from "../shell/chrome";
 import { useShell } from "../shell/context";
@@ -19,38 +18,16 @@ import { PresetsTab } from "./preset-editor";
 import { presetsFrom } from "./presets";
 import { SchedulesTab } from "./schedules";
 
-type LockdownTab = "control" | "presets" | "schedules" | "history";
+type LockdownView = "control" | "presets" | "schedules" | "history";
 
-const TABS_ID = "lockdown";
-const TAB_KEY = "liberty.lockdown.tab";
-const TAB_NAME: Readonly<Record<LockdownTab, string>> = {
+const VIEW_NAME: Readonly<Record<LockdownView, string>> = {
   control: "Control",
   presets: "Presets",
   schedules: "Schedules",
   history: "History",
 };
-const isLockdownTab = (id: string | null): id is LockdownTab => id === "control" || id === "presets" || id === "schedules" || id === "history";
 
-/** The tab you were on, kept on this device between visits. */
-function useLockdownTab(): [LockdownTab, (tab: LockdownTab) => void] {
-  const [tab, setTab] = useState<LockdownTab>(() => {
-    try {
-      const saved = window.localStorage.getItem(TAB_KEY);
-      return isLockdownTab(saved) ? saved : "control";
-    } catch {
-      return "control";
-    }
-  });
-  const choose = (next: LockdownTab) => {
-    setTab(next);
-    try {
-      window.localStorage.setItem(TAB_KEY, next);
-    } catch {
-      // A remembered tab is a convenience; the room works without it.
-    }
-  };
-  return [tab, choose];
-}
+const PAGES: readonly Exclude<LockdownView, "control">[] = ["presets", "schedules", "history"];
 
 /** Who is holding the line: the guard on your PC, the server's stand-in while developing, or nobody because the PC is away. */
 function GuardPill({ offline, system }: { offline: boolean; system: SystemStatus | null }) {
@@ -81,9 +58,9 @@ function GuardPill({ offline, system }: { offline: boolean; system: SystemStatus
 }
 
 /**
- * Lockdown: the same room after dark, always on the night ridge. Control arms a preset with a breaker, or shows the
- * curtain and its one clock once thrown. Blocklists & Presets edits what each preset holds, Schedules keeps the weekly
- * windows, and History & Stats reads the ledger and the guard's health.
+ * Lockdown: the same room after dark, always on the night ridge. The console is the room: a clock, a preset, how
+ * long and why, and the breaker, with what goes dark beside it; once thrown it gives way to the curtain and its one
+ * clock. Presets, Schedules and History are pages of their own from the top bar, each with a way back.
  */
 export function LockdownRoom() {
   const { setViewContext } = useShell();
@@ -91,7 +68,7 @@ export function LockdownRoom() {
   const system = useSystemStatus();
   const { config, loading, save } = useLockdownConfig();
   const now = useNow(1000);
-  const [tab, setTab] = useLockdownTab();
+  const [view, setView] = useState<LockdownView>("control");
   const [presetId, setPresetId] = useState<string | null>(null);
 
   const offline = status === "pc_offline";
@@ -99,88 +76,101 @@ export function LockdownRoom() {
   const locked = lock?.state === "locked" ? lock : null;
   const presets = presetsFrom(config);
   const preset = presets.find((each) => each.id === presetId) ?? presets[0];
-  const schedulesOn = (config?.schedules ?? []).filter((schedule) => schedule.enabled).length;
-  const sessions = (config?.history ?? []).filter((entry) => entry.outcome !== "extended").length;
 
   useEffect(() => {
-    setViewContext({ tab: TAB_NAME[tab] });
-  }, [setViewContext, tab]);
+    setViewContext({ tab: VIEW_NAME[view] });
+  }, [setViewContext, view]);
 
-  const items: TabItem[] = [
-    { id: "control", label: TAB_NAME.control, icon: <LockSimpleIcon />, dot: locked !== null, dotLabel: "Locked in" },
-    { id: "presets", label: TAB_NAME.presets, icon: <ListChecksIcon />, count: presets.length },
-    { id: "schedules", label: TAB_NAME.schedules, icon: <CalendarCheckIcon />, count: schedulesOn },
-    { id: "history", label: TAB_NAME.history, icon: <ChartLineUpIcon />, count: sessions },
-  ];
+  const back = () => {
+    setView("control");
+  };
 
   return (
     <section aria-label="Lockdown" className="relative mx-auto flex min-h-full w-full max-w-room flex-col px-12 pb-9 @max-room-narrow/horizon:px-5 max-sheet:pb-56">
-      <div className="flex h-14 items-center gap-2.5">
+      <div className="flex h-14 shrink-0 items-center gap-2.5">
         <Pill variant="glass" leading={<LockSimpleIcon size={15} weight={locked ? "fill" : "regular"} />}>
           <h1 className="font-medium text-ink">Lockdown</h1>
         </Pill>
+        <span className="flex items-center gap-2 ps-1.5 text-caption text-ink-3 @max-room-narrow/horizon:hidden">
+          <Lamp on={locked !== null} />
+          {locked ? "Locked in" : offline ? "PC offline" : "Open"}
+        </span>
         <span className="flex-1" />
+        <nav aria-label="Lockdown pages" className="flex items-center gap-0.5 @max-room-narrow/horizon:hidden">
+          {PAGES.map((page) => (
+            <Button
+              key={page}
+              variant="quiet"
+              size="sm"
+              aria-current={view === page ? "page" : undefined}
+              onClick={() => {
+                setView(view === page ? "control" : page);
+              }}
+            >
+              <span className={view === page ? "text-lock-ink" : undefined}>{VIEW_NAME[page]}</span>
+            </Button>
+          ))}
+        </nav>
+        <span aria-hidden="true" className="mx-1 h-4 w-px bg-line @max-room-narrow/horizon:hidden" />
         <GuardPill offline={offline} system={system} />
         <SyncPill variant="glass" />
       </div>
 
-      <Tabs
-        id={TABS_ID}
-        label="Lockdown sections"
-        items={items}
-        value={tab}
-        onValueChange={(id) => {
-          if (isLockdownTab(id)) setTab(id);
-        }}
-        className="mt-3"
-        trailing={
-          <span className="flex items-center gap-2 text-caption text-ink-3 @max-room-narrow/horizon:hidden">
-            <Lamp on={locked !== null} />
-            {locked ? "Locked in" : offline ? "PC offline" : "Open"}
-          </span>
-        }
-      />
-
-      <TabPanel tabs={TABS_ID} value={tab}>
-        <div key={tab} className="arrive pt-7">
-          {tab === "control" ? (
-            locked ? (
-              <FocusCurtain lock={locked} now={now} gauntlet={offline ? null : status.gauntlet} presets={presets} />
-            ) : (
-              <>
-                <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
-                  <Lamp on={false} />
-                  Open
-                  <Sep />
-                  <span className="text-ink-2">{offline ? "PC offline. Locks queue until it reconnects." : "No active lock"}</span>
-                </p>
-                <div className="mt-6 grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
-                  <ArmingConsole
-                    key={config ? "saved" : "built-in"}
-                    now={now}
-                    offline={offline}
-                    presets={presets}
-                    preset={preset}
-                    onPreset={(next) => {
-                      setPresetId(next.id);
-                    }}
-                  />
-                  <div className="flex min-w-0 flex-col gap-7">
-                    <ScopePreview preset={preset} />
-                    <GauntletPreview />
-                  </div>
-                </div>
-              </>
-            )
-          ) : tab === "presets" ? (
+      {view === "control" ? (
+        <div key="control" className="arrive pt-4">
+          {locked ? (
+            <FocusCurtain lock={locked} now={now} gauntlet={offline ? null : status.gauntlet} presets={presets} />
+          ) : (
+            <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-x-8 gap-y-7 @max-split/horizon:grid-cols-1">
+              <ArmingConsole
+                key={config ? "saved" : "built-in"}
+                now={now}
+                offline={offline}
+                presets={presets}
+                preset={preset}
+                onPreset={(next) => {
+                  setPresetId(next.id);
+                }}
+              />
+              <div className="flex min-w-0 flex-col gap-4 pt-1">
+                <ScopePreview preset={preset} />
+                <GauntletPreview />
+              </div>
+            </div>
+          )}
+          <nav aria-label="Lockdown pages" className="mt-8 hidden items-center gap-1 @max-room-narrow/horizon:flex">
+            {PAGES.map((page) => (
+              <Button
+                key={page}
+                variant="quiet"
+                size="sm"
+                onClick={() => {
+                  setView(page);
+                }}
+              >
+                {VIEW_NAME[page]}
+              </Button>
+            ))}
+          </nav>
+        </div>
+      ) : (
+        <div key={view} className="arrive flex flex-col gap-5 pt-4">
+          <p className="flex items-center gap-2">
+            <Button variant="quiet" size="sm" icon={<ArrowLeftIcon />} onClick={back} className="-ms-3">
+              Back to Lockdown
+            </Button>
+            <Sep />
+            <span className="text-label font-medium text-ink">{VIEW_NAME[view]}</span>
+          </p>
+          {view === "presets" ? (
             <PresetsTab config={config} loading={loading} save={save} />
-          ) : tab === "schedules" ? (
+          ) : view === "schedules" ? (
             <SchedulesTab config={config} presets={presets} now={now} locked={locked !== null} save={save} />
           ) : (
             <HistoryTab config={config} presets={presets} status={status} system={system} now={now} />
           )}
         </div>
-      </TabPanel>
+      )}
     </section>
   );
 }

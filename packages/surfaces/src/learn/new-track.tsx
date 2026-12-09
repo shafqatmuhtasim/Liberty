@@ -35,7 +35,7 @@ function slug(text: string): string {
 interface NewTrackProps {
   readonly slots: Slots | undefined;
   /** How the opener looks: primary on an empty room, secondary in a header. */
-  readonly variant?: "primary" | "secondary";
+  readonly variant?: "primary" | "secondary" | "ghost";
   onCreated(id: ItemId<"skill_track">): void;
 }
 

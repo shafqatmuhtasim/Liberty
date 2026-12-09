@@ -26,26 +26,25 @@ function dialFor(preset: Preset | undefined): { choice: DurationChoice; custom: 
   return stop ? { choice: stop.value, custom: "" } : { choice: "custom", custom: minutes };
 }
 
-/** One preset as a card you press: its name, what it is for, what goes dark, and a lamp that lights when it is the one. */
+/** One preset as a compact tile you press: its name and a lamp that lights when it is the one, then what goes dark and for how long. */
 function PresetCard({ preset, chosen, onChoose }: { preset: Preset; chosen: boolean; onChoose: () => void }) {
   const apps = preset.processes.length;
   return (
-    <Tile role="radio" selected={chosen} aria-checked={chosen} onClick={onChoose} className="h-full">
-      <span className="flex h-full flex-col">
-        <span className="flex items-center justify-between gap-3">
-          <span className="truncate text-body font-medium text-ink">{preset.name}</span>
+    <Tile role="radio" selected={chosen} aria-checked={chosen} title={preset.line} onClick={onChoose} className="h-full">
+      <span className="flex h-full flex-col gap-1.5">
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate text-body-sm font-medium text-ink">{preset.name}</span>
           <Lamp on={chosen} />
         </span>
-        <span className="mt-1.5 line-clamp-2 text-label text-ink-2">{preset.line}</span>
-        <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-caption text-ink-3 tabular-nums">
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-caption text-ink-3 tabular-nums">
           <span className="inline-flex items-center gap-1">
             <GlobeSimpleIcon size={12} aria-hidden="true" />
-            {preset.domains.length} sites
+            {preset.domains.length}
           </span>
           {apps > 0 ? (
             <span className="inline-flex items-center gap-1">
               <AppWindowIcon size={12} aria-hidden="true" />
-              {apps} apps
+              {apps}
             </span>
           ) : null}
           <span>{durationShort(preset.minutes)}</span>
@@ -102,23 +101,23 @@ export function ArmingConsole({
   return (
     <div className="flex min-w-0 flex-col">
       <BigClock seconds={minutes * 60} label={`Dialled: ${durationWords(minutes)}`} tone="dialled" />
-      <p className="mt-3.5 max-w-prose text-body text-ink-2">
+      <p className="mt-2 max-w-prose text-body text-ink-2">
         {ready ? (
           <>
-            {preset.name} for {durationWords(minutes)}, ending at <b className="font-medium text-ink tabular-nums">{hhmm(now + minutes * 60_000)}</b>.
+            {preset.name} for {durationWords(minutes)}, until <b className="font-medium text-ink tabular-nums">{hhmm(now + minutes * 60_000)}</b>.
           </>
         ) : (
           "Pick a duration, then slide to lock."
         )}
-        {offline ? " PC is offline; this activates on reconnect." : ""}
+        {offline ? " PC is offline; this starts when it reconnects." : ""}
       </p>
 
-      <Panel label="Arming console" className="mt-7">
-        <div className="px-5 pt-4.5 pb-5">
-          <h2 id={presetHead} className="mb-3 text-label font-medium text-ink">
+      <Panel label="Arming console" className="mt-5">
+        <div className="px-5 pt-4 pb-4">
+          <h2 id={presetHead} className="mb-2.5 text-label font-medium text-ink">
             Preset
           </h2>
-          <div role="radiogroup" aria-labelledby={presetHead} className="grid grid-cols-3 gap-2.5 @max-room/horizon:grid-cols-2 @max-room-narrow/horizon:grid-cols-1">
+          <div role="radiogroup" aria-labelledby={presetHead} className="-m-1.5 grid auto-cols-[minmax(9.5rem,1fr)] grid-flow-col gap-2.5 overflow-x-auto p-1.5 scrollbar-quiet">
             {presets.map((each) => (
               <PresetCard
                 key={each.id}
@@ -132,8 +131,8 @@ export function ArmingConsole({
           </div>
         </div>
 
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-8 gap-y-5 border-t border-line px-5 py-4.5 @max-room/horizon:grid-cols-1">
-          <div className="flex flex-col gap-2.5">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6 gap-y-4 border-t border-line px-5 py-4 @max-room/horizon:grid-cols-1">
+          <div className="flex flex-col gap-2">
             <h2 className="text-label font-medium text-ink">Duration</h2>
             <div className="flex flex-wrap items-center gap-2">
               <Segmented
@@ -161,12 +160,13 @@ export function ArmingConsole({
                 </span>
               ) : null}
             </div>
-            <p className="flex items-center gap-2 text-caption text-ink-3 tabular-nums">
-              <span className={cn("rounded-full px-2 py-0.5 shadow-hairline", capped ? "bg-accent-soft text-accent-text" : "bg-wash")}>{capped ? "Capped" : "Max"} {CAP_HOURS}h</span>
-              <span>Remote locks cap at {CAP_HOURS} hours.</span>
-            </p>
+            {choice === "custom" ? (
+              <p className={cn("text-caption tabular-nums", capped ? "text-accent-text" : "text-ink-3")}>
+                {capped ? `Capped at ${String(CAP_HOURS)}h.` : `Up to ${String(CAP_HOURS)}h.`}
+              </p>
+            ) : null}
           </div>
-          <div className="flex min-w-0 flex-col gap-2.5">
+          <div className="flex min-w-0 flex-col gap-2">
             <h2 className="text-label font-medium text-ink">Goal</h2>
             <Field
               variant="lock"
@@ -180,18 +180,17 @@ export function ArmingConsole({
               }}
               className="w-full"
             />
-            <p className="text-caption text-ink-3">Shown on the lock screen.</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line bg-wash px-5 py-4.5">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line bg-wash px-5 py-4">
           <SlideSwitch label="Lockdown" checked={thrown} disabled={busy} onCheckedChange={(next) => void arm(next)}>
             <span className="text-body font-medium text-ink">{thrown ? "Locking…" : "Slide to lock"}</span>
             <span className="text-label text-ink-3 tabular-nums">{ready ? `${preset.name} · ${durationWords(minutes)}` : "Pick a duration"}</span>
           </SlideSwitch>
           <p className="flex min-w-0 flex-1 items-center gap-1.5 text-label text-ink-3 @max-room-narrow/horizon:basis-full">
             <CheckIcon size={13} aria-hidden="true" className="shrink-0" />
-            Once active, you can extend a lock but not shorten it.
+            You can extend a lock, never shorten it. Your goal shows on the lock screen.
           </p>
         </div>
       </Panel>
@@ -199,9 +198,12 @@ export function ArmingConsole({
   );
 }
 
+/** How many chips a group shows before it says how many more there are. */
+const SHOWN = 8;
+
 function ScopeGroup({ icon, title, count, children }: { icon: ReactNode; title: string; count: number; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2.5 border-t border-line px-5 py-4">
+    <div className="flex flex-col gap-2 border-t border-line px-5 py-3.5">
       <h3 className="flex items-center gap-1.5 text-label font-medium text-ink">
         <span aria-hidden="true" className="inline-grid text-ink-3">
           {icon}
@@ -214,70 +216,61 @@ function ScopeGroup({ icon, title, count, children }: { icon: ReactNode; title: 
   );
 }
 
-/** Exactly what the chosen preset holds: every site, every Windows app (only full paths bite), and what stays open. */
+/** Up to eight chips, then one quiet chip that says how many more. */
+function Chips({ label, items, quiet = false, empty }: { label: string; items: readonly { readonly key: string; readonly node: ReactNode }[]; quiet?: boolean; empty: string }) {
+  if (items.length === 0) return <p className="text-caption text-ink-3">{empty}</p>;
+  const more = items.length - SHOWN;
+  return (
+    <ul aria-label={label} className="flex flex-wrap gap-1.5">
+      {items.slice(0, SHOWN).map((item) => (
+        <li key={item.key} className="flex min-w-0">
+          <Chip quiet={quiet}>{item.node}</Chip>
+        </li>
+      ))}
+      {more > 0 ? (
+        <li className="flex">
+          <Chip quiet>
+            <span className="tabular-nums">+{more} more</span>
+          </Chip>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+/** Exactly what the chosen preset holds: its sites, its Windows apps (only full paths bite), and what stays open. */
 export function ScopePreview({ preset }: { preset: Preset | undefined }) {
   if (!preset) return null;
   const paths = preset.processes.filter(isFullPath);
   const names = preset.processes.filter((each) => !isFullPath(each));
+  const plain = (words: readonly string[]) => words.map((word) => ({ key: word, node: word }));
+  const apps = [
+    ...paths.map((path) => ({ key: path, node: <span className="truncate">{path}</span> })),
+    ...names.map((name) => ({
+      key: name,
+      node: (
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{name}</span>
+          <span className="text-ink-3">name only</span>
+        </span>
+      ),
+    })),
+  ];
   return (
     <Panel label="Active scope">
-      <PanelHead
-        title={preset.name}
-        line="Blocked while this preset is active."
-        trailing={preset.strict ? <Chip>Strict</Chip> : null}
-      />
-      <div className="mt-3.5">
+      <PanelHead title={preset.name} line={preset.line} trailing={preset.strict ? <Chip>Strict</Chip> : null} />
+      <div className="mt-3">
         <ScopeGroup icon={<GlobeSimpleIcon size={14} />} title="Sites" count={preset.domains.length}>
-          {preset.domains.length > 0 ? (
-            <ul aria-label="Blocked sites" className="flex flex-wrap gap-1.5">
-              {preset.domains.map((domain) => (
-                <li key={domain} className="flex min-w-0">
-                  <Chip>{domain}</Chip>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-caption text-ink-3">No blocked sites.</p>
-          )}
+          <Chips label="Blocked sites" items={plain(preset.domains)} empty="No blocked sites." />
         </ScopeGroup>
         <ScopeGroup icon={<AppWindowIcon size={14} />} title="Windows apps" count={preset.processes.length}>
-          {preset.processes.length > 0 ? (
-            <ul aria-label="Blocked apps" className="flex flex-wrap gap-1.5">
-              {paths.map((path) => (
-                <li key={path} className="flex min-w-0">
-                  <Chip>
-                    <span className="truncate">{path}</span>
-                  </Chip>
-                </li>
-              ))}
-              {names.map((name) => (
-                <li key={name} className="flex min-w-0">
-                  <Chip quiet>
-                    <span className="truncate">{name}</span>
-                    <span className="text-ink-3">name only</span>
-                  </Chip>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-caption text-ink-3">No blocked apps.</p>
-          )}
-          {names.length > 0 ? <p className="text-caption text-ink-3">Name-only entries are notes and won’t block. Use a full .exe path.</p> : null}
+          <Chips label="Blocked apps" items={apps} empty="No blocked apps." />
+          {names.length > 0 ? <p className="text-caption text-ink-3">Name-only entries don't block. Use a full .exe path.</p> : null}
         </ScopeGroup>
         <ScopeGroup icon={<SealCheckIcon size={14} />} title="Always open" count={preset.allowUrls.length}>
-          {preset.allowUrls.length > 0 ? (
-            <ul aria-label="Allowed exceptions" className="flex flex-wrap gap-1.5">
-              {preset.allowUrls.map((url) => (
-                <li key={url} className="flex min-w-0">
-                  <Chip quiet>{url}</Chip>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-caption text-ink-3">No exceptions.</p>
-          )}
+          <Chips label="Allowed exceptions" items={plain(preset.allowUrls)} quiet empty="No exceptions." />
         </ScopeGroup>
-        <p className="flex items-start gap-1.5 border-t border-line bg-wash px-5 py-3 text-caption text-ink-3">
+        <p className="flex items-start gap-1.5 border-t border-line px-5 py-3 text-caption text-ink-3">
           <ShieldCheckIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
           {EXACT_PATH_NOTE}
         </p>

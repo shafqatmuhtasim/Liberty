@@ -297,11 +297,9 @@ export function RulesTab({
         </Card>
       </WorkbenchSection>
 
-      <p className="flex max-w-prose items-start gap-2.5 rounded-lg bg-sunken px-4.5 py-3.5 text-label text-ink-2 shadow-hairline">
-        <ShieldCheckIcon size={16} aria-hidden="true" className="mt-px shrink-0 text-ink-3" />
-        <span>
-          Rules run deterministically on card metadata before any AI sees the content.
-        </span>
+      <p className="-mt-4 flex items-start gap-1.5 px-1 text-caption text-ink-3">
+        <ShieldCheckIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
+        Rules run on card metadata only, before any model sees the content.
       </p>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useItems } from "@liberty/client";
-import { Button, Card, Field, IconButton, Segmented, Select, Switch, Textarea, cn } from "@liberty/ds";
+import { Button, Field, IconButton, Segmented, Select, Switch, cn } from "@liberty/ds";
 import type { DrillId, Item, ItemId, SubskillId } from "@liberty/domain";
 import { archive, create, edit, encompassCredit, instantFromMs } from "@liberty/domain";
 import {
@@ -12,10 +12,7 @@ import {
   CircleHalfIcon,
   FlagCheckeredIcon,
   GavelIcon,
-  LockSimpleIcon,
   PlayIcon,
-  PlusIcon,
-  SealCheckIcon,
   TrophyIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -23,11 +20,11 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
-import { Tag } from "../shell/parts";
 import { GradeBar } from "./grade-bar";
 import type { GateCondition, Grade, Help, TrackModel } from "./model";
-import { GRADE_WORDS, HELP_WORDS, PHASE_WORDS, plural, proofPrefix } from "./model";
+import { GRADE_WORDS, HELP_WORDS, plural, proofPrefix } from "./model";
 import { Panel, PanelEmpty } from "./parts";
+import { Resources } from "./resources";
 
 type Task = Item<"task">;
 type DefenseMode = "integrative_final" | "real_world_rep";
@@ -42,92 +39,63 @@ function Condition({ condition }: { condition: GateCondition }) {
   const share = condition.need === 0 ? 0 : Math.min(100, Math.round((condition.have / condition.need) * 100));
   const fill = { width: `${String(share)}%` } as CSSProperties;
   return (
-    <li className="flex min-w-0 flex-col gap-3 rounded-lg bg-sunken p-4 shadow-hairline">
-      <div className="flex items-start gap-2.5">
-        {met ? (
-          <CheckCircleIcon size={18} weight="fill" aria-hidden="true" className="mt-px shrink-0 text-positive" />
-        ) : (
-          <LockSimpleIcon size={17} aria-hidden="true" className="mt-px shrink-0 text-ink-3" />
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-body-sm font-medium text-ink">{condition.label}</p>
-          <p className="mt-0.5 text-caption text-pretty text-ink-3">{condition.line}</p>
-        </div>
-        <span className="shrink-0 text-label font-medium text-ink tabular-nums">
-          {condition.have}
-          <span className="text-ink-3"> / {condition.need}</span>
-        </span>
+    <li className="flex items-center gap-3.5 border-t border-line py-3 ps-4.5 pe-5 first:border-t-0">
+      {met ? (
+        <CheckCircleIcon size={18} weight="fill" aria-hidden="true" className="shrink-0 text-positive" />
+      ) : (
+        <CircleDashedIcon size={18} aria-hidden="true" className="shrink-0 text-ink-4" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="text-body-sm font-medium text-ink">{condition.label}</p>
+        <p className="text-caption text-pretty text-ink-3">{condition.line}</p>
       </div>
-      <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-track">
+      <span aria-hidden="true" className="block h-1 w-24 shrink-0 overflow-hidden rounded-full bg-track @max-room-narrow/horizon:hidden">
         <span style={fill} className={cn("block h-full rounded-full transition-[width] duration-ring ease-out", met ? "bg-positive" : "bg-accent")} />
+      </span>
+      <span className="w-12 shrink-0 text-end text-label font-medium text-ink tabular-nums">
+        {condition.have}
+        <span className="text-ink-3">/{condition.need}</span>
       </span>
       <span className="sr-only">{met ? "Met" : `${String(condition.have)} of ${String(condition.need)}`}</span>
     </li>
   );
 }
 
-/** The gate as an instrument: what assessment needs, how close you are, and the move to make once it opens. */
-function GateInstrument({ model }: { model: TrackModel }) {
+/** The gate as a checklist: what assessment needs and how close you are, the honours beyond it, and the move once it opens. */
+function Gate({ model }: { model: TrackModel }) {
   const commit = useCommit();
   const required = model.conditions.filter((c) => c.required);
-  const beyond = model.conditions.filter((c) => !c.required);
+  const honours = model.conditions.filter((c) => !c.required);
   const { track, gate } = model;
   const phase = track.fields.phase;
   return (
-    <Card padding="none">
-      <div className="flex flex-col gap-5 p-5.5">
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="flex flex-wrap items-center gap-2.5 text-body-lg font-medium tracking-tight text-ink">
-              Assessment gate
-              {gate.ready ? (
-                <Tag tone="accent" icon={<SealCheckIcon size={12} weight="fill" />}>
-                  Open
-                </Tag>
-              ) : (
-                <Tag icon={<LockSimpleIcon size={11} />}>
-                  <span className="tabular-nums">{plural(gate.missing.length, "requirement")} left</span>
-                </Tag>
-              )}
-            </h2>
-            <p className="mt-1 max-w-150 text-label text-pretty text-ink-3">
-              Requires all subskills at level 3+, one unaided final, and one real-world rep. Phase: {PHASE_WORDS[phase]}.
-            </p>
-          </div>
-          {gate.ready && phase !== "assessing" && phase !== "complete" ? (
-            <Button variant="primary" size="sm" icon={<GavelIcon />} onClick={() => void commit(`${track.fields.goal} is ready for assessment`, edit(track, { phase: "assessing" }))}>
-              Start assessment
-            </Button>
-          ) : gate.ready && phase === "assessing" ? (
-            <Button variant="primary" size="sm" icon={<TrophyIcon />} onClick={() => void commit(`${track.fields.goal} complete`, edit(track, { phase: "complete" }))}>
-              Complete track
-            </Button>
-          ) : null}
-        </div>
-        <ul aria-label="Gate conditions" className="grid grid-cols-3 gap-3 @max-split/horizon:grid-cols-1">
-          {required.map((condition) => (
-            <Condition key={condition.id} condition={condition} />
-          ))}
-        </ul>
-        <div>
-          <p className="mb-2.5 text-caption font-medium text-ink-3">Beyond the gate</p>
-          <ul aria-label="Beyond the gate" className="grid grid-cols-2 gap-3 @max-split/horizon:grid-cols-1">
-            {beyond.map((condition) => (
-              <Condition key={condition.id} condition={condition} />
-            ))}
-          </ul>
-        </div>
-        {gate.ready ? null : (
-          <p className="flex flex-wrap items-center gap-1.5 text-label text-ink-2">
-            <span className="me-1 text-caption font-medium text-ink-3">Remaining</span>
-            {gate.missing.slice(0, 6).map((line) => (
-              <Tag key={line}>{line}</Tag>
-            ))}
-            {gate.missing.length > 6 ? <span className="text-caption text-ink-3 tabular-nums">and {gate.missing.length - 6} more</span> : null}
-          </p>
-        )}
-      </div>
-    </Card>
+    <Panel
+      title="Assessment gate"
+      note={gate.ready ? "Open" : `${plural(gate.missing.length, "requirement")} left`}
+      actions={
+        gate.ready && phase !== "assessing" && phase !== "complete" ? (
+          <Button variant="primary" size="xs" icon={<GavelIcon />} onClick={() => void commit(`${track.fields.goal} is ready for assessment`, edit(track, { phase: "assessing" }))}>
+            Start assessment
+          </Button>
+        ) : gate.ready && phase === "assessing" ? (
+          <Button variant="primary" size="xs" icon={<TrophyIcon />} onClick={() => void commit(`${track.fields.goal} complete`, edit(track, { phase: "complete" }))}>
+            Complete track
+          </Button>
+        ) : null
+      }
+    >
+      <ul aria-label="Required" className="flex flex-col">
+        {required.map((condition) => (
+          <Condition key={condition.id} condition={condition} />
+        ))}
+      </ul>
+      <p className="border-t border-line bg-sunken px-4.5 py-2 text-caption font-medium text-ink-3">Honours · optional</p>
+      <ul aria-label="Honours" className="flex flex-col border-t border-line">
+        {honours.map((condition) => (
+          <Condition key={condition.id} condition={condition} />
+        ))}
+      </ul>
+    </Panel>
   );
 }
 
@@ -278,8 +246,8 @@ function AddChallenge({ model }: { model: TrackModel }) {
   const [brief, setBrief] = useState("");
   return (
     <form
-      aria-label="Add a capstone challenge"
-      className="flex flex-col gap-2.5 border-t border-line bg-sunken p-4"
+      aria-label="Add a capstone"
+      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-2 border-t border-line px-3.5 py-3 @max-room-narrow/horizon:grid-cols-1"
       onSubmit={(event) => {
         event.preventDefault();
         const called = title.trim();
@@ -293,34 +261,31 @@ function AddChallenge({ model }: { model: TrackModel }) {
       }}
     >
       <Field
-        label="Challenge"
-        placeholder="Project title"
+        label="Capstone"
+        placeholder="Add a capstone"
         autoComplete="off"
         value={title}
         onChange={(event) => {
           setTitle(event.target.value);
         }}
-        className="w-full"
       />
-      <Textarea
+      <Field
         label="What shipping it proves"
-        hideLabel
-        rows={2}
-        autoGrow
-        placeholder="What shipping it proves"
+        placeholder="What it proves (optional)"
+        autoComplete="off"
         value={brief}
         onChange={(event) => {
           setBrief(event.target.value);
         }}
       />
-      <Button type="submit" variant="secondary" size="sm" icon={<PlusIcon />} disabled={!title.trim()} className="self-start">
-        Add challenge
+      <Button type="submit" variant="secondary" size="sm" disabled={!title.trim()}>
+        Add
       </Button>
     </form>
   );
 }
 
-/** Proof of mastery: the assessment gate, the capstone projects that test it, and the defenses that open it. */
+/** Proof: the assessment gate, the capstones that test it with their defenses, and the resources you study from. */
 export function ProofTab({ model }: { model: TrackModel }) {
   const { ask } = useShell();
   const tasks = useItems("task");
@@ -331,65 +296,67 @@ export function ProofTab({ model }: { model: TrackModel }) {
   const shipped = challenges.filter((task) => task.fields.state === "done").length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <GateInstrument model={model} />
-      <Panel
-        title="Capstones"
-        icon={<TrophyIcon size={16} />}
-        count={challenges.length}
-        note={`${plural(shipped, "shipped")} · ${plural(finals, "defense")}`}
-        actions={
-          <>
-            <Button
-              variant={defending === "track" ? "secondary" : "ghost"}
-              size="xs"
-              icon={<FlagCheckeredIcon />}
-              aria-expanded={defending === "track"}
-              onClick={() => {
-                setDefending(defending === "track" ? null : "track");
-              }}
-            >
-              Log defense
-            </Button>
-            <Button
-              variant="primary"
-              size="xs"
-              icon={<GavelIcon />}
-              onClick={() => {
-                ask(
-                  `Conduct an oral and written mastery defense of my whole ${model.track.fields.goal} track. Ask one hard integrative question at a time that forces me to combine ${model.graph.subskills.map((s) => s.name).join(", ")}. Never give me the answers. At the end, grade the defense Again, Hard, Good or Easy and tell me exactly what to drill next.`,
-                );
-              }}
-            >
-              Defend with Liber
-            </Button>
-          </>
-        }
-      >
-        {defending === "track" ? (
-          <div className="border-b border-line p-4">
-            <DefenseLogger model={model} challenge={null} onDone={() => setDefending(null)} />
-          </div>
-        ) : null}
-        {challenges.length > 0 ? (
-          <ul aria-label="Capstone challenges" className="flex flex-col">
-            {challenges.map((task) => (
-              <ChallengeRow
-                key={task.id}
-                model={model}
-                task={task}
-                defending={defending === task.id}
-                onDefend={(open) => {
-                  setDefending(open ? task.id : null);
+    <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-start gap-10 @max-split/horizon:grid-cols-1">
+      <div className="flex min-w-0 flex-col gap-10">
+        <Gate model={model} />
+        <Panel
+          title="Capstones"
+          count={challenges.length}
+          note={`${String(shipped)} shipped · ${plural(finals, "defense")}`}
+          actions={
+            <>
+              <Button
+                variant={defending === "track" ? "secondary" : "ghost"}
+                size="xs"
+                icon={<FlagCheckeredIcon />}
+                aria-expanded={defending === "track"}
+                onClick={() => {
+                  setDefending(defending === "track" ? null : "track");
                 }}
-              />
-            ))}
-          </ul>
-        ) : (
-          <PanelEmpty>No capstones yet. Add a project to test your understanding of {model.track.fields.goal}.</PanelEmpty>
-        )}
-        <AddChallenge model={model} />
-      </Panel>
+              >
+                Log defense
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                icon={<GavelIcon />}
+                onClick={() => {
+                  ask(
+                    `Conduct an oral and written mastery defense of my whole ${model.track.fields.goal} track. Ask one hard integrative question at a time that forces me to combine ${model.graph.subskills.map((s) => s.name).join(", ")}. Never give me the answers. At the end, grade the defense Again, Hard, Good or Easy and tell me exactly what to drill next.`,
+                  );
+                }}
+              >
+                Defend with Liber
+              </Button>
+            </>
+          }
+        >
+          {defending === "track" ? (
+            <div className="border-b border-line p-4">
+              <DefenseLogger model={model} challenge={null} onDone={() => setDefending(null)} />
+            </div>
+          ) : null}
+          {challenges.length > 0 ? (
+            <ul aria-label="Capstone challenges" className="flex flex-col">
+              {challenges.map((task) => (
+                <ChallengeRow
+                  key={task.id}
+                  model={model}
+                  task={task}
+                  defending={defending === task.id}
+                  onDefend={(open) => {
+                    setDefending(open ? task.id : null);
+                  }}
+                />
+              ))}
+            </ul>
+          ) : (
+            <PanelEmpty>No capstones yet. Add a project that proves {model.track.fields.goal}.</PanelEmpty>
+          )}
+          <AddChallenge model={model} />
+        </Panel>
+      </div>
+      <Resources model={model} />
     </div>
   );
 }

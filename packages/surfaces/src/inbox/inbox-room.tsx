@@ -1,50 +1,24 @@
 import { useLiberty } from "@liberty/client";
-import { Button, Monogram, TabPanel } from "@liberty/ds";
-import type { TabItem } from "@liberty/ds";
-import { ArrowsClockwiseIcon, FunnelSimpleIcon, PlugsConnectedIcon, SparkleIcon, TrayIcon } from "@phosphor-icons/react";
+import { Button, IconButton, Monogram } from "@liberty/ds";
+import { ArrowLeftIcon, ArrowsClockwiseIcon, FunnelSimpleIcon, PlugsConnectedIcon, SparkleIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
-import { SyncPill } from "../shell/chrome";
 import { useShell } from "../shell/context";
 import { RoomIcon } from "../shell/icons";
 import { Tag } from "../shell/parts";
 import { useInboxRules } from "../shell/settings-api";
 import { useSignals } from "../shell/signals";
-import { CONNECTOR_NAME, syncConnectors, useSystemStatus } from "../shell/system";
+import { syncConnectors } from "../shell/system";
 import { Workbench, WorkbenchBody, WorkbenchHeader } from "../shell/workbench";
 import { ConnectorsTab } from "./connectors";
 import { RulesTab } from "./rules";
 import { Triage } from "./triage";
 
-type InboxTab = "triage" | "rules" | "connectors";
+type InboxView = "triage" | "rules" | "connectors";
 
-const TABS_ID = "inbox";
-const TAB_KEY = "liberty.inbox.tab";
-const TAB_NAME: Readonly<Record<InboxTab, string>> = { triage: "Triage", rules: "Rules", connectors: "Connectors" };
-const isInboxTab = (id: string | null): id is InboxTab => id === "triage" || id === "rules" || id === "connectors";
+const VIEW_NAME: Readonly<Record<InboxView, string>> = { triage: "Triage", rules: "Rules", connectors: "Connectors" };
 
 const ASK_TRIAGE =
   "Help me triage my inbox from card metadata only: which connectors and rules are firing, what is Now, and which cards I should pull in first. Don't read any card I haven't pulled in, and suggest any rule I should add or tighten.";
-
-/** The tab you were on, kept on this device between visits. */
-function useInboxTab(): [InboxTab, (tab: InboxTab) => void] {
-  const [tab, setTab] = useState<InboxTab>(() => {
-    try {
-      const saved = window.localStorage.getItem(TAB_KEY);
-      return isInboxTab(saved) ? saved : "triage";
-    } catch {
-      return "triage";
-    }
-  });
-  const choose = (next: InboxTab) => {
-    setTab(next);
-    try {
-      window.localStorage.setItem(TAB_KEY, next);
-    } catch {
-      // A remembered tab is a convenience; the room works without it.
-    }
-  };
-  return [tab, choose];
-}
 
 function SyncButton() {
   const store = useLiberty();
@@ -67,22 +41,37 @@ function SyncButton() {
   );
 }
 
+/** Rules and Connectors as two quiet switches into their own page, and back. */
+function ConfigButtons({ view, onView }: { view: InboxView; onView: (view: InboxView) => void }) {
+  const toggle = (next: InboxView) => () => {
+    onView(view === next ? "triage" : next);
+  };
+  return (
+    <>
+      <Button variant={view === "rules" ? "secondary" : "ghost"} size="sm" aria-pressed={view === "rules"} icon={<FunnelSimpleIcon />} onClick={toggle("rules")}>
+        Rules
+      </Button>
+      <Button variant={view === "connectors" ? "secondary" : "ghost"} size="sm" aria-pressed={view === "connectors"} icon={<PlugsConnectedIcon />} onClick={toggle("connectors")}>
+        Connectors
+      </Button>
+    </>
+  );
+}
+
 /**
- * Inbox: a plain workbench with no picture. Triage is three panes edge to edge (filters, the queue and the open
- * card); Rules is the triage rules you keep on the server; Connectors is every mirror and its webhook.
+ * Inbox: a plain workbench with no picture. Triage is two panes edge to edge, the queue and the open card. Rules
+ * and Connectors are pages of their own behind two quiet buttons in the header, with a back arrow before the title.
  */
 export function InboxRoom() {
   const { setViewContext, ask } = useShell();
   const signals = useSignals();
   const inboxRules = useInboxRules();
-  const status = useSystemStatus();
-  const [tab, setTab] = useInboxTab();
+  const [view, setView] = useState<InboxView>("triage");
   const now = signals.filter((signal) => signal.urgency === "now").length;
-  const connectors = new Set([...Object.keys(CONNECTOR_NAME), ...(status?.connectors ?? []).map((each) => each.id)]).size;
 
   useEffect(() => {
-    setViewContext(tab === "triage" ? { tab: TAB_NAME.triage } : { tab: TAB_NAME[tab], itemTitle: null });
-  }, [setViewContext, tab]);
+    setViewContext(view === "triage" ? { tab: VIEW_NAME.triage } : { tab: VIEW_NAME[view], itemTitle: null });
+  }, [setViewContext, view]);
 
   const onFocus = useCallback(
     (title: string | null) => {
@@ -91,71 +80,79 @@ export function InboxRoom() {
     [setViewContext],
   );
 
-  const items: TabItem[] = [
-    { id: "triage", label: TAB_NAME.triage, icon: <TrayIcon />, count: signals.length, dot: now > 0, dotLabel: `${String(now)} need you now` },
-    { id: "rules", label: TAB_NAME.rules, icon: <FunnelSimpleIcon />, count: inboxRules.rules.length },
-    { id: "connectors", label: TAB_NAME.connectors, icon: <PlugsConnectedIcon />, count: connectors },
-  ];
+  const back = () => {
+    setView("triage");
+  };
 
   const subtitle =
-    tab === "rules"
-      ? "Sort incoming signals into Now, Soon, or FYI."
-      : tab === "connectors"
+    view === "rules"
+      ? "Sort incoming signals into Now, Soon or FYI."
+      : view === "connectors"
         ? "Sync status and webhook endpoints."
-        : now > 0
-          ? `${String(now)} urgent.`
-          : "Nothing urgent.";
+        : signals.length === 0
+          ? "Inbox zero."
+          : `${String(signals.length)} waiting`;
+
+  const triage = view === "triage";
+  const mark = (
+    <Monogram size="md" current>
+      <RoomIcon room="inbox" size={20} />
+    </Monogram>
+  );
 
   return (
-    <Workbench flush={tab === "triage"}>
+    <Workbench flush={triage}>
       <WorkbenchHeader
-        title="Inbox"
+        title={triage ? "Inbox" : VIEW_NAME[view]}
         leading={
-          <Monogram size="md" current>
-            <RoomIcon room="inbox" size={20} />
-          </Monogram>
+          triage ? (
+            mark
+          ) : (
+            <span className="flex items-center gap-2">
+              <IconButton label="Back to Inbox" icon={<ArrowLeftIcon />} onClick={back} />
+              {mark}
+            </span>
+          )
         }
-        meta={now > 0 ? <Tag tone="accent">{now} now</Tag> : null}
+        meta={triage && now > 0 ? <Tag tone="accent">{now} now</Tag> : null}
         subtitle={subtitle}
         actions={
           <>
-            <SyncPill />
-            <SyncButton />
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<SparkleIcon />}
-              onClick={() => {
-                ask(ASK_TRIAGE);
-              }}
-            >
-              Triage with Liber
-            </Button>
+            <ConfigButtons view={view} onView={setView} />
+            {view === "rules" ? null : <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />}
+            {view === "rules" ? null : <SyncButton />}
+            {triage ? (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<SparkleIcon />}
+                onClick={() => {
+                  ask(ASK_TRIAGE);
+                }}
+              >
+                Triage with Liber
+              </Button>
+            ) : null}
           </>
         }
-        tabs={{
-          id: TABS_ID,
-          label: "Inbox sections",
-          items,
-          value: tab,
-          onValueChange: (id) => {
-            if (isInboxTab(id)) setTab(id);
-          },
-        }}
       />
-      {tab === "triage" ? (
+      {triage ? (
         <WorkbenchBody flush>
-          <TabPanel tabs={TABS_ID} value="triage" className="flex min-h-0 w-full flex-1">
-            <Triage signals={signals} onFocus={onFocus} />
-          </TabPanel>
+          <Triage
+            signals={signals}
+            onFocus={onFocus}
+            footer={
+              <div className="hidden gap-1 border-t border-line px-3 py-2.5 max-sheet:flex">
+                <ConfigButtons view={view} onView={setView} />
+              </div>
+            }
+          />
         </WorkbenchBody>
       ) : (
         <WorkbenchBody>
-          <TabPanel tabs={TABS_ID} value={tab}>
-            <div key={tab} className="arrive">
-              {tab === "rules" ? <RulesTab rules={inboxRules.rules} loading={inboxRules.loading} save={inboxRules.save} reload={inboxRules.reload} /> : <ConnectorsTab signals={signals} />}
-            </div>
-          </TabPanel>
+          <div key={view} className="arrive">
+            {view === "rules" ? <RulesTab rules={inboxRules.rules} loading={inboxRules.loading} save={inboxRules.save} reload={inboxRules.reload} /> : <ConnectorsTab signals={signals} />}
+          </div>
         </WorkbenchBody>
       )}
     </Workbench>

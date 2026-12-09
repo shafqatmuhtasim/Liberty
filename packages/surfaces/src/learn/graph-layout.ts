@@ -26,9 +26,12 @@ export interface GraphLayout {
   readonly edges: readonly LaidEdge[];
 }
 
-/** Wide enough that a long subskill name sits on two lines, never truncated. */
-export const NODE_W = 264;
-export const NODE_H = 112;
+/**
+ * Wide enough that a long subskill name sits on two lines, and tall enough that two lines, the state row and the
+ * recall bar fit inside the tile's padding with room to spare (they need 126px). Never let a title clip.
+ */
+export const NODE_W = 272;
+export const NODE_H = 136;
 /** Room between tiers for a curve and its weight label, tight enough that a deep graph still reads as one drawing. */
 const COL_GAP = 100;
 const ROW_GAP = 44;

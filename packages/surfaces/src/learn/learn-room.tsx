@@ -1,50 +1,33 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, Card, Monogram, Select, TabPanel } from "@liberty/ds";
-import type { TabItem } from "@liberty/ds";
+import { Button, Card, IconButton, Monogram, NavItem, Popover } from "@liberty/ds";
 import type { ItemId, SubskillId } from "@liberty/domain";
 import { instantFromMs, instantMs } from "@liberty/domain";
-import {
-  CardsIcon,
-  ChatCircleDotsIcon,
-  GaugeIcon,
-  GraduationCapIcon,
-  NotebookIcon,
-  SealCheckIcon,
-  StudentIcon,
-  TargetIcon,
-  TreeStructureIcon,
-} from "@phosphor-icons/react";
+import { CaretUpDownIcon, ChatCircleDotsIcon, GraduationCapIcon, SealCheckIcon, StudentIcon, TargetIcon, TreeStructureIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useShell } from "../shell/context";
-import { Tag } from "../shell/parts";
 import { useNow } from "../shell/time";
 import { Workbench, WorkbenchBody, WorkbenchHeader } from "../shell/workbench";
 import type { Attempt, Slots, Track } from "./model";
-import { PHASE_WORDS, SLOTS, buildTrackModel, plural } from "./model";
+import { PHASE_WORDS, SLOTS, buildTrackModel } from "./model";
 import { NewTrack } from "./new-track";
-import { NotesTab } from "./notes-tab";
-import { OverviewTab } from "./overview-tab";
+import { ModeSwitch, PhoneModes } from "./parts";
+import { PracticeTab } from "./practice-tab";
 import { ProofTab } from "./proof-tab";
-import { ReviewTab } from "./review-tab";
-import { StudioTab } from "./studio-tab";
+import { SlotStrip } from "./slots";
 import { TreeTab } from "./tree-tab";
 
-const TABS_ID = "learn";
 const ROOM_TITLE = "Learn";
 
-type LearnTab = "overview" | "tree" | "studio" | "review" | "projects" | "notes";
+type LearnMode = "practice" | "tree" | "proof";
 
-const TAB_LABELS: Readonly<Record<LearnTab, string>> = {
-  overview: "Overview",
-  tree: "Skill tree",
-  studio: "Practice",
-  review: "Review",
-  projects: "Proof",
-  notes: "Notes",
-};
+const MODES: readonly { readonly value: LearnMode; readonly label: string }[] = [
+  { value: "practice", label: "Practice" },
+  { value: "tree", label: "Skill tree" },
+  { value: "proof", label: "Proof" },
+];
 
-const isLearnTab = (id: string): id is LearnTab => Object.hasOwn(TAB_LABELS, id);
+const modeLabel = (mode: LearnMode) => MODES.find((each) => each.value === mode)?.label ?? "Practice";
 
 function RoomMark() {
   return (
@@ -92,7 +75,7 @@ const STEPS: readonly { readonly icon: ReactNode; readonly title: string; readon
 function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreated: (id: ItemId<"skill_track">) => void }) {
   const { setViewContext } = useShell();
   useEffect(() => {
-    setViewContext({ tab: TAB_LABELS.overview, trackId: null, trackGoal: null, subskillId: null, subskillName: null, spaceId: null, spaceName: null, itemTitle: null });
+    setViewContext({ tab: "Practice", trackId: null, trackGoal: null, subskillId: null, subskillName: null, spaceId: null, spaceName: null, itemTitle: null });
   }, [setViewContext]);
 
   return (
@@ -100,7 +83,7 @@ function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreate
       <WorkbenchHeader
         title={ROOM_TITLE}
         leading={<RoomMark />}
-        subtitle="Two active tracks, active recall, and spaced review."
+        subtitle="Two tracks at a time. Active recall, spaced review, proof."
         actions={<AskLiber />}
       />
       <WorkbenchBody>
@@ -142,18 +125,48 @@ function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreate
   );
 }
 
+/** Switch tracks from beside the title: a quiet caret that opens the list, so the goal itself keeps the whole row. */
+function TrackSwitch({ track, tracks, onTrack }: { track: Track; tracks: readonly Track[]; onTrack: (id: ItemId<"skill_track">) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover
+      label="Switch track"
+      size="sm"
+      align="start"
+      open={open}
+      onOpenChange={setOpen}
+      trigger={<IconButton label="Switch track" pressed={open} icon={<CaretUpDownIcon />} className="-my-1" />}
+    >
+      <Popover.Header title="Tracks" meta={String(tracks.length)} />
+      <div className="flex flex-col gap-0.5 px-1.5 pb-1.5">
+        {tracks.map((each) => (
+          <NavItem
+            key={each.id}
+            label={each.fields.goal}
+            current={each.id === track.id}
+            onClick={() => {
+              setOpen(false);
+              if (each.id !== track.id) onTrack(each.id);
+            }}
+          />
+        ))}
+      </div>
+    </Popover>
+  );
+}
+
 interface AcademyProps {
   readonly track: Track;
   readonly tracks: readonly Track[];
   readonly slots: Slots | undefined;
   readonly attempts: readonly Attempt[];
-  readonly tab: LearnTab;
-  onTab(tab: LearnTab): void;
+  readonly mode: LearnMode;
+  onMode(mode: LearnMode): void;
   onTrack(id: ItemId<"skill_track">): void;
 }
 
-/** One track open as a six-tab workbench. Keyed by track, so a switch starts clean on the new graph. */
-function Academy({ track, tracks, slots, attempts, tab, onTab, onTrack }: AcademyProps) {
+/** One track open as a workbench with three modes. Keyed by track, so a switch starts clean on the new graph. */
+function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: AcademyProps) {
   const store = useLiberty();
   const { setViewContext, ask } = useShell();
   const tick = useNow(60_000);
@@ -163,19 +176,18 @@ function Academy({ track, tracks, slots, attempts, tab, onTab, onTrack }: Academ
   const has = (id: SubskillId | null): id is SubskillId => id !== null && model.graph.subskills.some((s) => s.id === id);
 
   const [picked, setPicked] = useState<SubskillId | null>(null);
-  const [notesFor, setNotesFor] = useState<SubskillId | null>(null);
   const chosen = has(picked) ? picked : null;
-  const studying = chosen ?? model.next?.target ?? model.queue[0]?.id ?? model.graph.subskills[0]?.id ?? null;
-  const noteOpen = has(notesFor) ? notesFor : null;
-  // The tree opens on the next best rep (else the first frontier node, else the first node), so its inspector is never blank.
   const nextRep = model.next?.target ?? null;
+  const studying = chosen ?? (has(nextRep) ? nextRep : null) ?? model.queue[0]?.id ?? model.graph.subskills[0]?.id ?? null;
+  // The tree opens on the next best rep (else the first frontier node, else the first node), so its inspector is never blank.
   const treeFocus = chosen ?? (has(nextRep) ? nextRep : null) ?? model.graph.subskills.find((s) => model.frontier.has(s.id))?.id ?? model.graph.subskills[0]?.id ?? null;
-  const subject = tab === "studio" ? studying : tab === "notes" ? noteOpen : tab === "tree" ? treeFocus : chosen;
+  const subject = mode === "practice" ? studying : mode === "tree" ? treeFocus : chosen;
   const subjectName = subject ? model.nameOf(subject) : null;
+  const label = modeLabel(mode);
 
   useEffect(() => {
     setViewContext({
-      tab: TAB_LABELS[tab],
+      tab: label,
       trackId: track.id,
       trackGoal: track.fields.goal,
       subskillId: subject,
@@ -184,128 +196,56 @@ function Academy({ track, tracks, slots, attempts, tab, onTab, onTrack }: Academ
       spaceName: null,
       itemTitle: null,
     });
-  }, [setViewContext, tab, track.id, track.fields.goal, subject, subjectName]);
+  }, [setViewContext, label, track.id, track.fields.goal, subject, subjectName]);
 
   const study = (id: SubskillId) => {
     setPicked(id);
-    onTab("studio");
-  };
-  const feynman = (id: SubskillId) => {
-    setNotesFor(id);
-    onTab("notes");
+    onMode("practice");
   };
   const grill = (id: SubskillId) => {
-    const name = model.nameOf(id);
     ask(
-      `Grill me on ${name} for my "${track.fields.goal}" track. Ask one hard question at a time, make me explain from first principles, and push on the edge cases until I either hold it or you find the gap.`,
+      `Grill me on ${model.nameOf(id)} for my "${track.fields.goal}" track. Ask one hard question at a time, make me explain from first principles, and push on the edge cases until I either hold it or you find the gap.`,
     );
   };
 
-  const items: TabItem[] = [
-    { id: "overview", label: TAB_LABELS.overview, icon: <GaugeIcon /> },
-    { id: "tree", label: TAB_LABELS.tree, icon: <TreeStructureIcon />, count: model.graph.subskills.length },
-    { id: "studio", label: TAB_LABELS.studio, icon: <StudentIcon /> },
-    { id: "review", label: TAB_LABELS.review, icon: <CardsIcon />, count: model.due, dot: model.due > 0, dotLabel: `${plural(model.due, "rep")} due` },
-    { id: "projects", label: TAB_LABELS.projects, icon: <SealCheckIcon />, dot: model.gate.ready, dotLabel: "Mastery gate open" },
-    { id: "notes", label: TAB_LABELS.notes, icon: <NotebookIcon /> },
-  ];
-
-  const slotLabel = model.slot ? (SLOTS.find((each) => each.name === model.slot)?.label ?? "Slot") : "Library";
-  const options = tracks.map((each) => ({ value: each.id, label: each.fields.goal }));
-
-  let content: ReactNode;
-  switch (tab) {
-    case "overview":
-      content = (
-        <OverviewTab
-          model={model}
-          tracks={tracks}
-          slots={slots}
-          attempts={attempts}
-          onFocus={onTrack}
-          onStudy={study}
-          onTree={(id) => {
-            setPicked(id);
-            onTab("tree");
-          }}
-        />
-      );
-      break;
-    case "studio":
-      content = studying ? <StudioTab model={model} subskill={studying} onSelect={setPicked} /> : null;
-      break;
-    case "review":
-      content = <ReviewTab model={model} selected={chosen} onSelect={setPicked} onFeynman={feynman} />;
-      break;
-    case "projects":
-      content = <ProofTab model={model} />;
-      break;
-    case "notes":
-      content = <NotesTab model={model} open={noteOpen} onOpen={setNotesFor} />;
-      break;
-    case "tree":
-      content = null;
-  }
-
-  const flush = tab === "tree";
+  const slotLabel = model.slot ? (SLOTS.find((each) => each.name === model.slot)?.label ?? "Slot") : "Parked";
+  const phase = track.fields.phase === "assessing" || track.fields.phase === "complete" ? PHASE_WORDS[track.fields.phase] : null;
+  const subtitle = [slotLabel, phase, `${String(model.overall)}% mastered`, `${String(model.frontier.size)} ready`, `${String(model.due)} due`].filter(Boolean).join(" · ");
+  const switcher = <ModeSwitch label={`${track.fields.goal} modes`} modes={MODES} value={mode} onChange={onMode} />;
+  const flush = mode === "tree";
 
   return (
     <Workbench flush={flush}>
       <WorkbenchHeader
         title={track.fields.goal}
         leading={<RoomMark />}
-        meta={
-          <>
-            <Tag tone={track.fields.phase === "complete" ? "accent" : "plain"}>{PHASE_WORDS[track.fields.phase]}</Tag>
-            <Tag tone={model.slot ? "accent" : "plain"}>{slotLabel}</Tag>
-            <Tag>
-              <span className="tabular-nums">{model.overall}% mastered</span>
-            </Tag>
-          </>
-        }
-        subtitle={`${plural(model.graph.subskills.length, "subskill")} · ${String(model.frontier.size)} ready · ${plural(model.due, "rep")} due`}
+        meta={tracks.length > 1 ? <TrackSwitch track={track} tracks={tracks} onTrack={onTrack} /> : undefined}
+        subtitle={<span className="tabular-nums">{subtitle}</span>}
         actions={
           <>
-            {tracks.length > 1 ? (
-              <Select
-                label="Track"
-                size="sm"
-                value={track.id}
-                options={options}
-                onValueChange={(value) => {
-                  const next = tracks.find((each) => each.id === value);
-                  if (next) onTrack(next.id);
-                }}
-                className="w-56 max-sheet:w-full"
-              />
-            ) : null}
-            <NewTrack slots={slots} onCreated={onTrack} />
+            {switcher}
+            <NewTrack slots={slots} variant="ghost" onCreated={onTrack} />
             <AskLiber />
           </>
         }
-        tabs={{
-          id: TABS_ID,
-          label: `${track.fields.goal} sections`,
-          items,
-          value: tab,
-          onValueChange: (id) => {
-            if (isLearnTab(id)) onTab(id);
-          },
-        }}
       />
+      <PhoneModes>{switcher}</PhoneModes>
       {flush ? (
         <WorkbenchBody flush>
-          <TabPanel tabs={TABS_ID} value="tree" className="flex min-h-0 w-full flex-1">
-            <TreeTab model={model} selected={treeFocus} onSelect={setPicked} onStudy={study} onFeynman={feynman} onGrill={grill} />
-          </TabPanel>
+          <TreeTab model={model} selected={treeFocus} onSelect={setPicked} onStudy={study} onGrill={grill} />
         </WorkbenchBody>
       ) : (
         <WorkbenchBody>
-          <TabPanel tabs={TABS_ID} value={tab}>
-            <div key={tab} className="arrive">
-              {content}
-            </div>
-          </TabPanel>
+          <div key={mode} className="arrive">
+            {mode === "practice" ? (
+              <div className="flex flex-col gap-8">
+                <SlotStrip model={model} tracks={tracks} slots={slots} attempts={attempts} onFocus={onTrack} />
+                <PracticeTab model={model} subskill={studying} onSelect={setPicked} />
+              </div>
+            ) : (
+              <ProofTab model={model} />
+            )}
+          </div>
         </WorkbenchBody>
       )}
     </Workbench>
@@ -318,27 +258,16 @@ export function LearnRoom() {
   const tracks = useItems("skill_track");
   const attempts = useItems("attempt");
   const [trackId, setTrackId] = useState<ItemId<"skill_track"> | null>(null);
-  const [tab, setTab] = useState<LearnTab>("overview");
+  const [mode, setMode] = useState<LearnMode>("practice");
 
   const find = (id: ItemId<"skill_track"> | null | undefined) => (id ? tracks.find((each) => each.id === id) : undefined);
   const track = find(trackId) ?? find(slots?.fields.first) ?? find(slots?.fields.second) ?? tracks[0];
 
   const open = (id: ItemId<"skill_track">) => {
     setTrackId(id);
-    setTab("overview");
+    setMode("practice");
   };
 
   if (!track) return <EmptyAcademy slots={slots} onCreated={open} />;
-  return (
-    <Academy
-      key={track.id}
-      track={track}
-      tracks={tracks}
-      slots={slots}
-      attempts={attempts}
-      tab={tab}
-      onTab={setTab}
-      onTrack={setTrackId}
-    />
-  );
+  return <Academy key={track.id} track={track} tracks={tracks} slots={slots} attempts={attempts} mode={mode} onMode={setMode} onTrack={setTrackId} />;
 }
