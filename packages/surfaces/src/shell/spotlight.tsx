@@ -51,7 +51,7 @@ function useSpotlightQuery(open: boolean): string {
 /** Search, jump and capture: rooms, spaces, quick actions, and anything typed becomes a task or a question for Liber. */
 export function Spotlight() {
   const shell = useShell();
-  const { room, spaceId, spotlight, setSpotlight, go, openSpace, ask, drawer, setDrawer, openSystem } = shell;
+  const { room, spaceId, spotlight, setSpotlight, go, openSpace, ask, drawer, setDrawer, toggleSidebar, sidebarCollapsed, openSettings, openSystem } = shell;
   const store = useLiberty();
   const commit = useCommit();
   const spaces = useItems("space").toSorted((a, b) => a.fields.name.localeCompare(b.fields.name));
@@ -114,6 +114,48 @@ export function Spotlight() {
         ]
       : []),
     {
+      heading: "Liber and layout",
+      items: [
+        {
+          label: drawer ? "Hide Liber" : "Show Liber",
+          keywords: ["drawer", "companion", "chat", "toggle", "panel"],
+          hint: "Ctrl L",
+          onSelect: () => {
+            setDrawer(!drawer);
+          },
+        },
+        {
+          label: sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar",
+          keywords: ["sidebar", "rail", "navigation", "fold", "toggle"],
+          hint: "Ctrl \\",
+          onSelect: toggleSidebar,
+        },
+        {
+          label: "Open Settings",
+          keywords: ["preferences", "ai", "brain", "provider", "model", "api key", "shortcuts"],
+          hint: "Ctrl ,",
+          current: room === "settings",
+          onSelect: () => {
+            openSettings();
+          },
+        },
+        {
+          label: "Liber brain and providers",
+          keywords: ["ai", "model", "backend", "anthropic", "claude", "gemini", "openai", "ollama", "agy", "api key", "settings"],
+          onSelect: () => {
+            openSettings("brain");
+          },
+        },
+        {
+          label: "Customize Liber persona",
+          keywords: ["persona", "tone", "voice", "rules", "prompt", "personality", "settings"],
+          onSelect: () => {
+            openSettings("persona");
+          },
+        },
+      ],
+    },
+    {
       heading: "Actions",
       items: [
         {
@@ -134,13 +176,6 @@ export function Spotlight() {
           label: "Open System and connectors",
           keywords: ["settings", "status", "agents", "guard", "backend"],
           onSelect: openSystem,
-        },
-        {
-          label: drawer ? "Hide Liber" : "Show Liber",
-          keywords: ["drawer", "companion", "chat", "toggle"],
-          onSelect: () => {
-            setDrawer(!drawer);
-          },
         },
       ],
     },

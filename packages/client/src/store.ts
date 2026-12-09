@@ -37,7 +37,7 @@ import type {
 } from '@liberty/domain';
 import { newItemId } from '@liberty/domain';
 import { applyDelta, emptyReplica, hydrateReplica, overlayItems, type PendingChange, type Replica } from './replica';
-import { createHttpTransport, type FetchLike, type Transport } from './transport';
+import { createHttpTransport, type FetchLike, type Transport, type ViewContext } from './transport';
 import { createIndexedDbVault, type LocalVault } from './vault';
 
 const newCommandId = (): CommandId => newItemId() as unknown as CommandId;
@@ -66,7 +66,7 @@ export interface ChatChannel {
   messages(): readonly LedgerMessage[];
   activeTurn(): ActiveTurnState;
   loadOlder(): Promise<void>;
-  send(input: Omit<UserInput, 'clientMessageId'>): AsyncIterable<TurnEvent>;
+  send(input: Omit<UserInput, 'clientMessageId'>, context?: ViewContext): AsyncIterable<TurnEvent>;
   pull(card: CardId): Promise<void>;
   capture(material: { readonly text: string; readonly url: string | null }): AsyncIterable<TurnEvent>;
   cleanReset(): Promise<void>;
@@ -503,7 +503,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
           const oldest = state.messages[0]?.id ?? null;
           await loadHistory(oldest);
         },
-        async *send(input) {
+        async *send(input, context) {
           const clientMessageId = newCommandId();
           const fullInput: UserInput = { ...input, clientMessageId };
           // Optimistically show the user's message immediately.
@@ -521,7 +521,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
           emit();
 
           try {
-            for await (const ev of transport.say(stream, fullInput)) {
+            for await (const ev of transport.say(stream, fullInput, undefined, context)) {
               updateChatTurn(state, ev);
               yield ev;
             }

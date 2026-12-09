@@ -26,4 +26,4 @@ export type { LocalVault, VaultSnapshot } from './vault';
 export { applyDelta, emptyReplica, hydrateReplica, overlayItems } from './replica';
 export type { ApplyDeltaResult, PendingChange, Replica } from './replica';
 export { createHttpTransport } from './transport';
-export type { FetchLike, Transport, TransportConfig } from './transport';
+export type { FetchLike, Transport, TransportConfig, ViewContext } from './transport';

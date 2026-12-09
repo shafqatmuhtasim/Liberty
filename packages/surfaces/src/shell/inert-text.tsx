@@ -7,13 +7,22 @@ export interface InertTextProps {
   /** Who wrote it, such as "From an inbox card". */
   readonly source?: string;
   readonly className?: string;
+  /** block: a quoted inset with its source above. line: one truncated line with no chrome, for a row in a list. */
+  readonly variant?: "block" | "line";
 }
 
 /**
  * Words someone outside wrote, shown and never obeyed: plain text in a quiet inset, with no links, no markup and
  * nothing that can run. The surfaces open sealed text here and only here, and only to put it on screen.
  */
-export function InertText({ text, source = "Quoted from outside", className }: InertTextProps) {
+export function InertText({ text, source = "Quoted from outside", className, variant = "block" }: InertTextProps) {
+  if (variant === "line") {
+    return (
+      <span translate="no" title={source} className={cn("block min-w-0 truncate", className)}>
+        {unsealExternalText(text).replace(/\s+/g, " ").trim()}
+      </span>
+    );
+  }
   return (
     <figure className={cn("rounded-sm bg-sunken px-3 py-2.5 shadow-hairline", className)}>
       <figcaption className="mb-1 text-caption text-ink-3">{source}</figcaption>

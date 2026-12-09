@@ -31,6 +31,19 @@ import type {
 
 export type FetchLike = typeof fetch;
 
+/** What the user is currently looking at in Liberty, forwarded cleanly to Liber's user-context layer. */
+export interface ViewContext {
+  readonly room: string;
+  readonly spaceId?: string | null;
+  readonly spaceName?: string | null;
+  readonly tab?: string | null;
+  readonly trackId?: string | null;
+  readonly trackGoal?: string | null;
+  readonly subskillId?: string | null;
+  readonly subskillName?: string | null;
+  readonly itemTitle?: string | null;
+}
+
 export interface TransportConfig {
   readonly origin: string;
   readonly deviceId: DeviceId;
@@ -47,7 +60,7 @@ export interface Transport {
   resolveReview(itemId: ItemId, choice: 'keep' | 'delete'): Promise<void>;
   confirm(intent: PrivilegedIntent): Promise<{ readonly applied: true } | Rejection>;
   history(stream: StreamRef, before: LedgerId | null): Promise<readonly LedgerMessage[]>;
-  say(stream: StreamRef, input: UserInput, signal?: AbortSignal): AsyncIterable<TurnEvent>;
+  say(stream: StreamRef, input: UserInput, signal?: AbortSignal, context?: ViewContext): AsyncIterable<TurnEvent>;
   capture(
     stream: StreamRef,
     material: { readonly text: string; readonly url: string | null },
@@ -188,8 +201,8 @@ export function createHttpTransport(config: TransportConfig): Transport {
       });
       return res.messages;
     },
-    say(stream, input, signal) {
-      return streamTurn('/api/v1/chat/say', { stream, input }, signal);
+    say(stream, input, signal, context) {
+      return streamTurn('/api/v1/chat/say', context ? { stream, input, context } : { stream, input }, signal);
     },
     capture(stream, material, signal) {
       return streamTurn('/api/v1/chat/capture', { stream, ...material }, signal);

@@ -161,13 +161,10 @@ function writeContainmentSandbox(): string {
 }
 
 function buildPromptText(request: ModelRequest): string {
-  const parts: string[] = [
-    `[Gear: ${request.gear}]`,
-    request.prefix.brief,
-    '',
-    'Conversation so far:',
-    ...request.prefix.history,
-  ];
+  const parts: string[] = [`[Gear: ${request.gear}]`, request.prefix.brief];
+  if (request.viewContext) parts.push('', 'Current view context:', request.viewContext);
+  if (request.personaContext) parts.push('', 'User persona & room preferences:', request.personaContext);
+  parts.push('', 'Conversation so far:', ...request.prefix.history);
   return parts.join('\n');
 }
 

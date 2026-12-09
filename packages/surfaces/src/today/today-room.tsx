@@ -1,169 +1,109 @@
 import { useItems } from "@liberty/client";
-import { Button, Card, Dot } from "@liberty/ds";
-import type { Item } from "@liberty/domain";
-import { archive } from "@liberty/domain";
-import { CheckCircleIcon, SparkleIcon } from "@phosphor-icons/react";
-import { useCommit } from "../shell/actions";
-import { ModuleBlockSlot } from "../shell/modules";
-import { Empty, RoomBody, SectionHead, Tally } from "../shell/parts";
-import { ProposalView, useProposalFeed } from "../shell/proposals";
-import { agentName, useSystemStatus, workingAgents } from "../shell/system";
-import type { AgentPresence } from "../shell/system";
-import { TaskAdd, TaskRow, byOpenThenId, isOpen } from "../shell/tasks";
+import { Button, TabPanel, Tabs } from "@liberty/ds";
+import type { TabItem } from "@liberty/ds";
+import { CalendarDotsIcon, HeartbeatIcon, SparkleIcon, SunHorizonIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { useShell } from "../shell/context";
+import { RoomBody } from "../shell/parts";
+import { isOpen } from "../shell/tasks";
+import { localDay } from "../shell/time";
+import { CommandCenter } from "./command-center";
+import { blocksOn } from "./day";
 import { TodayHeader } from "./header";
-import { HabitsSection } from "./habits";
-import { MAX_PRIORITIES, usePlan } from "./plan";
+import { ReviewTab } from "./review-tab";
+import { TimelineTab } from "./timeline-tab";
 
-const COUNT_WORDS = ["Nothing pinned", "One thing", "Two things", "Three things"] as const;
+type TodayTab = "today" | "timeline" | "review";
 
-/** The one to three things today is for, pinned from your tasks. */
-function PrioritySection() {
-  const { pinned, toggle } = usePlan();
-  const all = useItems("task");
-  const tasks = pinned.map((id) => all.find((task) => task.id === id)).filter((task): task is Item<"task"> => task !== undefined);
-  const done = tasks.filter((task) => task.fields.state === "done").length;
-  return (
-    <section aria-label="Priorities">
-      <SectionHead title={COUNT_WORDS[tasks.length] ?? "Today"}>
-        {tasks.length > 0 ? (
-          <Tally>
-            {done} of {tasks.length} done
-          </Tally>
-        ) : null}
-      </SectionHead>
-      <Card padding="none" clip>
-        {tasks.length > 0 ? (
-          <ul aria-label="Today’s priorities" className="flex flex-col">
-            {tasks.map((task) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                pinned
-                onPin={() => {
-                  toggle(task);
-                }}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p className="px-4.5 py-5 text-label text-ink-3">Pin up to {MAX_PRIORITIES} tasks below. Today is for those.</p>
-        )}
-      </Card>
-    </section>
-  );
-}
+const TABS_ID = "today";
+const TAB_KEY = "liberty.today.tab";
+const TAB_NAME: Readonly<Record<TodayTab, string>> = { today: "Today", timeline: "Timeline", review: "Daily Review & Pulse" };
+const isTodayTab = (id: string | null): id is TodayTab => id === "today" || id === "timeline" || id === "review";
 
-/** Every live task, open ones first. Done ones stay until you clear them. */
-function TasksSection() {
-  const commit = useCommit();
-  const { pinned, toggle } = usePlan();
-  const tasks = useItems("task")
-    .filter((task) => task.fields.state !== "dropped" && !pinned.includes(task.id))
-    .toSorted(byOpenThenId);
-  const open = tasks.filter(isOpen).length;
-  const finished = tasks.filter((task) => task.fields.state === "done");
-  const clear = () => {
-    const [first, ...rest] = finished.map((task) => archive(task));
-    if (first) void commit(`Cleared ${String(rest.length + 1)} done`, first, ...rest);
+const PLAN_DAY =
+  "Plan my day with me: read my energy check-in, today's three, my open tasks and the time blocks already on my timeline, then propose a realistic schedule of blocks I can accept.";
+
+/** The tab you were on, kept on this device between visits. */
+function useTodayTab(): [TodayTab, (tab: TodayTab) => void] {
+  const [tab, setTab] = useState<TodayTab>(() => {
+    try {
+      const saved = window.localStorage.getItem(TAB_KEY);
+      return isTodayTab(saved) ? saved : "today";
+    } catch {
+      return "today";
+    }
+  });
+  const choose = (next: TodayTab) => {
+    setTab(next);
+    try {
+      window.localStorage.setItem(TAB_KEY, next);
+    } catch {
+      // A remembered tab is a convenience; the room works without it.
+    }
   };
-  return (
-    <section aria-label="Tasks">
-      <SectionHead title="Tasks">
-        <div className="flex items-center gap-2">
-          {finished.length > 0 ? (
-            <Button variant="ghost" size="xs" onClick={clear}>
-              Clear {finished.length} done
-            </Button>
-          ) : null}
-          <Tally>{open} open</Tally>
-        </div>
-      </SectionHead>
-      <Card padding="none" clip>
-        {tasks.length > 0 ? (
-          <ul aria-label="Tasks" className="flex flex-col">
-            {tasks.map((task) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                sizable
-                onPin={() => {
-                  toggle(task);
-                }}
-              />
-            ))}
-          </ul>
-        ) : (
-          <Empty icon={<CheckCircleIcon />} title="Nothing on the list" line="Add a task, or tell Liber what’s on your mind." />
-        )}
-        <TaskAdd spaceId={null} sizable />
-      </Card>
-    </section>
-  );
+  return [tab, choose];
 }
 
-function workingWords(agents: readonly AgentPresence[]): string {
-  const [first] = agents;
-  if (agents.length === 1 && first) return `${agentName(first.agent)} is working.`;
-  return `${String(agents.length)} coding agents are working.`;
-}
-
-/** Small tasks to clear while a coding agent works, with a calm line when one is working right now. */
-function WhileYouWaitSection() {
-  const working = workingAgents(useSystemStatus());
-  return (
-    <section aria-label="While you wait" className="flex flex-col gap-2.5">
-      {working.length > 0 ? (
-        <p role="status" className="arrive flex items-center gap-2.5 rounded-lg bg-sunken px-4 py-3 text-label text-ink-2 shadow-hairline">
-          <span aria-hidden="true" className="inline-grid animate-breathe">
-            <Dot variant="accent" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="font-medium text-ink">{workingWords(working)}</span> Clear a two-minute task meanwhile.
-          </span>
-        </p>
-      ) : null}
-      <ModuleBlockSlot moduleId="agents" blockId="queue" space={null} live done="Cleared" />
-    </section>
-  );
-}
-
-/** Anything Liber asked about, answered right here. */
-function ProposalsSection() {
-  const proposals = useProposalFeed();
-  return (
-    <section aria-label="Waiting on you">
-      <SectionHead title="Waiting on you">{proposals.length > 0 ? <Tally>{proposals.length}</Tally> : null}</SectionHead>
-      {proposals.length > 0 ? (
-        <div className="flex flex-col gap-2.5">
-          {proposals.map((proposal) => (
-            <ProposalView key={proposal.id} proposal={proposal} />
-          ))}
-        </div>
-      ) : (
-        <p className="flex items-center gap-2 rounded-lg bg-sunken p-4 text-label text-ink-3 shadow-hairline">
-          <SparkleIcon size={15} aria-hidden="true" />
-          Nothing from Liber needs your answer.
-        </p>
-      )}
-    </section>
-  );
-}
-
-/** Today: the energy you have, the few things that matter, the rest of the list, your habits and Liber's questions. */
+/**
+ * Today: the picture, the greeting and your energy across the top, then a hairline row of three tabs on the wide
+ * canvas. Today is the command center, Timeline blocks out the hours, and Daily Review & Pulse checks in and reads
+ * the week.
+ */
 export function TodayRoom() {
+  const { setViewContext, ask } = useShell();
+  const [tab, setTab] = useTodayTab();
+  const today = localDay();
+  const open = useItems("task").filter(isOpen).length;
+  const blocks = blocksOn(useItems("event")).length;
+  const checkedIn = useItems("check_in").some((item) => item.fields.on === today);
+
+  useEffect(() => {
+    setViewContext({ tab: TAB_NAME[tab] });
+  }, [setViewContext, tab]);
+
+  const items: TabItem[] = [
+    { id: "today", label: TAB_NAME.today, icon: <SunHorizonIcon />, count: open },
+    { id: "timeline", label: TAB_NAME.timeline, icon: <CalendarDotsIcon />, count: blocks },
+    { id: "review", label: TAB_NAME.review, icon: <HeartbeatIcon />, dot: !checkedIn, dotLabel: "Not checked in yet" },
+  ];
+
   return (
     <>
       <TodayHeader />
-      <RoomBody>
-        <div className="flex flex-col gap-7">
-          <PrioritySection />
-          <TasksSection />
-          <WhileYouWaitSection />
-          <div className="grid grid-cols-2 items-start gap-5 @max-room-narrow/horizon:grid-cols-1">
-            <HabitsSection />
-            <ProposalsSection />
-          </div>
+      <div className="sticky top-0 z-10 bg-glass shadow-rule-bottom backdrop-blur-glass">
+        <div className="mx-auto w-full max-w-room px-9 @max-room-narrow/horizon:px-4">
+          <Tabs
+            id={TABS_ID}
+            label="Today sections"
+            items={items}
+            value={tab}
+            rule={false}
+            onValueChange={(id) => {
+              if (isTodayTab(id)) setTab(id);
+            }}
+            className="-ms-2.5"
+            trailing={
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<SparkleIcon />}
+                onClick={() => {
+                  ask(PLAN_DAY);
+                }}
+                className="@max-room-narrow/horizon:hidden"
+              >
+                Plan day with Liber
+              </Button>
+            }
+          />
         </div>
+      </div>
+      <RoomBody>
+        <TabPanel tabs={TABS_ID} value={tab}>
+          <div key={tab} className="arrive pt-3.5">
+            {tab === "today" ? <CommandCenter /> : tab === "timeline" ? <TimelineTab /> : <ReviewTab />}
+          </div>
+        </TabPanel>
       </RoomBody>
     </>
   );

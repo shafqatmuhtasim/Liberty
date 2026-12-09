@@ -3,6 +3,7 @@ import { InboxRoom } from "./inbox/inbox-room";
 import { LearnRoom } from "./learn/learn-room";
 import { GAUNTLET_VIEWS } from "./lockdown/gauntlet";
 import { LockdownRoom } from "./lockdown/lockdown-room";
+import { SettingsRoom } from "./settings/settings-room";
 import { OUTCOME_VIEWS } from "./shell/outcomes";
 import { PRESENCE_VIEWS } from "./shell/presence";
 import { PROPOSAL_VIEWS } from "./shell/proposals";
@@ -44,7 +45,7 @@ export const SURFACE_COVERAGE: SurfaceCoverage = {
     inbox: InboxRoom,
     lockdown: LockdownRoom,
     gauntlet: LockdownRoom,
-    settings: NotYetRoom,
+    settings: SettingsRoom,
     module_page: NotYetRoom,
     spotlight: NotYetRoom,
     denied: NotYetRoom,

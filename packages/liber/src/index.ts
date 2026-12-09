@@ -1,4 +1,4 @@
-export type { Gear, Liber, LiberDeps, ModelBackend, ModelEvent, ModelRequest } from './liber';
+export type { Gear, Liber, LiberDeps, ModelBackend, ModelEvent, ModelRequest, TurnContext } from './liber';
 export { chooseGear, createLiber, latestUserText } from './liber';
 export type { SystemPrompt, ToolDef } from './prompt';
 export { buildSystemPrompt, TOOL_DEFS } from './prompt';
@@ -8,5 +8,7 @@ export type { LocalCompanionOptions } from './local';
 export { createLocalCompanionBackend, parseDue, parseMinutes } from './local';
 export type { OpenAICompatibleOptions } from './openai';
 export { createOpenAICompatibleBackend, openAICompatibleOptionsFromEnv } from './openai';
+export type { AnthropicOptions } from './anthropic';
+export { createAnthropicBackend } from './anthropic';
 export type { AgyAcpOptions } from './agy-acp';
 export { agyAcpOptionsFromEnv, createAgyAcpBackend } from './agy-acp';

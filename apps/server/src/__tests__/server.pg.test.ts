@@ -381,5 +381,43 @@ describe('desktop uplink, system status & bearer auth', () => {
     const waitEvents = await say('what can I do while my agent is working?');
     expect(of(waitEvents, 'part').some((p) => p.part.part === 'block' && p.part.block.type === 'agents/queue')).toBe(true);
   });
+
+  it('persists AI settings with masked keys, persona preferences, inbox rules, and lockdown config', async () => {
+    const initial = await get<{ ai: { provider: string; anthropic: { hasApiKey: boolean } }; persona: { preset: string } }>('/api/v1/settings');
+    expect(initial.persona.preset).toBe('cofounder');
+
+    const updatedRes = await request('/api/v1/settings', {
+      method: 'PUT',
+      body: JSON.stringify({
+        ai: { provider: 'anthropic', anthropic: { model: 'claude-sonnet-4-20250514', apiKey: 'sk-ant-secret-9876' } },
+        persona: { preset: 'socratic', tone: 'Ruthlessly clear Socratic mentor.' },
+      }),
+    });
+    expect(updatedRes.status).toBe(200);
+    const updated = (await updatedRes.json()) as {
+      ai: { provider: string; anthropic: { hasApiKey: boolean; apiKeyPreview: string } };
+      persona: { preset: string; tone: string };
+    };
+    expect(updated.ai.provider).toBe('anthropic');
+    expect(updated.ai.anthropic.hasApiKey).toBe(true);
+    expect(updated.ai.anthropic.apiKeyPreview).toBe('••••9876');
+    expect(JSON.stringify(updated)).not.toContain('sk-ant-secret-9876');
+    expect(updated.persona.tone).toBe('Ruthlessly clear Socratic mentor.');
+
+    const rules = await get<{ rules: { id: string }[] }>('/api/v1/inbox/rules');
+    expect(rules.rules.length).toBeGreaterThanOrEqual(4);
+
+    const lockCfg = await get<{ presets: { id: string }[]; schedules: { id: string }[] }>('/api/v1/lockdown/config');
+    expect(lockCfg.presets.map((p) => p.id)).toContain('focus');
+    expect(lockCfg.schedules.length).toBeGreaterThanOrEqual(1);
+
+    const ctxTurn = await turn('/api/v1/chat/say', {
+      stream: companion,
+      input: { text: 'quiz me on lifetimes', via: 'typed', clientMessageId: randomUUID() },
+      context: { room: 'learn', subskillName: 'Lifetimes' },
+    });
+    const text = of(ctxTurn, 'text').map((e) => e.delta).join('');
+    expect(text).toContain('Socratic check — Lifetimes');
+  });
 });
 

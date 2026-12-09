@@ -5,21 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import type { BlockSpec, DeviceId } from '@liberty/domain';
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
-import type { ModelBackend } from '@liberty/liber';
-import {
-  agyAcpOptionsFromEnv,
-  createAgyAcpBackend,
-  createLiber,
-  createLocalCompanionBackend,
-  createOpenAICompatibleBackend,
-  openAICompatibleOptionsFromEnv,
-} from '@liberty/liber';
+import { createLiber } from '@liberty/liber';
 import { contract as agentsContract } from '@liberty/module-agents';
 import { contract as releasesContract } from '@liberty/module-releases';
 import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
-import { seedInitialData } from './seed';
+import { seedInitialData, seedRichWorkbenchData } from './seed';
+import { createSettingsStore } from './settings';
 
 const env = process.env;
 const log = (line: string) => process.stdout.write(`[liberty] ${line}\n`);
@@ -54,25 +47,19 @@ const MODULE_BLOCKS: Readonly<Record<string, BlockSpec>> = Object.fromEntries(
 
 const url = await database();
 const engine = createEngine({ url }, REGISTERED_MODULES);
-log(`seed: ${await seedInitialData(engine.user(mintDeviceAuth('server-seed' as DeviceId)))}`);
+const seedUser = engine.user(mintDeviceAuth('server-seed' as DeviceId));
+log(`seed: ${await seedInitialData(seedUser)}`);
+log(`workbench seed: ${await seedRichWorkbenchData(seedUser)}`);
 await configureConnectorSpaces(engine);
 const mirror = buildManagedMirror(engine, env);
 const initialSync = await mirror.syncAll();
 log(`mirror: synced ${initialSync.synced} connectors (${initialSync.summarized} cards summarized)`);
 
-const acp = agyAcpOptionsFromEnv(env);
-const llm = openAICompatibleOptionsFromEnv(env);
-const chain: ModelBackend[] = [];
-if (acp) chain.push(createAgyAcpBackend(acp));
-if (llm) chain.push(createOpenAICompatibleBackend(llm));
-chain.push(createLocalCompanionBackend());
-const backends = chain as [ModelBackend, ...ModelBackend[]];
-const names = [
-  ...(acp ? [`agy acp (${acp.geminiDir ?? '.liberty-acp'})`] : []),
-  ...(llm ? [`${llm.model} at ${llm.url}`] : []),
-  'local companion',
-];
-log(`Liber backends: ${names.join(' → ')}`);
+const settingsPath =
+  env['LIBERTY_SETTINGS_PATH'] ??
+  join(env['LOCALAPPDATA'] ?? join(homedir(), '.local', 'share'), 'liberty-dev-data', 'settings.json');
+const settings = createSettingsStore({ filePath: settingsPath, env });
+log(`Liber backends: ${settings.backendNames().join(' → ')}`);
 
 const here = dirname(fileURLToPath(import.meta.url));
 const defaultWebDist = resolve(here, '..', '..', 'web', 'dist');
@@ -85,7 +72,14 @@ if (authToken) log('bearer auth enabled (LIBERTY_AUTH_TOKEN)');
 const extraOrigins = (env['LIBERTY_CORS_ORIGINS'] ?? '').split(',').map((o) => o.trim()).filter((o) => o !== '');
 const app = createServerApp({
   engine,
-  liber: createLiber({ open: (ticket) => engine.liber(ticket), backends, moduleBlocks: MODULE_BLOCKS }),
+  liber: createLiber({
+    open: (ticket) => engine.liber(ticket),
+    backends: settings.backends(),
+    resolveBackends: () => settings.backends(),
+    resolvePersona: () => settings.personaPrompt(),
+    moduleBlocks: MODULE_BLOCKS,
+  }),
+  settings,
   syncMirror: async () => {
     const res = await mirror.syncAll();
     return { synced: res.synced, summarized: res.summarized };
@@ -95,7 +89,7 @@ const app = createServerApp({
     return { ingested: res.ingested, summarized: res.summarized };
   },
   connectorStatuses: () => mirror.statuses(),
-  backendNames: names,
+  backendNames: () => settings.backendNames(),
   ...(authToken ? { authToken } : {}),
   ...(staticDir ? { staticDir } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],

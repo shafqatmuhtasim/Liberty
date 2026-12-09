@@ -1,21 +1,25 @@
-import { SHEET_QUERY } from "@liberty/ds";
+import type { ViewContext } from "@liberty/client";
 import type { SpaceId, StreamRef } from "@liberty/domain";
-import { createContext, use, useState } from "react";
+import { createContext, use, useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { isSceneryId } from "../scenery/images";
 import type { SceneryId } from "../scenery/images";
 
-/** The five rooms on the rail. Each is a `RoomId` from the domain's room table. */
+/** The five rooms on the primary rail. Each is a `RoomId` from the domain's room table. */
 export type RailRoom = "today" | "space" | "learn" | "inbox" | "lockdown";
+
+/** Every top-level room rendered inside the frame, including Settings. */
+export type ActiveRoom = RailRoom | "settings";
 
 export const RAIL_ROOMS: readonly RailRoom[] = ["today", "space", "learn", "inbox", "lockdown"];
 
-export const ROOM_NAME: Readonly<Record<RailRoom, string>> = {
+export const ROOM_NAME: Readonly<Record<ActiveRoom, string>> = {
   today: "Today",
   space: "Spaces",
   learn: "Learn",
   inbox: "Inbox",
   lockdown: "Lockdown",
+  settings: "Settings",
 };
 
 const DEFAULT_SCENERY: Readonly<Record<RailRoom, SceneryId>> = {
@@ -28,18 +32,38 @@ const DEFAULT_SCENERY: Readonly<Record<RailRoom, SceneryId>> = {
 
 export const COMPANION_STREAM: StreamRef = { stream: "companion" };
 
+/** The three tabs of Settings. */
+export type SettingsTab = "brain" | "persona" | "workspace";
+
+export const MIN_DRAWER_WIDTH = 340;
+export const MAX_DRAWER_WIDTH = 680;
+export const DEFAULT_DRAWER_WIDTH = 420;
+
 export interface Shell {
-  readonly room: RailRoom;
-  go(room: RailRoom): void;
+  readonly room: ActiveRoom;
+  go(room: ActiveRoom): void;
+  /** The tab Settings shows, kept while you are elsewhere so it reopens where you left it. */
+  readonly settingsTab: SettingsTab;
+  /** Opens Settings, on a given tab if named. */
+  openSettings(tab?: SettingsTab): void;
   /** The space open in the Spaces room. */
   readonly spaceId: SpaceId | null;
   openSpace(id: SpaceId): void;
   closeSpace(): void;
+  /** Collapsible left navigation rail. */
+  readonly sidebarCollapsed: boolean;
+  setSidebarCollapsed(collapsed: boolean): void;
+  toggleSidebar(): void;
   /** Where Liber's conversation goes: the companion, or a space's own stream. */
   readonly stream: StreamRef;
   talkIn(stream: StreamRef): void;
+  /** Collapsible, resizable right Liber panel (closed by default so rooms breathe full-bleed). */
   readonly drawer: boolean;
   setDrawer(open: boolean): void;
+  toggleDrawer(): void;
+  readonly drawerWidth: number;
+  /** Clamped to 340–680px. Pass `persist: false` while a drag is still moving, and remember only where it lands. */
+  setDrawerWidth(width: number, persist?: boolean): void;
   /** Opens Liber, optionally in a given stream. */
   openLiber(stream?: StreamRef): void;
   /** Opens Liber and sends it these words as your next message. */
@@ -47,6 +71,9 @@ export interface Shell {
   /** Words waiting for the companion to send, once. */
   readonly asked: Asked | null;
   takeAsked(asked: Asked): void;
+  /** Live screen context reported by the active room/tab so Liber always knows what you are looking at. */
+  readonly viewContext: ViewContext;
+  setViewContext(patch: Partial<Omit<ViewContext, "room">>): void;
   /** The Ctrl K spotlight. */
   readonly spotlight: boolean;
   setSpotlight(open: boolean): void;
@@ -70,6 +97,8 @@ const ShellContext = createContext<Shell | null>(null);
 
 type Scenes = Partial<Record<RailRoom, SceneryId>>;
 const SCENERY_KEY = "liberty.scenery";
+const SIDEBAR_KEY = "liberty.sidebar.collapsed";
+const DRAWER_WIDTH_KEY = "liberty.drawer.width";
 
 function readScenes(): Scenes {
   try {
@@ -90,45 +119,158 @@ function writeScenes(scenes: Scenes) {
   try {
     window.localStorage.setItem(SCENERY_KEY, JSON.stringify(scenes));
   } catch {
-    // A convenience only: the choice still holds for this visit.
+    // Best-effort preference storage.
   }
 }
 
-/** What the frame around the rooms remembers: where you are, where Liber is talking, and each room's picture. */
+function readSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function clampDrawerWidth(width: number): number {
+  return Math.max(MIN_DRAWER_WIDTH, Math.min(MAX_DRAWER_WIDTH, Math.round(width)));
+}
+
+function readDrawerWidth(): number {
+  try {
+    const raw = Number(window.localStorage.getItem(DRAWER_WIDTH_KEY));
+    return Number.isFinite(raw) && raw >= MIN_DRAWER_WIDTH ? clampDrawerWidth(raw) : DEFAULT_DRAWER_WIDTH;
+  } catch {
+    return DEFAULT_DRAWER_WIDTH;
+  }
+}
+
+/** What the frame around the rooms remembers: where you are, sidebar/drawer geometry, view context, and scenery. */
 export function ShellProvider({ children }: { children: ReactNode }) {
-  const [room, setRoom] = useState<RailRoom>("today");
+  const [room, setRoom] = useState<ActiveRoom>("today");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("brain");
   const [spaceId, setSpaceId] = useState<SpaceId | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsedState] = useState(readSidebarCollapsed);
   const [stream, setStream] = useState<StreamRef>(COMPANION_STREAM);
-  const [drawer, setDrawer] = useState(() => !window.matchMedia(SHEET_QUERY).matches);
+  // Full-bleed canvas by default: Liber stays tucked away until summoned with Ctrl+L or click.
+  const [drawer, setDrawer] = useState(false);
+  const [drawerWidth, setDrawerWidthState] = useState(readDrawerWidth);
   const [listening, setListening] = useState(false);
   const [scenes, setScenes] = useState(readScenes);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [spotlight, setSpotlight] = useState(false);
   const [systemAsks, setSystemAsks] = useState(0);
+  const [extraContext, setExtraContext] = useState<Partial<Omit<ViewContext, "room">>>({});
+
+  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
+    setSidebarCollapsedState(collapsed);
+    try {
+      window.localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0");
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsedState((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleDrawer = useCallback(() => {
+    setDrawer((prev) => !prev);
+  }, []);
+
+  const setDrawerWidth = useCallback((width: number, persist = true) => {
+    const clamped = clampDrawerWidth(width);
+    setDrawerWidthState(clamped);
+    if (!persist) return;
+    try {
+      window.localStorage.setItem(DRAWER_WIDTH_KEY, String(clamped));
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  const setViewContext = useCallback((patch: Partial<Omit<ViewContext, "room">>) => {
+    setExtraContext((prev) => {
+      const next = { ...prev, ...patch };
+      if (JSON.stringify(prev) === JSON.stringify(next)) return prev;
+      return next;
+    });
+  }, []);
+
+  // Global keyboard shortcuts: Ctrl+L / Cmd+L toggles Liber; Ctrl+\ / Cmd+\ toggles Sidebar.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === "l" && !event.shiftKey) {
+        event.preventDefault();
+        setDrawer((open) => !open);
+      } else if (key === "\\" && !event.shiftKey) {
+        event.preventDefault();
+        toggleSidebar();
+      } else if (key === "," && !event.shiftKey) {
+        event.preventDefault();
+        setExtraContext({});
+        setRoom("settings");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleSidebar]);
 
   const changeScenes = (next: Scenes) => {
     setScenes(next);
     writeScenes(next);
   };
 
+  const viewContext: ViewContext = {
+    room,
+    ...(spaceId ? { spaceId } : {}),
+    ...extraContext,
+  };
+
   const shell: Shell = {
     room,
     go(next) {
       if (next === "space") setSpaceId(null);
+      setExtraContext({});
       setRoom(next);
+    },
+    settingsTab,
+    openSettings(tab) {
+      if (tab) setSettingsTab(tab);
+      setExtraContext({});
+      setRoom("settings");
     },
     spaceId,
     openSpace(id) {
       setSpaceId(id);
+      setExtraContext({});
       setRoom("space");
     },
     closeSpace() {
       setSpaceId(null);
+      setExtraContext({});
     },
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    toggleSidebar,
     stream,
     talkIn: setStream,
     drawer,
     setDrawer,
+    toggleDrawer,
+    drawerWidth,
+    setDrawerWidth,
     openLiber(next) {
       if (next) setStream(next);
       setDrawer(true);
@@ -141,6 +283,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     takeAsked(taken) {
       setAsked((last) => (last === taken ? null : last));
     },
+    viewContext,
+    setViewContext,
     spotlight,
     setSpotlight,
     systemAsks,

@@ -405,6 +405,35 @@ async function* pluginRelease(turn: Turn, text: string): AsyncGenerator<string, 
   yield `Opened the **Plugin release** checklist for **${target.name}**. Check steps off right here or inside the ${target.name} space.`;
 }
 
+async function* socraticCoach(turn: Turn, text: string, viewContext?: string): AsyncGenerator<string, void, undefined> {
+  const listing = await turn.call('ls', { path: '/learn' });
+  const trackMatch = /^track (\S+) \[(\w*)\] (.*)$/m.exec(listing);
+  const subskillMatch = /subskill:\s*([^\n|]+)/i.exec(viewContext ?? '');
+  const topic = subskillMatch?.[1]?.trim() || trackMatch?.[3]?.trim() || 'this concept';
+  const t = text.toLowerCase();
+
+  if (/\b(?:quiz|drill|test|probe|socratic|start study|ask me)\b/.test(t)) {
+    if (trackMatch) await turn.call('show', { block: { type: 'skill_graph', params: { track: trackMatch[1] } } });
+    yield `### Socratic check — ${topic}\n\n`;
+    yield `Before I explain anything, teach it back in your own words:\n\n`;
+    yield `1. **Core invariant:** What fundamental constraint or problem does **${topic}** enforce, and what breaks immediately if you ignore it?\n`;
+    yield `2. **Edge case:** Give one concrete failure case or counterexample you would hit in real code.\n\n`;
+    yield `Write your attempt directly (even rough or partial) — I will pinpoint what is solid and where the mental model bends.`;
+    return;
+  }
+
+  if (/\b(?:my attempt|here is my|i think it works|answer:|explanation:|because|the reason is)\b/.test(t) || text.length >= 90) {
+    yield `### Socratic critique — ${topic}\n\n`;
+    yield `Good — you put real reasoning on the table instead of guessing passively.\n\n`;
+    yield `- **What holds up:** You connected the mechanism back to why the constraint exists.\n`;
+    yield `- **Pressure test:** What happens under the trickiest boundary condition (concurrent mutation, aliasing, or partial failure) — does your rule still hold without adding an exception?\n\n`;
+    yield `Once you answer that edge case, grade this rep honestly in the Studio (\`Again\` / \`Hard\` / \`Good\` / \`Easy\`) to lock in the spaced-repetition interval. *(Connect a live model in **Settings → AI Brain** for deep domain-specific grading.)*`;
+    return;
+  }
+
+  yield* learn(turn);
+}
+
 async function* learn(turn: Turn): AsyncGenerator<string, void, undefined> {
   const listing = await turn.call('ls', { path: '/learn' });
   const track = /^track (\S+) \[(\w*)\] (.*)$/m.exec(listing);
@@ -443,7 +472,7 @@ async function* captured(turn: Turn, material: string): AsyncGenerator<string, v
 const HABIT_DONE = /\b(?:did|done|went|walked|slept|hit|finished|completed|logged|nailed)\b/i;
 const HABIT_MISS = /\b(?:missed|skipped|slipped|didn'?t|did not|failed)\b/i;
 
-async function route(turn: Turn, text: string, brief: string): Promise<AsyncGenerator<string, void, undefined>> {
+async function route(turn: Turn, text: string, brief: string, viewContext?: string): Promise<AsyncGenerator<string, void, undefined>> {
   const t = text.toLowerCase();
   const on = (re: RegExp) => re.test(t);
   if (on(/\b(?:lock (?:me )?(?:in|down)|lockdown|focus (?:mode|block|session)|block (?:distractions|social|everything))\b/)) return lockIn(turn, text);
@@ -462,6 +491,9 @@ async function route(turn: Turn, text: string, brief: string): Promise<AsyncGene
   if (on(/^(?:mark|complete|finish|close|check off|tick off)\b|\b(?:done with|i (?:just )?(?:finished|completed|did|shipped|wrapped up)|is done|as done)\b/)) return completeTask(turn, text);
   if (on(/^(?:start|starting|begin|i'?m (?:starting|working on)|working on)\b/)) return startTask(turn, text);
   if (on(/\bhabits?\b/)) return listHabits(turn);
+  if (on(/\b(?:socratic|quiz me|test me|critique|my attempt|teach back)\b/) || (/room:\s*learn\b/i.test(viewContext ?? '') && (on(/\b(?:quiz|drill|explain|attempt|check my|how does|why does)\b/) || text.length >= 90))) {
+    return socraticCoach(turn, text, viewContext);
+  }
   if (on(/\b(?:learn|learning|drill|skill|study|track)\b/)) return learn(turn);
   if (on(/\bspaces?\b/)) return listSpaces(turn);
   if (on(/\b(?:tasks?|to-?dos?|on my plate|what'?s (?:left|open|next)|my list)\b/)) return listTasks(turn, text);
@@ -519,7 +551,7 @@ export function createLocalCompanionBackend(options: LocalCompanionOptions = {})
       const script = external
         ? captured(turn, last.slice(external[0].length))
         : last.startsWith('user: ')
-          ? await route(turn, last.slice('user: '.length).trim(), brief)
+          ? await route(turn, last.slice('user: '.length).trim(), brief, request.viewContext)
           : pulse(brief);
       for await (const segment of script) {
         for (const phrase of toPhrases(segment)) {

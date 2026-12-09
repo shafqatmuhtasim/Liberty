@@ -1,7 +1,5 @@
 import type { SkillGraph, SubskillId } from "@liberty/domain";
 
-export type Orientation = "across" | "down";
-
 export interface Box {
   readonly x: number;
   readonly y: number;
@@ -13,32 +11,36 @@ export interface LaidEdge {
   readonly from: SubskillId;
   readonly to: SubskillId;
   readonly encompass: number;
-  /** An SVG cubic from the prerequisite's exit to the dependent's entry. */
+  /** An SVG cubic from the prerequisite's exit port to the dependent's entry port. */
   readonly path: string;
-  /** The midpoint of that curve, where the weight sits. */
+  /** The curve's midpoint, where its weight label sits. */
   readonly mid: { readonly x: number; readonly y: number };
+  /** The entry port, where the arrowhead lands. */
+  readonly end: { readonly x: number; readonly y: number };
 }
 
 export interface GraphLayout {
-  readonly orientation: Orientation;
   readonly width: number;
   readonly height: number;
   readonly boxes: ReadonlyMap<SubskillId, Box>;
   readonly edges: readonly LaidEdge[];
 }
 
-const NODE_W = 212;
-const NODE_H = 78;
-const MIN_GAP_ACROSS = 64;
-const MAX_GAP_ACROSS = 148;
-const ROW_GAP = 16;
-const TIER_GAP_DOWN = 52;
-const COL_GAP_DOWN = 12;
+/** Wide enough that a long subskill name sits on two lines, never truncated. */
+export const NODE_W = 264;
+export const NODE_H = 112;
+/** Room between tiers for a curve and its weight label, tight enough that a deep graph still reads as one drawing. */
+const COL_GAP = 100;
+const ROW_GAP = 44;
+/** Room around the drawing so a lit node's glow and a weight label never touch the canvas edge. */
+export const PAD = 56;
+/** Ports spread along a node's edge so two curves never share an end. */
+const PORT_SPREAD = 14;
+const SWEEPS = 3;
 
 /** Longest-path depth: a subskill sits one tier past its deepest prerequisite, so every edge points forward. */
-function tiersOf(graph: SkillGraph): readonly (readonly SubskillId[])[] {
+function depths(graph: SkillGraph): Map<SubskillId, number> {
   const depth = new Map<SubskillId, number>(graph.subskills.map((s) => [s.id, 0]));
-  // The graph is acyclic, so relaxing every edge once per node settles every depth.
   for (let pass = 0; pass < graph.subskills.length; pass++) {
     let moved = false;
     for (const e of graph.edges) {
@@ -50,71 +52,97 @@ function tiersOf(graph: SkillGraph): readonly (readonly SubskillId[])[] {
     }
     if (!moved) break;
   }
+  return depth;
+}
+
+/**
+ * Topological tiers, ordered to untangle: sweeps down (each node follows the mean place of its prerequisites) and
+ * back up (each follows its dependents) until crossings settle. Places are centred, so tiers of different sizes
+ * compare fairly.
+ */
+function tiersOf(graph: SkillGraph): SubskillId[][] {
+  const depth = depths(graph);
   const count = Math.max(0, ...depth.values()) + 1;
   const tiers: SubskillId[][] = Array.from({ length: count }, () => []);
   for (const s of graph.subskills) tiers[depth.get(s.id) ?? 0]?.push(s.id);
-  // One barycentre pass: each tier follows the average place of its prerequisites, which untangles most crossings.
-  for (let t = 1; t < tiers.length; t++) {
-    const above = tiers[t - 1] ?? [];
-    const place = (id: SubskillId) => {
-      const parents = graph.edges.filter((e) => e.to === id).map((e) => above.indexOf(e.from)).filter((i) => i >= 0);
-      return parents.length > 0 ? parents.reduce((a, b) => a + b, 0) / parents.length : Number.POSITIVE_INFINITY;
-    };
-    tiers[t] = (tiers[t] ?? []).toSorted((a, b) => place(a) - place(b));
+
+  const place = new Map<SubskillId, number>();
+  const settle = () => {
+    for (const tier of tiers) tier.forEach((id, i) => place.set(id, i - (tier.length - 1) / 2));
+  };
+  settle();
+  const mean = (ids: readonly SubskillId[], fallback: number) => {
+    const known = ids.map((id) => place.get(id)).filter((p): p is number => p !== undefined);
+    return known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : fallback;
+  };
+  const parents = (id: SubskillId) => graph.edges.filter((e) => e.to === id).map((e) => e.from);
+  const children = (id: SubskillId) => graph.edges.filter((e) => e.from === id).map((e) => e.to);
+
+  for (let sweep = 0; sweep < SWEEPS; sweep++) {
+    for (let t = 1; t < tiers.length; t++) {
+      tiers[t] = (tiers[t] ?? []).toSorted((a, b) => mean(parents(a), place.get(a) ?? 0) - mean(parents(b), place.get(b) ?? 0));
+      settle();
+    }
+    for (let t = tiers.length - 2; t >= 0; t--) {
+      tiers[t] = (tiers[t] ?? []).toSorted((a, b) => mean(children(a), place.get(a) ?? 0) - mean(children(b), place.get(b) ?? 0));
+      settle();
+    }
   }
   return tiers;
 }
 
 /**
- * Lays an acyclic skill graph out in topological tiers: left to right when the room is wide enough, top to bottom
- * when it is not. Pure, so it is computed from the width and nothing else.
+ * Lays an acyclic skill graph out left to right in topological tiers, at a fixed, generous geometry: the canvas
+ * zooms and pans, so the drawing never squeezes to fit. Four nodes or forty, labels never overlap. Pure.
  */
-export function layoutGraph(graph: SkillGraph, available: number): GraphLayout {
+export function layoutGraph(graph: SkillGraph): GraphLayout {
   const tiers = tiersOf(graph);
-  const widest = Math.max(1, ...tiers.map((tier) => tier.length));
-  const acrossWidth = tiers.length * NODE_W + (tiers.length - 1) * MIN_GAP_ACROSS;
-  const orientation: Orientation = available >= acrossWidth || available === 0 ? "across" : "down";
+  const tallest = Math.max(1, ...tiers.map((tier) => tier.length));
+  const columnHeight = tallest * NODE_H + (tallest - 1) * ROW_GAP;
   const boxes = new Map<SubskillId, Box>();
-  let width: number;
-  let height: number;
+  tiers.forEach((tier, t) => {
+    const height = tier.length * NODE_H + (tier.length - 1) * ROW_GAP;
+    const top = PAD + (columnHeight - height) / 2;
+    tier.forEach((id, i) => {
+      boxes.set(id, { x: PAD + t * (NODE_W + COL_GAP), y: top + i * (NODE_H + ROW_GAP), w: NODE_W, h: NODE_H });
+    });
+  });
 
-  if (orientation === "across") {
-    const gap = tiers.length > 1 ? Math.min(MAX_GAP_ACROSS, Math.max(MIN_GAP_ACROSS, (available - tiers.length * NODE_W) / (tiers.length - 1))) : 0;
-    width = tiers.length * NODE_W + (tiers.length - 1) * gap;
-    height = widest * NODE_H + (widest - 1) * ROW_GAP;
-    tiers.forEach((tier, t) => {
-      const offset = ((widest - tier.length) * (NODE_H + ROW_GAP)) / 2;
-      tier.forEach((id, i) => {
-        boxes.set(id, { x: t * (NODE_W + gap), y: offset + i * (NODE_H + ROW_GAP), w: NODE_W, h: NODE_H });
-      });
-    });
-  } else {
-    const w = Math.min(NODE_W, (available - (widest - 1) * COL_GAP_DOWN) / widest);
-    width = available;
-    height = tiers.length * NODE_H + (tiers.length - 1) * TIER_GAP_DOWN;
-    tiers.forEach((tier, t) => {
-      const row = tier.length * w + (tier.length - 1) * COL_GAP_DOWN;
-      const start = (available - row) / 2;
-      tier.forEach((id, i) => {
-        boxes.set(id, { x: start + i * (w + COL_GAP_DOWN), y: t * (NODE_H + TIER_GAP_DOWN), w, h: NODE_H });
-      });
-    });
-  }
+  const centreY = (id: SubskillId) => {
+    const box = boxes.get(id);
+    return box ? box.y + box.h / 2 : 0;
+  };
+  /** Where on a node's side each of its edges attaches, ordered by where the other end sits. */
+  const ports = (id: SubskillId, others: readonly SubskillId[]) => {
+    const order = others.toSorted((a, b) => centreY(a) - centreY(b));
+    const at = new Map<SubskillId, number>();
+    order.forEach((other, i) => at.set(other, centreY(id) + (i - (order.length - 1) / 2) * PORT_SPREAD));
+    return at;
+  };
 
   const edges: LaidEdge[] = [];
   for (const e of graph.edges) {
     const a = boxes.get(e.from);
     const b = boxes.get(e.to);
     if (!a || !b) continue;
-    const [x1, y1, x2, y2] = orientation === "across" ? [a.x + a.w, a.y + a.h / 2, b.x, b.y + b.h / 2] : [a.x + a.w / 2, a.y + a.h, b.x + b.w / 2, b.y];
-    const path =
-      orientation === "across"
-        ? `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`
-        : `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`;
-    edges.push({ from: e.from, to: e.to, encompass: e.encompass, path, mid: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 } });
+    const exits = ports(
+      e.from,
+      graph.edges.filter((x) => x.from === e.from).map((x) => x.to),
+    );
+    const entries = ports(
+      e.to,
+      graph.edges.filter((x) => x.to === e.to).map((x) => x.from),
+    );
+    const x1 = a.x + a.w;
+    const y1 = exits.get(e.to) ?? a.y + a.h / 2;
+    const x2 = b.x;
+    const y2 = entries.get(e.from) ?? b.y + b.h / 2;
+    const bend = Math.max(56, (x2 - x1) * 0.5);
+    const path = `M${String(x1)},${String(y1)} C${String(x1 + bend)},${String(y1)} ${String(x2 - bend)},${String(y2)} ${String(x2)},${String(y2)}`;
+    edges.push({ from: e.from, to: e.to, encompass: e.encompass, path, mid: { x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, end: { x: x2, y: y2 } });
   }
-  return { orientation, width, height, boxes, edges };
-}
 
-/** “0.6×”: how much of a prerequisite a pass on the dependent exercises. */
-export const weightWords = (encompass: number): string => `${String(Math.round(encompass * 100) / 100)}×`;
+  const width = PAD * 2 + tiers.length * NODE_W + Math.max(0, tiers.length - 1) * COL_GAP;
+  const height = PAD * 2 + columnHeight;
+  return { width, height, boxes, edges };
+}

@@ -7,7 +7,8 @@
  *   3 spatial   panels that arrive from where they live: popover, drawer, toast, sheet, scrim
  *   4 ambient   the quiet things that are always on: live ping, the orb, the scene
  * Only transform-class properties (scale, translate, rotate), opacity, clip-path and filter are ever animated;
- * hover and focus swap a colour. No width, height, top, left, padding or margin is ever transitioned.
+ * hover and focus swap a colour. No width, height, top, left, padding or margin is ever transitioned, with one
+ * sanctioned exception: a column of the frame itself (layout-glide), so the room beside it reflows once, smoothly.
  * The one other thing that moves is the light on a shimmering line: a background-position, which repaints
  * that line alone and never touches layout.
  */
@@ -170,6 +171,17 @@
   &[data-lit] {
     box-shadow: var(--shadow-orb), 0 0 var(--orb-glow) var(--orb-glow-spread) var(--orb-1);
   }
+}
+
+/*
+ * A drafting surface: a dot ruling in the hairline ink, so a canvas you pan and zoom reads as an instrument's bed
+ * rather than an empty page. It travels with the camera: set --ruling-x and --ruling-y to the pan and --ruling-k to
+ * the zoom, and the dots stay pinned under the drawing.
+ */
+@utility drafting-grid {
+  background-image: radial-gradient(circle, var(--color-line-2) var(--ruling-dot), transparent calc(var(--ruling-dot) * 1.5));
+  background-size: calc(var(--ruling-step) * var(--ruling-k, 1)) calc(var(--ruling-step) * var(--ruling-k, 1));
+  background-position: var(--ruling-x, 0) var(--ruling-y, 0);
 }
 
 
@@ -465,6 +477,68 @@
     &[data-state="closed"] {
       translate: 0 100%;
     }
+  }
+}
+
+/*
+ * The one layout transition: a column of the frame (the sidebar folding to its rail, Liber's panel opening beside
+ * the room) glides to its new width on the drawer's curve, so the room beside it reflows once instead of jumping.
+ * While a hand drags it (data-resizing) it follows the pointer exactly. Reduced motion snaps.
+ */
+@utility layout-glide {
+  transition-property: width;
+  transition-duration: var(--transition-duration-drawer);
+  transition-timing-function: var(--ease-drawer);
+  &[data-resizing] {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/*
+ * A camera move on a canvas you pan and zoom: Fit, 100%, a zoom step and a jump to a node glide on the drawer's curve,
+ * the drawing (its transform) and the ruling under it (drafting-grid) together. While a hand steers it, a drag, a
+ * wheel or a pinch (data-steering), it follows exactly. Reduced motion snaps.
+ */
+@utility camera-glide {
+  transition-property: transform, background-position, background-size;
+  transition-duration: var(--transition-duration-drawer);
+  transition-timing-function: var(--ease-drawer);
+  &[data-steering] {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/*
+ * A strip that scrolls sideways (a row of tabs). No scrollbar; its edges fade out where more is waiting, and only
+ * there. The strip says where with data-overflow="start", "end" or both.
+ */
+@utility scroll-fade-x {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-ink) var(--fade-start),
+    var(--color-ink) calc(100% - var(--fade-end)),
+    transparent
+  );
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  &[data-overflow~="start"] {
+    --fade-start: var(--fade-x);
+  }
+  &[data-overflow~="end"] {
+    --fade-end: var(--fade-x);
   }
 }
 

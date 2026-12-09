@@ -27,9 +27,10 @@ import type {
 import { clampRemoteTighten, METRICS, parseTighteningEdits } from '@liberty/domain';
 import type { DeviceAuth, Engine, TurnTicket, UserPort } from '@liberty/engine';
 import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
-import type { Liber } from '@liberty/liber';
+import type { Liber, TurnContext } from '@liberty/liber';
 import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFrame, type SystemStatus } from './desktop';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
+import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
 
 export interface ServerDeps {
   readonly engine: Engine;
@@ -44,7 +45,9 @@ export interface ServerDeps {
   /** Reports registered connector statuses (live vs starter, cursor, lastSyncAt). */
   readonly connectorStatuses?: () => readonly ConnectorStatus[];
   /** Human-readable backend chain names for `/api/v1/system`. */
-  readonly backendNames?: readonly string[];
+  readonly backendNames?: readonly string[] | (() => readonly string[]);
+  /** Optional shared settings & persona store (defaults to an in-memory instance). */
+  readonly settings?: SettingsStore;
   /** Optional shared bearer token for remote/Tailscale access. When set, protects `/api/v1/*` except health & webhooks. */
   readonly authToken?: string;
   /** Optional directory containing built `@liberty/web` assets (`apps/web/dist`) to serve in production. */
@@ -184,6 +187,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   const keepaliveMs = deps.keepaliveMs ?? 15_000;
   const hub = new ChangeHub();
   const desktop = deps.desktopHub ?? new DesktopHub();
+  const settings = deps.settings ?? createSettingsStore();
   const auths = new Map<string, DeviceAuth>();
   const requiredToken = deps.authToken?.trim() ?? '';
   let lockdown: LockdownStatus = OPEN_STATUS;
@@ -244,11 +248,12 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   });
 
   app.get('/api/v1/system', (c) => {
+    const resolvedBackends = typeof deps.backendNames === 'function' ? deps.backendNames() : (deps.backendNames ?? settings.backendNames());
     const status: SystemStatus = {
       ok: true,
       at: now(),
       liber: {
-        backends: deps.backendNames ?? ['local companion'],
+        backends: resolvedBackends,
         quarantined: liber.quarantined(),
       },
       lockdown: {
@@ -263,11 +268,48 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return c.json(status);
   });
 
+  app.get('/api/v1/settings', (c) => c.json(settings.publicView()));
+
+  app.put('/api/v1/settings', async (c) => {
+    const updated = settings.updateSettings(await body(c));
+    return c.json(updated);
+  });
+
+  app.post('/api/v1/settings/test-backend', async (c) => {
+    return c.json(await settings.testBackend());
+  });
+
+  app.get('/api/v1/inbox/rules', (c) => c.json({ rules: settings.getInboxRules() }));
+
+  app.put('/api/v1/inbox/rules', async (c) => {
+    const b = obj(await body(c), 'body');
+    if (!Array.isArray(b['rules'])) bad('rules must be an array');
+    const saved = settings.setInboxRules(b['rules'] as readonly InboxRuleEntry[]);
+    return c.json({ rules: saved });
+  });
+
+  app.get('/api/v1/lockdown/config', (c) => c.json(settings.getLockdownConfig()));
+
+  app.put('/api/v1/lockdown/config', async (c) => {
+    const b = obj(await body(c), 'body');
+    const saved = settings.setLockdownConfig(b as Partial<LockdownConfig>);
+    return c.json(saved);
+  });
+
   const tighten = async (user: UserPort, raw: unknown) => {
     const parsed = parseTighteningEdits(raw);
     if ('issues' in parsed) return bad(parsed.issues.join('; '));
     const at = now();
     const edits: NonEmpty<TighteningEdit> = clampRemoteTighten(parsed, at);
+    for (const edit of edits) {
+      if (edit.edit === 'lock.start') {
+        const mins = Math.max(1, Math.round((Date.parse(edit.until) - Date.parse(at)) / 60_000));
+        settings.appendLockHistory({ preset: edit.preset, startedAt: at, until: edit.until, minutes: mins, why: edit.why ?? 'Manual session', outcome: 'active' });
+      } else if (edit.edit === 'lock.extend') {
+        const mins = Math.max(1, Math.round((Date.parse(edit.until) - Date.parse(at)) / 60_000));
+        settings.appendLockHistory({ preset: lockdown.lock.state === 'locked' ? lockdown.lock.preset : 'focus', startedAt: at, until: edit.until, minutes: mins, why: 'Extended active lock', outcome: 'extended' });
+      }
+    }
     const relayed = await user.relayTighten(edits);
     const delivered = desktop.push({ type: 'remote_tighten', edits });
     if (delivered > 0) {
@@ -279,7 +321,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return { result: 'applied' as const, status: lockdown };
   };
 
-  const turn = (c: Context<Env>, ticket: TurnTicket) =>
+  const turn = (c: Context<Env>, ticket: TurnTicket, turnContext?: TurnContext) =>
     streamSSE(
       c,
       async (sse) => {
@@ -287,7 +329,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         sse.onAbort(() => cancel.abort());
         let open = true;
         // The turn runs to its end even if the client leaves, so the reply is finished and stored.
-        for await (const ev of liber.respond(ticket, cancel.signal)) {
+        for await (const ev of liber.respond(ticket, cancel.signal, turnContext)) {
           if (ev.ev === 'outcome' || ev.ev === 'done') hub.poke();
           if (!open) continue;
           await sse.writeSSE({ event: 'turn', data: JSON.stringify(ev) }).catch(() => (open = false));
@@ -486,7 +528,23 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const b = obj(await body(c), 'body');
     const ticket = await c.var.user.say(streamOf(b['stream']), inputOf(b['input']));
     hub.poke();
-    return turn(c, ticket);
+    const rawCtx = isObj(b['context']) ? b['context'] : null;
+    const room = rawCtx && typeof rawCtx['room'] === 'string' ? rawCtx['room'] : undefined;
+    const ctxLines: string[] = [];
+    if (rawCtx) {
+      if (typeof rawCtx['room'] === 'string') ctxLines.push(`room: ${rawCtx['room']}`);
+      if (typeof rawCtx['spaceName'] === 'string' && rawCtx['spaceName']) ctxLines.push(`space: ${rawCtx['spaceName']}${typeof rawCtx['spaceId'] === 'string' ? ` (${rawCtx['spaceId']})` : ''}`);
+      if (typeof rawCtx['tab'] === 'string' && rawCtx['tab']) ctxLines.push(`tab: ${rawCtx['tab']}`);
+      if (typeof rawCtx['trackGoal'] === 'string' && rawCtx['trackGoal']) ctxLines.push(`learn track: ${rawCtx['trackGoal']}${typeof rawCtx['trackId'] === 'string' ? ` (${rawCtx['trackId']})` : ''}`);
+      if (typeof rawCtx['subskillName'] === 'string' && rawCtx['subskillName']) ctxLines.push(`subskill: ${rawCtx['subskillName']}${typeof rawCtx['subskillId'] === 'string' ? ` (${rawCtx['subskillId']})` : ''}`);
+      if (typeof rawCtx['itemTitle'] === 'string' && rawCtx['itemTitle']) ctxLines.push(`open item: ${rawCtx['itemTitle']}`);
+    }
+    const personaContext = settings.personaPrompt(room);
+    const turnContext: TurnContext = {
+      ...(ctxLines.length > 0 ? { viewContext: ctxLines.join(' | ') } : {}),
+      ...(personaContext ? { personaContext } : {}),
+    };
+    return turn(c, ticket, turnContext);
   });
 
   app.post('/api/v1/chat/capture', async (c) => {

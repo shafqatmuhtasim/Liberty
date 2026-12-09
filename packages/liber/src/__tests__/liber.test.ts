@@ -4,6 +4,7 @@ import { bound, f } from '@liberty/domain';
 import type { ModelBackend, ModelEvent, ToolHost } from '../index';
 import {
   buildSystemPrompt,
+  createAnthropicBackend,
   createLiber,
   createLocalCompanionBackend,
   createOpenAICompatibleBackend,
@@ -283,5 +284,60 @@ describe('move 2 companion upgrades: module blocks & voice dumps', () => {
     await say(w, 'add a micro task to check Stripe billing');
     const created = [...w.items.values()].find((i) => i.kind === 'task' && (i.fields as { title?: string }).title?.includes('Stripe billing'));
     expect(created?.fields).toMatchObject({ size: 'micro' });
+  });
+});
+
+describe('Liberty 2.0 Liber brain upgrades: Anthropic, viewContext & persona isolation', () => {
+  it('streams Anthropic Messages API tool use and keeps viewContext/personaContext strictly out of system', async () => {
+    const bodies: { system: string; messages: { role: string; content: unknown }[] }[] = [];
+    const sse = (frames: readonly { event: string; data: unknown }[]) =>
+      new Response(frames.map((f) => `event: ${f.event}\ndata: ${JSON.stringify(f.data)}\n\n`).join(''), {
+        headers: { 'content-type': 'text/event-stream' },
+      });
+    const replies = [
+      sse([
+        { event: 'content_block_start', data: { type: 'content_block_start', content_block: { type: 'tool_use', id: 'tu_1', name: 'ls' } } },
+        { event: 'content_block_delta', data: { type: 'content_block_delta', delta: { type: 'input_json_delta', partial_json: '{"path":"/spaces"}' } } },
+        { event: 'content_block_stop', data: { type: 'content_block_stop' } },
+      ]),
+      sse([
+        { event: 'content_block_start', data: { type: 'content_block_start', content_block: { type: 'text' } } },
+        { event: 'content_block_delta', data: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Two spaces live.' } } },
+        { event: 'content_block_stop', data: { type: 'content_block_stop' } },
+      ]),
+    ];
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return replies.shift()!;
+    }) as unknown as typeof fetch;
+
+    const w = seeded();
+    const liber = createLiber({
+      open: () => fakePort(w, ['user: summarize my spaces']),
+      backends: [createAnthropicBackend({ apiKey: 'sk-ant-test', model: 'claude-sonnet-4-20250514', fetchFn })],
+    });
+    const events = await collect(
+      liber.respond(ticket(), new AbortController().signal, {
+        viewContext: 'room: space | space: Startup | tab: docs',
+        personaContext: 'Preferred tone: Direct co-founder.',
+      }),
+    );
+
+    expect(textOf(events)).toBe('Two spaces live.');
+    expect(bodies[0]?.system).not.toContain('room: space');
+    expect(bodies[0]?.system).not.toContain('Direct co-founder');
+    expect(String(bodies[0]?.messages[0]?.content)).toContain('room: space | space: Startup | tab: docs');
+    expect(String(bodies[0]?.messages[0]?.content)).toContain('Direct co-founder');
+  });
+
+  it('delivers Socratic coaching in local fallback when viewContext is in Learn', async () => {
+    const w = seeded();
+    const liber = createLiber({ open: () => fakePort(w, ['user: quiz me on this']), backends: [local()] });
+    const events = await collect(
+      liber.respond(ticket(), new AbortController().signal, {
+        viewContext: 'room: learn | subskill: Lifetimes',
+      }),
+    );
+    expect(textOf(events)).toContain('Socratic check — Lifetimes');
   });
 });

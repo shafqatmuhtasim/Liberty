@@ -1,37 +1,50 @@
 import { useCards, useItems, useLockdownStatus } from "@liberty/client";
-import { CommandBarField, Dot, IconButton, Mark, NavItem, SpaceOrb } from "@liberty/ds";
-import { PlusIcon } from "@phosphor-icons/react";
+import { CommandBarField, Dot, IconButton, Kbd, Mark, NavItem, RailItem, SpaceOrb, Tooltip, cn } from "@liberty/ds";
+import type { Item, Presence } from "@liberty/domain";
+import { MagnifyingGlassIcon, PlusIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { SceneryNavItem } from "./chrome";
-import { ROOM_NAME, useShell } from "./context";
+import { SCENIC_ROOMS, SceneryNavItem } from "./chrome";
+import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
 import type { RailRoom } from "./context";
 import { RoomIcon } from "./icons";
+import { LiberAvatar } from "./presence";
 import { orbOf } from "./space-look";
 import { SystemNavItem } from "./system-popover";
 import { agentName, useSystemStatus, workingAgents } from "./system";
 
 /** The lamp that says Lockdown is thrown. */
-function Lamp() {
-  return <span role="img" aria-label="On" className="block size-1.75 rounded-full bg-led-on shadow-led-on" />;
+function Lamp({ className }: { className?: string }) {
+  return <span role="img" aria-label="On" className={cn("block size-1.75 rounded-full bg-led-on shadow-led-on", className)} />;
 }
 
-/** The left edge on a desktop: the mark, the five rooms, your spaces, and at the foot the link and the scenery. */
-export function Sidebar() {
-  const { room, go, spaceId, openSpace, openLiber, setSpotlight } = useShell();
+/** Everything both shapes of the sidebar read: where you are, what is waiting, and your spaces in order. */
+function useSidebarState() {
+  const shell = useShell();
   const working = workingAgents(useSystemStatus());
   const workingWords = working.length === 1 && working[0] ? `${agentName(working[0].agent)} is working` : `${String(working.length)} agents are working`;
-  const spaces = useItems("space");
+  const spaces = useItems("space").toSorted((a, b) => a.fields.name.localeCompare(b.fields.name));
   const cards = useCards();
   const lockdown = useLockdownStatus();
   const locked = lockdown !== "pc_offline" && lockdown.lock.state === "locked";
   const urgent = cards.filter((card) => card.urgency === "now").length;
   const tasks = useItems("task");
+  const openTasks = (space: Item<"space">) =>
+    tasks.filter((task) => task.spaceId === space.id && (task.fields.state === "todo" || task.fields.state === "doing")).length;
+  const isCurrent = (id: RailRoom) => shell.room === id && (id !== "space" || shell.spaceId === null);
+  const scenic = shell.room !== "settings" && SCENIC_ROOMS.includes(shell.room);
+  return { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic };
+}
+
+/** The open sidebar: the mark, search, the five rooms, every space, and at the foot Liber, Settings, System and Scenery. */
+function ExpandedSidebar({ presence }: { presence: Presence }) {
+  const { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic } = useSidebarState();
+  const { room, go, spaceId, openSpace, openLiber, drawer, toggleDrawer, setSpotlight, toggleSidebar } = shell;
 
   const roomItem = (id: RailRoom, extra: { trailing?: ReactNode; badge?: number; held?: boolean } = {}) => (
     <NavItem
       key={id}
       label={ROOM_NAME[id]}
-      current={room === id && (id !== "space" || spaceId === null)}
+      current={isCurrent(id)}
       held={extra.held ?? false}
       onClick={() => {
         go(id);
@@ -44,12 +57,15 @@ export function Sidebar() {
   );
 
   return (
-    <aside aria-label="Liberty" className="flex w-(--container-sidebar) shrink-0 flex-col ps-3.5 pe-3 pt-2 pb-2 max-sheet:hidden">
-      <div className="flex h-10 items-center gap-2.25 px-1.5 text-ink">
+    <div className="arrive flex min-h-0 w-(--container-sidebar) flex-1 flex-col ps-3.5 pe-3 pt-2 pb-2">
+      <div className="flex h-10 items-center gap-2.25 ps-1.5 text-ink">
         <span aria-hidden="true" className="size-5">
           <Mark brand="liberty" />
         </span>
-        <span className="text-body font-medium tracking-tight">Liberty</span>
+        <span className="flex-1 text-body font-medium tracking-tight">Liberty</span>
+        <Tooltip label="Collapse sidebar" shortcut="Ctrl \" side="right">
+          <IconButton label="Collapse sidebar" icon={<SidebarSimpleIcon />} aria-keyshortcuts="Control+Backslash" onClick={toggleSidebar} />
+        </Tooltip>
       </div>
       <CommandBarField
         size="sm"
@@ -69,41 +85,204 @@ export function Sidebar() {
       </nav>
       <div className="mt-5.5 mb-1.5 flex items-center justify-between ps-2.5 text-caption font-medium text-ink-3">
         <h2 className="font-medium">Spaces</h2>
-        <IconButton
-          label="Ask Liber for a new space"
-          icon={<PlusIcon size={14} />}
-          className="size-6.5"
+        <Tooltip label="New space with Liber" side="right">
+          <IconButton
+            label="Ask Liber for a new space"
+            icon={<PlusIcon size={14} />}
+            className="size-6.5"
+            onClick={() => {
+              openLiber();
+            }}
+          />
+        </Tooltip>
+      </div>
+      <nav aria-label="Spaces" className="-mx-1 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-1 pb-2 scrollbar-quiet">
+        {spaces.length === 0 ? <p className="px-2.5 py-1.5 text-caption text-ink-3">No spaces yet.</p> : null}
+        {spaces.map((space) => {
+          const current = room === "space" && spaceId === space.id;
+          const open = openTasks(space);
+          return (
+            <NavItem
+              key={space.id}
+              label={space.fields.name}
+              current={current}
+              held={locked}
+              onClick={() => {
+                openSpace(space.id);
+              }}
+              icon={<SpaceOrb space={orbOf(space)} size="sm" lit={current} dim={locked} />}
+              {...(open > 0 ? { trailing: <span className="tabular-nums">{open}</span> } : {})}
+            />
+          );
+        })}
+      </nav>
+      <div className="flex flex-col gap-px pt-2 shadow-rule">
+        {/* Liber, docked: one press (or Ctrl L) from every room, and nothing floats over a room's own controls. */}
+        <NavItem
+          label="Liber"
+          pressed={drawer}
+          onClick={toggleDrawer}
+          icon={<LiberAvatar presence={presence} size="xs" />}
+          trailing={<Kbd aria-hidden="true">Ctrl L</Kbd>}
+          aria-keyshortcuts="Control+L"
+        />
+        <NavItem
+          label="Settings"
+          current={room === "settings"}
           onClick={() => {
-            openLiber();
+            go("settings");
+          }}
+          icon={<RoomIcon room="settings" />}
+          activeIcon={<RoomIcon room="settings" filled />}
+          aria-keyshortcuts="Control+Comma"
+        />
+        <SystemNavItem />
+        {scenic ? <SceneryNavItem /> : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The folded sidebar: a precision rail of 44px buttons, every one with its name in a tooltip. Places are tiles
+ * (charcoal for the room you are in, a lit orb for the space); tools such as search are bare icons. The icons keep
+ * the line they held in the open sidebar, so folding it mostly takes the words away. The mark at the top turns into
+ * the expand control under the pointer or the keyboard.
+ */
+function CollapsedSidebar({ presence }: { presence: Presence }) {
+  const { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic } = useSidebarState();
+  const { room, go, spaceId, openSpace, drawer, toggleDrawer, setSpotlight, toggleSidebar } = shell;
+
+  const railRoom = (id: RailRoom) => {
+    const lamp =
+      id === "lockdown" && locked ? (
+        <Lamp className="absolute -end-1 -top-0.5" />
+      ) : id === "today" && working.length > 0 ? (
+        <span className="absolute -end-1 -top-0.5">
+          <Dot variant="accent" label={workingWords} />
+        </span>
+      ) : null;
+    return (
+      <RailItem
+        key={id}
+        label={ROOM_NAME[id]}
+        current={isCurrent(id)}
+        icon={
+          <span className="relative inline-grid">
+            <RoomIcon room={id} size={20} />
+            {lamp}
+          </span>
+        }
+        activeIcon={
+          <span className="relative inline-grid">
+            <RoomIcon room={id} size={20} filled />
+            {lamp}
+          </span>
+        }
+        {...(id === "inbox" && !locked && urgent > 0 ? { badge: urgent, badgeLabel: `${String(urgent)} need you now` } : {})}
+        onClick={() => {
+          go(id);
+        }}
+      />
+    );
+  };
+
+  return (
+    <div className="arrive flex min-h-0 w-(--container-sidebar-collapsed) flex-1 flex-col items-center gap-1 pt-1 pb-2">
+      <RailItem
+        label="Expand sidebar"
+        shortcut="Ctrl \"
+        tile={false}
+        aria-keyshortcuts="Control+Backslash"
+        onClick={toggleSidebar}
+        icon={
+          <span className="relative grid size-5 place-items-center">
+            <span
+              aria-hidden="true"
+              className="size-5 text-ink transition-opacity duration-hover ease-out group-hover/rail:opacity-0 group-focus-visible/rail:opacity-0"
+            >
+              <Mark brand="liberty" />
+            </span>
+            <SidebarSimpleIcon className="absolute opacity-0 transition-opacity duration-hover ease-out group-hover/rail:opacity-100 group-focus-visible/rail:opacity-100" />
+          </span>
+        }
+      />
+      <RailItem
+        label="Search or jump"
+        shortcut="Ctrl K"
+        tile={false}
+        aria-keyshortcuts="Control+K"
+        icon={<MagnifyingGlassIcon />}
+        onClick={() => {
+          setSpotlight(true);
+        }}
+      />
+      <span aria-hidden="true" className="my-1.5 h-px w-6 shrink-0 bg-line" />
+      <nav aria-label="Rooms" className="flex flex-col items-center gap-1">
+        {RAIL_ROOMS.map(railRoom)}
+      </nav>
+      {spaces.length > 0 ? <span aria-hidden="true" className="my-1.5 h-px w-6 shrink-0 bg-line" /> : null}
+      <nav aria-label="Spaces" className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-0.5 scrollbar-quiet">
+        {spaces.map((space) => {
+          const open = openTasks(space);
+          return (
+            <RailItem
+              key={space.id}
+              label={open > 0 ? `${space.fields.name} · ${String(open)} open` : space.fields.name}
+              orb={orbOf(space)}
+              current={room === "space" && spaceId === space.id}
+              onClick={() => {
+                openSpace(space.id);
+              }}
+            />
+          );
+        })}
+      </nav>
+      <div className="flex flex-col items-center gap-1 pt-2 shadow-rule">
+        <RailItem
+          label="Liber"
+          shortcut="Ctrl L"
+          tile={false}
+          pressed={drawer}
+          aria-keyshortcuts="Control+L"
+          icon={<LiberAvatar presence={presence} size="sm" />}
+          onClick={toggleDrawer}
+        />
+        <RailItem
+          label="Settings"
+          shortcut="Ctrl ,"
+          current={room === "settings"}
+          aria-keyshortcuts="Control+Comma"
+          icon={<RoomIcon room="settings" size={20} />}
+          activeIcon={<RoomIcon room="settings" size={20} filled />}
+          onClick={() => {
+            go("settings");
           }}
         />
+        <SystemNavItem compact />
+        {scenic ? <SceneryNavItem compact /> : null}
       </div>
-      <nav aria-label="Spaces" className="flex flex-col gap-px">
-        {spaces.length === 0 ? <p className="px-2.5 py-1.5 text-caption text-ink-3">No spaces yet.</p> : null}
-        {[...spaces]
-          .sort((a, b) => a.fields.name.localeCompare(b.fields.name))
-          .map((space) => {
-            const current = room === "space" && spaceId === space.id;
-            const open = tasks.filter((task) => task.spaceId === space.id && (task.fields.state === "todo" || task.fields.state === "doing")).length;
-            return (
-              <NavItem
-                key={space.id}
-                label={space.fields.name}
-                current={current}
-                held={locked}
-                onClick={() => {
-                  openSpace(space.id);
-                }}
-                icon={<SpaceOrb space={orbOf(space)} size="sm" lit={current} dim={locked} />}
-                {...(open > 0 ? { trailing: <span className="tabular-nums">{open}</span> } : {})}
-              />
-            );
-          })}
-      </nav>
-      <div className="mt-auto flex flex-col gap-1">
-        <SystemNavItem />
-        <SceneryNavItem />
-      </div>
+    </div>
+  );
+}
+
+/**
+ * The left edge on a desktop, open or folded to a rail (Ctrl \ either way). The column glides between its two
+ * widths on the drawer's curve, so the room beside it reflows once, smoothly; its contents keep their own width
+ * and are uncovered or tucked away rather than squeezed. Liber sits at its foot, lit by its presence.
+ */
+export function Sidebar({ presence }: { presence: Presence }) {
+  const { sidebarCollapsed } = useShell();
+  return (
+    <aside
+      aria-label="Liberty"
+      data-collapsed={sidebarCollapsed ? "" : undefined}
+      className={cn(
+        "flex shrink-0 flex-col overflow-hidden layout-glide max-sheet:hidden",
+        sidebarCollapsed ? "w-(--container-sidebar-collapsed)" : "w-(--container-sidebar)",
+      )}
+    >
+      {sidebarCollapsed ? <CollapsedSidebar presence={presence} /> : <ExpandedSidebar presence={presence} />}
     </aside>
   );
 }

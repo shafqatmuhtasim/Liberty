@@ -33,7 +33,7 @@ spatial transitions and quiet ambient presence.
 - Mark: Liberty's six-petal or Liber's three-petal B1 bloom, drawn inline in the colour of the text, with Liber's staggered bloom for while it works. `src/components/mark.tsx`
 - Meter: a recessed well of dot-screen terracotta cells for sleep, deep focus or a Lockdown session, with an optional needle for now. `src/components/meter.tsx`
 - Monogram: a tile that stands for a space, with its letter or an icon, charcoal when current, or the space's own luminous orb. `src/components/monogram.tsx`
-- NavItem: one place in the navigation as words, a 34px sidebar row with an icon or a space's orb and a count or quiet state, or a tab with its icon over its name for a phone. `src/components/nav-item.tsx`
+- NavItem: one place in the navigation as words, a 34px sidebar row with an icon or a space's orb and a count or quiet state (or a toggle that stays raised while on), or a tab with its icon over its name for a phone. `src/components/nav-item.tsx`
 - Pill: a 32px glass, solid or plain pill for the banner top bar. `src/components/pill.tsx`
 - Popover: a panel that grows out of its trigger, with a header row, Escape and focus return. `src/components/popover.tsx`
 - Presence: Liber's avatar, the three-petal bloom, which blooms petal by petal while thinking, breathes, orbits or watches with you and never spins like a spinner. `src/components/presence.tsx`
@@ -43,12 +43,16 @@ spatial transitions and quiet ambient presence.
 - Ring: a conic progress ring from 0 to 100. `src/components/ring.tsx`
 - Scenery: the banner across the top of a room in dark or light ink, feathered into the canvas, and the picker that chooses its picture. `src/components/scenery.tsx`
 - Segmented: one choice from a few, with a single crisp thumb that slides in a recessed well. `src/components/segmented.tsx`
+- Select: one choice from a list, the native menu dressed in the field's recessed hairline and focus halo, with a quiet up-down caret, at 38px or a dense 32px. `src/components/select.tsx`
 - SlideSwitch: Lockdown's breaker, a knurled metal knob in a black slot on a machined plate, with an ember lamp, drag and click physics and role switch. `src/components/slide-switch.tsx`
 - SpaceOrb: an organic luminous orb for a space, built in or at any hue. `src/components/space-orb.tsx`
 - Swatch: a pressable chip of one colour token, for copying its value. `src/components/swatch.tsx`
+- Switch: a machined on and off toggle, a recessed well that fills with charcoal under a lit white thumb travelling on the weighted detent, small or default, role switch. `src/components/switch.tsx`
+- Tabs: a workbench row of tabs with icons, tabular counts and a needs-you point, an ink bar that slides under the open one or raised pills, edge fades when it scrolls, arrow-key navigation, a trailing slot and a paired panel. `src/components/tabs.tsx`
+- Textarea: several lines of words in the field's recess and focus halo, with a label above, a hint and a tabular count below, growing with its words to a cap or filling its column as a document editor, or the dark Lockdown well. `src/components/textarea.tsx`
 - TextShimmer: a short line of words with a quiet light crossing it while something is happening, still under reduced motion. `src/components/text-shimmer.tsx`
 - Thought: what Liber is doing or did, as a pill with its blooming avatar that opens onto the steps on a hairline rail, shimmering while it works and then saying how long it took. `src/components/thought.tsx`
-- Tile: a pressable raised card that firms up on hover, eases down on press and can be picked up and dragged. `src/components/tile.tsx`
+- Tile: a pressable raised card that firms up on hover, eases down on press, can be picked up and dragged, and shows the one selected from its set with a crisp graphite rim and a soft halo (a pale ring after dark). `src/components/tile.tsx`
 - Timeline: a vertical day list with a time column, a rail and a terracotta now row. `src/components/timeline.tsx`
 - Toast: a deep charcoal message pill at the top centre with an optional action, that closes itself unless held. `src/components/toast.tsx`
 - Tooltip: a label beside a trigger, with a shared delay so neighbours open at once. `src/components/tooltip.tsx`

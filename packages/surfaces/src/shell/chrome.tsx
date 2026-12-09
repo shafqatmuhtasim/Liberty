@@ -1,5 +1,5 @@
 import { useSyncStatus } from "@liberty/client";
-import { Dot, Mark, NavItem, Pill, Popover, SceneryPicker, SpaceOrb, cn, useSheet } from "@liberty/ds";
+import { Dot, Mark, NavItem, Pill, Popover, RailItem, SceneryPicker, SpaceOrb, cn, useSheet } from "@liberty/ds";
 import type { DotVariant, SpaceOrbSpec } from "@liberty/ds";
 import type { SyncStatus } from "@liberty/domain";
 import { ImageIcon } from "@phosphor-icons/react";
@@ -7,7 +7,7 @@ import type { ReactElement } from "react";
 import { useState } from "react";
 import { PICKER_GROUPS } from "../scenery/images";
 import { ROOM_NAME, useShell } from "./context";
-import type { RailRoom } from "./context";
+import type { ActiveRoom, RailRoom } from "./context";
 import { RoomIcon } from "./icons";
 
 const LINK: Readonly<Record<SyncStatus["link"], { readonly dot: DotVariant; readonly words: string }>> = {
@@ -31,9 +31,30 @@ export function SyncPill({ variant = "plain" }: { variant?: "plain" | "glass" })
   );
 }
 
-/** The picture behind the room you are in, or one picture for every room. */
-export function SceneryChooser({ trigger, side = "top", align = "start" }: { trigger: ReactElement; side?: "top" | "bottom"; align?: "start" | "end" }) {
-  const { room, sceneryFor, setScenery, setSceneryEverywhere } = useShell();
+/** The room whose picture a chooser sets. Settings has no picture of its own, so it speaks for Today. */
+export function sceneryRoom(room: ActiveRoom): RailRoom {
+  return room === "settings" ? "today" : room;
+}
+
+/** The rooms that still wear a picture across the top: the workbenches (Spaces, Learn, Inbox, Settings) are plain. */
+export const SCENIC_ROOMS: readonly RailRoom[] = ["today", "lockdown"];
+
+/** The picture behind the room you are in (or the room named), or one picture for every room. */
+export function SceneryChooser({
+  trigger,
+  side = "top",
+  align = "start",
+  for: forRoom,
+}: {
+  trigger: ReactElement;
+  side?: "top" | "bottom" | "right";
+  align?: "start" | "end";
+  /** Choose for this room rather than the one you are in. */
+  for?: RailRoom;
+}) {
+  const shell = useShell();
+  const { sceneryFor, setScenery, setSceneryEverywhere } = shell;
+  const room = forRoom ?? sceneryRoom(shell.room);
   const [open, setOpen] = useState(false);
   return (
     <Popover label={`Scenery for ${ROOM_NAME[room]}`} size="sm" side={side} align={align} open={open} onOpenChange={setOpen} trigger={trigger}>
@@ -86,6 +107,11 @@ export function TopBar({ room, title, orb }: { room: RailRoom; title?: string; o
   );
 }
 
-export function SceneryNavItem() {
-  return <SceneryChooser trigger={<NavItem label="Scenery" icon={<ImageIcon size={17} />} />} />;
+/** The foot of the sidebar on a scenic room: its picture, as a row, or as a rail button when the sidebar is folded. */
+export function SceneryNavItem({ compact = false }: { compact?: boolean }) {
+  return compact ? (
+    <SceneryChooser side="right" trigger={<RailItem label="Scenery" tile={false} icon={<ImageIcon />} />} />
+  ) : (
+    <SceneryChooser trigger={<NavItem label="Scenery" icon={<ImageIcon size={17} />} />} />
+  );
 }

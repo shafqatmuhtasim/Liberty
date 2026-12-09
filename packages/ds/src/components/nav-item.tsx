@@ -5,7 +5,7 @@ import type { BadgeSurface } from "./badge";
 
 export type NavItemLayout = "row" | "tab";
 
-export interface NavItemProps extends Omit<ComponentProps<"button">, "children" | "aria-label" | "aria-current"> {
+export interface NavItemProps extends Omit<ComponentProps<"button">, "children" | "aria-label" | "aria-current" | "aria-pressed"> {
   /** The place or action, as visible words. They are the accessible name: no separate label, so what you read is what is spoken. */
   label: string;
   /** A Phosphor icon at 17px for a row or 22px for a tab, or a SpaceOrb. */
@@ -14,6 +14,8 @@ export interface NavItemProps extends Omit<ComponentProps<"button">, "children" 
   activeIcon?: ReactNode;
   /** This is the place you are in: a raised row with a hairline, ink in full. aria-current="page". */
   current?: boolean;
+  /** For a toggle (show or hide a panel) rather than a place: the same raised row while it is on, aria-pressed. */
+  pressed?: boolean;
   /** A place that waits outside the door while you are locked in: quieter ink. */
   held?: boolean;
   /** A count. Pair it with `badgeLabel` so it is spoken. */
@@ -39,6 +41,7 @@ export function NavItem({
   icon,
   activeIcon,
   current = false,
+  pressed,
   held = false,
   badge,
   badgeLabel,
@@ -68,19 +71,21 @@ export function NavItem({
       </button>
     );
   }
+  const raised = current || pressed === true;
   return (
     <button
       type={type}
       aria-current={current ? "page" : undefined}
+      aria-pressed={pressed}
       className={cn(
         "flex h-8.5 w-full items-center gap-2.5 rounded-xs px-2.5 text-start text-body-sm detent-card",
         "transition-[background-color,color] duration-hover ease-out",
-        current ? "bg-raised font-medium text-ink shadow-raised" : held ? "text-ink-3 hover-fine:bg-rail-hover" : "text-ink-2 hover-fine:bg-rail-hover hover-fine:text-ink",
+        raised ? "bg-raised font-medium text-ink shadow-raised" : held ? "text-ink-3 hover-fine:bg-rail-hover" : "text-ink-2 hover-fine:bg-rail-hover hover-fine:text-ink",
         className,
       )}
       {...props}
     >
-      <span aria-hidden="true" className={cn("inline-grid w-4.5 shrink-0 place-items-center", current ? "text-ink" : "text-ink-3")}>
+      <span aria-hidden="true" className={cn("inline-grid w-4.5 shrink-0 place-items-center", raised ? "text-ink" : "text-ink-3")}>
         {glyph}
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>

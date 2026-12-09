@@ -6,11 +6,17 @@ import type { ToolHost, ToolName, TurnScope } from './tools';
 import { isToolName, TOOL_TABLE } from './tools';
 
 export type Gear = 'fast' | 'deep';
+export interface TurnContext {
+  readonly viewContext?: string;
+  readonly personaContext?: string;
+}
 export interface ModelRequest {
   readonly system: SystemPrompt;
   readonly prefix: EpochPrefix;
   readonly gear: Gear;
   readonly session: SessionId;
+  readonly viewContext?: string;
+  readonly personaContext?: string;
 }
 export type ModelEvent =
   | { readonly ev: 'text'; readonly delta: string }
@@ -24,13 +30,17 @@ export interface ModelBackend {
   run(request: ModelRequest, tools: ToolHost, signal: AbortSignal): AsyncIterable<ModelEvent>;
 }
 export interface Liber {
-  respond(ticket: TurnTicket, signal: AbortSignal): AsyncIterable<TurnEvent>;
+  respond(ticket: TurnTicket, signal: AbortSignal, context?: TurnContext): AsyncIterable<TurnEvent>;
   /** Backends contained after calling a tool outside LIBER_TOOLS. They sit out until the process restarts. */
   quarantined(): readonly BackendId[];
 }
 export interface LiberDeps {
   open(ticket: TurnTicket): LiberPort;
   readonly backends: NonEmpty<ModelBackend>;
+  /** Optional dynamic backend resolver so Settings changes hot-swap active providers without restarting. */
+  readonly resolveBackends?: () => NonEmpty<ModelBackend>;
+  /** Optional dynamic persona resolver injected cleanly into the user-context layer (never `system`). */
+  readonly resolvePersona?: () => string | undefined;
   /** Module block schemas registered by the host (e.g. `agents/queue`, `releases/checklist`). */
   readonly moduleBlocks?: Readonly<Record<string, BlockSpec>>;
 }
@@ -124,10 +134,11 @@ function stepDetail(name: ToolName, result: string): { readonly status: 'done' |
 const causeOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function createLiber(deps: LiberDeps): Liber {
+  const containedIds = new Set<BackendId>();
   const contained = new Set<ModelBackend>();
   const system = buildSystemPrompt();
 
-  async function* respond(ticket: TurnTicket, signal: AbortSignal): AsyncIterable<TurnEvent> {
+  async function* respond(ticket: TurnTicket, signal: AbortSignal, context?: TurnContext): AsyncIterable<TurnEvent> {
     const port = deps.open(ticket);
     const parts: ReplyPart[] = [];
     const cites: EvidenceRef[] = [];
@@ -165,11 +176,20 @@ export function createLiber(deps: LiberDeps): Liber {
       }
       const gear = chooseGear(ticket, prefix);
       yield { ev: 'step', id: 'context', label: 'Reading your brief', status: 'done', source: 'brief', detail: `v${prefix.at} · ${prefix.history.length} messages · ${gear}` };
-      const request: ModelRequest = { system, prefix, gear, session: prefix.session };
+      const personaContext = context?.personaContext ?? deps.resolvePersona?.();
+      const request: ModelRequest = {
+        system,
+        prefix,
+        gear,
+        session: prefix.session,
+        ...(context?.viewContext ? { viewContext: context.viewContext } : {}),
+        ...(personaContext ? { personaContext } : {}),
+      };
 
+      const activeBackends = deps.resolveBackends ? deps.resolveBackends() : deps.backends;
       let answered = false;
-      for (const backend of deps.backends) {
-        if (contained.has(backend) || signal.aborted) continue;
+      for (const backend of activeBackends) {
+        if (contained.has(backend) || containedIds.has(backend.id) || signal.aborted) continue;
         if (!(await backend.available().catch(() => false))) continue;
         yield { ev: 'backend', id: backend.id };
 
@@ -244,6 +264,7 @@ export function createLiber(deps: LiberDeps): Liber {
               yield item.ev;
             } else if (item.ev.ev === 'foreign_tool') {
               contained.add(backend);
+              containedIds.add(backend.id);
               why = 'containment';
               break;
             } else {
@@ -298,7 +319,11 @@ export function createLiber(deps: LiberDeps): Liber {
 
   return {
     respond,
-    quarantined: () => deps.backends.filter((b) => contained.has(b)).map((b) => b.id),
+    quarantined: () => {
+      const current = deps.resolveBackends ? deps.resolveBackends() : deps.backends;
+      const fromCurrent = current.filter((b) => contained.has(b) || containedIds.has(b.id)).map((b) => b.id);
+      return [...new Set([...fromCurrent, ...containedIds])];
+    },
   };
 }
 

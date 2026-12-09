@@ -1,23 +1,21 @@
 import { useItems } from "@liberty/client";
-import { Button, Card, DotMatrix, Field } from "@liberty/ds";
+import { Button, Card, Field, IconButton, cn } from "@liberty/ds";
 import type { IsoDate, Item } from "@liberty/domain";
 import { create } from "@liberty/domain";
+import { ArrowsClockwiseIcon, CheckIcon, SkipForwardIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
-import { Empty, SectionHead, Tag, Tally } from "../shell/parts";
+import { Empty, Tally } from "../shell/parts";
 import { lastDays, localDay } from "../shell/time";
-import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
+import { WorkbenchSection } from "../shell/workbench";
 
 type Habit = Item<"habit">;
 type HabitLog = Item<"habit_log">;
 type Result = HabitLog["fields"]["result"];
 
-/** How tall each day stands in the rhythm: a day done is full, a skip is a little, a slip barely shows. */
-const HEIGHT: Readonly<Record<Result, number>> = { done: 4, skipped: 2, slipped: 1 };
-const RHYTHM_DAYS = 21;
-
 /** Logs are append-only, so the newest log for a day is that day's answer. Ids are time-ordered. */
-function answerFor(logs: readonly HabitLog[], day: IsoDate): Result | null {
+export function answerFor(logs: readonly HabitLog[], day: IsoDate): Result | null {
   let newest: HabitLog | null = null;
   for (const log of logs) if (log.fields.on === day && (newest === null || log.id > newest.id)) newest = log;
   return newest?.fields.result ?? null;
@@ -28,55 +26,73 @@ const WORDS: Readonly<Record<Habit["fields"]["direction"], { readonly yes: strin
   break: { yes: "Held", no: "Slipped", kind: "Break" },
 };
 
+/** The three answers to a day, in the order a hand reaches for them. */
+const ANSWERS: readonly { readonly result: Result; readonly icon: ReactNode; readonly word: (words: (typeof WORDS)["build"]) => string }[] = [
+  { result: "done", icon: <CheckIcon weight="bold" />, word: (words) => words.yes },
+  { result: "skipped", icon: <SkipForwardIcon />, word: () => "Skipped" },
+  { result: "slipped", icon: <XIcon />, word: (words) => words.no },
+];
+
+/** A day of the week as a pip: done is solid charcoal, a skip is a quiet grey, a slip is terracotta, nothing yet is an empty well. */
+const PIP: Readonly<Record<Result | "none", string>> = {
+  done: "bg-ink",
+  skipped: "bg-ink-4",
+  slipped: "bg-attention",
+  none: "bg-track",
+};
+
+const weekday = (day: IsoDate) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
+const weekdayLong = (day: IsoDate) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long" });
+
 function HabitRow({ habit, logs }: { habit: Habit; logs: readonly HabitLog[] }) {
   const commit = useCommit();
   const today = localDay();
   const mine = logs.filter((log) => log.fields.habit === habit.id);
   const answer = answerFor(mine, today);
-  const week = lastDays(7).filter((day) => answerFor(mine, day) === "done").length;
-  const rhythm = lastDays(RHYTHM_DAYS).map((day) => {
-    const result = answerFor(mine, day);
-    return result ? HEIGHT[result] : 0;
-  });
+  const week = lastDays(7).map((day) => ({ day, result: answerFor(mine, day) }));
+  const hit = week.filter((each) => each.result === "done").length;
   const words = WORDS[habit.fields.direction];
   const log = (result: Result) => {
-    void commit(`${habit.fields.title}: ${result === "done" ? words.yes : words.no}`, create("habit_log", habit.spaceId, { habit: habit.id, on: today, result }));
+    if (result === answer) return;
+    const said = ANSWERS.find((each) => each.result === result)?.word(words) ?? result;
+    void commit(`${habit.fields.title}: ${said}`, create("habit_log", habit.spaceId, { habit: habit.id, on: today, result }));
   };
   return (
     <li className="arrive flex flex-col gap-3 border-t border-line px-4.5 py-3.5 first:border-t-0 max-sheet:px-3.5">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-body font-medium wrap-break-word">{habit.fields.title}</p>
-          <p className="mt-0.5 text-label text-ink-2 tabular-nums">
-            {words.kind} · {week} of {habit.fields.perWeek} this week
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="text-body font-medium wrap-break-word text-ink">{habit.fields.title}</p>
+          <p className="mt-0.5 text-label text-ink-3 tabular-nums">
+            {words.kind} · <span className="font-medium text-ink-2">{hit}</span> of {habit.fields.perWeek} this week
           </p>
         </div>
-        {answer ? (
-          <Tag tone={answer === "done" ? "accent" : "plain"}>{answer === "done" ? words.yes : answer === "slipped" ? words.no : "Skipped"} today</Tag>
-        ) : (
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              variant="secondary"
-              size="xs"
+        <div role="group" aria-label={`Today, ${habit.fields.title}`} className="flex shrink-0 items-center gap-0.5 rounded-full bg-sunken p-0.5 shadow-hairline">
+          {ANSWERS.map((each) => (
+            <IconButton
+              key={each.result}
+              label={`${each.word(words)} today`}
+              pressed={answer === each.result}
+              icon={each.icon}
               onClick={() => {
-                log("done");
+                log(each.result);
               }}
-            >
-              {words.yes}
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                log("slipped");
-              }}
-            >
-              {words.no}
-            </Button>
-          </div>
-        )}
+            />
+          ))}
+        </div>
       </div>
-      <DotMatrix label={`${habit.fields.title}, the last ${String(RHYTHM_DAYS)} days`} values={rhythm} rows={4} height={18} />
+      <ol aria-label={`${habit.fields.title}, the last 7 days`} className="grid grid-cols-7 gap-1.5">
+        {week.map(({ day, result }) => (
+          <li key={day} className="flex flex-col items-center gap-1.5">
+            <span aria-hidden="true" className={cn("h-1.5 w-full rounded-full transition-[background-color] duration-hover ease-out", PIP[result ?? "none"])} />
+            <span aria-hidden="true" className={cn("text-micro", day === today ? "font-medium text-ink" : "text-ink-3")}>
+              {weekday(day)}
+            </span>
+            <span className="sr-only">
+              {weekdayLong(day)}: {result === null ? "no answer" : result}
+            </span>
+          </li>
+        ))}
+      </ol>
     </li>
   );
 }
@@ -112,24 +128,42 @@ function HabitAdd() {
   );
 }
 
-/** Daily habits: one press for today, and the rhythm of the last three weeks under each. */
-export function HabitsSection() {
+/** How many habits are answered today, and the week's done days over every habit's weekly aim. */
+export function useHabitPulse() {
   const habits = useItems("habit");
   const logs = useItems("habit_log");
   const today = localDay();
-  const answered = habits.filter((habit) => answerFor(logs.filter((log) => log.fields.habit === habit.id), today) !== null).length;
+  const days = lastDays(7);
+  let answered = 0;
+  let done = 0;
+  let aim = 0;
+  for (const habit of habits) {
+    const mine = logs.filter((log) => log.fields.habit === habit.id);
+    if (answerFor(mine, today) !== null) answered += 1;
+    done += days.filter((day) => answerFor(mine, day) === "done").length;
+    aim += Math.max(1, Math.min(7, habit.fields.perWeek));
+  }
+  return { habits, logs, answered, done, aim };
+}
+
+/** Habits today: one press for today's answer on each, its week as seven pips, and how the week adds up. */
+export function HabitsSection() {
+  const { habits, logs, answered, done, aim } = useHabitPulse();
   return (
-    <section aria-label="Habits">
-      <SectionHead title="Habits">
-        {habits.length > 0 ? (
+    <WorkbenchSection
+      title="Habits today"
+      description={habits.length > 0 ? `${String(done)} of ${String(aim)} done this week across every habit.` : "The few things you do every day."}
+      actions={
+        habits.length > 0 ? (
           <Tally>
-            {answered} of {habits.length} today
+            {answered} of {habits.length} answered
           </Tally>
-        ) : null}
-      </SectionHead>
+        ) : null
+      }
+    >
       <Card padding="none" clip>
         {habits.length > 0 ? (
-          <ul className="flex flex-col">
+          <ul aria-label="Habits" className="flex flex-col">
             {habits.map((habit) => (
               <HabitRow key={habit.id} habit={habit} logs={logs} />
             ))}
@@ -139,6 +173,6 @@ export function HabitsSection() {
         )}
         <HabitAdd />
       </Card>
-    </section>
+    </WorkbenchSection>
   );
 }

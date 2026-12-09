@@ -1,5 +1,5 @@
 import { useLiberty } from "@liberty/client";
-import { Button, Dot, EXIT_MS, Kbd, NavItem, Popover } from "@liberty/ds";
+import { Button, Dot, EXIT_MS, Kbd, NavItem, Popover, RailItem } from "@liberty/ds";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -132,13 +132,16 @@ function Shortcuts() {
   return (
     <ul className="flex flex-col">
       <Row name="Search and jump" end={<Kbd>Ctrl K</Kbd>} />
+      <Row name="Show or hide Liber" end={<Kbd>Ctrl L</Kbd>} />
+      <Row name="Fold the sidebar" end={<Kbd>Ctrl \</Kbd>} />
+      <Row name="Open Settings" end={<Kbd>Ctrl ,</Kbd>} />
       <Row name="Grade a drill card in Learn" end={<Kbd>1–4</Kbd>} />
     </ul>
   );
 }
 
 /** What the server reports about Liber, the guard, the connectors and any coding agents, plus the shortcuts. */
-export function SystemPanel({ status }: { status: SystemStatus | null }) {
+export function SystemPanel({ status, onOpenSettings }: { status: SystemStatus | null; onOpenSettings?: () => void }) {
   const store = useLiberty();
   const [syncing, setSyncing] = useState(false);
   const sync = () => {
@@ -181,13 +184,20 @@ export function SystemPanel({ status }: { status: SystemStatus | null }) {
       <Section title="Shortcuts">
         <Shortcuts />
       </Section>
+      {onOpenSettings ? (
+        <div className="border-t border-line px-2 pt-2 pb-1">
+          <Button variant="secondary" size="sm" icon={<SlidersHorizontalIcon />} onClick={onOpenSettings} className="w-full">
+            Open AI & Persona Settings
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 }
 
-/** The foot of the rail: System, a calm row that opens the status of everything behind Liberty. */
-export function SystemNavItem() {
-  const { systemAsks } = useShell();
+/** The foot of the rail: System, a calm row (or a rail button when the sidebar is folded) that opens the status of everything behind Liberty. */
+export function SystemNavItem({ compact = false }: { compact?: boolean }) {
+  const { systemAsks, go } = useShell();
   const status = useSystemStatus();
   const [open, setOpen] = useState(false);
   const seen = useRef(systemAsks);
@@ -204,9 +214,22 @@ export function SystemNavItem() {
     };
   }, [systemAsks]);
 
+  const openSettings = () => {
+    setOpen(false);
+    go("settings");
+  };
+
   return (
-    <Popover label="System" size="md" side="top" align="start" open={open} onOpenChange={setOpen} trigger={<NavItem label="System" icon={<SlidersHorizontalIcon size={17} />} />}>
-      <SystemPanel status={status} />
+    <Popover
+      label="System"
+      size="md"
+      side={compact ? "right" : "top"}
+      align={compact ? "end" : "start"}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={compact ? <RailItem label="System" tile={false} icon={<SlidersHorizontalIcon />} /> : <NavItem label="System" icon={<SlidersHorizontalIcon size={17} />} />}
+    >
+      <SystemPanel status={status} onOpenSettings={openSettings} />
     </Popover>
   );
 }

@@ -1,14 +1,21 @@
-import { Button, Segmented, cn, toast } from "@liberty/ds";
+import { Button, Segmented, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletStage } from "@liberty/domain";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useNow } from "../shell/time";
 import { Gauntlet } from "./gauntlet";
+import { Panel, PanelHead } from "./instrument";
 
 type Stage = GauntletStage["stage"];
 
 const ORDER: readonly Stage[] = ["cooldown", "confession", "roast", "shame_hold"];
 const LABEL: Readonly<Record<Stage, string>> = { cooldown: "Cool down", confession: "Confess", roast: "Roast", shame_hold: "Hold" };
+const STEP_LINE: Readonly<Record<Stage, string>> = {
+  cooldown: "A wait first. Most urges fade inside five minutes.",
+  confession: "Type why you are leaving, word for word. Paste is off.",
+  roast: "Liber says what you told it this morning, plainly.",
+  shame_hold: "Hold for ten seconds. Let go and it starts again.",
+};
 
 /** The preview runs short clocks, so each step can be felt without waiting out the real ones. */
 const COOLDOWN_S = 10;
@@ -90,23 +97,60 @@ function Rehearsal() {
   );
 }
 
-/** Folded away until asked for: the unlock gauntlet, safe to try with no lock running. */
+/** The four steps of the way out, laid out as a card: what each asks, and a rehearsal you can run with nothing locked. */
 export function GauntletPreview() {
   const [open, setOpen] = useState(false);
+  if (open) {
+    return (
+      <section aria-label="Unlock gauntlet rehearsal" className="flex min-w-0 flex-col">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-body font-medium text-ink">Rehearsal</h2>
+          <Button
+            variant="quiet"
+            size="sm"
+            aria-expanded
+            icon={<CaretDownIcon className="rotate-180" />}
+            onClick={() => {
+              setOpen(false);
+            }}
+          >
+            Fold it away
+          </Button>
+        </div>
+        <Rehearsal />
+      </section>
+    );
+  }
   return (
-    <section aria-label="Unlock gauntlet preview">
-      <Button
-        variant="quiet"
-        size="sm"
-        aria-expanded={open}
-        icon={<CaretDownIcon className={cn("transition-[rotate] duration-hover ease-out", open && "rotate-180")} />}
-        onClick={() => {
-          setOpen(!open);
-        }}
-      >
-        {open ? "Hide the way out" : "Rehearse the way out"}
-      </Button>
-      {open ? <Rehearsal /> : null}
-    </section>
+    <Panel label="Unlock gauntlet preview">
+      <PanelHead title="The way out" line="Four steps stand between you and an early exit. Feel them here; nothing opens." />
+      <ol aria-label="The four steps" className="mt-3 flex flex-col">
+        {ORDER.map((stage, index) => (
+          <li key={stage} className="flex items-start gap-3.5 border-t border-line px-5 py-3">
+            <span aria-hidden="true" className="mt-0.5 grid size-5.5 shrink-0 place-items-center rounded-full bg-wash text-micro font-medium text-ink-2 shadow-hairline tabular-nums">
+              {index + 1}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-label font-medium text-ink">{LABEL[stage]}</span>
+              <span className="block text-caption text-ink-3">{STEP_LINE[stage]}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex items-center gap-3 border-t border-line bg-wash px-5 py-3.5">
+        <p className="min-w-0 flex-1 text-caption text-ink-3">Short clocks, so each step can be felt without waiting out the real ones.</p>
+        <Button
+          variant="light"
+          size="sm"
+          aria-expanded={false}
+          icon={<CaretDownIcon />}
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Rehearse
+        </Button>
+      </div>
+    </Panel>
   );
 }

@@ -3,10 +3,11 @@ import { cn } from "../lib/cn";
 import { Mark } from "./mark";
 
 export type PresenceState = "idle" | "thinking" | "listening" | "watching" | "done";
-export type PresenceSize = "sm" | "md" | "lg" | "xl";
+export type PresenceSize = "xs" | "sm" | "md" | "lg" | "xl";
 
-/** Sizes are tokens: 24, 32, 44 and 72px. */
+/** Sizes are tokens: 20 (in a sidebar row), 24, 32, 44 and 72px. */
 const SIZE: Readonly<Record<PresenceSize, string>> = {
+  xs: "size-(--size-avatar-xs)",
   sm: "size-(--size-avatar-sm)",
   md: "size-(--size-avatar-md)",
   lg: "size-(--size-avatar-lg)",

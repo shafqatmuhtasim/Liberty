@@ -1,19 +1,21 @@
 import { useLockdownStatus } from "@liberty/client";
-import { Button, Pill, Toaster, TooltipProvider, cn, useSheet } from "@liberty/ds";
+import { Button, Toaster, TooltipProvider, cn, useSheet } from "@liberty/ds";
 import { CompassIcon } from "@phosphor-icons/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { InboxRoom } from "./inbox/inbox-room";
 import { LearnRoom } from "./learn/learn-room";
 import { LockdownRoom } from "./lockdown/lockdown-room";
 import { warmScenery } from "./scenery/images";
 import { Night } from "./scenery/night";
+import { SettingsRoom } from "./settings/settings-room";
 import { LiberCompanion } from "./shell/companion";
-import { ROOM_NAME, ShellProvider, useShell } from "./shell/context";
+import { MIN_DRAWER_WIDTH, ROOM_NAME, ShellProvider, useShell } from "./shell/context";
 import { ModuleRegistryProvider } from "./shell/modules";
 import type { ModuleBlockRegistry } from "./shell/modules";
 import { Empty, RoomBody } from "./shell/parts";
 import { PhoneDock } from "./shell/phone-dock";
-import { LiberAvatar, useLiberPresence } from "./shell/presence";
+import { useLiberPresence } from "./shell/presence";
 import { Sidebar } from "./shell/sidebar";
 import { Spotlight } from "./shell/spotlight";
 import { SpacesRoom } from "./spaces/spaces-room";
@@ -52,14 +54,17 @@ function RoomScreen() {
       return <InboxRoom />;
     case "lockdown":
       return <LockdownRoom />;
+    case "settings":
+      return <SettingsRoom />;
   }
 }
 
 function Screen() {
-  const { room, spaceId, drawer, openLiber, stream, listening } = useShell();
+  const { room, spaceId, drawer, drawerWidth, stream, listening } = useShell();
   const phone = useSheet();
   const lockdown = useLockdownStatus();
   const presence = useLiberPresence(stream, listening);
+  const [resizing, setResizing] = useState(false);
   const locked = lockdown !== "pc_offline" && lockdown.lock.state === "locked";
   const dark = locked || room === "lockdown";
 
@@ -72,33 +77,26 @@ function Screen() {
     <div data-app="liberty" data-mode={dark ? "lockdown" : undefined} className="fixed inset-0 isolate overflow-hidden bg-rail text-ink">
       {dark ? <Night /> : null}
       <div className="flex h-dvh py-2.5 pe-2.5 max-sheet:p-0">
-        <Sidebar />
+        <Sidebar presence={presence} />
         <main
           className={cn(
             "relative flex min-w-0 flex-1 overflow-hidden rounded-3xl shadow-frame max-sheet:rounded-none max-sheet:shadow-none",
             dark ? "bg-transparent" : "bg-canvas",
           )}
         >
-          <div key={`${room}:${spaceId ?? ""}`} className="scenery-in @container/horizon min-w-0 flex-1 overflow-y-auto scrollbar-quiet">
+          {/* The room: every pixel the frame can spare, scrolling on its own. A workbench can fill it exactly instead. */}
+          <div key={`${room}:${spaceId ?? ""}`} className="scenery-in @container/horizon flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet">
             <RoomScreen />
           </div>
-          <div className={cn("shrink-0 overflow-hidden max-sheet:contents", drawer ? "w-(--container-drawer)" : "w-0")}>
-            <LiberCompanion />
+          {/* Liber's column: it glides open to the width you last dragged it to (never so wide the room is crowded out), and
+              follows the hand exactly while you drag. */}
+          <div
+            data-resizing={resizing ? "" : undefined}
+            style={{ "--drawer-width": `min(${String(drawerWidth)}px, max(${String(MIN_DRAWER_WIDTH)}px, 100vw - 40rem))` } as CSSProperties}
+            className={cn("shrink-0 overflow-hidden layout-glide max-sheet:contents", drawer ? "w-[var(--drawer-width)]" : "w-0")}
+          >
+            <LiberCompanion onResizingChange={setResizing} />
           </div>
-          {drawer || phone ? null : (
-            <div className="arrive absolute end-5.5 bottom-5.5">
-              <Pill
-                as="button"
-                variant="solid"
-                leading={<LiberAvatar presence={presence} size="sm" />}
-                onClick={() => {
-                  openLiber();
-                }}
-              >
-                Liber
-              </Pill>
-            </div>
-          )}
           {phone ? <PhoneDock presence={presence} locked={locked} /> : null}
         </main>
       </div>
@@ -115,7 +113,7 @@ export interface LibertyAppProps {
 const NO_MODULES: ModuleBlockRegistry = {};
 
 /**
- * Liberty, live: the rail, the five rooms, and Liber one click away. Every list reads the client's replica and every
+ * Liberty, live: the sidebar, the five rooms and Settings edge to edge, and Liber one shortcut away. Every list reads the client's replica and every
  * change goes through the store, so what you see is what the server holds, a moment ahead of it.
  * Render it inside `<LibertyProvider store={...}>`.
  */

@@ -2,13 +2,14 @@ import { useLiberty } from "@liberty/client";
 import { Button, Meter, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletView, LockdownStatus } from "@liberty/domain";
 import { instantFromMs } from "@liberty/domain";
-import { DoorOpenIcon, PlusIcon } from "@phosphor-icons/react";
+import { AppWindowIcon, DoorOpenIcon, GlobeSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Sep } from "../shell/parts";
 import { hhmm } from "../shell/time";
 import { Gauntlet } from "./gauntlet";
-import { BigClock, Lamp } from "./instrument";
-import { presetName, useTighten } from "./presets";
+import { BigClock, Chip, Lamp } from "./instrument";
+import { durationShort, isFullPath, presetName, useTighten } from "./presets";
+import type { Preset } from "./presets";
 
 export type Locked = Extract<LockdownStatus["lock"], { state: "locked" }>;
 
@@ -108,8 +109,9 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
   );
 }
 
-/** The curtain: the clock, the promise you made, the session tape, a ratchet and, quietly, the way out. */
-export function FocusCurtain({ lock, now, gauntlet }: { lock: Locked; now: number; gauntlet: GauntletView | null }) {
+/** The curtain: the clock, the promise you made, the session tape, what it holds, a ratchet and, quietly, the way out. */
+export function FocusCurtain({ lock, now, gauntlet, presets }: { lock: Locked; now: number; gauntlet: GauntletView | null; presets: readonly Preset[] }) {
+  const preset = presets.find((each) => each.id === lock.preset);
   const since = Date.parse(lock.startedAt);
   const until = Date.parse(lock.until);
   const total = Math.max(1, until - since);
@@ -121,7 +123,8 @@ export function FocusCurtain({ lock, now, gauntlet }: { lock: Locked; now: numbe
         <Lamp on />
         Locked in
         <Sep />
-        <span className="text-ink-2">{presetName(lock.preset)}</span>
+        <span className="text-ink-2">{presetName(lock.preset, presets)}</span>
+        {preset?.strict ? <Chip>Strict</Chip> : null}
       </p>
       <BigClock seconds={(until - now) / 1000} label="Time left locked in" tone="live" />
       {lock.why ? <p className="mt-3 max-w-prose text-body-lg text-ink-2">“{lock.why}”</p> : null}
@@ -138,8 +141,24 @@ export function FocusCurtain({ lock, now, gauntlet }: { lock: Locked; now: numbe
         labels={{ start: hhmm(since), now: `Now ${hhmm(now)}`, end: hhmm(until) }}
         className="mt-8"
       />
-      <div className="mt-8">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <Extend lock={lock} />
+        {preset ? (
+          <p className="flex flex-wrap items-center gap-2 text-caption text-ink-3 tabular-nums">
+            <span>Holding</span>
+            <Chip>
+              <GlobeSimpleIcon size={12} aria-hidden="true" />
+              {preset.domains.length} sites
+            </Chip>
+            {preset.processes.some(isFullPath) ? (
+              <Chip>
+                <AppWindowIcon size={12} aria-hidden="true" />
+                {preset.processes.filter(isFullPath).length} apps
+              </Chip>
+            ) : null}
+            <Chip>{durationShort(Math.round(total / 60_000))} session</Chip>
+          </p>
+        ) : null}
       </div>
       <div className="mt-auto pt-12">
         <FoldEarly gauntlet={gauntlet} />

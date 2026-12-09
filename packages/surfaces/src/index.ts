@@ -17,3 +17,4 @@ export { SpacesRoom } from "./spaces/spaces-room";
 export { LearnRoom } from "./learn/learn-room";
 export { InboxRoom } from "./inbox/inbox-room";
 export { LockdownRoom } from "./lockdown/lockdown-room";
+export { SettingsRoom } from "./settings/settings-room";

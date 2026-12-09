@@ -195,11 +195,12 @@ export interface SceneryPickerProps extends Omit<ComponentProps<"div">, "childre
 /**
  * Thumbnails grouped by set, each set with a ghost action to use it on every room. The chosen one
  * is ringed in ink with a gap the colour of the surface. Each set is a radio group: arrow keys move
- * the choice within it. Made to sit inside a Popover under a Popover.Header.
+ * the choice within it. Made to sit inside a Popover under a Popover.Header, four across; given a
+ * settings card's room it lays each set five across, so the largest set fills one row with no orphan.
  */
 export function SceneryPicker({ groups, value, onValueChange, onUseEverywhere, everywhereLabel = "Use on every room", className, ...props }: SceneryPickerProps) {
   return (
-    <div className={cn("flex flex-col", className)} {...props}>
+    <div className={cn("@container/picker flex flex-col", className)} {...props}>
       {groups.map((group) => {
         const chosen = group.choices.some((choice) => choice.id === value) ? value : "";
         return (
@@ -226,7 +227,7 @@ export function SceneryPicker({ groups, value, onValueChange, onUseEverywhere, e
               onValueChange={(next) => {
                 if (next) onValueChange(next);
               }}
-              className="grid grid-cols-4 gap-2 px-1"
+              className="grid grid-cols-4 gap-2 px-1 @min-picker-wide/picker:grid-cols-5"
             >
               {group.choices.map((choice) => (
                 <ToggleGroup.Item

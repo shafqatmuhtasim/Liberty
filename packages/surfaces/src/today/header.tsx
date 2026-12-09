@@ -11,9 +11,9 @@ import { TopBar } from "../shell/chrome";
 import { useShell } from "../shell/context";
 import { dateLine, greeting, hhmm, localDay, useNow } from "../shell/time";
 
-type Energy = Item<"check_in">["fields"]["energy"];
+export type Energy = Item<"check_in">["fields"]["energy"];
 
-const ENERGY: readonly { readonly value: Energy; readonly label: string; readonly short: string; readonly icon: ReactNode }[] = [
+export const ENERGY: readonly { readonly value: Energy; readonly label: string; readonly short: string; readonly icon: ReactNode }[] = [
   { value: "low_battery", label: "Low battery", short: "Low", icon: <BatteryLowIcon size={16} /> },
   { value: "normal", label: "Normal", short: "Normal", icon: <BatteryMediumIcon size={16} /> },
   { value: "full_send", label: "Full send", short: "Full send", icon: <BatteryFullIcon size={16} /> },
@@ -26,7 +26,7 @@ const ENERGY_LINE: Readonly<Record<Energy | "unset", string>> = {
   full_send: "Full send. Biggest, scariest thing first.",
 };
 
-const isEnergy = (value: string): value is Energy => ENERGY.some((option) => option.value === value);
+export const isEnergy = (value: string): value is Energy => ENERGY.some((option) => option.value === value);
 
 /** The day, the greeting and the energy you have, over the picture. Choosing energy writes today's check-in. */
 export function TodayHeader() {

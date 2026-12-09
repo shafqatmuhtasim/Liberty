@@ -255,6 +255,8 @@
   --shadow-floating: inset 0 0 0 1px rgb(24 24 27 / 0.1), 0 1px 1px rgb(24 24 27 / 0.04), 0 10px 30px -10px rgb(24 24 27 / 0.16);
   --shadow-hairline: inset 0 0 0 1px rgb(24 24 27 / 0.075);
   --shadow-rule: inset 0 1px 0 rgb(24 24 27 / 0.075);
+  /* The floor of a bar: a hairline along its foot, such as under a tab strip or a workbench header. */
+  --shadow-rule-bottom: inset 0 -1px 0 rgb(24 24 27 / 0.075);
   /* A panel flush in a frame: a hairline down its start edge. */
   --shadow-flush: inset 1px 0 0 rgb(24 24 27 / 0.075);
   /* The inset frame of the app: a ring and a faint lift. */
@@ -291,6 +293,11 @@
   --shadow-edge: inset 0 0 0 1px rgb(24 24 27 / 0.1);
   /* A chosen thumbnail: a gap the colour of the surface, then a 2px charcoal ring around it. */
   --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink);
+  /* A selected card (a Tile): a crisp 1.5px graphite rim drawn on its own edge (3.9:1 on white), a soft ambient
+     halo and the lift of a card under the hand. Quieter than a thumbnail's ring, unmistakable at a glance. */
+  --shadow-selected:
+    inset 0 0 0 1.5px rgb(24 24 27 / 0.55), 0 0 0 3px rgb(24 24 27 / 0.055), 0 1px 2px rgb(24 24 27 / 0.05),
+    0 6px 14px -6px rgb(24 24 27 / 0.12);
   --shadow-composer-focus:
     inset 0 0 0 1px rgb(24 24 27 / 0.22), 0 0 0 3.5px rgb(24 24 27 / 0.055), 0 2px 4px rgb(24 24 27 / 0.05),
     0 12px 32px -10px rgb(24 24 27 / 0.18);
@@ -407,6 +414,8 @@
   --drawer-shift: 1.5rem;
   --fade-top: 1.375rem;
   --fade-bottom: 0.625rem;
+  /* How far a sideways strip (a row of tabs) fades out at an edge where more is waiting. */
+  --fade-x: 1.75rem;
   --z-popover: 30;
   --z-drawer: 40;
   --z-takeover: 50;
@@ -417,14 +426,38 @@
   /* Widths: the docs column, its sidebar, and the command bar. */
   --container-docs: 60rem;
   --container-sidebar: 14.75rem;
+  /* The sidebar folded to a precision icon rail: one 44px rail button and its gutters. */
+  --container-sidebar-collapsed: 4.25rem;
   --container-palette: 38rem;
   --container-popover-sm: 21.25rem;
   --container-popover-md: 23.25rem;
+  /* A scenery picker at least this wide (a settings card, never a popover) lays each set five across, so none wraps. */
+  --container-picker-wide: 22rem;
   --container-drawer: 23.5rem;
   --container-rail: 4.25rem;
   --container-lock: 40rem;
-  --container-room: 68.75rem;
+  /* A scenic room's column (Today, Lockdown): generous and architectural on a wide screen. */
+  --container-room: 86rem;
   --container-room-narrow: 38rem;
+  /* A workbench (Spaces, Learn, Inbox, Settings): edge to edge up to a comfortable 1536px measure. */
+  --container-workbench: 96rem;
+  /* Under this width a workbench's two columns fold into one. */
+  --container-split: 56rem;
+  /* Liber's panel: the narrowest and the widest a drag can take it. */
+  --container-drawer-min: 21.25rem;
+  --container-drawer-max: 42.5rem;
+  /* A text area that grows with its words stops here and scrolls. */
+  --size-textarea-max: 26rem;
+  /* The switch: its slot, its lit thumb and how far the thumb travels, small and default. */
+  --size-switch-sm-width: 1.75rem;
+  --size-switch-sm-height: 1rem;
+  --size-switch-sm-thumb: 0.75rem;
+  --size-switch-width: 2.25rem;
+  --size-switch-height: 1.25rem;
+  --size-switch-thumb: 1rem;
+  --switch-thumb-inset: 0.125rem;
+  --switch-thumb-travel-sm: calc(var(--size-switch-sm-width) - var(--size-switch-sm-thumb) - 2 * var(--switch-thumb-inset));
+  --switch-thumb-travel: calc(var(--size-switch-width) - var(--size-switch-thumb) - 2 * var(--switch-thumb-inset));
   --size-well-pad: 0.1875rem;
   --meter-now-min: 4.5rem;
   --switch-inset: 0.1875rem;
@@ -451,6 +484,7 @@
   --scenery-narrow: 21.25rem;
 
   /* Liber's avatar: a squircle tile holding the three-petal mark, 56% of its width. */
+  --size-avatar-xs: 1.25rem;
   --size-avatar-sm: 1.5rem;
   --size-avatar-md: 2rem;
   --size-avatar-lg: 2.75rem;
@@ -637,6 +671,10 @@
   --blur-veil: 24px;
   --blur-rise: 4px;
 
+  /* Ruling: the dot grid of a drafting surface you pan and zoom (the skill tree), a 1px dot every 22px. */
+  --ruling-step: 1.375rem;
+  --ruling-dot: 1px;
+
   /* Texture: a film grain, used only inside a material (a pill, a well), never as a page overlay. */
   --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 
@@ -723,6 +761,7 @@
     --shadow-lifted: inset 0 0 0 1px rgb(24 24 27 / 0.65), 0 2px 4px rgb(24 24 27 / 0.06);
     --shadow-glass: 0 0 0 1px rgb(24 24 27 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.7);
     --shadow-edge: inset 0 0 0 1px rgb(24 24 27 / 0.55);
+    --shadow-selected: inset 0 0 0 2px var(--color-ink), 0 0 0 3px rgb(24 24 27 / 0.12), 0 2px 4px rgb(24 24 27 / 0.06);
   }
 }
 
@@ -833,6 +872,7 @@
   --shadow-floating: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 30px 60px -30px rgb(0 0 0 / 0.9);
   --shadow-hairline: inset 0 0 0 1px rgb(255 255 255 / 0.07);
   --shadow-rule: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --shadow-rule-bottom: inset 0 -1px 0 rgb(255 255 255 / 0.07);
   --shadow-flush: inset 1px 0 0 rgb(255 255 255 / 0.07);
   --shadow-frame: 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.04), 0 30px 80px -30px rgb(0 0 0 / 0.8);
   --shadow-check: inset 0 0 0 1.5px var(--color-control-line), inset 0 2px 3px rgb(0 0 0 / 0.5);
@@ -856,6 +896,8 @@
   --shadow-tooltip: 0 6px 16px -6px rgb(0 0 0 / 0.8);
   --shadow-edge: inset 0 0 0 1px rgb(255 255 255 / 0.12);
   --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink);
+  /* After dark a selected card keeps its luminous ring: a gap the colour of the card, a pale rim, a tight black drop. */
+  --shadow-selected: 0 0 0 2px var(--color-raised), 0 0 0 3.5px var(--color-ink), 0 8px 18px -8px rgb(0 0 0 / 0.7);
   --shadow-composer-focus:
     inset 0 0 0 1px rgb(255 255 255 / 0.26), 0 0 0 3.5px rgb(255 255 255 / 0.07), 0 26px 52px -24px rgb(0 0 0 / 0.92);
   --shadow-plate: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.6), 0 14px 30px -14px rgb(0 0 0 / 0.9);
