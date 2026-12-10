@@ -55,12 +55,13 @@ export async function compileBrief(sql: Sql, stream: StreamRef, at: number): Pro
   const events = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'event' AND lifecycle = 'live' ORDER BY fields ->> 'start' DESC, id DESC LIMIT 8`)).map(toItem);
   const tracks = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'skill_track' AND lifecycle = 'live' ORDER BY id LIMIT 6`)).map(toItem);
   const [learnSlots] = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'learn_slots' AND lifecycle = 'live' ORDER BY id LIMIT 1`)).map(toItem);
+  // Every memory, oldest first: none ever silently drops out, and the lines already sent keep their place.
   const memories = (
     await sql.rows<ItemRow>(
       `SELECT ${ITEM_COLUMNS} FROM items
        WHERE kind = 'note' AND lifecycle = 'live'
          AND (fields ->> 'title' LIKE 'Memory ·%' OR fields ->> 'title' LIKE 'Memory:%')
-       ORDER BY id DESC LIMIT 20`,
+       ORDER BY id`,
     )
   ).map(toItem);
 
