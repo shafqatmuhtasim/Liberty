@@ -1,5 +1,6 @@
+import { Dot } from "@liberty/ds";
 import type { LockdownStatus } from "@liberty/domain";
-import { ArrowClockwiseIcon, HeartbeatIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, CalendarBlankIcon, HeartbeatIcon } from "@phosphor-icons/react";
 import { Sep } from "../shell/parts";
 import type { LockdownConfig, LockdownHistoryEntry } from "../shell/settings-api";
 import type { SystemStatus } from "../shell/system";
@@ -8,18 +9,20 @@ import { Chip, Lamp, Panel, PanelHead } from "./instrument";
 import { durationShort, presetName } from "./presets";
 import type { Preset } from "./presets";
 
-type Verdict = "holding" | "completed" | "extended";
+type Verdict = "holding" | "completed" | "extended" | "broken_out";
 
 const VERDICT: Readonly<Record<Verdict, string>> = {
   holding: "Active",
   completed: "Completed",
   extended: "Extended",
+  broken_out: "Broken out",
 };
 
-/** What the ledger can say about an entry: the server marks a start "active" and never revisits it, so a passed end time is the verdict. */
+/** What the ledger can say about an entry. A session still marked active whose end time has passed held to the end. */
 function verdictOf(entry: LockdownHistoryEntry, now: number): Verdict {
   if (entry.outcome === "extended") return "extended";
   if (entry.outcome === "completed") return "completed";
+  if (entry.outcome === "broken_out") return "broken_out";
   return Date.parse(entry.until) > now ? "holding" : "completed";
 }
 
@@ -47,7 +50,7 @@ function dayWords(ms: number, now: number): string {
 /** One line of the ledger: when, what held, for how long, why, and how it ended. */
 function LedgerRow({ entry, presets, now }: { entry: LockdownHistoryEntry; presets: readonly Preset[]; now: number }) {
   const start = Date.parse(entry.startedAt);
-  const end = Date.parse(entry.until);
+  const end = Date.parse(entry.outcome === "broken_out" && entry.endedAt ? entry.endedAt : entry.until);
   const verdict = verdictOf(entry, now);
   return (
     <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1.5 border-t border-line px-5 py-3.5 first:border-t-0 @max-room-narrow/horizon:grid-cols-[minmax(0,1fr)_auto]">
@@ -59,13 +62,26 @@ function LedgerRow({ entry, presets, now }: { entry: LockdownHistoryEntry; prese
         <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
           <span className="truncate">{presetName(entry.preset, presets)}</span>
           <span className="shrink-0 text-label font-regular text-ink-3 tabular-nums">{durationShort(entry.minutes)}</span>
+          {entry.source === "schedule" ? (
+            <span className="inline-flex shrink-0 items-center gap-1 text-caption font-regular text-ink-3">
+              <CalendarBlankIcon size={12} aria-hidden="true" />
+              Scheduled
+            </span>
+          ) : null}
         </p>
         <p className="mt-0.5 truncate text-caption text-ink-3">{entry.why}</p>
       </div>
-      <Chip quiet={verdict !== "holding"}>
-        <Lamp on={verdict === "holding"} />
-        {VERDICT[verdict]}
-      </Chip>
+      {verdict === "broken_out" ? (
+        <Chip>
+          <Dot variant="attention" />
+          <span className="text-attention-text">{VERDICT[verdict]}</span>
+        </Chip>
+      ) : (
+        <Chip quiet={verdict !== "holding"}>
+          <Lamp on={verdict === "holding"} />
+          {VERDICT[verdict]}
+        </Chip>
+      )}
     </li>
   );
 }
@@ -92,6 +108,7 @@ export function HistoryTab({
   const extensions = history.length - sessions.length;
   const lockedMinutes = sessions.reduce((sum, entry) => sum + entry.minutes, 0);
   const finished = sessions.filter((entry) => verdictOf(entry, now) === "completed");
+  const brokenOut = sessions.filter((entry) => entry.outcome === "broken_out").length;
   const longest = sessions.reduce((max, entry) => Math.max(max, entry.minutes), 0);
   const offline = status === "pc_offline";
   const enforcers = offline ? [] : status.enforcers;
@@ -112,6 +129,12 @@ export function HistoryTab({
           <span>
             <b className="font-medium text-ink">{finished.length}</b> of {sessions.length} finished
           </span>
+          {brokenOut > 0 ? (
+            <>
+              <Sep />
+              <span>{brokenOut} broken out</span>
+            </>
+          ) : null}
           <Sep />
           <span>longest {durationShort(longest)}</span>
           {extensions > 0 ? (

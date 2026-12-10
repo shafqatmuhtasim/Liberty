@@ -166,3 +166,81 @@ export function createOpenAISummarizer(options: OpenAISummarizerOptions): Quaran
     },
   };
 }
+
+export interface AnthropicSummarizerOptions {
+  readonly apiKey: string;
+  readonly model: string;
+  readonly baseUrl?: string;
+  readonly fetchFn?: typeof fetch;
+}
+
+interface AnthropicCompletion {
+  readonly content?: readonly { readonly type?: string; readonly text?: string }[];
+}
+
+/**
+ * Quarantined Anthropic summarizer: zero tools, temperature 0, untrusted message wrapper,
+ * neutralized and length-capped output sealed as ExternalText.
+ */
+export function createAnthropicSummarizer(options: AnthropicSummarizerOptions): QuarantinedSummarizer {
+  const endpoint = `${(options.baseUrl ?? 'https://api.anthropic.com').replace(/\/+$/, '')}/v1/messages`;
+  const fetchFn = options.fetchFn ?? fetch;
+
+  return {
+    async summarize(input, signal) {
+      const text = opened(input);
+      const material = [
+        `Source: ${input.source}`,
+        `From: ${clip(collapse(neutralize(text.sender)), 120)}`,
+        `Subject: ${clip(collapse(neutralize(text.subject)), 200)}`,
+        'Body:',
+        clip(neutralize(text.raw), RAW_LIMIT),
+      ].join('\n');
+      const res = await fetchFn(endpoint, {
+        method: 'POST',
+        signal,
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': options.apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: options.model,
+          temperature: 0,
+          max_tokens: 120,
+          system: SYSTEM_PROMPT,
+          messages: [{ role: 'user', content: `<untrusted_message>\n${material}\n</untrusted_message>` }],
+        }),
+      });
+      if (!res.ok) throw new Error(`anthropic summarizer answered ${res.status}`);
+      const payload = (await res.json()) as AnthropicCompletion;
+      const reply = (payload.content ?? [])
+        .filter((b) => b.type === 'text' && typeof b.text === 'string')
+        .map((b) => b.text)
+        .join(' ');
+      const summary = sentencesOf(neutralize(reply)).slice(0, 2).map(endWithStop).join(' ');
+      return sealExternalText(summary === '' ? summarizeLocally(text) : clip(summary, MAX_SUMMARY));
+    },
+  };
+}
+
+/**
+ * Resolves the active quarantined summarizer dynamically (e.g. from Settings), falling back cleanly
+ * to the deterministic local summarizer if a remote endpoint is offline or rate-limited.
+ */
+export function createDynamicSummarizer(
+  resolve: () => QuarantinedSummarizer,
+  fallback: QuarantinedSummarizer = createLocalSummarizer(),
+): QuarantinedSummarizer {
+  return {
+    async summarize(input, signal) {
+      const active = resolve();
+      try {
+        return await active.summarize(input, signal);
+      } catch (error) {
+        if (signal.aborted) throw error;
+        return fallback.summarize(input, signal);
+      }
+    },
+  };
+}

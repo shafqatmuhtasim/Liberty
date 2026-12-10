@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
-import type { NonEmpty } from '@liberty/domain';
+import type { LockdownStatus, NonEmpty } from '@liberty/domain';
 import type { ModelBackend } from '@liberty/liber';
 import {
   createAgyAcpBackend,
@@ -9,6 +9,13 @@ import {
   createLocalCompanionBackend,
   createOpenAICompatibleBackend,
 } from '@liberty/liber';
+import {
+  createAnthropicSummarizer,
+  createDynamicSummarizer,
+  createLocalSummarizer,
+  createOpenAISummarizer,
+  type QuarantinedSummarizer,
+} from '@liberty/mirror';
 
 export type AiProviderMode = 'auto' | 'agy_acp' | 'anthropic' | 'gemini' | 'openai_compatible' | 'local';
 export type PersonaPreset = 'cofounder' | 'socratic' | 'calm' | 'terse' | 'custom';
@@ -73,9 +80,11 @@ export interface LockdownHistoryEntry {
   readonly preset: string;
   readonly startedAt: string;
   readonly until: string;
+  readonly endedAt?: string;
   readonly minutes: number;
   readonly why: string;
-  readonly outcome: 'completed' | 'active' | 'extended';
+  readonly outcome: 'completed' | 'active' | 'extended' | 'broken_out';
+  readonly source?: 'manual' | 'schedule' | 'liber';
 }
 
 export interface LockdownConfig {
@@ -84,11 +93,32 @@ export interface LockdownConfig {
   readonly history: readonly LockdownHistoryEntry[];
 }
 
+export type ConnectorSecretMap = Readonly<Record<string, string>>;
+
+export interface PublicConnectorField {
+  readonly key: string;
+  readonly label: string;
+  readonly placeholder: string;
+  readonly secret: boolean;
+  readonly requiredForLive: boolean;
+  readonly value: string;
+  readonly hasValue: boolean;
+  readonly preview: string;
+  readonly source: 'settings' | 'env' | 'none';
+}
+
+export interface PublicConnectorConfig {
+  readonly id: string;
+  readonly mode: 'live' | 'starter';
+  readonly fields: readonly PublicConnectorField[];
+}
+
 export interface StoredLibertySettings {
   readonly ai: StoredAiSettings;
   readonly persona: PersonaSettings;
   readonly inboxRules: readonly InboxRuleEntry[];
   readonly lockdown: LockdownConfig;
+  readonly connectorSecrets: ConnectorSecretMap;
 }
 
 export interface PublicSecretField {
@@ -139,11 +169,45 @@ export const PERSONA_PRESETS: Readonly<Record<Exclude<PersonaPreset, 'custom'>, 
 const DEFAULT_INBOX_RULES: readonly InboxRuleEntry[] = [
   { id: 'rule-client-now', name: 'Client & VIP direct messages', urgency: 'now', matchType: 'sender_vip', value: 'vip, client', connector: 'all', enabled: true },
   { id: 'rule-mention-now', name: 'Direct @mentions & review pings', urgency: 'now', matchType: 'mentions_me', value: '@me', connector: 'all', enabled: true },
+  { id: 'rule-urgent-tags-now', name: 'CI failures, security & urgent alerts', urgency: 'now', matchType: 'tag', value: 'ci_failed, security_alert, priority_urgent, site_down', connector: 'all', enabled: true },
   { id: 'rule-deadline-now', name: 'Deadlines & meetings within 12h', urgency: 'now', matchType: 'deadline_hours', value: '12', connector: 'gcal', enabled: true },
-  { id: 'rule-awaiting-soon', name: 'Threads awaiting my reply', urgency: 'soon', matchType: 'awaiting_me', value: 'reply needed', connector: 'gmail', enabled: true },
-  { id: 'rule-bugs-soon', name: 'Production bugs & checkout alerts', urgency: 'soon', matchType: 'keyword', value: 'bug, outage, refund, broken', connector: 'zitemaker', enabled: true },
+  { id: 'rule-awaiting-soon', name: 'Threads awaiting my reply', urgency: 'soon', matchType: 'awaiting_me', value: 'reply needed', connector: 'all', enabled: true },
+  { id: 'rule-bugs-soon', name: 'Production bugs & checkout alerts', urgency: 'soon', matchType: 'keyword', value: 'bug, outage, refund, broken, crash', connector: 'all', enabled: true },
   { id: 'rule-release-fyi', name: 'Release digests & community chatter', urgency: 'fyi', matchType: 'tag', value: 'digest, changelog, general', connector: 'discord', enabled: true },
 ];
+
+interface ConnectorFieldSpec {
+  readonly key: string;
+  readonly label: string;
+  readonly placeholder: string;
+  readonly secret: boolean;
+  readonly requiredForLive: boolean;
+}
+
+export const CONNECTOR_FIELD_SPECS: Readonly<Record<string, readonly ConnectorFieldSpec[]>> = {
+  github: [
+    { key: 'GITHUB_TOKEN', label: 'Personal access token', placeholder: 'ghp_… or github_pat_…', secret: true, requiredForLive: true },
+    { key: 'GITHUB_WEBHOOK_SECRET', label: 'Webhook secret', placeholder: 'Shared HMAC-SHA256 secret', secret: true, requiredForLive: false },
+  ],
+  zitemaker: [
+    { key: 'ZITEMAKER_API_URL', label: 'API base URL', placeholder: 'https://api.zitemaker.com', secret: false, requiredForLive: true },
+    { key: 'ZITEMAKER_API_KEY', label: 'API key', placeholder: 'zm_live_…', secret: true, requiredForLive: true },
+    { key: 'ZITEMAKER_WEBHOOK_SECRET', label: 'Webhook secret', placeholder: 'Shared HMAC-SHA256 secret', secret: true, requiredForLive: false },
+  ],
+  discord: [
+    { key: 'DISCORD_BOT_TOKEN', label: 'Bot token', placeholder: 'MTIz…', secret: true, requiredForLive: true },
+    { key: 'DISCORD_CHANNEL_IDS', label: 'Channel IDs', placeholder: '1234567890, 9876543210', secret: false, requiredForLive: false },
+    { key: 'DISCORD_USER_ID', label: 'Your Discord user ID', placeholder: 'For @mention detection', secret: false, requiredForLive: false },
+  ],
+  gmail: [
+    { key: 'GMAIL_ACCESS_TOKEN', label: 'OAuth access token', placeholder: 'ya29.…', secret: true, requiredForLive: true },
+  ],
+  gcal: [
+    { key: 'GCAL_ACCESS_TOKEN', label: 'OAuth access token', placeholder: 'ya29.…', secret: true, requiredForLive: true },
+  ],
+};
+
+const KNOWN_CONNECTOR_KEYS = new Set(Object.values(CONNECTOR_FIELD_SPECS).flatMap((specs) => specs.map((s) => s.key)));
 
 const DEFAULT_LOCKDOWN: LockdownConfig = {
   presets: [
@@ -243,6 +307,7 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
     },
     inboxRules: DEFAULT_INBOX_RULES,
     lockdown: DEFAULT_LOCKDOWN,
+    connectorSecrets: {},
   };
 }
 
@@ -255,8 +320,17 @@ export interface SettingsStore {
   getLockdownConfig(): LockdownConfig;
   setLockdownConfig(config: Partial<LockdownConfig>): LockdownConfig;
   appendLockHistory(entry: Omit<LockdownHistoryEntry, 'id'>): void;
+  /** Reconciles open/expired locks against active history rows so early gauntlet releases record `broken_out`. */
+  reconcileLockHistory(status: LockdownStatus, nowIso: string): boolean;
+  recordLockBreakout(nowIso: string, why?: string): void;
+  getConnectorSecret(name: string): string;
+  hasLiveConnectorSecret(connectorId: string): boolean;
+  publicConnectorsConfig(): readonly PublicConnectorConfig[];
+  updateConnectorSecrets(patch: unknown): readonly PublicConnectorConfig[];
   backends(): NonEmpty<ModelBackend>;
   backendNames(): readonly string[];
+  /** Quarantined tool-less summarizer wired to the configured AI provider, with deterministic local fallback. */
+  mirrorSummarizer(): QuarantinedSummarizer;
   personaPrompt(room?: string): string;
   testBackend(): Promise<{ readonly ok: boolean; readonly provider: string; readonly latencyMs: number; readonly message: string }>;
 }
@@ -515,7 +589,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
     },
 
     appendLockHistory(entry) {
-      const next: LockdownHistoryEntry = { ...entry, id: `hist-${Date.now()}` };
+      const next: LockdownHistoryEntry = { ...entry, id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` };
       state = {
         ...state,
         lockdown: {
@@ -526,8 +600,191 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
       persist();
     },
 
+    reconcileLockHistory(status, nowIso) {
+      const nowMs = Date.parse(nowIso);
+      if (!Number.isFinite(nowMs)) return false;
+      let changed = false;
+      const nextHistory = state.lockdown.history.map((entry): LockdownHistoryEntry => {
+        if (entry.outcome !== 'active') return entry;
+        const untilMs = Date.parse(entry.until);
+        if (!Number.isFinite(untilMs)) return entry;
+        if (untilMs <= nowMs) {
+          changed = true;
+          return { ...entry, outcome: 'completed', endedAt: entry.until };
+        }
+        // If the active lock was open before its scheduled end time (>60s early), it was broken out early via gauntlet/break-glass.
+        if (status.lock.state === 'open' && untilMs - nowMs > 60_000) {
+          changed = true;
+          const elapsedMins = Math.max(1, Math.round((nowMs - Date.parse(entry.startedAt)) / 60_000));
+          return {
+            ...entry,
+            outcome: 'broken_out',
+            endedAt: nowIso,
+            minutes: Number.isFinite(elapsedMins) ? Math.min(entry.minutes, elapsedMins) : entry.minutes,
+          };
+        }
+        return entry;
+      });
+      if (changed) {
+        state = { ...state, lockdown: { ...state.lockdown, history: nextHistory } };
+        persist();
+      }
+      return changed;
+    },
+
+    recordLockBreakout(nowIso, why) {
+      const nowMs = Date.parse(nowIso);
+      let updated = false;
+      const nextHistory = state.lockdown.history.map((entry): LockdownHistoryEntry => {
+        if (!updated && entry.outcome === 'active') {
+          updated = true;
+          const startedMs = Date.parse(entry.startedAt);
+          const elapsedMins = Number.isFinite(startedMs) && Number.isFinite(nowMs) ? Math.max(1, Math.round((nowMs - startedMs) / 60_000)) : entry.minutes;
+          return {
+            ...entry,
+            outcome: 'broken_out',
+            endedAt: nowIso,
+            minutes: Math.min(entry.minutes, elapsedMins),
+            ...(why ? { why: `${entry.why} (${why})` } : {}),
+          };
+        }
+        return entry;
+      });
+      if (updated) {
+        state = { ...state, lockdown: { ...state.lockdown, history: nextHistory } };
+        persist();
+      }
+    },
+
+    getConnectorSecret(name) {
+      const stored = state.connectorSecrets[name]?.trim();
+      if (stored) return stored;
+      return env[name]?.trim() ?? '';
+    },
+
+    hasLiveConnectorSecret(connectorId) {
+      const specs = CONNECTOR_FIELD_SPECS[connectorId] ?? [];
+      const required = specs.filter((s) => s.requiredForLive);
+      if (required.length === 0) return false;
+      return required.every((s) => Boolean((state.connectorSecrets[s.key]?.trim() || env[s.key]?.trim())));
+    },
+
+    publicConnectorsConfig() {
+      return Object.entries(CONNECTOR_FIELD_SPECS).map(([id, specs]): PublicConnectorConfig => {
+        const fields = specs.map((spec) => {
+          const fromSettings = state.connectorSecrets[spec.key]?.trim() ?? '';
+          const fromEnv = env[spec.key]?.trim() ?? '';
+          const effective = fromSettings || fromEnv;
+          const source: 'settings' | 'env' | 'none' = fromSettings ? 'settings' : fromEnv ? 'env' : 'none';
+          const masked = spec.secret ? maskKey(effective) : { hasApiKey: effective !== '', apiKeyPreview: effective };
+          return {
+            key: spec.key,
+            label: spec.label,
+            placeholder: spec.placeholder,
+            secret: spec.secret,
+            requiredForLive: spec.requiredForLive,
+            value: spec.secret ? '' : effective,
+            hasValue: masked.hasApiKey,
+            preview: masked.apiKeyPreview,
+            source,
+          };
+        });
+        const required = fields.filter((f) => f.requiredForLive);
+        const mode: 'live' | 'starter' = required.length > 0 && required.every((f) => f.hasValue) ? 'live' : 'starter';
+        return { id, mode, fields };
+      });
+    },
+
+    updateConnectorSecrets(patch) {
+      if (!isRecord(patch)) throw new TypeError('connector secrets patch must be an object');
+      const next: Record<string, string> = { ...state.connectorSecrets };
+      const applyRecord = (rec: Record<string, unknown>) => {
+        for (const [k, raw] of Object.entries(rec)) {
+          if (!KNOWN_CONNECTOR_KEYS.has(k) || typeof raw !== 'string') continue;
+          if (raw.startsWith('••••')) continue;
+          const trimmed = raw.trim();
+          if (trimmed === '') delete next[k];
+          else next[k] = trimmed;
+        }
+      };
+
+      if (isRecord(patch['values'])) {
+        applyRecord(patch['values']);
+      } else if (isRecord(patch['connectors'])) {
+        for (const value of Object.values(patch['connectors'])) {
+          if (isRecord(value)) applyRecord(value);
+        }
+      } else {
+        applyRecord(patch);
+      }
+
+      state = { ...state, connectorSecrets: next };
+      persist();
+      return Object.entries(CONNECTOR_FIELD_SPECS).map(([id, specs]): PublicConnectorConfig => {
+        const fields = specs.map((spec) => {
+          const fromSettings = state.connectorSecrets[spec.key]?.trim() ?? '';
+          const fromEnv = env[spec.key]?.trim() ?? '';
+          const effective = fromSettings || fromEnv;
+          const source: 'settings' | 'env' | 'none' = fromSettings ? 'settings' : fromEnv ? 'env' : 'none';
+          const masked = spec.secret ? maskKey(effective) : { hasApiKey: effective !== '', apiKeyPreview: effective };
+          return {
+            key: spec.key,
+            label: spec.label,
+            placeholder: spec.placeholder,
+            secret: spec.secret,
+            requiredForLive: spec.requiredForLive,
+            value: spec.secret ? '' : effective,
+            hasValue: masked.hasApiKey,
+            preview: masked.apiKeyPreview,
+            source,
+          };
+        });
+        const required = fields.filter((f) => f.requiredForLive);
+        const mode: 'live' | 'starter' = required.length > 0 && required.every((f) => f.hasValue) ? 'live' : 'starter';
+        return { id, mode, fields };
+      });
+    },
+
     backends: () => cachedBackends ?? rebuildBackends(),
     backendNames: () => cachedNames,
+
+    mirrorSummarizer() {
+      const local = createLocalSummarizer();
+      return createDynamicSummarizer(() => {
+        const { ai } = state;
+        const pickAnthropic = () =>
+          ai.anthropic.apiKey.trim() && ai.anthropic.model.trim()
+            ? createAnthropicSummarizer({ apiKey: ai.anthropic.apiKey.trim(), model: ai.anthropic.model.trim() })
+            : null;
+        const pickGemini = () =>
+          ai.gemini.apiKey.trim() && ai.gemini.model.trim()
+            ? createOpenAISummarizer({ url: GEMINI_OPENAI_URL, model: ai.gemini.model.trim(), apiKey: ai.gemini.apiKey.trim() })
+            : null;
+        const pickOpenAi = () => {
+          const url = ai.openaiCompatible.url.trim();
+          const model = ai.openaiCompatible.model.trim();
+          const apiKey = ai.openaiCompatible.apiKey.trim();
+          const isLocal = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\b/i.test(url);
+          if (!url || !model || (!apiKey && !isLocal)) return null;
+          return createOpenAISummarizer({ url, model, ...(apiKey ? { apiKey } : {}) });
+        };
+
+        switch (ai.provider) {
+          case 'anthropic':
+            return pickAnthropic() ?? local;
+          case 'gemini':
+            return pickGemini() ?? local;
+          case 'openai_compatible':
+            return pickOpenAi() ?? local;
+          case 'local':
+          case 'agy_acp':
+            return local;
+          case 'auto':
+          default:
+            return pickAnthropic() ?? pickGemini() ?? pickOpenAi() ?? local;
+        }
+      }, local);
+    },
 
     personaPrompt(room?: string): string {
       const { persona } = state;
@@ -595,5 +852,12 @@ function mergeStored(base: StoredLibertySettings, disk: Partial<StoredLibertySet
       schedules: Array.isArray(disk.lockdown?.schedules) ? disk.lockdown.schedules : base.lockdown.schedules,
       history: Array.isArray(disk.lockdown?.history) ? disk.lockdown.history : base.lockdown.history,
     },
+    connectorSecrets: isRecord(disk.connectorSecrets)
+      ? Object.fromEntries(
+          Object.entries(disk.connectorSecrets).filter(
+            (entry): entry is [string, string] => KNOWN_CONNECTOR_KEYS.has(entry[0]) && typeof entry[1] === 'string' && entry[1].trim() !== '',
+          ),
+        )
+      : base.connectorSecrets,
   };
 }

@@ -340,4 +340,17 @@ describe('Liberty 2.0 Liber brain upgrades: Anthropic, viewContext & persona iso
     );
     expect(textOf(events)).toContain('Socratic check — Lifetimes');
   });
+
+  it('executes one-click evening review, inbox metadata triage, and skill-graph architecting via tools', async () => {
+    const w = seeded();
+    const reviewEvents = await say(w, 'Run my evening review: summarize what I finished today');
+    expect(textOf(reviewEvents)).toContain('Evening review');
+    expect(textOf(reviewEvents)).toContain('Ship billing page');
+
+    const archEvents = await say(w, 'Architect a full skill graph for "Distributed Consensus"');
+    expect(of(archEvents, 'outcome')[0]?.outcome.kind).toBe('committed');
+    const createdTrack = [...w.items.values()].find((i) => i.kind === 'skill_track' && (i.fields as { goal?: string }).goal === 'Distributed Consensus');
+    expect(createdTrack).toBeDefined();
+    expect(textOf(archEvents)).toContain('Skill graph created — Distributed Consensus');
+  });
 });

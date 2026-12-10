@@ -16,6 +16,22 @@ export interface AgentPresence {
   readonly updatedAt: string;
 }
 
+/** The server's autonomous schedule runner: how many windows it watches, what it last armed and what opens next. */
+export interface LockdownScheduler {
+  readonly enabledCount: number;
+  readonly autoArmedCount: number;
+  readonly lastCheckAt: string | null;
+  readonly lastArmedAt: string | null;
+  readonly lastArmedSchedule: string | null;
+  readonly nextWindow: {
+    readonly scheduleId: string;
+    readonly name: string;
+    readonly presetId: string;
+    readonly startsAt: string;
+    readonly openNow: boolean;
+  } | null;
+}
+
 export interface SystemStatus {
   readonly ok: boolean;
   readonly at: string;
@@ -28,6 +44,7 @@ export interface SystemStatus {
     readonly guardConnected: boolean;
     readonly guardDevice: string | null;
     readonly lastReplicaAt: string | null;
+    readonly scheduler?: LockdownScheduler;
   };
   readonly connectors: readonly ConnectorStatus[];
   readonly agents: readonly AgentPresence[];
@@ -48,6 +65,30 @@ function connectorOf(raw: unknown): ConnectorStatus | null {
   return { id: raw["id"], mode: raw["mode"] === "live" ? "live" : "starter", cursor: textOrNull(raw["cursor"]), lastSyncAt: textOrNull(raw["lastSyncAt"]) };
 }
 
+const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+function schedulerOf(raw: unknown): LockdownScheduler | null {
+  if (!isObject(raw)) return null;
+  const next = raw["nextWindow"];
+  return {
+    enabledCount: count(raw["enabledCount"]),
+    autoArmedCount: count(raw["autoArmedCount"]),
+    lastCheckAt: textOrNull(raw["lastCheckAt"]),
+    lastArmedAt: textOrNull(raw["lastArmedAt"]),
+    lastArmedSchedule: textOrNull(raw["lastArmedSchedule"]),
+    nextWindow:
+      isObject(next) && typeof next["scheduleId"] === "string" && typeof next["startsAt"] === "string"
+        ? {
+            scheduleId: next["scheduleId"],
+            name: typeof next["name"] === "string" ? next["name"] : "",
+            presetId: typeof next["presetId"] === "string" ? next["presetId"] : "",
+            startsAt: next["startsAt"],
+            openNow: next["openNow"] === true,
+          }
+        : null,
+  };
+}
+
 function agentOf(raw: unknown): AgentPresence | null {
   if (!isObject(raw) || typeof raw["agent"] !== "string" || typeof raw["state"] !== "string" || !AGENT_STATES.has(raw["state"])) return null;
   return {
@@ -63,6 +104,7 @@ function parseStatus(raw: unknown): SystemStatus | null {
   if (!isObject(raw)) return null;
   const liber = isObject(raw["liber"]) ? raw["liber"] : {};
   const lockdown = isObject(raw["lockdown"]) ? raw["lockdown"] : {};
+  const scheduler = schedulerOf(lockdown["scheduler"]);
   return {
     ok: raw["ok"] === true,
     at: typeof raw["at"] === "string" ? raw["at"] : "",
@@ -72,6 +114,7 @@ function parseStatus(raw: unknown): SystemStatus | null {
       guardConnected: lockdown["guardConnected"] === true,
       guardDevice: textOrNull(lockdown["guardDevice"]),
       lastReplicaAt: textOrNull(lockdown["lastReplicaAt"]),
+      ...(scheduler ? { scheduler } : {}),
     },
     connectors: (Array.isArray(raw["connectors"]) ? raw["connectors"] : []).map(connectorOf).filter((each): each is ConnectorStatus => each !== null),
     agents: (Array.isArray(raw["agents"]) ? raw["agents"] : []).map(agentOf).filter((each): each is AgentPresence => each !== null),

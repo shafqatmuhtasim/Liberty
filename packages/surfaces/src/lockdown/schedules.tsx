@@ -4,6 +4,7 @@ import { CalendarPlusIcon, LightningIcon, MoonIcon, PlusIcon, TrashIcon } from "
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import type { LockdownConfig, LockdownSchedule } from "../shell/settings-api";
+import { useSystemStatus } from "../shell/system";
 import { hhmm } from "../shell/time";
 import { Chip, Lamp, Panel, PanelHead } from "./instrument";
 import { durationShort, presetName, startEdits, useTighten } from "./presets";
@@ -347,6 +348,7 @@ export function SchedulesTab({
   save: (patch: Partial<LockdownConfig>) => Promise<LockdownConfig>;
 }) {
   const schedules = config?.schedules ?? [];
+  const scheduler = useSystemStatus()?.lockdown.scheduler;
   const [saving, setSaving] = useState(false);
   const on = schedules.filter((schedule) => schedule.enabled).length;
   const weekly = schedules.filter((schedule) => schedule.enabled).reduce((sum, schedule) => sum + (spanMinutes(schedule) ?? 0) * schedule.days.length, 0);
@@ -385,7 +387,7 @@ export function SchedulesTab({
           line={
             schedules.length === 0
               ? "No schedules yet."
-              : `${String(on)} of ${String(schedules.length)} active · ${durationShort(weekly)}/week.`
+              : `${String(on)} of ${String(schedules.length)} active · ${durationShort(weekly)}/week${scheduler && scheduler.enabledCount > 0 ? " · Auto-arms on schedule" : ""}.`
           }
         />
         <div className="mt-3.5">

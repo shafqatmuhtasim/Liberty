@@ -6,6 +6,7 @@ import type {
   ConnectorId,
   DeviceId,
   EvidenceRef,
+  ExternalFacts,
   Instant,
   Item,
   KindName,
@@ -18,6 +19,7 @@ import type {
   StreamRef,
   TurnId,
   Urgency,
+  UrgencyRule,
 } from '@liberty/domain';
 import { clampRemoteTighten, nudgeGate, parseTighteningEdits, scoreUrgency, sealExternalText, unsealExternalText } from '@liberty/domain';
 import type { ModuleContract } from '@liberty/module-sdk';
@@ -272,15 +274,36 @@ function userPort(db: Db, kinds: KindRegistry): UserPort {
   };
 }
 
-function connectorPort(db: Db, def: Parameters<Engine['connector']>[0]): ConnectorPort {
+interface StoredCardFacts {
+  readonly mentionsMe?: boolean;
+  readonly senderLists?: readonly ('vip' | 'client')[];
+  readonly tags?: readonly string[];
+  readonly deadline?: Instant | null;
+  readonly awaitingMe?: boolean;
+}
+
+function connectorPort(
+  db: Db,
+  def: Parameters<Engine['connector']>[0],
+  resolveUrgencyRules?: (connector: ConnectorId, fallback: readonly UrgencyRule[]) => readonly UrgencyRule[],
+): ConnectorPort {
   return {
-    cursor: () => db.read(async (sql) => (await sql.rows<{ cursor: string | null }>('SELECT cursor FROM connector_state WHERE connector = $1', [def.id]))[0]?.cursor ?? null),
+    cursor: () =>
+      db.read(async (sql) => {
+        const cursor = (await sql.rows<{ cursor: string | null }>('SELECT cursor FROM connector_state WHERE connector = $1', [def.id]))[0]?.cursor ?? null;
+        if (cursor === 'starter:1') {
+          const [missing] = await sql.rows<{ n: string }>('SELECT count(*)::text AS n FROM mirror_cards WHERE source = $1 AND facts IS NULL', [def.id]);
+          if (Number(missing?.n ?? '0') > 0) return null;
+        }
+        return cursor;
+      }),
 
     ingest: (deltas, nextCursor) =>
       db.mutate(async (tx) => {
         const [state] = await tx.rows<{ config: unknown }>('SELECT config FROM connector_state WHERE connector = $1', [def.id]);
         const spaces = def.spaceMapping(state?.config ?? null);
         const at = now();
+        const rules = resolveUrgencyRules ? resolveUrgencyRules(def.id, def.urgencyRules) : def.urgencyRules;
         const needSummary = new Map<string, CardId>();
         for (const d of deltas) {
           const key = suppressionKey(tx, def.id, d.externalId);
@@ -290,14 +313,22 @@ function connectorPort(db: Db, def: Parameters<Engine['connector']>[0]): Connect
             if (gone) await forgetTx(tx, { kind: 'card', id: gone.id });
             continue;
           }
-          const scored = scoreUrgency(def.urgencyRules, d.facts, at);
+          const scored = scoreUrgency(rules, d.facts, at);
+          const storedFacts: StoredCardFacts = {
+            mentionsMe: d.facts.mentionsMe,
+            senderLists: d.facts.senderLists,
+            tags: d.facts.tags,
+            deadline: d.facts.deadline,
+            awaitingMe: d.facts.awaitingMe,
+          };
           const [card] = await tx.rows<{ id: CardId; summary: string | null }>(
-            `INSERT INTO mirror_cards (source, external_id, revision, route_key, space_id, sender, subject, urgency, rule, event, ref)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            `INSERT INTO mirror_cards (source, external_id, revision, route_key, space_id, sender, subject, urgency, rule, event, ref, facts)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
              ON CONFLICT (source, external_id) DO UPDATE SET
                summary = CASE WHEN mirror_cards.revision = EXCLUDED.revision THEN mirror_cards.summary END,
                revision = EXCLUDED.revision, route_key = EXCLUDED.route_key, space_id = EXCLUDED.space_id, sender = EXCLUDED.sender,
-               subject = EXCLUDED.subject, urgency = EXCLUDED.urgency, rule = EXCLUDED.rule, event = EXCLUDED.event, ref = EXCLUDED.ref
+               subject = EXCLUDED.subject, urgency = EXCLUDED.urgency, rule = EXCLUDED.rule, event = EXCLUDED.event, ref = EXCLUDED.ref,
+               facts = EXCLUDED.facts
              RETURNING id, summary`,
             [
               def.id,
@@ -311,6 +342,7 @@ function connectorPort(db: Db, def: Parameters<Engine['connector']>[0]): Connect
               scored.rule,
               d.event === null ? null : JSON.stringify(d.event),
               d.externalId,
+              JSON.stringify(storedFacts),
             ],
           );
           await tx.rows(
@@ -376,8 +408,15 @@ export interface DbConfig {
   readonly url: string;
   /** Login for role liber_ro. Defaults to `url` with the user swapped for liber_ro and no password. */
   readonly readOnlyUrl?: string;
+  /** Optional dynamic urgency-rule resolver so saved Inbox triage rules score incoming cards live. */
+  readonly resolveUrgencyRules?: (connector: ConnectorId, fallback: readonly UrgencyRule[]) => readonly UrgencyRule[];
 }
 export interface LibertyEngine extends Engine {
+  /** Deterministically re-scores all live mirror_cards using current rules and emits card deltas for changed rows. */
+  rescoreCards(
+    rulesFor: (connector: ConnectorId) => readonly UrgencyRule[],
+    at?: Instant,
+  ): Promise<{ readonly checked: number; readonly updated: number }>;
   close(): Promise<void>;
 }
 
@@ -426,11 +465,50 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
       return userPort(store, kinds);
     },
     liber: (ticket) => liberPort(store, kinds, ticket),
-    connector: (def) => connectorPort(store, def),
+    connector: (def) => connectorPort(store, def, db.resolveUrgencyRules),
     device: (auth) => {
       assertAuth(auth);
       return devicePort(store, auth);
     },
+    rescoreCards: (rulesFor, at = now()) =>
+      store.mutate(async (tx) => {
+        const rows = await tx.rows<{
+          id: CardId;
+          source: ConnectorId;
+          sender: string;
+          subject: string;
+          summary: string | null;
+          urgency: Urgency;
+          rule: string | null;
+          event: CalendarSpan | null;
+          facts: StoredCardFacts | null;
+          raw: string | null;
+        }>(
+          `SELECT c.id, c.source, c.sender, c.subject, c.summary, c.urgency, c.rule, c.event, c.facts, r.raw
+           FROM mirror_cards AS c
+           LEFT JOIN mirror_raw AS r ON r.card_id = c.id`,
+        );
+        let updated = 0;
+        for (const row of rows) {
+          const rules = rulesFor(row.source);
+          const stored = row.facts ?? {};
+          const facts: ExternalFacts = {
+            mentionsMe: stored.mentionsMe === true,
+            senderLists: Array.isArray(stored.senderLists) ? stored.senderLists : [],
+            tags: Array.isArray(stored.tags) ? stored.tags : [],
+            text: sealExternalText(`${row.sender}\n${row.subject}\n${row.raw ?? row.summary ?? ''}`),
+            deadline: stored.deadline ?? row.event?.start ?? null,
+            awaitingMe: stored.awaitingMe === true,
+          };
+          const scored = scoreUrgency(rules, facts, at);
+          if (scored.urgency !== row.urgency || scored.rule !== row.rule) {
+            await tx.rows('UPDATE mirror_cards SET urgency = $2, rule = $3 WHERE id = $1', [row.id, scored.urgency, scored.rule]);
+            tx.feed('card', row.id, 'upsert');
+            updated++;
+          }
+        }
+        return { checked: rows.length, updated };
+      }),
     close: () => store.close(),
   };
 }

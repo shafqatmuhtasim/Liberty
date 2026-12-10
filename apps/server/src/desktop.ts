@@ -27,6 +27,20 @@ export interface SystemStatus {
     readonly guardConnected: boolean;
     readonly guardDevice: string | null;
     readonly lastReplicaAt: string | null;
+    readonly scheduler?: {
+      readonly enabledCount: number;
+      readonly autoArmedCount: number;
+      readonly lastCheckAt: string | null;
+      readonly lastArmedAt: string | null;
+      readonly lastArmedSchedule: string | null;
+      readonly nextWindow: {
+        readonly scheduleId: string;
+        readonly name: string;
+        readonly presetId: string;
+        readonly startsAt: string;
+        readonly openNow: boolean;
+      } | null;
+    };
   };
   readonly connectors: readonly ConnectorStatus[];
   readonly agents: readonly AgentPresence[];

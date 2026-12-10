@@ -3,8 +3,9 @@ import { FunnelSimpleIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from "@phospho
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Empty, Tag } from "../shell/parts";
-import type { InboxRuleEntry } from "../shell/settings-api";
+import type { InboxRuleEntry, InboxRulesSaved } from "../shell/settings-api";
 import { SOURCE_META, URGENCIES, URGENCY, sourceLook } from "../shell/signals";
+import { refreshSystemStatus } from "../shell/system";
 import { WorkbenchSection } from "../shell/workbench";
 
 type MatchType = InboxRuleEntry["matchType"];
@@ -199,7 +200,7 @@ export function RulesTab({
 }: {
   rules: readonly InboxRuleEntry[];
   loading: boolean;
-  save: (next: readonly InboxRuleEntry[]) => Promise<readonly InboxRuleEntry[]>;
+  save: (next: readonly InboxRuleEntry[]) => Promise<InboxRulesSaved>;
   reload: () => Promise<void>;
 }) {
   const [adding, setAdding] = useState(false);
@@ -207,9 +208,11 @@ export function RulesTab({
 
   const persist = (next: readonly InboxRuleEntry[], done: string, undo?: readonly InboxRuleEntry[]) => {
     save(next)
-      .then(() => {
+      .then(({ rescored }) => {
+        const updated = rescored?.updated ?? 0;
+        if (updated > 0) void refreshSystemStatus();
         toast(
-          done,
+          updated > 0 ? `${done} · re-scored ${String(updated)} ${updated === 1 ? "card" : "cards"}` : done,
           undo
             ? {
                 action: {
@@ -299,7 +302,7 @@ export function RulesTab({
 
       <p className="-mt-4 flex items-start gap-1.5 px-1 text-caption text-ink-3">
         <ShieldCheckIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
-        Rules run on card metadata only, before any model sees the content.
+        Rules re-score live and incoming cards deterministically on metadata only.
       </p>
     </div>
   );

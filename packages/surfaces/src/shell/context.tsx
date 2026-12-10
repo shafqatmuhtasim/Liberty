@@ -144,9 +144,36 @@ function readDrawerWidth(): number {
   }
 }
 
+const DEEP_LINK_KEYS = ["room", "spotlight"] as const;
+const isActiveRoom = (value: string | null): value is ActiveRoom => value !== null && Object.hasOwn(ROOM_NAME, value);
+
+/** What the native tray or the Alt+Space hotkey asked for when it opened the app: `?room=inbox`, `?spotlight=1`. */
+function readDeepLink(): { readonly room: ActiveRoom | null; readonly spotlight: boolean } {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const room = params.get("room");
+    return { room: isActiveRoom(room) ? room : null, spotlight: params.get("spotlight") === "1" };
+  } catch {
+    return { room: null, spotlight: false };
+  }
+}
+
+/** Drops the deep-link params once read, so a reload lands plainly instead of opening the spotlight again. */
+function clearDeepLink() {
+  try {
+    const url = new URL(window.location.href);
+    if (!DEEP_LINK_KEYS.some((key) => url.searchParams.has(key))) return;
+    for (const key of DEEP_LINK_KEYS) url.searchParams.delete(key);
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // Best effort: a link that stays in the bar only reopens the same room.
+  }
+}
+
 /** What the frame around the rooms remembers: where you are, sidebar/drawer geometry, view context, and scenery. */
 export function ShellProvider({ children }: { children: ReactNode }) {
-  const [room, setRoom] = useState<ActiveRoom>("today");
+  const [deepLink] = useState(readDeepLink);
+  const [room, setRoom] = useState<ActiveRoom>(deepLink.room ?? "today");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("brain");
   const [spaceId, setSpaceId] = useState<SpaceId | null>(null);
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(readSidebarCollapsed);
@@ -157,7 +184,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [listening, setListening] = useState(false);
   const [scenes, setScenes] = useState(readScenes);
   const [asked, setAsked] = useState<Asked | null>(null);
-  const [spotlight, setSpotlight] = useState(false);
+  const [spotlight, setSpotlight] = useState(deepLink.spotlight);
   const [systemAsks, setSystemAsks] = useState(0);
   const [extraContext, setExtraContext] = useState<Partial<Omit<ViewContext, "room">>>({});
 
@@ -204,6 +231,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+
+  useEffect(clearDeepLink, []);
 
   // Global keyboard shortcuts: Ctrl+L / Cmd+L toggles Liber; Ctrl+\ / Cmd+\ toggles Sidebar.
   useEffect(() => {

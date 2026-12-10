@@ -9,8 +9,10 @@ import { createLiber } from '@liberty/liber';
 import { contract as agentsContract } from '@liberty/module-agents';
 import { contract as releasesContract } from '@liberty/module-releases';
 import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
+import { compileInboxRules } from './inbox-rules';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
+import type { LockdownScheduler } from './scheduler';
 import { seedInitialData, seedRichWorkbenchData } from './seed';
 import { createSettingsStore } from './settings';
 
@@ -45,21 +47,29 @@ const MODULE_BLOCKS: Readonly<Record<string, BlockSpec>> = Object.fromEntries(
   REGISTERED_MODULES.flatMap((mod) => Object.entries(mod.blocks ?? {}).map(([name, spec]) => [`${mod.id}/${name}`, spec])),
 );
 
-const url = await database();
-const engine = createEngine({ url }, REGISTERED_MODULES);
-const seedUser = engine.user(mintDeviceAuth('server-seed' as DeviceId));
-log(`seed: ${await seedInitialData(seedUser)}`);
-log(`workbench seed: ${await seedRichWorkbenchData(seedUser)}`);
-await configureConnectorSpaces(engine);
-const mirror = buildManagedMirror(engine, env);
-const initialSync = await mirror.syncAll();
-log(`mirror: synced ${initialSync.synced} connectors (${initialSync.summarized} cards summarized)`);
-
 const settingsPath =
   env['LIBERTY_SETTINGS_PATH'] ??
   join(env['LOCALAPPDATA'] ?? join(homedir(), '.local', 'share'), 'liberty-dev-data', 'settings.json');
 const settings = createSettingsStore({ filePath: settingsPath, env });
 log(`Liber backends: ${settings.backendNames().join(' → ')}`);
+
+const url = await database();
+const engine = createEngine(
+  {
+    url,
+    resolveUrgencyRules: (connector) => compileInboxRules(settings.getInboxRules(), connector),
+  },
+  REGISTERED_MODULES,
+);
+const seedUser = engine.user(mintDeviceAuth('server-seed' as DeviceId));
+log(`seed: ${await seedInitialData(seedUser)}`);
+log(`workbench seed: ${await seedRichWorkbenchData(seedUser)}`);
+await configureConnectorSpaces(engine);
+const mirror = buildManagedMirror(engine, env, settings);
+const initialSync = await mirror.syncAll();
+log(`mirror: synced ${initialSync.synced} connectors (${initialSync.summarized} cards summarized)`);
+const initialRescore = await engine.rescoreCards((connector) => compileInboxRules(settings.getInboxRules(), connector));
+if (initialRescore.updated > 0) log(`inbox rules: re-scored ${initialRescore.updated}/${initialRescore.checked} cards`);
 
 const here = dirname(fileURLToPath(import.meta.url));
 const defaultWebDist = resolve(here, '..', '..', 'web', 'dist');
@@ -69,6 +79,7 @@ if (staticDir) log(`serving built web app from ${staticDir}`);
 const authToken = env['LIBERTY_AUTH_TOKEN']?.trim() || undefined;
 if (authToken) log('bearer auth enabled (LIBERTY_AUTH_TOKEN)');
 
+let lockdownScheduler: LockdownScheduler | null = null;
 const extraOrigins = (env['LIBERTY_CORS_ORIGINS'] ?? '').split(',').map((o) => o.trim()).filter((o) => o !== '');
 const app = createServerApp({
   engine,
@@ -84,17 +95,38 @@ const app = createServerApp({
     const res = await mirror.syncAll();
     return { synced: res.synced, summarized: res.summarized };
   },
+  testConnector: (id) => mirror.testConnector(id),
   handleWebhook: async (connector, req) => {
     const res = await mirror.handleWebhook(connector, req);
     return { ingested: res.ingested, summarized: res.summarized };
   },
   connectorStatuses: () => mirror.statuses(),
   backendNames: () => settings.backendNames(),
+  onScheduler: (s) => {
+    lockdownScheduler = s;
+  },
   ...(authToken ? { authToken } : {}),
   ...(staticDir ? { staticDir } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],
   lockdown: env['LIBERTY_LOCKDOWN'] === 'relay' ? 'relay' : 'simulate',
 });
+
+// Autonomous weekly Lockdown scheduler (default every 20s; set LIBERTY_SCHEDULER_MS=0 to disable).
+const schedulerMs = Number(env['LIBERTY_SCHEDULER_MS'] ?? '20000');
+const runSchedulerTick = () => {
+  if (!lockdownScheduler) return;
+  void lockdownScheduler
+    .tick()
+    .then((res) => {
+      if (res.armed) log(`lockdown scheduler: auto-armed “${res.scheduleName}” until ${res.until}`);
+    })
+    .catch((err) => log(`lockdown scheduler failed: ${err instanceof Error ? err.message : String(err)}`));
+};
+if (Number.isFinite(schedulerMs) && schedulerMs >= 5_000) {
+  runSchedulerTick();
+}
+const schedulerTimer =
+  Number.isFinite(schedulerMs) && schedulerMs >= 5_000 ? setInterval(runSchedulerTick, schedulerMs) : null;
 
 // Optional background connector polling loop (default off in dev unless LIBERTY_MIRROR_POLL_MS > 0).
 const mirrorPollMs = Number(env['LIBERTY_MIRROR_POLL_MS'] ?? '0');
@@ -110,6 +142,7 @@ const hostname = env['HOST'] ?? '127.0.0.1';
 const server = serve({ fetch: app.fetch, port, hostname }, (info) => log(`listening on http://${hostname}:${info.port}/api/v1`));
 
 const shutdown = () => {
+  if (schedulerTimer) clearInterval(schedulerTimer);
   if (pollTimer) clearInterval(pollTimer);
   server.close();
   void engine.close().finally(() => process.exit(0));

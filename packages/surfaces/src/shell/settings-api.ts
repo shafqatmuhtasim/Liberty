@@ -100,7 +100,78 @@ export interface LockdownHistoryEntry {
   readonly until: string;
   readonly minutes: number;
   readonly why: string;
-  readonly outcome: "completed" | "active" | "extended";
+  readonly outcome: "completed" | "active" | "extended" | "broken_out";
+  readonly endedAt?: string;
+  readonly source?: "manual" | "schedule" | "liber";
+}
+
+export interface InboxRulesSaved {
+  readonly rules: readonly InboxRuleEntry[];
+  /** Live cards the server checked and re-scored against the new rules. */
+  readonly rescored?: { readonly checked: number; readonly updated: number };
+}
+
+export interface PublicConnectorField {
+  readonly key: string;
+  readonly label: string;
+  readonly placeholder: string;
+  readonly secret: boolean;
+  readonly requiredForLive: boolean;
+  readonly value: string;
+  readonly hasValue: boolean;
+  readonly preview: string;
+  readonly source: "settings" | "env" | "none";
+}
+
+export interface PublicConnectorConfig {
+  readonly id: string;
+  readonly mode: "live" | "starter";
+  readonly fields: readonly PublicConnectorField[];
+}
+
+export interface ConnectorTestResult {
+  readonly ok: boolean;
+  readonly id: string;
+  readonly mode: "live" | "starter";
+  readonly latencyMs: number;
+  readonly message: string;
+}
+
+export type BriefKind = "morning" | "afternoon" | "evening";
+
+export interface DailyBrief {
+  readonly kind: BriefKind;
+  readonly at: string;
+  readonly day: string;
+  readonly headline: string;
+  readonly priorities: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly state: string;
+    readonly due: string | null;
+    readonly carried: boolean;
+    readonly spaceName: string | null;
+  }[];
+  readonly tasks: { readonly open: number; readonly doing: number; readonly done: number; readonly carried: number; readonly micro: number };
+  readonly habits: { readonly doneToday: number; readonly total: number; readonly remaining: readonly string[] };
+  readonly inbox: { readonly total: number; readonly now: number; readonly soon: number; readonly fyi: number; readonly bySource: Readonly<Record<string, number>> };
+  readonly learn: {
+    readonly activeTrackGoal: string | null;
+    readonly trackId: string | null;
+    readonly masteredCount: number;
+    readonly totalSubskills: number;
+    readonly dueCount: number;
+    readonly nextSubskill: string | null;
+  };
+  readonly lockdown: {
+    readonly locked: boolean;
+    readonly activePreset: string | null;
+    readonly until: string | null;
+    readonly completed7d: number;
+    readonly brokenOut7d: number;
+    readonly nextWindow: { readonly name: string; readonly startsAt: string; readonly openNow: boolean } | null;
+  };
+  readonly checkIn: { readonly loggedToday: boolean; readonly energy: string | null; readonly mood: number | null };
 }
 
 export interface LockdownConfig {
@@ -178,12 +249,37 @@ export async function fetchInboxRules(): Promise<readonly InboxRuleEntry[]> {
   return res.rules;
 }
 
-export async function saveInboxRules(rules: readonly InboxRuleEntry[]): Promise<readonly InboxRuleEntry[]> {
-  const res = await jsonRequest<{ readonly rules: readonly InboxRuleEntry[] }>("/api/v1/inbox/rules", {
+export function saveInboxRules(rules: readonly InboxRuleEntry[]): Promise<InboxRulesSaved> {
+  return jsonRequest<InboxRulesSaved>("/api/v1/inbox/rules", {
     method: "PUT",
     body: JSON.stringify({ rules }),
   });
-  return res.rules;
+}
+
+export async function fetchConnectorConfigs(): Promise<readonly PublicConnectorConfig[]> {
+  const res = await jsonRequest<{ readonly connectors: readonly PublicConnectorConfig[] }>("/api/v1/connectors/config");
+  return res.connectors;
+}
+
+/** Saves connector values by key. A masked preview leaves the saved value alone; an empty string clears it. */
+export async function saveConnectorSecrets(values: Readonly<Record<string, string>>): Promise<readonly PublicConnectorConfig[]> {
+  const res = await jsonRequest<{ readonly connectors: readonly PublicConnectorConfig[] }>("/api/v1/connectors/config", {
+    method: "PUT",
+    body: JSON.stringify({ values }),
+  });
+  void refreshSystemStatus();
+  return res.connectors;
+}
+
+export function testConnector(id: string): Promise<ConnectorTestResult> {
+  return jsonRequest<ConnectorTestResult>(`/api/v1/connectors/${encodeURIComponent(id)}/test`, {
+    method: "POST",
+    body: "{}",
+  });
+}
+
+export function fetchDailyBrief(kind?: "morning" | "evening"): Promise<DailyBrief> {
+  return jsonRequest<DailyBrief>(kind ? `/api/v1/brief?kind=${kind}` : "/api/v1/brief");
 }
 
 export function fetchLockdownConfig(): Promise<LockdownConfig> {
@@ -259,12 +355,63 @@ export function useInboxRules() {
 
   const save = useCallback(async (next: readonly InboxRuleEntry[]) => {
     setRules(next);
-    const persisted = await saveInboxRules(next);
-    setRules(persisted);
-    return persisted;
+    const saved = await saveInboxRules(next);
+    setRules(saved.rules);
+    return saved;
   }, []);
 
   return { rules, loading, reload, save };
+}
+
+/** Every connector's fields as the server holds them, masked. Saving flips the rail's Starter or Live at once. */
+export function useConnectorConfigs() {
+  const [configs, setConfigs] = useState<readonly PublicConnectorConfig[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    try {
+      setConfigs(await fetchConnectorConfigs());
+    } catch {
+      // Keep the last known fields when offline.
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const save = useCallback(async (values: Readonly<Record<string, string>>) => {
+    const next = await saveConnectorSecrets(values);
+    setConfigs(next);
+    return next;
+  }, []);
+
+  return { configs, loading, reload, save };
+}
+
+/** The server's brief for today, asked again whenever `kind` or `nonce` moves. */
+export function useDailyBrief(kind?: "morning" | "evening", nonce = 0) {
+  const [state, setState] = useState<{ readonly brief: DailyBrief | null; readonly loading: boolean; readonly failed: boolean }>({ brief: null, loading: true, failed: false });
+
+  useEffect(() => {
+    let live = true;
+    setState((last) => ({ ...last, loading: true }));
+    fetchDailyBrief(kind)
+      .then((brief) => {
+        if (live) setState({ brief, loading: false, failed: false });
+      })
+      .catch(() => {
+        if (live) setState((last) => ({ brief: last.brief, loading: false, failed: true }));
+      });
+    return () => {
+      live = false;
+    };
+  }, [kind, nonce]);
+
+  return state;
 }
 
 export function useLockdownConfig() {

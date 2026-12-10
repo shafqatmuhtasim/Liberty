@@ -25,11 +25,15 @@ import type {
   UserInput,
 } from '@liberty/domain';
 import { clampRemoteTighten, METRICS, parseTighteningEdits } from '@liberty/domain';
-import type { DeviceAuth, Engine, TurnTicket, UserPort } from '@liberty/engine';
+import type { DeviceAuth, Engine, LibertyEngine, TurnTicket, UserPort } from '@liberty/engine';
 import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
+import { buildDailyBrief } from './brief';
 import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFrame, type SystemStatus } from './desktop';
+import { compileInboxRules } from './inbox-rules';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
+import type { ConnectorTestResult } from './mirror';
+import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
 import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
 
 export interface ServerDeps {
@@ -37,6 +41,8 @@ export interface ServerDeps {
   readonly liber: Liber;
   /** Runs registered external connectors via packages/mirror and returns synced/summarized counts. */
   readonly syncMirror?: () => Promise<{ readonly synced: number; readonly summarized: number }>;
+  /** Tests connectivity for one connector (live API probe or starter sync check). */
+  readonly testConnector?: (connector: string) => Promise<ConnectorTestResult>;
   /** Verifies and ingests a signed external webhook payload into packages/mirror. */
   readonly handleWebhook?: (
     connector: string,
@@ -54,6 +60,8 @@ export interface ServerDeps {
   readonly staticDir?: string;
   /** Optional shared desktop hub (defaults to an internal instance). */
   readonly desktopHub?: DesktopHub;
+  /** Optional callback receiving the autonomous Lockdown scheduler so hosts can run periodic ticks. */
+  readonly onScheduler?: (scheduler: LockdownScheduler) => void;
   /** Browser origins allowed to call the API. Defaults to the local Vite dev server. */
   readonly corsOrigins?: readonly string[];
   /** `simulate` applies relayed tightening to the status itself, for dev runs with no PC guard attached. */
@@ -247,8 +255,74 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     await next();
   });
 
+  const settledLockdown = (): LockdownStatus => {
+    const at = now();
+    const current = settle(lockdown, at);
+    lockdown = current;
+    settings.reconcileLockHistory(current, at);
+    return current;
+  };
+
+  const tighten = async (user: UserPort, raw: unknown, source: 'manual' | 'schedule' | 'liber' = 'manual') => {
+    const parsed = parseTighteningEdits(raw);
+    if ('issues' in parsed) return bad(parsed.issues.join('; '));
+    const at = now();
+    const edits: NonEmpty<TighteningEdit> = clampRemoteTighten(parsed, at);
+    for (const edit of edits) {
+      if (edit.edit === 'lock.start') {
+        const mins = Math.max(1, Math.round((Date.parse(edit.until) - Date.parse(at)) / 60_000));
+        settings.appendLockHistory({
+          preset: edit.preset,
+          startedAt: at,
+          until: edit.until,
+          minutes: mins,
+          why: edit.why ?? 'Manual session',
+          outcome: 'active',
+          source,
+        });
+      } else if (edit.edit === 'lock.extend') {
+        const mins = Math.max(1, Math.round((Date.parse(edit.until) - Date.parse(at)) / 60_000));
+        settings.appendLockHistory({
+          preset: lockdown.lock.state === 'locked' ? lockdown.lock.preset : 'focus',
+          startedAt: at,
+          until: edit.until,
+          minutes: mins,
+          why: 'Extended active lock',
+          outcome: 'extended',
+          source,
+        });
+      }
+    }
+    const relayed = await user.relayTighten(edits);
+    const delivered = desktop.push({ type: 'remote_tighten', edits });
+    if (delivered > 0) {
+      return { result: 'applied' as const, status: settle(lockdown, at) };
+    }
+    if (deps.lockdown === 'relay') return { result: relayed, status: settle(lockdown, at) };
+    lockdown = applyTightening(lockdown, edits, at);
+    await engine.device(mintDeviceAuth('dev-guard' as DeviceId)).replicateLockdown(lockdown);
+    hub.poke();
+    return { result: 'applied' as const, status: lockdown };
+  };
+
+  const scheduler = createLockdownScheduler({
+    getConfig: () => settings.getLockdownConfig(),
+    getLockdown: () => settledLockdown(),
+    onTick: (at) => {
+      const current = settle(lockdown, at);
+      lockdown = current;
+      settings.reconcileLockHistory(current, at);
+    },
+    arm: async (edits) => {
+      const user = engine.user(mintDeviceAuth('server-scheduler' as DeviceId));
+      await tighten(user, edits, 'schedule');
+    },
+  });
+  deps.onScheduler?.(scheduler);
+
   app.get('/api/v1/system', (c) => {
     const resolvedBackends = typeof deps.backendNames === 'function' ? deps.backendNames() : (deps.backendNames ?? settings.backendNames());
+    const sched = scheduler.status(nowDate());
     const status: SystemStatus = {
       ok: true,
       at: now(),
@@ -261,6 +335,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         guardConnected: desktop.guardConnected,
         guardDevice: desktop.guardDevice,
         lastReplicaAt: desktop.lastReplicaAt,
+        scheduler: sched,
       },
       connectors: deps.connectorStatuses?.() ?? [],
       agents: desktop.agents(nowDate().getTime()),
@@ -279,47 +354,65 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return c.json(await settings.testBackend());
   });
 
+  app.get('/api/v1/connectors/config', (c) => c.json({ connectors: settings.publicConnectorsConfig() }));
+
+  app.put('/api/v1/connectors/config', async (c) => {
+    const updated = settings.updateConnectorSecrets(await body(c));
+    return c.json({ connectors: updated });
+  });
+
+  app.post('/api/v1/connectors/:id/test', async (c) => {
+    const id = c.req.param('id');
+    if (!deps.testConnector) return c.json({ error: 'connectors are not configured' }, 501);
+    const result = await deps.testConnector(id);
+    hub.poke();
+    return c.json(result);
+  });
+
   app.get('/api/v1/inbox/rules', (c) => c.json({ rules: settings.getInboxRules() }));
 
   app.put('/api/v1/inbox/rules', async (c) => {
     const b = obj(await body(c), 'body');
     if (!Array.isArray(b['rules'])) bad('rules must be an array');
     const saved = settings.setInboxRules(b['rules'] as readonly InboxRuleEntry[]);
-    return c.json({ rules: saved });
+    let rescored = { checked: 0, updated: 0 };
+    const maybeEngine = engine as Partial<LibertyEngine>;
+    if (typeof maybeEngine.rescoreCards === 'function') {
+      rescored = await maybeEngine.rescoreCards((connector) => compileInboxRules(saved, connector), now());
+      if (rescored.updated > 0) hub.poke();
+    }
+    return c.json({ rules: saved, rescored });
   });
 
-  app.get('/api/v1/lockdown/config', (c) => c.json(settings.getLockdownConfig()));
+  app.get('/api/v1/lockdown/config', (c) => {
+    settledLockdown();
+    return c.json(settings.getLockdownConfig());
+  });
 
   app.put('/api/v1/lockdown/config', async (c) => {
     const b = obj(await body(c), 'body');
     const saved = settings.setLockdownConfig(b as Partial<LockdownConfig>);
+    await scheduler.tick(nowDate());
     return c.json(saved);
   });
 
-  const tighten = async (user: UserPort, raw: unknown) => {
-    const parsed = parseTighteningEdits(raw);
-    if ('issues' in parsed) return bad(parsed.issues.join('; '));
-    const at = now();
-    const edits: NonEmpty<TighteningEdit> = clampRemoteTighten(parsed, at);
-    for (const edit of edits) {
-      if (edit.edit === 'lock.start') {
-        const mins = Math.max(1, Math.round((Date.parse(edit.until) - Date.parse(at)) / 60_000));
-        settings.appendLockHistory({ preset: edit.preset, startedAt: at, until: edit.until, minutes: mins, why: edit.why ?? 'Manual session', outcome: 'active' });
-      } else if (edit.edit === 'lock.extend') {
-        const mins = Math.max(1, Math.round((Date.parse(edit.until) - Date.parse(at)) / 60_000));
-        settings.appendLockHistory({ preset: lockdown.lock.state === 'locked' ? lockdown.lock.preset : 'focus', startedAt: at, until: edit.until, minutes: mins, why: 'Extended active lock', outcome: 'extended' });
-      }
-    }
-    const relayed = await user.relayTighten(edits);
-    const delivered = desktop.push({ type: 'remote_tighten', edits });
-    if (delivered > 0) {
-      return { result: 'applied' as const, status: settle(lockdown, at) };
-    }
-    if (deps.lockdown === 'relay') return { result: relayed, status: settle(lockdown, at) };
-    lockdown = applyTightening(lockdown, edits, at);
-    await engine.device(mintDeviceAuth('dev-guard' as DeviceId)).replicateLockdown(lockdown);
-    return { result: 'applied' as const, status: lockdown };
-  };
+  app.post('/api/v1/lockdown/scheduler/tick', async (c) => {
+    const result = await scheduler.tick(nowDate());
+    return c.json({ ...result, status: scheduler.status(nowDate()), lockdown: settledLockdown() });
+  });
+
+  app.get('/api/v1/brief', async (c) => {
+    const brief = await buildDailyBrief({
+      user: c.var.user,
+      lockdown: settledLockdown(),
+      lockdownConfig: settings.getLockdownConfig(),
+      scheduler: scheduler.status(nowDate()),
+      agents: desktop.agents(nowDate().getTime()),
+      nowDate: nowDate(),
+      ...(c.req.query('kind') ? { kind: c.req.query('kind') } : {}),
+    });
+    return c.json(brief);
+  });
 
   const turn = (c: Context<Env>, ticket: TurnTicket, turnContext?: TurnContext) =>
     streamSSE(
@@ -451,6 +544,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         const rawStatus = b['status'];
         if (!isLockdownStatus(rawStatus)) return bad('status.lock is invalid');
         lockdown = rawStatus;
+        settings.reconcileLockHistory(rawStatus, at);
         desktop.recordReplica(c.var.deviceId, at);
         await engine.device(c.var.auth).replicateLockdown(rawStatus);
         hub.poke();
@@ -511,7 +605,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   app.post('/api/v1/confirm', async (c) => {
     const intent = obj(await body(c), 'intent');
     if (intent['do'] === 'lock.tighten') {
-      await tighten(c.var.user, intent['edits']);
+      await tighten(c.var.user, intent['edits'], 'liber');
       return c.json({ applied: true });
     }
     if (typeof intent['do'] !== 'string' || !CONFIRMABLE.has(intent['do'])) bad('unknown intent');
@@ -576,16 +670,39 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return c.json(await c.var.user.metric(name as MetricName, days));
   });
 
-  app.get('/api/v1/lockdown/status', (c) => c.json(settle(lockdown, now())));
+  app.get('/api/v1/lockdown/status', (c) => c.json(settledLockdown()));
 
-  app.post('/api/v1/lockdown/tighten', async (c) => c.json(await tighten(c.var.user, obj(await body(c), 'body')['edits'])));
+  app.post('/api/v1/lockdown/tighten', async (c) => c.json(await tighten(c.var.user, obj(await body(c), 'body')['edits'], 'manual')));
+
+  /**
+   * Simulated early unlock after gauntlet completion (strictly refused in `relay` mode where
+   * `liberty-guard` on the PC is the sole authority and remote loosening is impossible).
+   */
+  app.post('/api/v1/lockdown/release', async (c) => {
+    if (deps.lockdown === 'relay') {
+      return c.json({ error: 'cannot release lock remotely in relay mode; complete the gauntlet on the PC guard' }, 403);
+    }
+    const b = obj(await body(c), 'body');
+    if (b['confirmGauntlet'] !== true) bad('confirmGauntlet must be true');
+    const at = now();
+    const current = settledLockdown();
+    if (current.lock.state === 'locked') {
+      settings.recordLockBreakout(at, typeof b['reason'] === 'string' && b['reason'].trim() ? b['reason'].trim() : 'Gauntlet unlock');
+      lockdown = { ...OPEN_STATUS, enforcers: current.enforcers };
+      await engine.device(mintDeviceAuth('dev-guard' as DeviceId)).replicateLockdown(lockdown);
+      hub.poke();
+    }
+    return c.json({ ok: true, status: lockdown });
+  });
 
   /** The PC guard pushes its own status here; the guard stays the owner, this is the replica. */
   app.put('/api/v1/lockdown/replica', async (c) => {
     const status = obj(await body(c), 'status') as unknown as LockdownStatus;
     if (!isLockdownStatus(status)) bad('status.lock is invalid');
+    const at = now();
     lockdown = status;
-    desktop.recordReplica(c.var.deviceId, now());
+    settings.reconcileLockHistory(status, at);
+    desktop.recordReplica(c.var.deviceId, at);
     await engine.device(c.var.auth).replicateLockdown(status);
     hub.poke();
     return c.json({ ok: true });

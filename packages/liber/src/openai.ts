@@ -105,13 +105,22 @@ export function createOpenAICompatibleBackend(options: OpenAICompatibleOptions):
           signal,
           body: JSON.stringify({ model: options.model, messages, tools: WIRE_TOOLS, stream: true, temperature: request.gear === 'deep' ? 0.5 : 0.3 }),
         });
-        if (!res.ok || !res.body) throw new Error(`model endpoint answered ${res.status}`);
+        if (!res.ok || !res.body) {
+          const detail = await res.text().catch(() => '');
+          throw new Error(`model endpoint answered ${res.status}${detail ? `: ${detail.slice(0, 160)}` : ''}`);
+        }
 
         let text = '';
         const calls: { id: string; name: string; arguments: string }[] = [];
         for await (const data of sseData(res.body)) {
           if (data === '[DONE]') break;
-          const delta = (JSON.parse(data) as Chunk).choices?.[0]?.delta;
+          let parsed: Chunk;
+          try {
+            parsed = JSON.parse(data) as Chunk;
+          } catch {
+            continue;
+          }
+          const delta = parsed.choices?.[0]?.delta;
           if (delta?.content) {
             text += delta.content;
             yield { ev: 'text', delta: delta.content };

@@ -318,13 +318,122 @@ async function* startTask(turn: Turn, text: string): AsyncGenerator<string, void
 
 async function* lockIn(turn: Turn, text: string): AsyncGenerator<string, void, undefined> {
   const minutes = parseMinutes(text);
+  const t = text.toLowerCase();
+  const preset = /\b(?:bedtime|sleep|night)\b/.test(t) ? 'bedtime' : /\b(?:writ(?:e|ing)|draft|docs?)\b/.test(t) ? 'writing' : 'focus';
   const until = new Date(turn.now.getTime() + minutes * 60_000);
   const note = await turn.call('draft', {
-    intent: { do: 'lock.tighten', edits: [{ edit: 'lock.start', preset: 'focus', until: until.toISOString(), why: `Focus block: ${minutes} min` }] },
+    intent: { do: 'lock.tighten', edits: [{ edit: 'lock.start', preset, until: until.toISOString(), why: `Focus block: ${minutes} min` }] },
   });
   yield note.startsWith('drafted')
-    ? `Here is a ${minutes}-minute focus lock until ${clock(until)}. Accept the card and I will hold the line.`
+    ? `Here is a ${minutes}-minute ${preset} lock until ${clock(until)}. Accept the card and I will hold the line.`
     : 'I can’t draft a lock from this conversation. Start one from Lockdown and it will hold just the same.';
+}
+
+async function* triageInbox(turn: Turn): AsyncGenerator<string, void, undefined> {
+  const rows =
+    parseTsv(
+      await turn.call('sql', {
+        query: "SELECT id, source, space_id, urgency, rule FROM vfs.cards ORDER BY CASE urgency WHEN 'now' THEN 0 WHEN 'soon' THEN 1 ELSE 2 END, id DESC",
+      }),
+    ) ?? [];
+  if (rows.length === 0) {
+    yield 'Your inbox is clear — zero cards waiting across connected mirrors.';
+    return;
+  }
+  const nowCards = rows.filter((r) => r['urgency'] === 'now');
+  const soonCards = rows.filter((r) => r['urgency'] === 'soon');
+  const fyiCards = rows.filter((r) => r['urgency'] === 'fyi');
+  const bySource = new Map<string, number>();
+  const byRule = new Map<string, number>();
+  for (const r of rows) {
+    const src = r['source'] ?? 'unknown';
+    bySource.set(src, (bySource.get(src) ?? 0) + 1);
+    if (r['rule']) byRule.set(r['rule'], (byRule.get(r['rule']) ?? 0) + 1);
+  }
+  const sourceSummary = [...bySource.entries()].map(([src, n]) => `**${src}** (${n})`).join(', ');
+  const ruleSummary = [...byRule.entries()]
+    .slice(0, 4)
+    .map(([rule, n]) => `- **${rule}** — ${n} card${n === 1 ? '' : 's'}`)
+    .join('\n');
+  yield `### Inbox metadata triage\n`;
+  yield `**${nowCards.length} Now** · **${soonCards.length} Soon** · **${fyiCards.length} FYI** across ${sourceSummary}.\n\n`;
+  if (ruleSummary) yield `### Active rules firing\n${ruleSummary}\n\n`;
+  if (nowCards.length > 0) {
+    const first = nowCards[0]!;
+    yield `Pull in the **${first['source'] ?? 'top'}** Now card first${first['rule'] ? ` (matched *${first['rule']}*)` : ''} — I have not read any unpulled card text.`;
+  } else {
+    yield 'Nothing is marked **Now**. Batch the **Soon** queue in one pass, or tighten a rule in **Inbox → Rules**.';
+  }
+}
+
+async function* eveningReview(turn: Turn): AsyncGenerator<string, void, undefined> {
+  const [spaces, tasks, habits] = [await turn.spaces(), await turn.tasks(), await turn.habits()];
+  const done = tasks.filter((t) => t.state === 'done');
+  const open = rankOpen(tasks);
+  const checkIns =
+    parseTsv(
+      await turn.call('sql', {
+        query: `SELECT fields ->> 'energy' AS energy, fields ->> 'mood' AS mood FROM vfs.items WHERE kind = 'check_in' AND lifecycle = 'live' AND fields ->> 'on' = '${turn.today}' ORDER BY id DESC`,
+      }),
+    ) ?? [];
+  const habitLogs =
+    parseTsv(
+      await turn.call('sql', {
+        query: `SELECT fields ->> 'habit' AS habit, fields ->> 'result' AS result FROM vfs.items WHERE kind = 'habit_log' AND fields ->> 'on' = '${turn.today}'`,
+      }),
+    ) ?? [];
+  const habitsDone = habitLogs.filter((l) => l['result'] === 'done').length;
+  const checkIn = checkIns[0];
+  const nextMove = open[0];
+  yield `### Evening review\n`;
+  yield `- **Completed:** ${done.length} task${done.length === 1 ? '' : 's'} done${done.length > 0 ? ` (${done.slice(0, 3).map((t) => t.title).join(', ')})` : ''}.\n`;
+  yield `- **Habits:** ${habitsDone}/${habits.length} logged done today.\n`;
+  yield `- **Check-in:** ${checkIn?.['energy'] ? `${checkIn['energy']} energy${checkIn['mood'] ? `, mood ${checkIn['mood']}/5` : ''}` : 'not logged yet'}.\n\n`;
+  if (nextMove) {
+    yield `**#1 move for tomorrow:** **${nextMove.title}** (${turn.spaceName(spaces, nextMove.spaceId)}). Close your open tabs and protect tonight’s sleep window.`;
+  } else {
+    yield 'Clean board today. Lock in your sleep boundary and pick one crisp goal tomorrow morning.';
+  }
+}
+
+async function* architectTrack(turn: Turn, text: string): AsyncGenerator<string, void, undefined> {
+  const quoted = /["“]([^"”]{2,80})["”]/.exec(text)?.[1]?.trim();
+  const afterFor = /\bfor\s+([a-z0-9][^.,;\n]{2,60})/i.exec(text)?.[1]?.trim();
+  const goal = quoted || afterFor || '';
+  if (!goal) {
+    yield 'Name the subject you want to master (e.g. *“Architect a skill graph for Distributed Consensus”* or *“PostgreSQL Internals”*) and I will build a prerequisite DAG with weighted encompass edges.';
+    return;
+  }
+  const slugBase = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 24) || 'node';
+  const nodes = [
+    { id: `1-${slugBase(goal)}-model`, name: 'Core mental model' },
+    { id: `2-${slugBase(goal)}-primitives`, name: 'Primitives & invariants' },
+    { id: `3-${slugBase(goal)}-mechanics`, name: 'Internal mechanics' },
+    { id: `4-${slugBase(goal)}-failures`, name: 'Failure modes & edge cases' },
+    { id: `5-${slugBase(goal)}-perf`, name: 'Performance & trade-offs' },
+    { id: `6-${slugBase(goal)}-build`, name: 'Applied capstone proof' },
+  ];
+  const graph = {
+    subskills: nodes,
+    edges: [
+      { from: nodes[0]!.id, to: nodes[2]!.id, encompass: 0.5 },
+      { from: nodes[1]!.id, to: nodes[2]!.id, encompass: 0.5 },
+      { from: nodes[2]!.id, to: nodes[3]!.id, encompass: 0.6 },
+      { from: nodes[2]!.id, to: nodes[4]!.id, encompass: 0.5 },
+      { from: nodes[3]!.id, to: nodes[5]!.id, encompass: 0.6 },
+      { from: nodes[4]!.id, to: nodes[5]!.id, encompass: 0.6 },
+    ],
+  };
+  const outcome = await turn.record('clear', [{ op: 'create', kind: 'skill_track', spaceId: null, fields: { goal, graph, phase: 'diagnosing' } }]);
+  yield outcomeLine(
+    outcome,
+    `### Skill graph created — ${goal}\n- **Foundations:** ${nodes[0]!.name}, ${nodes[1]!.name}\n- **Core:** ${nodes[2]!.name}\n- **Stress tests:** ${nodes[3]!.name}, ${nodes[4]!.name}\n- **Capstone:** ${nodes[5]!.name}\n\nOpen **Learn → Practice** to start diagnosing your frontier node.`,
+  );
 }
 
 async function* capture(turn: Turn, text: string, kind: 'note' | 'remember'): AsyncGenerator<string, void, undefined> {
@@ -475,10 +584,13 @@ const HABIT_MISS = /\b(?:missed|skipped|slipped|didn'?t|did not|failed)\b/i;
 async function route(turn: Turn, text: string, brief: string, viewContext?: string): Promise<AsyncGenerator<string, void, undefined>> {
   const t = text.toLowerCase();
   const on = (re: RegExp) => re.test(t);
-  if (on(/\b(?:lock (?:me )?(?:in|down)|lockdown|focus (?:mode|block|session)|block (?:distractions|social|everything))\b/)) return lockIn(turn, text);
+  if (on(/\b(?:lock (?:me )?(?:in|down)|lockdown|defend (?:my )?(?:focus|time|morning|evening|sleep)|focus (?:mode|block|session)|block (?:distractions|social|everything))\b/)) return lockIn(turn, text);
+  if (on(/\b(?:triage|inbox metadata|which cards|unpulled card)\b/)) return triageInbox(turn);
+  if (on(/\b(?:evening review|daily review|wrap up (?:my )?day|end of day|debrief)\b/)) return eveningReview(turn);
+  if (on(/\b(?:architect|build|create|design)\b.*\b(?:skill graph|learning track|curriculum)\b/)) return architectTrack(turn, text);
   if (!on(/^(?:(?:hey|ok|okay|please)[,\s]+)*(?:add|create|new|put)\b/) && on(/\b(?:while (?:i|you) wait|agent (?:is )?(?:running|working)|micro ?tasks?|quick wins?)\b/)) return whileYouWait(turn);
   if (on(/\b(?:plugin release|release checklist|ship (?:the )?(?:minecraft )?plugin)\b/)) return pluginRelease(turn, text);
-  if (on(/\b(?:plan (?:out )?(?:my|the|out)? ?(?:day|today|morning|afternoon)|what should i (?:do|work on|focus on)|today'?s plan|my priorities|prioriti[sz]e)\b/)) return planDay(turn);
+  if (on(/\b(?:plan (?:out )?(?:my|the|out)? ?(?:day|today|morning|afternoon)|pick (?:my )?(?:three|top|3) priorities|what should i (?:do|work on|focus on)|today'?s plan|my priorities|prioriti[sz]e)\b/)) return planDay(turn);
   if (on(/^(?:remember|don'?t forget)\b/)) return capture(turn, text, 'remember');
   if (on(/^(?:idea|note|capture|jot(?: down)?|thought)\b/)) return capture(turn, text, 'note');
   if (on(/\b(?:add|create|new)\b.*\b(?:task|todo|to-do)\b|^(?:(?:maybe|please|ok|okay)[,\s]+)*(?:add|todo|to-do|task|brain ?dump)\b|\bremind me to\b|\bi (?:need|have|gotta|got) to\b/)) return addTask(turn, text);

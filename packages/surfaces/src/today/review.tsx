@@ -7,7 +7,9 @@ import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
-import { SectionHead, Tally } from "../shell/parts";
+import { SectionHead, Sep, Tally } from "../shell/parts";
+import { useDailyBrief } from "../shell/settings-api";
+import type { DailyBrief } from "../shell/settings-api";
 import { localDay } from "../shell/time";
 import { dayStartMs, minutesWords, parseClock } from "./day";
 import { ENERGY, isEnergy } from "./header";
@@ -410,6 +412,74 @@ function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSerie
   );
 }
 
+type BriefSide = "morning" | "evening";
+
+const BRIEF_SIDES = [
+  { value: "morning", label: "Morning" },
+  { value: "evening", label: "Evening" },
+] as const;
+
+const isBriefSide = (value: string): value is BriefSide => value === "morning" || value === "evening";
+
+/** One figure on the strip: the number set in ink, its words quiet after it. */
+function Figure({ value, words }: { value: string; words: string }) {
+  return (
+    <span>
+      <b className="font-medium text-ink">{value}</b> {words}
+    </span>
+  );
+}
+
+/** The brief's live counts on one hairline strip: what to do, what is waiting, what is due, and how the week held. */
+function BriefStrip({ brief }: { brief: DailyBrief }) {
+  const { lockdown } = brief;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line bg-wash px-5 py-3 text-label text-ink-3 tabular-nums max-sheet:px-3.5">
+      <Figure value={String(brief.priorities.length)} words={brief.priorities.length === 1 ? "priority" : "priorities"} />
+      <Sep />
+      <Figure value={String(brief.inbox.now)} words="in Now" />
+      <Sep />
+      <Figure value={String(brief.learn.dueCount)} words="drill due" />
+      <Sep />
+      <Figure value={`${String(brief.habits.doneToday)}/${String(brief.habits.total)}`} words="habits" />
+      <Sep />
+      <Figure value={String(lockdown.completed7d)} words="locks held this week" />
+      {lockdown.brokenOut7d > 0 ? (
+        <>
+          <Sep />
+          <span>{lockdown.brokenOut7d} broken out</span>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+/** The server's brief for the day: one headline, then the real counts under it. Morning looks ahead, evening looks back. */
+function DailyBriefCard({ nonce }: { nonce: number }) {
+  const [side, setSide] = useState<BriefSide>(() => (new Date().getHours() < 15 ? "morning" : "evening"));
+  const { brief, loading, failed } = useDailyBrief(side, nonce);
+  return (
+    <section aria-label="Daily brief">
+      <SectionHead title="Daily brief">
+        <Segmented
+          label="Brief"
+          value={side}
+          options={BRIEF_SIDES}
+          onValueChange={(value) => {
+            if (isBriefSide(value)) setSide(value);
+          }}
+        />
+      </SectionHead>
+      <Card padding="none" clip>
+        <p aria-live="polite" className={cn("px-5 py-4 text-body text-pretty max-sheet:px-3.5", brief ? "text-ink" : "text-ink-3")}>
+          {brief ? brief.headline : loading ? "Loading brief…" : failed ? "Server offline. No brief right now." : "No brief yet."}
+        </p>
+        {brief ? <BriefStrip brief={brief} /> : null}
+      </Card>
+    </section>
+  );
+}
+
 /**
  * Check-in, one press from Today and back: today's energy, mood and a line of reflection, last night's sleep, and
  * the week's four measures as one list. Saving either form reads the week again.
@@ -438,6 +508,7 @@ export function ReviewView({ onBack }: { onBack: () => void }) {
           Evening review
         </Button>
       </div>
+      <DailyBriefCard nonce={nonce} />
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-8 gap-y-9 @max-split/horizon:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-9">
           <section aria-label="Check-in">

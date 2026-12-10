@@ -9,8 +9,10 @@ import { contract as agentsContract } from '@liberty/module-agents';
 import { contract as releasesContract, seedChecklist } from '@liberty/module-releases';
 import { createServerApp } from '../app';
 import { type SystemStatus } from '../desktop';
+import { compileInboxRules } from '../inbox-rules';
 import { buildManagedMirror, configureConnectorSpaces } from '../mirror';
 import { seedInitialData } from '../seed';
+import { createSettingsStore } from '../settings';
 
 const WEBHOOK_SECRET = 'test-github-webhook-secret';
 
@@ -30,14 +32,17 @@ beforeAll(async () => {
   engine = createEngine({ url }, REGISTERED_MODULES);
   firstSeed.result = await seedInitialData(engine.user(mintDeviceAuth('seed' as DeviceId)));
   await configureConnectorSpaces(engine);
-  const mirror = buildManagedMirror(engine, { GITHUB_WEBHOOK_SECRET: WEBHOOK_SECRET });
+  const settings = createSettingsStore({ env: { GITHUB_WEBHOOK_SECRET: WEBHOOK_SECRET } });
+  const mirror = buildManagedMirror(engine, { GITHUB_WEBHOOK_SECRET: WEBHOOK_SECRET }, settings);
   app = createServerApp({
     engine,
+    settings,
     liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })], moduleBlocks: MODULE_BLOCKS }),
     syncMirror: async () => {
       const res = await mirror.syncAll();
       return { synced: res.synced, summarized: res.summarized };
     },
+    testConnector: (id) => mirror.testConnector(id),
     handleWebhook: async (connector, req) => {
       const res = await mirror.handleWebhook(connector, req);
       return { ingested: res.ingested, summarized: res.summarized };
@@ -418,6 +423,141 @@ describe('desktop uplink, system status & bearer auth', () => {
     });
     const text = of(ctxTurn, 'text').map((e) => e.delta).join('');
     expect(text).toContain('Socratic check — Lifetimes');
+  });
+
+  it('re-scores live inbox cards deterministically when triage rules change', async () => {
+    expect(compileInboxRules([], 'github' as never)).toEqual([]);
+    const putRes = await request('/api/v1/inbox/rules', {
+      method: 'PUT',
+      body: JSON.stringify({
+        rules: [
+          {
+            id: 'rule-northside-now',
+            name: 'Northside VIP keyword',
+            urgency: 'now',
+            matchType: 'keyword',
+            value: 'Northside',
+            connector: 'zitemaker',
+            enabled: true,
+          },
+        ],
+      }),
+    });
+    expect(putRes.status).toBe(200);
+    const putBody = (await putRes.json()) as { rescored: { checked: number; updated: number } };
+    expect(putBody.rescored.checked).toBeGreaterThan(0);
+
+    const { cards } = await get<{ cards: { subject: string; urgency: string; rule: string | null }[] }>('/api/v1/cards');
+    const northside = cards.find((c) => c.subject.includes('Northside'));
+    expect(northside).toMatchObject({ urgency: 'now', rule: 'Northside VIP keyword' });
+    const other = cards.find((c) => !c.subject.includes('Northside'));
+    expect(other?.urgency).toBe('fyi');
+
+    // Disabling the rule immediately drops Northside back to FYI.
+    await request('/api/v1/inbox/rules', {
+      method: 'PUT',
+      body: JSON.stringify({
+        rules: [
+          {
+            id: 'rule-northside-now',
+            name: 'Northside VIP keyword',
+            urgency: 'now',
+            matchType: 'keyword',
+            value: 'Northside',
+            connector: 'zitemaker',
+            enabled: false,
+          },
+        ],
+      }),
+    });
+    const after = await get<{ cards: { subject: string; urgency: string; rule: string | null }[] }>('/api/v1/cards');
+    expect(after.cards.find((c) => c.subject.includes('Northside'))).toMatchObject({ urgency: 'fyi', rule: null });
+  });
+
+  it('stores masked connector credentials, tests starter mode, and never leaks raw secrets', async () => {
+    const before = await get<{ connectors: { id: string; mode: string; fields: { key: string; hasValue: boolean }[] }[] }>('/api/v1/connectors/config');
+    expect(before.connectors).toHaveLength(5);
+    expect(before.connectors.find((c) => c.id === 'github')?.mode).toBe('starter');
+
+    const starterTest = await post<{ ok: boolean; mode: string }>('/api/v1/connectors/github/test', {});
+    expect(starterTest).toMatchObject({ ok: true, mode: 'starter' });
+
+    const savedRes = await request('/api/v1/connectors/config', {
+      method: 'PUT',
+      body: JSON.stringify({ values: { GITHUB_TOKEN: 'ghp_super_secret_token_4242' } }),
+    });
+    expect(savedRes.status).toBe(200);
+    const savedText = await savedRes.clone().text();
+    expect(savedText).not.toContain('ghp_super_secret_token_4242');
+    expect(savedText).toContain('••••4242');
+    const saved = (await savedRes.json()) as { connectors: { id: string; mode: string }[] };
+    expect(saved.connectors.find((c) => c.id === 'github')?.mode).toBe('live');
+
+    // Clear token again so subsequent tests stay deterministic.
+    await request('/api/v1/connectors/config', { method: 'PUT', body: JSON.stringify({ values: { GITHUB_TOKEN: '' } }) });
+  });
+
+  it('auto-arms scheduled Lockdown windows, tracks broken_out early releases, and serves live daily briefs', async () => {
+    const fixedNow = new Date('2026-12-09T10:00:00'); // Local Wednesday 10:00
+    const schedSettings = createSettingsStore();
+    schedSettings.setLockdownConfig({
+      schedules: [
+        { id: 'sched-wed', name: 'Morning Sprint', presetId: 'focus', days: ['Wed'], startTime: '09:00', endTime: '12:00', enabled: true },
+      ],
+    });
+    const schedApp = createServerApp({
+      engine,
+      settings: schedSettings,
+      liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })] }),
+      now: () => fixedNow,
+    });
+    const req = (path: string, init: RequestInit = {}) =>
+      schedApp.request(path, { ...init, headers: { ...HEADERS, ...(init.headers as Record<string, string>) } });
+
+    const tick1 = (await (await req('/api/v1/lockdown/scheduler/tick', { method: 'POST', body: '{}' })).json()) as {
+      armed: boolean;
+      scheduleName: string | null;
+      lockdown: LockdownStatus;
+    };
+    expect(tick1.armed).toBe(true);
+    expect(tick1.scheduleName).toBe('Morning Sprint');
+    expect(tick1.lockdown.lock.state).toBe('locked');
+
+    // Release via simulated gauntlet and verify broken_out outcome + no re-arming loop on the same occurrence.
+    const rel = await req('/api/v1/lockdown/release', { method: 'POST', body: JSON.stringify({ confirmGauntlet: true, reason: 'Emergency deploy' }) });
+    expect(rel.status).toBe(200);
+    const cfg = (await (await req('/api/v1/lockdown/config')).json()) as { history: { outcome: string; source?: string }[] };
+    expect(cfg.history[0]).toMatchObject({ outcome: 'broken_out', source: 'schedule' });
+
+    const tick2 = (await (await req('/api/v1/lockdown/scheduler/tick', { method: 'POST', body: '{}' })).json()) as { armed: boolean };
+    expect(tick2.armed).toBe(false);
+
+    // Relay mode strictly refuses remote release.
+    const relayApp = createServerApp({
+      engine,
+      liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })] }),
+      lockdown: 'relay',
+    });
+    const relayRelease = await relayApp.request('/api/v1/lockdown/release', {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({ confirmGauntlet: true }),
+    });
+    expect(relayRelease.status).toBe(403);
+
+    // Daily brief aggregates real live tasks, inbox metadata, learn frontier, and lockdown counts.
+    const brief = (await (await req('/api/v1/brief?kind=morning')).json()) as {
+      kind: string;
+      headline: string;
+      priorities: unknown[];
+      lockdown: { brokenOut7d: number };
+      learn: { activeTrackGoal: string | null };
+    };
+    expect(brief.kind).toBe('morning');
+    expect(brief.headline.length).toBeGreaterThan(10);
+    expect(brief.priorities.length).toBeGreaterThan(0);
+    expect(brief.lockdown.brokenOut7d).toBeGreaterThanOrEqual(1);
+    expect(brief.learn.activeTrackGoal).toBe('Rust Ownership & Borrowing');
   });
 });
 
