@@ -28,8 +28,9 @@ import (
 const singleInstanceMutex = `Local\LibertyOS_Desktop_Running_v1`
 
 func main() {
+	winui.EnableDPIAwareness()
 	background := flag.Bool("background", false, "start silently in the system tray without opening the app window")
-	noOpen := flag.Bool("no-open", false, "do not open the browser app window on start")
+	noOpen := flag.Bool("no-open", false, "do not open the app window on start")
 	install := flag.Bool("install", false, "install Desktop + Start Menu shortcuts, login auto-start, and coding agent hooks")
 	uninstall := flag.Bool("uninstall", false, "remove shortcuts and disable login auto-start")
 	port := flag.Int("port", 4180, "Liberty local server port")
@@ -137,7 +138,7 @@ func main() {
 		stopChild(cmd)
 	}()
 
-	// 3. Open the standalone chromeless app window immediately once healthy.
+	// 3. Open Liberty's own window (WebView2, owned by this process) once the server is healthy.
 	if !*background && !*noOpen {
 		if err := winui.OpenAppWindow(serverURL, *room, false); err != nil {
 			logger.Printf("open app window: %v", err)

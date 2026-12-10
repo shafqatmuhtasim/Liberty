@@ -66,10 +66,10 @@ func appProfileDir() string {
 	return filepath.Join(os.TempDir(), "liberty-desktop-profile")
 }
 
-// OpenAppWindow launches Liberty in a standalone chromeless app window (Edge/Chrome --app mode
-// backed by a persistent Liberty profile so cookies, IndexedDB offline cache, and window geometry stay intact).
-func OpenAppWindow(serverURL, room string, spotlight bool) error {
-	target := AppURL(serverURL, room, spotlight)
+// openBrowserAppWindow opens Liberty in a chromeless Edge or Chrome --app window with a persistent Liberty profile.
+// It is the fallback when Liberty cannot host its own window (no WebView2 runtime, or not on Windows): that window
+// belongs to the browser, so the taskbar shows the browser's icon.
+func openBrowserAppWindow(target string) error {
 	browser := FindAppBrowser()
 	if browser != "" {
 		profile := appProfileDir()

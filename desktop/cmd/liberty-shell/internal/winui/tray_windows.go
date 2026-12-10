@@ -300,7 +300,7 @@ func RunTray(ctx context.Context, cfg TrayConfig) error {
 
 func (rt *trayRuntime) runMessageLoop(ctx context.Context, readyCh chan<- uintptr) error {
 	hInst, _, _ := procGetModuleHandleW.Call(0)
-	className, _ := syscall.UTF16PtrFromString("LibertyTrayHostWindow")
+	className, _ := syscall.UTF16PtrFromString(trayWindowClass)
 	wndTitle, _ := syscall.UTF16PtrFromString("Liberty Tray")
 
 	wc := wndClassExW{
@@ -738,6 +738,10 @@ func trayWndProc(hwnd uintptr, umsg uint32, wParam, lParam uintptr) uintptr {
 		case wmRefreshTray:
 			rt.updateTrayVisual()
 			return 0
+		case wmCopyData:
+			// Another Liberty.exe was launched while this one has no window open: open it here.
+			trayCopyData(lParam)
+			return 1
 		case wmQuitTray:
 			procDestroyWindow.Call(hwnd)
 			return 0
