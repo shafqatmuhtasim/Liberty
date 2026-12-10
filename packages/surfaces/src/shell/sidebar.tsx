@@ -1,14 +1,13 @@
 import { useCards, useItems, useLockdownStatus } from "@liberty/client";
-import { CommandBarField, Dot, IconButton, Kbd, Mark, NavItem, RailItem, SpaceOrb, Tooltip, cn } from "@liberty/ds";
+import { CommandBarField, Dot, IconButton, Kbd, Mark, NavItem, PlusIcon, RailItem, SearchIcon, SidebarIcon, SpaceMark, Tooltip, cn } from "@liberty/ds";
 import type { Item, Presence } from "@liberty/domain";
-import { MagnifyingGlassIcon, PlusIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { SCENIC_ROOMS, SceneryNavItem } from "./chrome";
 import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
 import type { RailRoom } from "./context";
 import { RoomIcon } from "./icons";
 import { LiberAvatar } from "./presence";
-import { orbOf } from "./space-look";
+import { spaceHue, spaceIcon } from "./space-look";
 import { SystemNavItem } from "./system-popover";
 import { agentName, useSystemStatus, workingAgents } from "./system";
 
@@ -49,8 +48,8 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
       onClick={() => {
         go(id);
       }}
-      icon={<RoomIcon room={id} />}
-      activeIcon={<RoomIcon room={id} filled />}
+      icon={<RoomIcon room={id} size={16} />}
+      activeIcon={<RoomIcon room={id} size={16} filled />}
       {...(extra.badge ? { badge: extra.badge, badgeLabel: `${String(extra.badge)} need you now` } : {})}
       {...(extra.trailing ? { trailing: extra.trailing } : {})}
     />
@@ -64,7 +63,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
         </span>
         <span className="flex-1 text-body font-medium tracking-tight">Liberty</span>
         <Tooltip label="Collapse sidebar" shortcut="Ctrl \" side="right">
-          <IconButton label="Collapse sidebar" icon={<SidebarSimpleIcon />} aria-keyshortcuts="Control+Backslash" onClick={toggleSidebar} />
+          <IconButton label="Collapse sidebar" icon={<SidebarIcon />} aria-keyshortcuts="Control+Backslash" onClick={toggleSidebar} />
         </Tooltip>
       </div>
       <CommandBarField
@@ -110,7 +109,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
               onClick={() => {
                 openSpace(space.id);
               }}
-              icon={<SpaceOrb space={orbOf(space)} size="sm" lit={current} dim={locked} />}
+              icon={<SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" current={current} />}
               {...(open > 0 ? { trailing: <span className="tabular-nums">{open}</span> } : {})}
             />
           );
@@ -132,8 +131,8 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
           onClick={() => {
             go("settings");
           }}
-          icon={<RoomIcon room="settings" />}
-          activeIcon={<RoomIcon room="settings" filled />}
+          icon={<RoomIcon room="settings" size={16} />}
+          activeIcon={<RoomIcon room="settings" size={16} filled />}
           aria-keyshortcuts="Control+Comma"
         />
         <SystemNavItem />
@@ -145,7 +144,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
 
 /**
  * The folded sidebar: a precision rail of 44px buttons, every one with its name in a tooltip. Places are tiles
- * (charcoal for the room you are in, a lit orb for the space); tools such as search are bare icons. The icons keep
+ * (charcoal for the room you are in, a Space's own mark); tools such as search are bare icons. The icons keep
  * the line they held in the open sidebar, so folding it mostly takes the words away. The mark at the top turns into
  * the expand control under the pointer or the keyboard.
  */
@@ -203,7 +202,9 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
             >
               <Mark brand="liberty" />
             </span>
-            <SidebarSimpleIcon className="absolute opacity-0 transition-opacity duration-hover ease-out group-hover/rail:opacity-100 group-focus-visible/rail:opacity-100" />
+            <span className="absolute inline-grid opacity-0 transition-opacity duration-hover ease-out group-hover/rail:opacity-100 group-focus-visible/rail:opacity-100">
+              <SidebarIcon />
+            </span>
           </span>
         }
       />
@@ -212,7 +213,7 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
         shortcut="Ctrl K"
         tile={false}
         aria-keyshortcuts="Control+K"
-        icon={<MagnifyingGlassIcon />}
+        icon={<SearchIcon />}
         onClick={() => {
           setSpotlight(true);
         }}
@@ -225,16 +226,19 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
       <nav aria-label="Spaces" className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-0.5 scrollbar-quiet">
         {spaces.map((space) => {
           const open = openTasks(space);
+          const current = room === "space" && spaceId === space.id;
           return (
             <RailItem
               key={space.id}
               label={open > 0 ? `${space.fields.name} · ${String(open)} open` : space.fields.name}
-              orb={orbOf(space)}
-              current={room === "space" && spaceId === space.id}
+              tile={false}
+              current={current}
               onClick={() => {
                 openSpace(space.id);
               }}
-            />
+            >
+              <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="md" current={current} />
+            </RailItem>
           );
         })}
       </nav>

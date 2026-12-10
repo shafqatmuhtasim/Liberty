@@ -1,7 +1,6 @@
 import { useLiberty, useProposals } from "@liberty/client";
-import { ProposalCard, Receipt, toast } from "@liberty/ds";
+import { PinIcon, ProposalCard, Receipt, RefreshIcon, ShieldAlertIcon, SparkIcon, toast } from "@liberty/ds";
 import type { Proposal, ProposalId, ProposalReason } from "@liberty/domain";
-import { BookmarkSimpleIcon, GitMergeIcon, QuestionIcon, ShieldWarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { undoCommand } from "./actions";
 import { setAnswer, useAnswers } from "./answers";
@@ -16,10 +15,10 @@ interface ReasonLook {
 }
 
 const LOOK: Readonly<Record<ProposalReason, ReasonLook>> = {
-  tainted: { source: "External content · confirm change", icon: <ShieldWarningIcon size={14} />, accept: "Accept", added: "Accepted" },
-  hedged: { source: "Confirm change", icon: <QuestionIcon size={14} />, accept: "Confirm", added: "Done" },
-  remember: { source: "Save to memory?", icon: <BookmarkSimpleIcon size={14} />, accept: "Remember", added: "Remembered" },
-  conflict: { source: "Changed during chat", icon: <GitMergeIcon size={14} />, accept: "Apply", added: "Updated" },
+  tainted: { source: "External content · confirm change", icon: <ShieldAlertIcon size={14} />, accept: "Accept", added: "Accepted" },
+  hedged: { source: "Confirm change", icon: <SparkIcon size={14} />, accept: "Confirm", added: "Done" },
+  remember: { source: "Save to memory?", icon: <PinIcon size={14} />, accept: "Remember", added: "Remembered" },
+  conflict: { source: "Changed during chat", icon: <RefreshIcon size={14} />, accept: "Apply", added: "Updated" },
 };
 
 /** Dismissing waits a moment before it reaches the server, so Undo on a dismissal really does bring it back. */

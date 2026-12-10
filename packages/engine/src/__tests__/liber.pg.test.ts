@@ -123,7 +123,7 @@ describe('monotone taint', () => {
 
 describe('brief and prefix', () => {
   it('is deterministic for one state version and withholds external fields', async () => {
-    const space = create('space', null, { name: 'Zitemaker', accentHue: 200, texture: 'plain', effect: null, layout: [] });
+    const space = create('space', null, { name: 'Zitemaker', accentHue: 200, texture: 'plain', icon: null, effect: null, layout: [] });
     committed(await h.user.submit({ commandId: cmd(), ops: [space] }));
     const t = create('task', space.id, { title: 'Ship billing', state: 'doing', size: 'normal', due: null, parent: null });
     committed(await h.user.submit({ commandId: cmd(), ops: [t] }));

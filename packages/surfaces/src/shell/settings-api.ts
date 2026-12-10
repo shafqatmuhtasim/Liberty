@@ -1,3 +1,4 @@
+import type { GauntletAttemptId, GauntletInput, LockdownStatus } from "@liberty/domain";
 import { useCallback, useEffect, useState } from "react";
 import { refreshSystemStatus } from "./system";
 
@@ -25,10 +26,45 @@ export interface PublicSecretField {
   readonly apiKeyPreview: string;
 }
 
+/** How long agy acp lets the model reason before it answers. */
+export type ThoughtLevel = "low" | "medium" | "high" | "xhigh";
+
+export interface AgyModelOption {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** What agy 1.5 runs, until the server reads the live list from agy itself. */
+export const AGY_FALLBACK_MODELS: readonly AgyModelOption[] = [
+  { id: "gemini-4-neon", name: "Gemini 4 Neon" },
+  { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
+  { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5" },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
+  { id: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)" },
+  { id: "gemini-pro-orchestrator", name: "Orchestrator (Carbon)" },
+  { id: "gemini-pro-orchestrator-argon", name: "Orchestrator (Argon)" },
+];
+
+/** The models agy reports on this machine, or the known list while it hasn't said. */
+export function agyModelsOf(settings: PublicLibertySettings): readonly AgyModelOption[] {
+  const live = settings.environment.agyModels ?? [];
+  return live.length > 0 ? live : AGY_FALLBACK_MODELS;
+}
+
+export const THOUGHT_LEVELS: readonly { readonly value: ThoughtLevel; readonly label: string }[] = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "xhigh", label: "Max" },
+];
+
+export const isThoughtLevel = (value: string): value is ThoughtLevel => THOUGHT_LEVELS.some((each) => each.value === value);
+
 export interface PublicLibertySettings {
   readonly ai: {
     readonly provider: AiProviderMode;
-    readonly agyAcp: { readonly enabled: boolean; readonly geminiDir: string };
+    readonly agyAcp: { readonly enabled: boolean; readonly geminiDir: string; readonly model: string; readonly thoughtLevel: ThoughtLevel };
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
     readonly openaiCompatible: { readonly url: string; readonly model: string } & PublicSecretField;
@@ -38,6 +74,7 @@ export interface PublicLibertySettings {
     readonly agyInstalled: boolean;
     readonly agyBin: string | null;
     readonly agyAuthReady: boolean;
+    readonly agyModels?: readonly AgyModelOption[];
     readonly activeBackends: readonly string[];
   };
 }
@@ -45,7 +82,7 @@ export interface PublicLibertySettings {
 export interface SettingsUpdatePatch {
   readonly ai?: {
     readonly provider?: AiProviderMode;
-    readonly agyAcp?: { readonly enabled?: boolean; readonly geminiDir?: string };
+    readonly agyAcp?: { readonly enabled?: boolean; readonly geminiDir?: string; readonly model?: string; readonly thoughtLevel?: ThoughtLevel };
     readonly anthropic?: { readonly model?: string; readonly apiKey?: string };
     readonly gemini?: { readonly model?: string; readonly apiKey?: string };
     readonly openaiCompatible?: { readonly url?: string; readonly model?: string; readonly apiKey?: string };
@@ -60,6 +97,8 @@ export interface BackendTestResult {
   readonly provider: string;
   readonly latencyMs: number;
   readonly message: string;
+  /** The models agy reported it can run, when the test reached it. */
+  readonly availableModels?: readonly { readonly id: string; readonly name: string }[];
 }
 
 export interface InboxRuleEntry {
@@ -233,15 +272,23 @@ export async function saveSettings(patch: SettingsUpdatePatch): Promise<PublicLi
     method: "PUT",
     body: JSON.stringify(patch),
   });
+  publishSettings(updated);
   void refreshSystemStatus();
   return updated;
 }
 
-export function testLiberBackend(): Promise<BackendTestResult> {
-  return jsonRequest<BackendTestResult>("/api/v1/settings/test-backend", {
+export async function testLiberBackend(): Promise<BackendTestResult> {
+  const res = await jsonRequest<BackendTestResult>("/api/v1/settings/test-backend", {
     method: "POST",
     body: "{}",
   });
+  if (res.availableModels && res.availableModels.length > 0 && sharedSettings) {
+    publishSettings({
+      ...sharedSettings,
+      environment: { ...sharedSettings.environment, agyModels: res.availableModels },
+    });
+  }
+  return res;
 }
 
 export async function fetchInboxRules(): Promise<readonly InboxRuleEntry[]> {
@@ -282,6 +329,32 @@ export function fetchDailyBrief(kind?: "morning" | "evening"): Promise<DailyBrie
   return jsonRequest<DailyBrief>(kind ? `/api/v1/brief?kind=${kind}` : "/api/v1/brief");
 }
 
+/** Wipes every item, chat, card and lock record on the server, and the replica resets with it. */
+export async function resetWorkspace(): Promise<{ readonly ok: true; readonly version: number }> {
+  const done = await jsonRequest<{ readonly ok: true; readonly version: number }>("/api/v1/workspace/reset", {
+    method: "POST",
+    body: JSON.stringify({ confirm: true }),
+  });
+  void refreshSystemStatus();
+  return done;
+}
+
+/** Starts the four-station unlock gauntlet on this PC: cool down, confess, Liber's turn, hold. Refused in relay mode. */
+export function startLockdownGauntlet(): Promise<LockdownStatus> {
+  return jsonRequest<LockdownStatus>("/api/v1/lockdown/gauntlet/start", {
+    method: "POST",
+    body: "{}",
+  });
+}
+
+/** Sends one move to the local gauntlet, or polls it with `{ in: "poll" }`, and returns where it stands. */
+export function stepLockdownGauntlet(attempt: GauntletAttemptId, input: GauntletInput): Promise<LockdownStatus> {
+  return jsonRequest<LockdownStatus>("/api/v1/lockdown/gauntlet/step", {
+    method: "POST",
+    body: JSON.stringify({ attempt, input }),
+  });
+}
+
 export function fetchLockdownConfig(): Promise<LockdownConfig> {
   return jsonRequest<LockdownConfig>("/api/v1/lockdown/config");
 }
@@ -293,17 +366,38 @@ export function saveLockdownConfig(patch: Partial<LockdownConfig>): Promise<Lock
   });
 }
 
+let sharedSettings: PublicLibertySettings | null = null;
+const settingsListeners = new Set<(next: PublicLibertySettings) => void>();
+
+function publishSettings(next: PublicLibertySettings) {
+  sharedSettings = next;
+  for (const listener of settingsListeners) listener(next);
+}
+
 export function useLibertySettings() {
-  const [settings, setSettings] = useState<PublicLibertySettings | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState<PublicLibertySettings | null>(() => sharedSettings);
+  const [loading, setLoading] = useState(() => sharedSettings === null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onChange = (next: PublicLibertySettings) => {
+      setSettings(next);
+      setLoading(false);
+      setError(null);
+    };
+    settingsListeners.add(onChange);
+    return () => {
+      settingsListeners.delete(onChange);
+    };
+  }, []);
 
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setSettings(await fetchSettings());
+      const fresh = await fetchSettings();
+      publishSettings(fresh);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load settings");
     } finally {
@@ -320,7 +414,6 @@ export function useLibertySettings() {
     setError(null);
     try {
       const next = await saveSettings(patch);
-      setSettings(next);
       return next;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not save settings";
@@ -363,7 +456,7 @@ export function useInboxRules() {
   return { rules, loading, reload, save };
 }
 
-/** Every connector's fields as the server holds them, masked. Saving flips the rail's Starter or Live at once. */
+/** Every connector's fields as the server holds them, masked. Saving flips the rail's Not connected or Live at once. */
 export function useConnectorConfigs() {
   const [configs, setConfigs] = useState<readonly PublicConnectorConfig[]>([]);
   const [loading, setLoading] = useState(true);

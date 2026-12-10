@@ -12,8 +12,8 @@ export type PopoverSize = "sm" | "md";
 /** How it was opened. A key shows it at once; a pointer gets the scale from the trigger. */
 export type PopoverOrigin = "keyboard" | "pointer";
 
-/** Concentric: a 22px panel round 6px of padding round rows of 16. */
-const PANEL = "rounded-2xl bg-raised p-1.5 text-ink shadow-floating";
+/** Concentric: a crisp 12px panel round 6px of padding round 6px rows. Its ring is its edge; one short drop floats it. */
+const PANEL = "rounded-sm bg-raised p-1.5 text-ink shadow-floating";
 
 const SIZE: Readonly<Record<PopoverSize, string>> = {
   sm: "w-(--container-popover-sm)",

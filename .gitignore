@@ -5,3 +5,6 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 desktop/bin/
+
+# Built by scripts/build-desktop.mjs
+/Liberty.exe

@@ -1,28 +1,42 @@
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
+export type TileVariant = "card" | "row";
+
 export interface TileProps extends ComponentProps<"button"> {
   /**
-   * The one picked from its set: a crisp graphite rim on the card's own edge with a soft halo and a little lift
-   * (a pale ring after dark). It fades in and out. Say the state to a screen reader as well, with aria-pressed,
-   * aria-checked or aria-current. Leave it out for a card that is never picked.
+   * card is a white surface with a hairline and a contact drop, for a thing you can pick up. row is flat on its
+   * ground, a line in a hairline-divided list that fades a sunken fill in under the pointer: a Space in the
+   * directory, a result. Default card.
+   */
+  variant?: TileVariant;
+  /**
+   * The one picked from its set: a crisp graphite rim on the card's own edge (a pale rim after dark). It fades in
+   * and out. Say the state to a screen reader as well, with aria-pressed, aria-checked or aria-current. Leave it
+   * out for a card that is never picked.
    */
   selected?: boolean;
 }
 
+const VARIANT: Readonly<Record<TileVariant, string>> = {
+  card: "cursor-grab rounded-xs bg-raised p-3.5 shadow-raised hover-fine:shadow-lifted",
+  row: "px-4 py-3 hover-fine:bg-sunken",
+};
+
 /**
- * A card you press, or pick up: a raised surface that fills its column and reads from the start
- * edge. It lifts on hover (its hairline firms up), eases down a touch on press and, while data-dragging is set,
- * floats above its neighbours with the grabbing cursor and no transition, so it follows the pointer exactly.
+ * Something you press, or pick up, that fills its column and reads from the start edge. A card lifts on hover (its
+ * hairline firms up), eases down a touch on press and, while data-dragging is set, floats above its neighbours with
+ * the grabbing cursor and no transition, so it follows the pointer exactly. A row is the same press without the
+ * surface.
  */
-export function Tile({ type = "button", selected, className, children, ...props }: TileProps) {
+export function Tile({ variant = "card", type = "button", selected, className, children, ...props }: TileProps) {
   return (
     <button
       type={type}
       data-selected={selected ? "" : undefined}
       className={cn(
-        "relative block w-full cursor-grab touch-manipulation rounded-lg bg-raised p-3.5 text-start text-ink shadow-raised detent-card",
-        "hover-fine:shadow-lifted",
+        "relative block w-full touch-manipulation text-start text-ink detent-card",
+        VARIANT[variant],
         "data-dragging:z-20 data-dragging:cursor-grabbing data-dragging:shadow-floating data-dragging:transition-none",
         className,
       )}

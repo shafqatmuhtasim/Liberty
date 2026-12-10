@@ -1,11 +1,10 @@
-import { Button, Card, ChipButton, Ring, Segmented, Switch, Textarea, Tile, cn } from "@liberty/ds";
+import { Button, Card, ChipButton, EyeIcon, LockdownIcon, RefreshIcon, Ring, Segmented, Switch, Textarea, Tile, ZapIcon, cn } from "@liberty/ds";
 import type { DrillId, SubskillId } from "@liberty/domain";
 import { FIRE_MIN_CREDIT, allowedMoves, create, drillState, encompassCredit, instantFromMs } from "@liberty/domain";
-import { ArrowClockwiseIcon, ArrowRightIcon, CheckCircleIcon, EyeIcon, EyeSlashIcon, LightningIcon, LockSimpleIcon, TargetIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
-import { Tag } from "../shell/parts";
+import { StatusMark, Tag } from "../shell/parts";
 import { FeynmanDrawer, useFeynmanNote } from "./feynman";
 import { GradeBar } from "./grade-bar";
 import type { Grade, Help, Mode, NodeState, TrackModel } from "./model";
@@ -36,7 +35,13 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
     <li>
       <Tile selected={current} aria-current={current ? "true" : undefined} aria-label={`${model.nameOf(id)}: ${STATE_LOOK[state].label}, level ${String(level)} of 5`} onClick={onPick}>
         <span className="flex items-start gap-3">
-          <span className="mt-0.5 inline-grid shrink-0">{state === "locked" ? <LockSimpleIcon size={16} aria-hidden="true" className="text-ink-4" /> : <Ring value={level * 20} size="sm" />}</span>
+          <span className="mt-0.5 inline-grid shrink-0">{state === "locked" ? (
+              <span className="inline-grid text-ink-4">
+                <LockdownIcon size={16} />
+              </span>
+            ) : (
+              <Ring value={level * 20} size="sm" />
+            )}</span>
           <span className="min-w-0 flex-1">
             <span className={cn("block text-body-sm font-medium text-pretty", state === "locked" ? "text-ink-3" : "text-ink")}>{model.nameOf(id)}</span>
             <span className="mt-0.5 flex items-center gap-1.5 text-caption text-ink-3 tabular-nums">
@@ -53,7 +58,7 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
           </span>
           {refreshes > 0 ? (
             <span className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-caption font-medium text-accent-text tabular-nums" title={plural(refreshes, "free refresh", "free refreshes")}>
-              <LightningIcon size={12} weight="fill" aria-hidden="true" />
+              <ZapIcon size={13} filled />
               {refreshes}
               <span className="sr-only"> free refreshes</span>
             </span>
@@ -82,10 +87,7 @@ function NextRep({ model, current, onPick }: { model: TrackModel; current: boole
   return (
     <Tile selected={current} aria-current={current ? "true" : undefined} onClick={onPick}>
       <span className="flex flex-col gap-2.5 p-0.5">
-        <span className="flex items-center gap-1.5 text-caption font-medium text-accent-text">
-          <TargetIcon size={13} weight="bold" aria-hidden="true" />
-          Next best rep
-        </span>
+        <span className="text-caption font-medium text-accent-text">Next best rep</span>
         <span className="flex items-start gap-3">
           <Ring value={level * 20} size="md" />
           <span className="min-w-0 flex-1">
@@ -95,7 +97,9 @@ function NextRep({ model, current, onPick }: { model: TrackModel; current: boole
         </span>
         {credit > 0 ? (
           <span className="flex items-center gap-1.5 border-t border-line pt-2.5 text-caption text-ink-2 tabular-nums">
-            <LightningIcon size={12} weight="fill" aria-hidden="true" className="text-accent-text" />
+            <span className="inline-grid text-accent-text">
+              <ZapIcon size={13} filled />
+            </span>
             An unaided pass refreshes {plural(credit, "prerequisite")}
           </span>
         ) : null}
@@ -131,7 +135,7 @@ function Queue({ model, selected, onSelect }: { model: TrackModel; selected: Sub
           ))}
         </ul>
       ) : scope === "due" && !nextId ? (
-        <p className="rounded-lg px-4 py-5 text-label text-ink-3 shadow-edge">All caught up. Every subskill is above 90% recall.</p>
+        <p className="px-1 py-2 text-label text-ink-3">All caught up. Every subskill is above 90% recall.</p>
       ) : null}
     </aside>
   );
@@ -292,11 +296,11 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
 
         {closed ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" size="md" icon={<ArrowClockwiseIcon />} onClick={again}>
+            <Button variant="primary" size="md" icon={<RefreshIcon />} onClick={again}>
               Practice again
             </Button>
             {next ? (
-              <Button variant="secondary" size="md" icon={<ArrowRightIcon />} onClick={() => onSelect(next)}>
+              <Button variant="secondary" size="md" onClick={() => onSelect(next)}>
                 Next: {model.nameOf(next)}
               </Button>
             ) : null}
@@ -306,9 +310,9 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
         )}
 
         {receipt ? (
-          <div aria-live="polite" className="arrive flex flex-col gap-2 rounded-lg bg-sunken px-4.5 py-3.5 shadow-hairline">
+          <div aria-live="polite" className="arrive flex flex-col gap-2 border-t border-line pt-3.5">
             <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
-              <CheckCircleIcon size={16} weight="fill" aria-hidden="true" className="text-positive" />
+              <StatusMark state="done" />
               {GRADE_WORDS[receipt.grade]} logged
               <span className="font-regular text-ink-3 tabular-nums">
                 · Level {receipt.before} → {level} · recall {percent(recall)}
@@ -316,7 +320,9 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
             </p>
             {receipt.refreshed.length > 0 ? (
               <p className="flex flex-wrap items-center gap-1.5 text-label text-ink-2">
-                <LightningIcon size={13} weight="fill" aria-hidden="true" className="text-accent-text" />
+                <span className="inline-grid text-accent-text">
+                  <ZapIcon size={14} filled />
+                </span>
                 Refreshed
                 {receipt.refreshed.map((r) => (
                   <Tag key={r.id} tone="accent">
@@ -428,7 +434,7 @@ function FlashRep({ model, subskill, onSelect }: RepProps) {
           <Button
             variant="secondary"
             size="sm"
-            icon={revealed ? <EyeSlashIcon /> : <EyeIcon />}
+            icon={<EyeIcon />}
             aria-expanded={revealed}
             onClick={() => {
               if (!revealed && wordCount(text) === 0 && !logged) setPeeked(true);
@@ -440,17 +446,17 @@ function FlashRep({ model, subskill, onSelect }: RepProps) {
           {peeked ? <span className="text-caption text-attention-text">Opened before writing: logged as after reveal.</span> : null}
         </div>
         {revealed ? (
-          <div className="arrive rounded-lg border-s-2 border-accent bg-sunken px-5 py-4">
+          <div className="arrive border-t border-line pt-4">
             {note?.body.trim() ? <Prose text={note.body} compact /> : <p className="text-label text-ink-3">No note on {name} yet. Write one in Studio.</p>}
           </div>
         ) : null}
       </div>
       {logged ? (
-        <div aria-live="polite" className="arrive flex flex-wrap items-center gap-3 rounded-lg bg-sunken px-4.5 py-3 shadow-hairline">
-          <CheckCircleIcon size={16} weight="fill" aria-hidden="true" className="text-positive" />
+        <div aria-live="polite" className="arrive flex flex-wrap items-center gap-3 border-t border-line pt-3">
+          <StatusMark state="done" />
           <p className="min-w-0 flex-1 text-body-sm text-ink">{GRADE_WORDS[logged]} logged.</p>
           {next ? (
-            <Button variant="primary" size="sm" icon={<ArrowRightIcon />} onClick={() => onSelect(next)}>
+            <Button variant="primary" size="sm" onClick={() => onSelect(next)}>
               Next rep
             </Button>
           ) : null}
@@ -489,7 +495,7 @@ function Studio({ model, subskill, onSelect, style, onStyle }: RepProps & { read
         </div>
         {style === "deep" ? <DeepRep key={subskill} model={model} subskill={subskill} onSelect={onSelect} /> : <FlashRep key={subskill} model={model} subskill={subskill} onSelect={onSelect} />}
         {style === "deep" ? (
-          <div className="border-t border-line bg-sunken px-6 py-2.5 @max-room-narrow/horizon:px-4">
+          <div className="border-t border-line px-6 py-2.5 @max-room-narrow/horizon:px-4">
             <FeynmanDrawer model={model} subskill={subskill} />
           </div>
         ) : null}
@@ -513,7 +519,7 @@ export function PracticeTab({ model, subskill, onSelect }: PracticeTabProps) {
       {subskill ? (
         <Studio model={model} subskill={subskill} onSelect={onSelect} style={style} onStyle={setStyle} />
       ) : (
-        <p className="rounded-lg px-5 py-8 text-center text-label text-ink-3 shadow-edge">Add subskills to this track to start practising.</p>
+        <p className="py-8 text-center text-label text-ink-3">Add subskills to this track to start practising.</p>
       )}
     </div>
   );

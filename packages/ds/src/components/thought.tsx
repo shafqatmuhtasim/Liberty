@@ -41,7 +41,7 @@ function Marker({ status }: { status: ThoughtStepStatus }) {
 function Step({ step, index, last }: { step: ThoughtStep; index: number; last: boolean }) {
   return (
     <li data-status={step.status} style={{ "--i": index } as CSSProperties} className="step-arrive flex gap-2">
-      <span className="flex w-7.5 shrink-0 flex-col items-center">
+      <span className="flex w-(--size-avatar-xs) shrink-0 flex-col items-center">
         <Marker status={step.status} />
         {last ? null : <span aria-hidden="true" className="mt-0.5 -mb-0.5 w-px flex-1 bg-line-2" />}
       </span>
@@ -60,18 +60,18 @@ function Step({ step, index, last }: { step: ThoughtStep; index: number; last: b
 }
 
 interface ThoughtCommon extends Omit<ComponentProps<"div">, "children"> {
-  /** What Liber did, in order. Without any, the pill is a plain line with nothing to open. */
+  /** What Liber did, in order. Without any, the summary is a plain line with nothing to open. */
   steps?: readonly ThoughtStep[];
-  /** When the steps show before you have chosen. Once you press the pill, your choice holds. */
+  /** When the steps show before you have chosen. Once you press the summary, your choice holds. */
   reveal?: ThoughtReveal;
 }
 
 export type ThoughtProps = ThoughtCommon &
   (
     | {
-        /** working: Liber is on it. The petals bloom and the words shimmer. */
+        /** working: Liber is on it. The words shimmer. */
         status: "working";
-        /** The words while working. Default Thinking. */
+        /** The words while working. Default Thinking…. */
         label?: string;
         seconds?: never;
       }
@@ -84,23 +84,23 @@ export type ThoughtProps = ThoughtCommon &
   );
 
 /**
- * What Liber is doing, or did, before it answered. A quiet pill with Liber's avatar: while working the three
- * petals bloom and "Thinking" shimmers, and once done it says how long it took and in how many steps. Press it,
- * at any time, for the steps on a hairline rail. The avatar sits in 3px so its corner is concentric with the
- * pill's, and the rail runs down from the middle of the avatar. Open, the light moves to the step under way, so
- * only one line shimmers at a time.
+ * What Liber is doing, or did, before it answered. One quiet line of muted words over a hairline, no box, led by
+ * Liber's avatar: while working "Thinking…" shimmers, and once done it says how long it took and in how many steps. Press
+ * it, at any time, for the steps on a hairline rail; the rows arrive one after the next on a transition, so a
+ * change of mind mid-way retargets instead of restarting. Open, the light moves to the step under way, so only one
+ * line shimmers at a time.
  */
-export function Thought({ status = "done", seconds, label = "Thinking", steps = [], reveal = "closed", className, ...props }: ThoughtProps) {
+export function Thought({ status = "done", seconds, label = "Thinking…", steps = [], reveal = "closed", className, ...props }: ThoughtProps) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const panel = useId();
   const working = status === "working";
   const expandable = steps.length > 0;
   const open = expandable && (chosen ?? (reveal === "open" || (reveal === "while-working" && working)));
 
-  const pill = "inline-flex items-center gap-2 rounded-sm bg-sunken p-0.75 pe-3 text-label text-ink-3 shadow-hairline";
+  const line = "flex w-full items-center gap-2 pb-2.5 text-start text-label text-ink-3 shadow-rule-bottom";
   const summary = (
     <>
-      <Presence state={working ? "thinking" : "idle"} size="sm" />
+      <Presence state={working ? "thinking" : "idle"} size="xs" />
       {working ? (
         <TextShimmer active={!open}>{label}</TextShimmer>
       ) : (
@@ -121,16 +121,16 @@ export function Thought({ status = "done", seconds, label = "Thinking", steps = 
           onClick={() => {
             setChosen(!open);
           }}
-          className={cn(pill, "relative veil detent pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-1.75")}
+          className={cn(line, "relative detent-card hover-fine:text-ink-2 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-1.75")}
         >
           {summary}
-          <CaretDownIcon size={12} weight="bold" aria-hidden="true" className={cn("transition-[rotate] duration-tick ease-detent", open && "rotate-180")} />
+          <CaretDownIcon size={11} weight="bold" aria-hidden="true" className={cn("transition-[rotate] duration-tick ease-detent", open && "rotate-180")} />
         </button>
       ) : (
-        <div className={pill}>{summary}</div>
+        <div className={line}>{summary}</div>
       )}
       {expandable ? (
-        <ol id={panel} aria-label="Steps" data-state={open ? "open" : "closed"} className="steps-panel flex w-full flex-col pt-2">
+        <ol id={panel} aria-label="Steps" data-state={open ? "open" : "closed"} className="steps-panel flex w-full flex-col pt-3">
           {steps.map((step, index) => (
             <Step key={step.id} step={step} index={index} last={index === steps.length - 1} />
           ))}

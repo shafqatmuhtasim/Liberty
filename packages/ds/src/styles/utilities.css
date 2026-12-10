@@ -159,6 +159,13 @@
   --space-ink: oklch(var(--space-ink-l) var(--space-ink-c) var(--space-hue, 250));
 }
 
+/* A Space's tile in its own hue (with space-hued): a pale tint, ink of the same hue that reads on it, and the tile's hairline. */
+@utility space-tile {
+  background-color: var(--space-tint);
+  color: var(--space-ink);
+  box-shadow: var(--shadow-tile);
+}
+
 /* The organic orb: a specular highlight, a deep core pooled low and to the right, and a rim of light low left. */
 @utility space-orb {
   background-image:
@@ -190,7 +197,7 @@
 /*
  * A press: the control squeezes to 0.97 in 120ms on the strong ease-out and comes back as fast. It is a
  * `scale` transition, so a second press mid-flight retargets from where it is. Small targets squeeze more,
- * a card less. Hover colours ride on the same transition.
+ * a card or a full-width row less. Hover colours, fills and hairlines ride on the same transition.
  */
 @utility detent {
   transition-property: scale, opacity, color, background-color;
@@ -213,7 +220,7 @@
 }
 
 @utility detent-card {
-  transition-property: scale, opacity, box-shadow;
+  transition-property: scale, opacity, box-shadow, color, background-color;
   transition-duration: var(--transition-duration-press);
   transition-timing-function: var(--ease-detent);
   &:active:not(:disabled, [aria-disabled="true"]),

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectorContext, SpaceId } from '@liberty/module-sdk';
 import { contract, urgencyRules } from '../contract';
-import { server, STARTER_CURSOR } from '../server';
+import { server, UNCONFIGURED_CURSOR } from '../server';
 
 const connector = server.connectors.discord;
 
@@ -22,15 +22,11 @@ describe('contract', () => {
 });
 
 describe('sync without a token', () => {
-  it('hands out a team mention in #minecraft-dev and one more card, once', async () => {
+  it('returns zero fake cards until a bot token is configured', async () => {
     const first = await connector.sync(ctx(), null);
-    expect(first.cursor).toBe(STARTER_CURSOR);
-    expect(first.deltas.map((d) => [d.externalId, d.routeKey])).toEqual([
-      ['starter:minecraft-dev:1', 'minecraft-dev'],
-      ['starter:startup:1', 'startup'],
-    ]);
-    expect(first.deltas[0]?.facts).toMatchObject({ mentionsMe: true, awaitingMe: true, tags: ['mention'] });
-    expect((await connector.sync(ctx(), STARTER_CURSOR)).deltas).toEqual([]);
+    expect(first.cursor).toBe(UNCONFIGURED_CURSOR);
+    expect(first.deltas).toEqual([]);
+    expect((await connector.sync(ctx(), UNCONFIGURED_CURSOR)).deltas).toEqual([]);
   });
 });
 

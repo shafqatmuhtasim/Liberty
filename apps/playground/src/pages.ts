@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { registry } from "./catalogue/registry";
 import { ColorsPage } from "./foundations/colors-page";
 import { FontPage } from "./foundations/font-page";
+import { IconsPage } from "./foundations/icons-page";
 import { IntroductionPage } from "./foundations/introduction-page";
 import { MaterialsPage } from "./foundations/materials-page";
 import { MotionPage } from "./foundations/motion-page";
@@ -53,6 +54,14 @@ const FOUNDATIONS: readonly DocPage[] = [
     group: "Foundations",
     keywords: ["shadow", "radius", "elevation", "border", "surface", "corner", "hairline"],
     Body: MaterialsPage,
+  },
+  {
+    path: "/icons",
+    title: "Icons",
+    summary: "Drawn for Liberty on a 20px grid: six rooms with solid twins, the interface set, and the marks a Space wears.",
+    group: "Foundations",
+    keywords: ["icon", "glyph", "svg", "symbol", "room", "space", "monogram", "filled", "solid", "outline"],
+    Body: IconsPage,
   },
   {
     path: "/motion",

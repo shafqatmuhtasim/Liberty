@@ -1,12 +1,12 @@
-import { CaretUpDownIcon } from "@phosphor-icons/react";
+import { ChevronsUpDownIcon } from "../icons/glyphs";
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
 export type SelectSize = "sm" | "md";
 
 const SIZE: Readonly<Record<SelectSize, { readonly box: string; readonly caret: string; readonly px: number }>> = {
-  sm: { box: "h-8 rounded-xs ps-3 pe-8 text-body-sm", caret: "end-2.5", px: 14 },
-  md: { box: "h-9.5 rounded-sm ps-3.5 pe-9.5 text-body", caret: "end-3", px: 16 },
+  sm: { box: "h-8 rounded-2xs ps-3 pe-8 text-label", caret: "end-2.5", px: 14 },
+  md: { box: "h-9.5 rounded-xs ps-3.5 pe-9.5 text-body-sm", caret: "end-3", px: 16 },
 };
 
 export interface SelectOption {
@@ -59,7 +59,7 @@ export function Select({ label, value, defaultValue, onValueChange, options, siz
           </option>
         ))}
       </select>
-      <CaretUpDownIcon size={look.px} aria-hidden="true" className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-3", look.caret)} />
+      <ChevronsUpDownIcon size={look.px} className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-3", look.caret)} />
     </span>
   );
 }

@@ -1,5 +1,4 @@
-import { Button, Card, Check, Field, IconButton, Segmented, Textarea, cn, toast } from "@liberty/ds";
-import { ArrowSquareOutIcon, CopyIcon, FileTextIcon, FloppyDiskIcon, LinkSimpleIcon, ListChecksIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { Button, Card, Check, CopyIcon, DocIcon, ExternalIcon, Field, IconButton, LinkIcon, ListIcon, PlusIcon, Segmented, Textarea, TrashIcon, XIcon, cn, toast } from "@liberty/ds";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { CustomSpaceTab, CustomSpaceTabKind } from "../shell/space-tabs";
@@ -10,7 +9,7 @@ import { Prose } from "./prose";
 
 /** The icon a page wears in the docs library. */
 export function customTabIcon(kind: CustomSpaceTabKind, size = 16): ReactNode {
-  return kind === "page" ? <FileTextIcon size={size} /> : kind === "links" ? <LinkSimpleIcon size={size} /> : <ListChecksIcon size={size} />;
+  return kind === "page" ? <DocIcon size={size} /> : kind === "links" ? <LinkIcon size={size} /> : <ListIcon size={size} />;
 }
 
 /** How much a page holds, in a word or two. */
@@ -73,7 +72,7 @@ function PageCanvas({ tab, save, bar }: { tab: CustomSpaceTab; save: (content: s
               setMode(value === "write" || value === "preview" ? value : "split");
             }}
           />
-          <Button variant={dirty ? "primary" : "ghost"} size="sm" icon={<FloppyDiskIcon />} disabled={!dirty} aria-keyshortcuts="Control+S" onClick={keep}>
+          <Button variant={dirty ? "primary" : "ghost"} size="sm" disabled={!dirty} aria-keyshortcuts="Control+S" onClick={keep}>
             {dirty ? "Save" : "Saved"}
           </Button>
         </>,
@@ -203,8 +202,8 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
             const open = safeHref(link.url);
             return (
               <li key={item.id} className="flex items-start gap-3 border-b border-line py-3.5 ps-4.5 pe-2.5 odd:border-e @max-split/horizon:odd:border-e-0">
-                <span aria-hidden="true" className="mt-0.5 inline-grid size-8 shrink-0 place-items-center rounded-xs bg-sunken text-ink-3 shadow-hairline">
-                  <LinkSimpleIcon size={15} />
+                <span aria-hidden="true" className="mt-0.5 inline-grid shrink-0 text-ink-3">
+                  <LinkIcon size={16} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-body-sm font-medium text-ink">{domainOf(link.url) ?? link.url}</p>
@@ -228,7 +227,7 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
                     />
                     <IconButton
                       label={`Open ${link.url}`}
-                      icon={<ArrowSquareOutIcon />}
+                      icon={<ExternalIcon />}
                       onClick={() => {
                         window.open(open, "_blank", "noopener,noreferrer");
                       }}
@@ -253,7 +252,7 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
         <PanelEmpty>No links yet.</PanelEmpty>
       )}
       <form
-        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] items-center gap-2 border-t border-line bg-sunken p-3.5 @max-split/horizon:grid-cols-1"
+        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] items-center gap-2 border-t border-line p-3.5 @max-split/horizon:grid-cols-1"
         onSubmit={(event) => {
           event.preventDefault();
           if (!href) return;
@@ -334,13 +333,16 @@ export function CustomTabView({ tab, body, onRemoved }: CustomTabViewProps) {
             {customTabIcon(tab.kind)}
           </span>
           <h2 className="truncate text-body-lg font-medium tracking-tight text-ink">{tab.label}</h2>
-          <IconButton
-            label={`Rename ${tab.label}`}
-            icon={<PencilSimpleIcon />}
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-label={`Rename ${tab.label}`}
             onClick={() => {
               setNaming(tab.label);
             }}
-          />
+          >
+            Rename
+          </Button>
         </div>
       ) : (
         <form

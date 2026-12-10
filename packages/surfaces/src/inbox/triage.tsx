@@ -1,8 +1,7 @@
 import { useItems } from "@liberty/client";
-import { Button, ChipButton, Dot, Field, IconButton, Kbd, NavItem, Pill, Popover, Segmented, SpaceOrb, cn } from "@liberty/ds";
+import { ArrowLeftIcon, Button, CalendarIcon, ChipButton, Dot, Field, FilterIcon, IconButton, InboxIcon, Kbd, NavItem, Pill, Popover, Segmented, ShieldAlertIcon, SpaceMark, XIcon, cn } from "@liberty/ds";
 import type { CardId, CardMeta, Item, SpaceId, Urgency } from "@liberty/domain";
 import { unsealExternalText } from "@liberty/domain";
-import { ArrowLeftIcon, CalendarBlankIcon, CircleDashedIcon, FunnelSimpleIcon, ShieldWarningIcon, TrayIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { useShell } from "../shell/context";
@@ -10,7 +9,7 @@ import { InertText } from "../shell/inert-text";
 import { Empty, Sep, Tag } from "../shell/parts";
 import { SOURCE_META, SignalActions, URGENCIES, URGENCY, sourceLook } from "../shell/signals";
 import type { Signal } from "../shell/signals";
-import { orbOf } from "../shell/space-look";
+import { spaceHue, spaceIcon } from "../shell/space-look";
 import { hhmm, localDay } from "../shell/time";
 
 const UNROUTED = "unrouted";
@@ -51,7 +50,7 @@ function MoreFilters({ signals, spaces, lens, onLens }: { signals: readonly Sign
   const unrouted = count((signal) => signal.spaceId === null);
   const on = lens.source !== null || lens.space !== null;
   return (
-    <Popover label="Filter by connector or Space" size="sm" align="end" trigger={<IconButton label="Filter by connector or Space" pressed={on} icon={<FunnelSimpleIcon weight={on ? "fill" : "regular"} />} />}>
+    <Popover label="Filter by connector or Space" size="sm" align="end" trigger={<IconButton label="Filter by connector or Space" pressed={on} icon={<FilterIcon />} />}>
       <Popover.Header title="Filter" meta={on ? "1 or more on" : "Everything"} />
       <div className="flex flex-col gap-0.5 px-1.5 pb-2">
         <FilterHead>Connectors</FilterHead>
@@ -76,7 +75,7 @@ function MoreFilters({ signals, spaces, lens, onLens }: { signals: readonly Sign
           <NavItem
             key={space.id}
             label={space.fields.name}
-            icon={<SpaceOrb space={orbOf(space)} size="xs" />}
+            icon={<SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />}
             current={lens.space === space.id}
             trailing={count((signal) => signal.spaceId === space.id)}
             onClick={() => {
@@ -87,7 +86,6 @@ function MoreFilters({ signals, spaces, lens, onLens }: { signals: readonly Sign
         {unrouted > 0 ? (
           <NavItem
             label="Unrouted"
-            icon={<CircleDashedIcon size={16} />}
             current={lens.space === UNROUTED}
             trailing={unrouted}
             onClick={() => {
@@ -105,7 +103,7 @@ function OnChip({ label, onClear }: { label: ReactNode; onClear: () => void }) {
   return (
     <ChipButton onClick={onClear} className="h-7 gap-1.5">
       {label}
-      <XIcon size={11} weight="bold" aria-hidden="true" />
+      <XIcon size={14} />
     </ChipButton>
   );
 }
@@ -154,9 +152,9 @@ function SignalRow({
       <span aria-hidden="true" className={cn("absolute inset-y-2.5 start-0 w-0.75 rounded-e-full bg-ink transition-opacity duration-hover ease-out", selected ? "opacity-100" : "opacity-0")} />
       <span className="flex min-w-0 items-center gap-2 text-caption text-ink-3">
         <Dot variant={urgency.dot} />
-        <SourceIcon size={13} aria-hidden="true" className="shrink-0" />
+        <SourceIcon size={14} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate font-medium text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}</span>
-        {signal.event ? <CalendarBlankIcon size={12} aria-label="Has a calendar time" className="shrink-0" /> : null}
+        {signal.event ? <CalendarIcon size={14} label="Has a calendar time" /> : null}
         <span className="shrink-0">{urgency.label}</span>
       </span>
       <span className={cn("min-w-0 truncate text-body-sm", selected ? "font-medium text-ink" : "text-ink")}>
@@ -166,16 +164,13 @@ function SignalRow({
         <span className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3">
           {space ? (
             <span className="inline-flex min-w-0 shrink-0 items-center gap-1">
-              <SpaceOrb space={orbOf(space)} size="xs" />
+              <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
               <span className="max-w-28 truncate">{space.fields.name}</span>
             </span>
           ) : null}
           {space && signal.rule ? <Sep /> : null}
           {signal.rule ? (
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <FunnelSimpleIcon size={11} aria-hidden="true" className="shrink-0" />
-              <span className="truncate">{signal.rule}</span>
-            </span>
+            <span className="min-w-0 truncate">{signal.rule}</span>
           ) : null}
         </span>
       ) : null}
@@ -207,7 +202,7 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
           Queue
         </Button>
         <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
-          <SourceIcon size={15} aria-hidden="true" />
+          <SourceIcon size={16} />
           {source.name}
         </span>
         <Sep />
@@ -216,7 +211,7 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
           <Pill
             as="button"
             variant="plain"
-            leading={<SpaceOrb space={orbOf(space)} size="sm" />}
+            leading={<SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />}
             onClick={() => {
               openSpace(space.id);
             }}
@@ -225,15 +220,15 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
             {space.fields.name}
           </Pill>
         ) : (
-          <Tag icon={<CircleDashedIcon size={12} />}>Unrouted</Tag>
+          <Tag>Unrouted</Tag>
         )}
         <span className="ms-auto flex min-w-0 items-center gap-2">
           {signal.event ? (
-            <Tag icon={<CalendarBlankIcon size={12} />}>
+            <Tag icon={<CalendarIcon size={13} />}>
               <span className="tabular-nums">{spanWords(signal.event)}</span>
             </Tag>
           ) : null}
-          {signal.rule ? <Tag icon={<FunnelSimpleIcon size={12} />}>{signal.rule}</Tag> : <span className="text-caption text-ink-3">No rule matched</span>}
+          {signal.rule ? <Tag icon={<FilterIcon size={13} />}>{signal.rule}</Tag> : <span className="text-caption text-ink-3">No rule matched</span>}
         </span>
       </div>
 
@@ -247,13 +242,15 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-lg bg-raised shadow-raised">
+        <div className="overflow-hidden rounded-xs bg-raised shadow-raised">
           <p className="flex items-center gap-2 border-b border-line px-5 py-2 text-caption text-ink-3">
-            <ShieldWarningIcon size={13} aria-hidden="true" className="shrink-0" />
+            <span className="inline-grid shrink-0">
+              <ShieldAlertIcon size={14} />
+            </span>
             External content · links off · private until you pull it in
           </p>
           <div className="px-5.5 pt-4.5 pb-5.5 max-sheet:px-4">
-            {signal.summary ? <InertText text={signal.summary} source="Summary" /> : <p className="text-label text-ink-3">Sync to load the content.</p>}
+            {signal.summary ? <InertText text={signal.summary} source="Summary" variant="plain" /> : <p className="text-label text-ink-3">Sync to load the content.</p>}
           </div>
         </div>
 
@@ -437,9 +434,9 @@ export function Triage({ signals, onFocus, footer }: { signals: readonly Signal[
             ))}
           </ul>
         ) : signals.length === 0 ? (
-          <Empty icon={<TrayIcon />} title="Inbox zero" line="Nothing waiting on you." />
+          <Empty icon={<InboxIcon />} title="Inbox is clear" line="Nothing waiting on you." />
         ) : (
-          <Empty icon={<FunnelSimpleIcon />} title="No matches" line="Try another filter or search.">
+          <Empty icon={<FilterIcon />} title="No matches" line="Try another filter or search.">
             <Button
               variant="secondary"
               size="sm"
@@ -466,8 +463,8 @@ export function Triage({ signals, onFocus, footer }: { signals: readonly Signal[
         ) : (
           <div className="grid min-h-full place-items-center px-6">
             <Empty
-              icon={<TrayIcon />}
-              title={signals.length === 0 ? "Inbox zero" : "Pick a signal"}
+              icon={<InboxIcon />}
+              title={signals.length === 0 ? "Inbox is clear" : "Pick a signal"}
               line={signals.length === 0 ? "Nothing waiting on you." : "Choose one from the queue, or press J."}
             />
           </div>

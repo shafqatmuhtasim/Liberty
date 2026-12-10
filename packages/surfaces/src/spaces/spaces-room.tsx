@@ -1,13 +1,12 @@
 import { useItems } from "@liberty/client";
-import { Button, IconButton, SpaceOrb } from "@liberty/ds";
-import { ArrowLeftIcon, ChatCircleDotsIcon } from "@phosphor-icons/react";
+import { Button, SpaceMark, SparkIcon } from "@liberty/ds";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
 import { SyncPill } from "../shell/chrome";
 import { useShell } from "../shell/context";
 import { useSignals } from "../shell/signals";
-import { orbOf } from "../shell/space-look";
+import { spaceHue, spaceIcon } from "../shell/space-look";
 import { Workbench, WorkbenchBody, WorkbenchHeader } from "../shell/workbench";
 import { DetailsTab } from "./details-tab";
 import { SpacesDirectory } from "./directory";
@@ -15,7 +14,6 @@ import { DocsTab, newDocOp } from "./docs-tab";
 import type { Space, SpaceMode } from "./model";
 import { CUSTOM_PREFIX, SPACE_MODES, isOpenDecision, isOpenTask, newestFirst, plural, useReleaseChecklist, useSpaceBody } from "./model";
 import { OverviewTab } from "./overview-tab";
-import { ModeSwitch, PhoneModes } from "./parts";
 import { TasksTab } from "./tasks-tab";
 
 /** One space, open as a workbench: four modes in one switch, and the mode you chose below. */
@@ -56,8 +54,8 @@ function SpaceWorkbench({ space, onBack }: { space: Space; onBack: () => void })
     setMode("docs");
   };
 
-  const switcher = <ModeSwitch label={`${space.fields.name} modes`} modes={SPACE_MODES} value={mode} onChange={setMode} />;
-  const status = [`${String(open)} open`, doing > 0 ? `${String(doing)} in progress` : null, calls > 0 ? plural(calls, "open decision") : null].filter(Boolean).join(" · ");
+  const status = [doing > 0 ? `${String(doing)} in progress` : null, calls > 0 ? plural(calls, "open decision") : null].filter(Boolean).join(" · ");
+  const modes = SPACE_MODES.map((each) => ({ id: each.value, label: each.label, ...(each.value === "tasks" && open > 0 ? { count: open } : {}) }));
 
   let content: ReactNode = null;
   if (mode === "overview") content = <OverviewTab space={space} body={body} tasks={tasks} decisions={decisions} signals={signals} onMode={setMode} />;
@@ -70,21 +68,26 @@ function SpaceWorkbench({ space, onBack }: { space: Space; onBack: () => void })
     <Workbench flush={flush}>
       <WorkbenchHeader
         title={space.fields.name}
-        leading={
-          <span className="flex items-center gap-2">
-            <IconButton label="All spaces" icon={<ArrowLeftIcon />} onClick={onBack} />
-            <SpaceOrb space={orbOf(space)} size="lg" lit />
-          </span>
-        }
-        subtitle={<span className="tabular-nums">{status}</span>}
+        back={{ label: "All spaces", onClick: onBack }}
+        chip
+        mark={<SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />}
+        {...(status ? { meta: status } : {})}
+        tabs={{
+          label: `${space.fields.name} modes`,
+          items: modes,
+          value: mode,
+          onValueChange: (id) => {
+            const found = SPACE_MODES.find((each) => each.value === id);
+            if (found) setMode(found.value);
+          },
+        }}
         actions={
           <>
             <SyncPill />
-            {switcher}
             <Button
               variant="primary"
               size="sm"
-              icon={<ChatCircleDotsIcon />}
+              icon={<SparkIcon />}
               onClick={() => {
                 openLiber({ stream: "space", spaceId: space.id });
               }}
@@ -94,7 +97,6 @@ function SpaceWorkbench({ space, onBack }: { space: Space; onBack: () => void })
           </>
         }
       />
-      <PhoneModes>{switcher}</PhoneModes>
       {flush ? (
         <WorkbenchBody flush>
           <DocsTab space={space} notes={notes} body={body} selected={selected} onSelect={setDocKey} onNewDoc={newDoc} />

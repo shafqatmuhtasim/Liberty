@@ -1,17 +1,16 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, Card, IconButton, Monogram, NavItem, Popover } from "@liberty/ds";
+import { Button, ChevronsUpDownIcon, IconButton, LearnIcon, NavItem, Popover, SparkIcon } from "@liberty/ds";
 import type { ItemId, SubskillId } from "@liberty/domain";
 import { instantFromMs, instantMs } from "@liberty/domain";
-import { CaretUpDownIcon, ChatCircleDotsIcon, GraduationCapIcon, SealCheckIcon, StudentIcon, TargetIcon, TreeStructureIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
 import { useShell } from "../shell/context";
+import { LiberStart, StartAside, StartCard, StartGrid } from "../shell/liber-start";
+import type { Starter } from "../shell/liber-start";
 import { useNow } from "../shell/time";
 import { Workbench, WorkbenchBody, WorkbenchHeader } from "../shell/workbench";
 import type { Attempt, Slots, Track } from "./model";
 import { PHASE_WORDS, SLOTS, buildTrackModel } from "./model";
 import { NewTrack } from "./new-track";
-import { ModeSwitch, PhoneModes } from "./parts";
 import { PracticeTab } from "./practice-tab";
 import { ProofTab } from "./proof-tab";
 import { SlotStrip } from "./slots";
@@ -29,13 +28,6 @@ const MODES: readonly { readonly value: LearnMode; readonly label: string }[] = 
 
 const modeLabel = (mode: LearnMode) => MODES.find((each) => each.value === mode)?.label ?? "Practice";
 
-function RoomMark() {
-  return (
-    <Monogram size="md" current>
-      <GraduationCapIcon size={20} />
-    </Monogram>
-  );
-}
 
 function AskLiber() {
   const { openLiber } = useShell();
@@ -43,7 +35,7 @@ function AskLiber() {
     <Button
       variant="primary"
       size="sm"
-      icon={<ChatCircleDotsIcon />}
+      icon={<SparkIcon />}
       onClick={() => {
         openLiber();
       }}
@@ -53,25 +45,24 @@ function AskLiber() {
   );
 }
 
-const STEPS: readonly { readonly icon: ReactNode; readonly title: string; readonly line: string }[] = [
+const BUILD_TRACK = "Help me pick something to learn next, then architect a full skill graph for it with subskills and weighted prerequisites, create the track, slot it, and start a diagnostic drill.";
+
+const STARTERS: readonly Starter[] = [
+  { label: "Help me pick what to learn next", ask: BUILD_TRACK },
   {
-    icon: <TreeStructureIcon size={20} />,
-    title: "Map it",
-    line: "Break your goal into linked subskills.",
+    label: "Turn a book or course into a track",
+    ask: "I want to turn a book or course I'm working through into a skill track. Ask me which one, then map its ideas into subskills with weighted prerequisites, create the track and slot it.",
   },
   {
-    icon: <StudentIcon size={20} />,
-    title: "Drill it",
-    line: "Build mastery through recall and spaced review.",
-  },
-  {
-    icon: <SealCheckIcon size={20} />,
-    title: "Prove it",
-    line: "Pass the assessment gate and ship a capstone.",
+    label: "Get me ready for an exam or interview",
+    ask: "I have an exam or interview coming up. Ask me what it covers and when, then build a skill track for it, slot it, and start a diagnostic drill to find my gaps.",
   },
 ];
 
-/** No tracks yet: what the academy does, and the one form that starts a track. */
+const masterPrompt = (goal: string) =>
+  `I want to master "${goal}". Architect a full skill graph for it: 6 to 12 subskills, every prerequisite wired with an encompass weight. Create the track, put it in a free learn slot, then start a diagnostic drill with one sharp question at a time.`;
+
+/** No tracks yet: Liber architects one from a goal on the start column, and the hand-made starter graph on the end. */
 function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreated: (id: ItemId<"skill_track">) => void }) {
   const { setViewContext } = useShell();
   useEffect(() => {
@@ -82,44 +73,26 @@ function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreate
     <Workbench>
       <WorkbenchHeader
         title={ROOM_TITLE}
-        leading={<RoomMark />}
-        subtitle="Two tracks at a time. Active recall, spaced review, proof."
-        actions={<AskLiber />}
+        icon={<LearnIcon />}
       />
       <WorkbenchBody>
-        <div className="arrive flex flex-col gap-6">
-          <Card padding="none">
-            <div className="flex flex-col items-start gap-5 p-8 max-sheet:p-5">
-              <span aria-hidden="true" className="inline-grid size-11 place-items-center rounded-md bg-accent-soft text-accent-text shadow-hairline">
-                <TargetIcon size={22} weight="bold" />
-              </span>
-              <div className="max-w-150">
-                <h2 className="text-heading font-medium text-ink">Start your first track</h2>
-                <p className="mt-2 text-body text-pretty text-ink-2">
-                  Pick a goal and four starter subskills, or have Liber map the full graph for you.
-                </p>
+        <StartGrid>
+          <LiberStart
+            title="What do you want to master?"
+            line="Name a skill. Liber maps it into linked subskills, slots the track and starts a diagnostic drill to find where you stand."
+            label="What you want to master"
+            placeholder="Rust lifetimes, music theory, negotiation…"
+            frame={masterPrompt}
+            starters={STARTERS}
+          />
+          <StartAside label="Start by hand">
+            <StartCard title="Create a track yourself">
+              <div>
+                <NewTrack slots={slots} variant="secondary" align="start" onCreated={onCreated} />
               </div>
-              <NewTrack slots={slots} variant="primary" onCreated={onCreated} />
-            </div>
-            <ol className="grid grid-cols-3 border-t border-line @max-split/horizon:grid-cols-1">
-              {STEPS.map((step, index) => (
-                <li
-                  key={step.title}
-                  className="flex flex-col gap-2 border-line p-6 not-last:border-e @max-split/horizon:not-last:border-e-0 @max-split/horizon:not-last:border-b"
-                >
-                  <span className="flex items-center gap-2.5 text-ink-2">
-                    <span aria-hidden="true" className="inline-grid">
-                      {step.icon}
-                    </span>
-                    <span className="text-caption font-medium text-ink-3 tabular-nums">Step {index + 1}</span>
-                  </span>
-                  <h3 className="text-body font-medium text-ink">{step.title}</h3>
-                  <p className="text-label text-pretty text-ink-2">{step.line}</p>
-                </li>
-              ))}
-            </ol>
-          </Card>
-        </div>
+            </StartCard>
+          </StartAside>
+        </StartGrid>
       </WorkbenchBody>
     </Workbench>
   );
@@ -135,7 +108,7 @@ function TrackSwitch({ track, tracks, onTrack }: { track: Track; tracks: readonl
       align="start"
       open={open}
       onOpenChange={setOpen}
-      trigger={<IconButton label="Switch track" pressed={open} icon={<CaretUpDownIcon />} className="-my-1" />}
+      trigger={<IconButton label="Switch track" pressed={open} icon={<ChevronsUpDownIcon />} className="-my-1" />}
     >
       <Popover.Header title="Tracks" meta={String(tracks.length)} />
       <div className="flex flex-col gap-0.5 px-1.5 pb-1.5">
@@ -210,26 +183,34 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
 
   const slotLabel = model.slot ? (SLOTS.find((each) => each.name === model.slot)?.label ?? "Slot") : "Parked";
   const phase = track.fields.phase === "assessing" || track.fields.phase === "complete" ? PHASE_WORDS[track.fields.phase] : null;
-  const subtitle = [slotLabel, phase, `${String(model.overall)}% mastered`, `${String(model.frontier.size)} ready`, `${String(model.due)} due`].filter(Boolean).join(" · ");
-  const switcher = <ModeSwitch label={`${track.fields.goal} modes`} modes={MODES} value={mode} onChange={onMode} />;
+  const meta = [slotLabel, phase, `${String(model.overall)}% mastered`].filter(Boolean).join(" · ");
+  const modes = MODES.map((each) => ({ id: each.value, label: each.label, ...(each.value === "practice" && model.due > 0 ? { count: model.due } : {}) }));
   const flush = mode === "tree";
 
   return (
     <Workbench flush={flush}>
       <WorkbenchHeader
         title={track.fields.goal}
-        leading={<RoomMark />}
-        meta={tracks.length > 1 ? <TrackSwitch track={track} tracks={tracks} onTrack={onTrack} /> : undefined}
-        subtitle={<span className="tabular-nums">{subtitle}</span>}
+        icon={<LearnIcon />}
+        chip
+        {...(tracks.length > 1 ? { menu: <TrackSwitch track={track} tracks={tracks} onTrack={onTrack} /> } : {})}
+        meta={meta}
+        tabs={{
+          label: `${track.fields.goal} modes`,
+          items: modes,
+          value: mode,
+          onValueChange: (id) => {
+            const found = MODES.find((each) => each.value === id);
+            if (found) onMode(found.value);
+          },
+        }}
         actions={
           <>
-            {switcher}
             <NewTrack slots={slots} variant="ghost" onCreated={onTrack} />
             <AskLiber />
           </>
         }
       />
-      <PhoneModes>{switcher}</PhoneModes>
       {flush ? (
         <WorkbenchBody flush>
           <TreeTab model={model} selected={treeFocus} onSelect={setPicked} onStudy={study} onGrill={grill} />
@@ -254,20 +235,21 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
 
 /** Learn: the mastery academy. One track at a time on screen, two at most in the slots, and every number folded from your reps. */
 export function LearnRoom() {
+  const { trackId, openTrack } = useShell();
   const slots = useItems("learn_slots")[0];
   const tracks = useItems("skill_track");
   const attempts = useItems("attempt");
-  const [trackId, setTrackId] = useState<ItemId<"skill_track"> | null>(null);
   const [mode, setMode] = useState<LearnMode>("practice");
+  // A track opened from elsewhere (a card in Liber's chat) starts on its practice.
+  const [shown, setShown] = useState(trackId);
+  if (shown !== trackId) {
+    setShown(trackId);
+    setMode("practice");
+  }
 
   const find = (id: ItemId<"skill_track"> | null | undefined) => (id ? tracks.find((each) => each.id === id) : undefined);
   const track = find(trackId) ?? find(slots?.fields.first) ?? find(slots?.fields.second) ?? tracks[0];
 
-  const open = (id: ItemId<"skill_track">) => {
-    setTrackId(id);
-    setMode("practice");
-  };
-
-  if (!track) return <EmptyAcademy slots={slots} onCreated={open} />;
-  return <Academy key={track.id} track={track} tracks={tracks} slots={slots} attempts={attempts} mode={mode} onMode={setMode} onTrack={setTrackId} />;
+  if (!track) return <EmptyAcademy slots={slots} onCreated={openTrack} />;
+  return <Academy key={track.id} track={track} tracks={tracks} slots={slots} attempts={attempts} mode={mode} onMode={setMode} onTrack={openTrack} />;
 }

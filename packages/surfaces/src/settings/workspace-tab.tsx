@@ -1,10 +1,14 @@
-import { Button, Kbd, SceneryPicker, Switch } from "@liberty/ds";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
-import { Fragment } from "react";
+import { Button, Dot, Kbd, ResetIcon, SceneryPicker, Switch, toast } from "@liberty/ds";
+import { Fragment, useState } from "react";
 import { PICKER_GROUPS } from "../scenery/images";
 import { DEFAULT_DRAWER_WIDTH, ROOM_NAME, useShell } from "../shell/context";
 import type { RailRoom } from "../shell/context";
+import { resetWorkspace } from "../shell/settings-api";
+import { useSystemStatus } from "../shell/system";
 import { SettingRow, SettingsGroup, SettingsPage } from "./parts";
+
+/** Long enough to read the toast before the page comes back empty. */
+const RELOAD_AFTER_MS = 900;
 
 /** The two rooms that keep a picture across the top. The workbenches stay plain. */
 const SCENIC: readonly { readonly room: RailRoom; readonly line: string }[] = [
@@ -64,12 +68,96 @@ function ShortcutLine({ keys, words, where }: (typeof SHORTCUTS)[number]) {
   );
 }
 
-/** Workspace: the pictures on the two scenic rooms, how the frame opens, and the keys that matter. */
+/** Whether Liberty.exe is beside this server, and whether a lock is enforced by Windows or only timed. */
+function DesktopRow() {
+  const system = useSystemStatus();
+  const lockdown = system?.lockdown;
+  const connected = lockdown?.guardConnected === true;
+  const enforcing = lockdown?.enforcing === true;
+  const title = connected ? "Liberty.exe connected" : "Local timer mode";
+  const line = !system
+    ? "Checking the desktop app."
+    : connected
+      ? enforcing
+        ? "Real OS blocking is on. Apps and sites in a lock are blocked by Windows."
+        : "Locks are timed. Choose Enable Real OS Lockdown (Admin) in the tray for hard OS blocking."
+      : "Locks are timed only. Launch Liberty.exe and choose Enable Real OS Lockdown (Admin) in the tray for hard OS blocking.";
+  return (
+    <SettingRow
+      title={title}
+      description={line}
+      control={
+        <span className="inline-flex items-center gap-2 text-label text-ink-2">
+          <Dot variant={connected && enforcing ? "positive" : connected ? "accent" : "attention"} />
+          {connected && enforcing ? "Blocking" : connected ? "Timed" : "Not running"}
+        </span>
+      }
+    />
+  );
+}
+
+/** Start clean: wipes the workspace on the server after a second, deliberate press. */
+function ResetRow() {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const wipe = () => {
+    setBusy(true);
+    resetWorkspace()
+      .then(() => {
+        toast("Workspace reset. Starting clean.");
+        window.setTimeout(() => {
+          window.location.reload();
+        }, RELOAD_AFTER_MS);
+      })
+      .catch(() => {
+        setBusy(false);
+        setConfirming(false);
+        toast("Couldn’t reach the server. Nothing was deleted.");
+      });
+  };
+  return (
+    <SettingRow
+      title="Reset workspace"
+      description="Deletes every Space, task, track, card, chat and lock record. This can’t be undone."
+      control={
+        confirming ? (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                setConfirming(false);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button variant="danger" size="sm" loading={busy} onClick={wipe}>
+              Confirm wipe
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setConfirming(true);
+            }}
+          >
+            Reset workspace
+          </Button>
+        )
+      }
+    />
+  );
+}
+
+/** Workspace: the pictures on the two scenic rooms, how the frame opens, the desktop app, and the keys that matter. */
 export function WorkspaceTab() {
   const { sidebarCollapsed, setSidebarCollapsed, drawer, setDrawer, drawerWidth, setDrawerWidth } = useShell();
 
   return (
-    <SettingsPage title="Workspace" line="Scenery, layout and keyboard shortcuts.">
+    <SettingsPage title="Workspace" line="Scenery, layout, the desktop app and keyboard shortcuts.">
       <SettingsGroup title="Scenery">
         {SCENIC.map((each) => (
           <SceneryRow key={each.room} room={each.room} line={each.line} />
@@ -99,7 +187,7 @@ export function WorkspaceTab() {
               <Button
                 variant="ghost"
                 size="sm"
-                icon={<ArrowCounterClockwiseIcon />}
+                icon={<ResetIcon />}
                 disabled={drawerWidth === DEFAULT_DRAWER_WIDTH}
                 onClick={() => {
                   setDrawerWidth(DEFAULT_DRAWER_WIDTH);
@@ -112,12 +200,20 @@ export function WorkspaceTab() {
         />
       </SettingsGroup>
 
+      <SettingsGroup title="Desktop app and OS lockdown">
+        <DesktopRow />
+      </SettingsGroup>
+
       <SettingsGroup title="Shortcuts">
         <ul aria-label="Keyboard shortcuts" className="divide-y divide-line">
           {SHORTCUTS.map((shortcut) => (
             <ShortcutLine key={shortcut.words} {...shortcut} />
           ))}
         </ul>
+      </SettingsGroup>
+
+      <SettingsGroup title="Start clean">
+        <ResetRow />
       </SettingsGroup>
     </SettingsPage>
   );

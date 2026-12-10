@@ -1,7 +1,11 @@
 import { useLiberty } from "@liberty/client";
-import { Button, toast } from "@liberty/ds";
-import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
+import { Button, Field, RefreshIcon, SpaceMark, toast } from "@liberty/ds";
+import type { SpaceIconName } from "@liberty/ds";
+import { edit } from "@liberty/domain";
 import { useState } from "react";
+import { useCommit } from "../shell/actions";
+import { SpaceLookPicker } from "../shell/space-identity";
+import { spaceHue, spaceIcon } from "../shell/space-look";
 import type { Signal } from "../shell/signals";
 import { SignalCard } from "../shell/signals";
 import { DecisionLog } from "./decisions";
@@ -37,7 +41,7 @@ function SignalsPanel({ space, signals }: { space: Space; signals: readonly Sign
       bare
       {...(urgent > 0 ? { note: `${String(urgent)} urgent` } : {})}
       actions={
-        <Button variant="ghost" size="xs" icon={<ArrowsClockwiseIcon />} loading={syncing} onClick={sync}>
+        <Button variant="ghost" size="xs" icon={<RefreshIcon />} loading={syncing} onClick={sync}>
           Sync
         </Button>
       }
@@ -51,8 +55,62 @@ function SignalsPanel({ space, signals }: { space: Space; signals: readonly Sign
           ))}
         </ul>
       ) : (
-        <p className="rounded-lg px-4.5 py-5 text-label text-ink-3 shadow-edge">Nothing routed here. Signals stay read-only; Liber reads only what you pull in.</p>
+        <p className="ps-0.5 text-label text-pretty text-ink-3">Nothing routed here. Signals stay read-only, and Liber reads only what you pull in.</p>
       )}
+    </Panel>
+  );
+}
+
+/** What the space is called and what it wears in every list: its name, its letter or icon, and its colour. */
+function IdentityPanel({ space }: { space: Space }) {
+  const commit = useCommit();
+  const [name, setName] = useState<string | null>(null);
+  const shown = name ?? space.fields.name;
+  const icon = spaceIcon(space) ?? null;
+  const called = shown.trim();
+
+  const rename = () => {
+    if (name === null) return;
+    setName(null);
+    if (!called || called === space.fields.name) return;
+    void commit(`Renamed to ${called}`, edit(space, { name: called }));
+  };
+
+  return (
+    <Panel title="Identity">
+      <div className="flex flex-col gap-4 p-4.5">
+        <form
+          aria-label="Rename space"
+          className="flex items-center gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            rename();
+          }}
+        >
+          <SpaceMark name={called || space.fields.name} {...(icon === null ? {} : { icon })} hue={spaceHue(space)} size="md" />
+          <Field
+            label="Space name"
+            autoComplete="off"
+            value={shown}
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
+            onBlur={rename}
+            className="min-w-0 flex-1"
+          />
+        </form>
+        <SpaceLookPicker
+          name={called || space.fields.name}
+          icon={icon}
+          hue={space.fields.accentHue}
+          onIconChange={(next: SpaceIconName | null) => {
+            if (next !== icon) void commit(next === null ? "Mark is the first letter" : "Mark changed", edit(space, { icon: next }));
+          }}
+          onHueChange={(hue) => {
+            if (hue !== space.fields.accentHue) void commit("Colour changed", edit(space, { accentHue: hue }));
+          }}
+        />
+      </div>
     </Panel>
   );
 }
@@ -74,6 +132,7 @@ export function DetailsTab({ space, decisions, signals, people, links }: Details
         <SignalsPanel space={space} signals={signals} />
       </div>
       <div className="flex min-w-0 flex-col gap-10">
+        <IdentityPanel space={space} />
         <PeoplePanel space={space} people={people} />
         <LinksPanel space={space} links={links} />
       </div>

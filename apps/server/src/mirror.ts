@@ -256,14 +256,12 @@ export function buildManagedMirror(
       const started = Date.now();
       const mode = modeFor(connector);
       if (mode === 'starter') {
-        const res = await runner.syncOne(connector as ConnectorId, signal);
-        state.set(connector, { cursor: res.cursor || null, lastSyncAt: new Date().toISOString() });
         return {
-          ok: true,
+          ok: false,
           id: connector,
           mode: 'starter',
           latencyMs: Date.now() - started,
-          message: 'Starter mode healthy (sample cards).',
+          message: 'Not connected — add credentials above to pull live signals.',
         };
       }
       const probe = await probeLiveConnector(connector, readSecret, signal);

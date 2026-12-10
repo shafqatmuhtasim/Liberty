@@ -8,11 +8,11 @@ const S1 = 'space-1' as SpaceId;
 const HOUR = 3_600_000;
 
 describe('registries', () => {
-  it('has exactly the 16 core kinds and 20 core blocks', () => {
+  it('has exactly the 16 core kinds and 25 core blocks', () => {
     expect(Object.keys(CORE_KINDS)).toHaveLength(16);
-    expect(Object.keys(CORE_BLOCKS)).toHaveLength(20);
+    expect(Object.keys(CORE_BLOCKS)).toHaveLength(25);
     const byData = (d: BlockSpec['data']) => Object.values(CORE_BLOCKS).filter((b: BlockSpec) => b.data === d).length;
-    expect([byData('bound'), byData('measured'), byData('authored')]).toEqual([12, 2, 6]);
+    expect([byData('bound'), byData('measured'), byData('authored')]).toEqual([15, 2, 8]);
     for (const b of Object.values(CORE_BLOCKS) as BlockSpec[]) expect(typeof b.select === 'function').toBe(b.data === 'bound');
   });
 
@@ -68,6 +68,17 @@ describe('parseBlock', () => {
 
   it('accepts valid core and module blocks, from objects or JSON', () => {
     expect(parseBlock({ type: 'day_timeline', params: { on: '2026-12-07' } }, {})).toEqual({ type: 'day_timeline', params: { on: '2026-12-07' } });
+    expect(parseBlock({ type: 'action_choices', params: { prompt: 'Next move?', choices: [{ label: 'Plan day', reply: 'Plan my day' }] } }, {})).toEqual({
+      type: 'action_choices',
+      params: { prompt: 'Next move?', choices: [{ label: 'Plan day', reply: 'Plan my day' }] },
+    });
+    expect(parseBlock({ type: 'lockdown_card', params: { preset: 'focus', minutes: 90, why: 'Ship checkout' } }, {})).toEqual({
+      type: 'lockdown_card',
+      params: { preset: 'focus', minutes: 90, why: 'Ship checkout' },
+    });
+    expect(parseBlock({ type: 'space_overview', params: { spaceId: 's1' } }, {})).toEqual({ type: 'space_overview', params: { spaceId: 's1' } });
+    expect(parseBlock({ type: 'day_brief', params: { on: '2026-12-07' } }, {})).toEqual({ type: 'day_brief', params: { on: '2026-12-07' } });
+    expect(parseBlock({ type: 'check_in_card', params: { on: '2026-12-07' } }, {})).toEqual({ type: 'check_in_card', params: { on: '2026-12-07' } });
     expect(parseBlock('{"type":"metric_chart","params":{"metric":"mood","days":7}}', {})).toEqual({
       type: 'metric_chart',
       params: { metric: 'mood', days: 7 },

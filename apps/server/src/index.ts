@@ -61,15 +61,25 @@ const engine = createEngine(
   },
   REGISTERED_MODULES,
 );
-const seedUser = engine.user(mintDeviceAuth('server-seed' as DeviceId));
-log(`seed: ${await seedInitialData(seedUser)}`);
-log(`workbench seed: ${await seedRichWorkbenchData(seedUser)}`);
-await configureConnectorSpaces(engine);
+const seedDemo = env['LIBERTY_SEED_DEMO'] === '1';
+if (seedDemo) {
+  const seedUser = engine.user(mintDeviceAuth('server-seed' as DeviceId));
+  log(`seed: ${await seedInitialData(seedUser)}`);
+  log(`workbench seed: ${await seedRichWorkbenchData(seedUser)}`);
+  await configureConnectorSpaces(engine);
+} else {
+  log('clean start: demo seed disabled (set LIBERTY_SEED_DEMO=1 to load sample workspace)');
+}
 const mirror = buildManagedMirror(engine, env, settings);
-const initialSync = await mirror.syncAll();
-log(`mirror: synced ${initialSync.synced} connectors (${initialSync.summarized} cards summarized)`);
-const initialRescore = await engine.rescoreCards((connector) => compileInboxRules(settings.getInboxRules(), connector));
-if (initialRescore.updated > 0) log(`inbox rules: re-scored ${initialRescore.updated}/${initialRescore.checked} cards`);
+const liveConnectors = mirror.statuses().filter((s) => s.mode === 'live');
+if (liveConnectors.length > 0) {
+  const initialSync = await mirror.syncAll();
+  log(`mirror: synced ${initialSync.synced} connectors (${initialSync.summarized} cards summarized)`);
+  const initialRescore = await engine.rescoreCards((connector) => compileInboxRules(settings.getInboxRules(), connector));
+  if (initialRescore.updated > 0) log(`inbox rules: re-scored ${initialRescore.updated}/${initialRescore.checked} cards`);
+} else {
+  log('mirror: no live connectors configured yet');
+}
 
 const here = dirname(fileURLToPath(import.meta.url));
 const defaultWebDist = resolve(here, '..', '..', 'web', 'dist');

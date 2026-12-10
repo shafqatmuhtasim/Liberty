@@ -12,6 +12,8 @@ import type {
   Decision,
   DeviceId,
   ForgetTarget,
+  GauntletAttemptId,
+  GauntletInput,
   Instant,
   ItemId,
   LedgerId,
@@ -30,6 +32,8 @@ import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
 import { buildDailyBrief } from './brief';
 import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFrame, type SystemStatus } from './desktop';
+import { attachGauntletView, createLocalGauntlet, generatePersonalRoast, type LocalGauntletConfig } from './gauntlet';
+import { guardPipeReplaceRoastKit, guardPipeStartReleaseGauntlet, guardPipeStepGauntlet } from './guard-pipe';
 import { compileInboxRules } from './inbox-rules';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
 import type { ConnectorTestResult } from './mirror';
@@ -66,13 +70,20 @@ export interface ServerDeps {
   readonly corsOrigins?: readonly string[];
   /** `simulate` applies relayed tightening to the status itself, for dev runs with no PC guard attached. */
   readonly lockdown?: 'simulate' | 'relay';
+  /** Optional timing override for the PC-local Lockdown unlock gauntlet (primarily for tests). */
+  readonly gauntletConfig?: LocalGauntletConfig;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
   readonly now?: () => Date;
 }
 
-export const DEFAULT_CORS_ORIGINS = ['http://localhost:4174', 'http://127.0.0.1:4174'] as const;
+export const DEFAULT_CORS_ORIGINS = [
+  'http://localhost:4174',
+  'http://127.0.0.1:4174',
+  'http://localhost:4180',
+  'http://127.0.0.1:4180',
+] as const;
 
 class BadRequest extends Error {}
 const bad = (message: string): never => {
@@ -199,6 +210,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   const auths = new Map<string, DeviceAuth>();
   const requiredToken = deps.authToken?.trim() ?? '';
   let lockdown: LockdownStatus = OPEN_STATUS;
+  const localGauntlet = createLocalGauntlet(deps.gauntletConfig);
 
   const app = new Hono<Env>();
   app.use(
@@ -256,11 +268,12 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   });
 
   const settledLockdown = (): LockdownStatus => {
-    const at = now();
+    const d = nowDate();
+    const at = d.toISOString() as Instant;
     const current = settle(lockdown, at);
     lockdown = current;
     settings.reconcileLockHistory(current, at);
-    return current;
+    return attachGauntletView(current, localGauntlet, d.getTime());
   };
 
   const tighten = async (user: UserPort, raw: unknown, source: 'manual' | 'schedule' | 'liber' = 'manual') => {
@@ -323,6 +336,10 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   app.get('/api/v1/system', (c) => {
     const resolvedBackends = typeof deps.backendNames === 'function' ? deps.backendNames() : (deps.backendNames ?? settings.backendNames());
     const sched = scheduler.status(nowDate());
+    const currentLock = settledLockdown();
+    const enforcing =
+      desktop.guardConnected &&
+      currentLock.enforcers.some((e) => e.healthy && e.name !== 'dev-simulator' && !/dry|noop|sim/i.test(e.name));
     const status: SystemStatus = {
       ok: true,
       at: now(),
@@ -335,6 +352,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         guardConnected: desktop.guardConnected,
         guardDevice: desktop.guardDevice,
         lastReplicaAt: desktop.lastReplicaAt,
+        enforcing,
         scheduler: sched,
       },
       connectors: deps.connectorStatuses?.() ?? [],
@@ -352,6 +370,22 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
 
   app.post('/api/v1/settings/test-backend', async (c) => {
     return c.json(await settings.testBackend());
+  });
+
+  /** Wipes all user items, chat history, mirror cards, proposals, and lock history so the user can start clean. */
+  app.post('/api/v1/workspace/reset', async (c) => {
+    const b = obj(await body(c), 'body');
+    if (b['confirm'] !== true) bad('confirm must be true');
+    const maybeEngine = engine as Partial<LibertyEngine>;
+    if (typeof maybeEngine.resetWorkspace !== 'function') {
+      return c.json({ error: 'workspace reset is not supported by this engine' }, 501);
+    }
+    const res = await maybeEngine.resetWorkspace();
+    localGauntlet.clear();
+    lockdown = OPEN_STATUS;
+    settings.clearLockHistory();
+    hub.poke();
+    return c.json({ ok: true, version: res.version });
   });
 
   app.get('/api/v1/connectors/config', (c) => c.json({ connectors: settings.publicConnectorsConfig() }));
@@ -624,7 +658,17 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     hub.poke();
     const rawCtx = isObj(b['context']) ? b['context'] : null;
     const room = rawCtx && typeof rawCtx['room'] === 'string' ? rawCtx['room'] : undefined;
-    const ctxLines: string[] = [];
+    const nowD = nowDate();
+    const localClock = `${nowD.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })} ${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}`;
+    const ctxLines: string[] = [`local time: ${localClock}`];
+    const currentLock = settledLockdown();
+    if (currentLock.lock.state === 'locked') {
+      ctxLines.push(`lockdown: LOCKED (${currentLock.lock.preset}) until ${currentLock.lock.until} — why: "${currentLock.lock.why}"`);
+    }
+    const liveAgents = desktop.agents(nowD.getTime()).filter((a) => a.state === 'working' || a.state === 'waiting');
+    if (liveAgents.length > 0) {
+      ctxLines.push(`coding agents: ${liveAgents.map((a) => `${a.agent}=${a.state}`).join(', ')}`);
+    }
     if (rawCtx) {
       if (typeof rawCtx['room'] === 'string') ctxLines.push(`room: ${rawCtx['room']}`);
       if (typeof rawCtx['spaceName'] === 'string' && rawCtx['spaceName']) ctxLines.push(`space: ${rawCtx['spaceName']}${typeof rawCtx['spaceId'] === 'string' ? ` (${rawCtx['spaceId']})` : ''}`);
@@ -674,6 +718,93 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
 
   app.post('/api/v1/lockdown/tighten', async (c) => c.json(await tighten(c.var.user, obj(await body(c), 'body')['edits'], 'manual')));
 
+  app.post('/api/v1/lockdown/gauntlet/start', async (c) => {
+    if (deps.lockdown === 'relay') {
+      return c.json({ error: 'cannot start unlock gauntlet remotely in relay mode; use your PC keyboard' }, 403);
+    }
+    const current = settledLockdown();
+    if (current.lock.state !== 'locked') {
+      return c.json({ error: 'lockdown is not active' }, 409);
+    }
+    const nowD = nowDate();
+    if (desktop.guardConnected) {
+      // Open the gauntlet immediately (<10ms) and generate Liber's live personal roast
+      // in the background during the cooldown + confession stations so Station 3 is ready with 0ms wait.
+      const guardStatus = await guardPipeStartReleaseGauntlet();
+      if (guardStatus) {
+        lockdown = guardStatus;
+        hub.poke();
+        const lockWhy = current.lock.why;
+        const lockPreset = current.lock.preset;
+        const minutesLasted = Math.max(0, Math.floor((nowD.getTime() - Date.parse(current.lock.startedAt)) / 60_000));
+        const totalMinutes = Math.max(1, Math.round((Date.parse(current.lock.until) - Date.parse(current.lock.startedAt)) / 60_000));
+        void generatePersonalRoast({
+          user: c.var.user,
+          backends: () => settings.backends(),
+          why: lockWhy,
+          preset: lockPreset,
+          minutesLasted,
+          totalMinutes,
+        })
+          .then((roastLines) => guardPipeReplaceRoastKit(roastLines))
+          .catch(() => undefined);
+        return c.json(guardStatus);
+      }
+    }
+    localGauntlet.start(current, nowD.getTime());
+    hub.poke();
+    return c.json(settledLockdown());
+  });
+
+  app.post('/api/v1/lockdown/gauntlet/step', async (c) => {
+    if (deps.lockdown === 'relay') {
+      return c.json({ error: 'cannot advance unlock gauntlet remotely in relay mode; use your PC keyboard' }, 403);
+    }
+    const b = obj(await body(c), 'body');
+    const attempt = uuid<GauntletAttemptId>(b['attempt'], 'attempt');
+    const rawIn = obj(b['input'], 'input');
+    const kind = rawIn['in'];
+    let input: GauntletInput;
+    if (kind === 'poll' || kind === 'next' || kind === 'never_mind') {
+      input = { in: kind };
+    } else if (kind === 'type' && typeof rawIn['append'] === 'string') {
+      input = { in: 'type', append: rawIn['append'] };
+    } else if (kind === 'hold' && typeof rawIn['down'] === 'boolean') {
+      input = { in: 'hold', down: rawIn['down'] };
+    } else {
+      return bad('input.in must be poll, type, next, hold, or never_mind');
+    }
+
+    const nowD = nowDate();
+    if (desktop.guardConnected) {
+      const guardStatus = await guardPipeStepGauntlet(attempt, input);
+      if (guardStatus) {
+        lockdown = guardStatus;
+        settings.reconcileLockHistory(guardStatus, nowD.toISOString());
+        await engine.device(mintDeviceAuth('dev-guard' as DeviceId)).replicateLockdown(guardStatus);
+        hub.poke();
+        return c.json(guardStatus);
+      }
+    }
+
+    const res = await localGauntlet.step(attempt, input, {
+      user: c.var.user,
+      backends: () => settings.backends(),
+      nowMs: nowD.getTime(),
+    });
+    if (res.released) {
+      const at = nowD.toISOString() as Instant;
+      const current = settledLockdown();
+      settings.recordLockBreakout(at, res.reason ?? 'Gauntlet unlock');
+      lockdown = { ...OPEN_STATUS, enforcers: current.enforcers };
+      await engine.device(mintDeviceAuth('dev-guard' as DeviceId)).replicateLockdown(lockdown);
+      hub.poke();
+      return c.json(lockdown);
+    }
+    hub.poke();
+    return c.json(settledLockdown());
+  });
+
   /**
    * Simulated early unlock after gauntlet completion (strictly refused in `relay` mode where
    * `liberty-guard` on the PC is the sole authority and remote loosening is impossible).
@@ -687,6 +818,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const at = now();
     const current = settledLockdown();
     if (current.lock.state === 'locked') {
+      localGauntlet.clear();
       settings.recordLockBreakout(at, typeof b['reason'] === 'string' && b['reason'].trim() ? b['reason'].trim() : 'Gauntlet unlock');
       lockdown = { ...OPEN_STATUS, enforcers: current.enforcers };
       await engine.device(mintDeviceAuth('dev-guard' as DeviceId)).replicateLockdown(lockdown);

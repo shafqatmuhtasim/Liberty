@@ -1,23 +1,12 @@
-import { Button, ChipButton, Dot, Field, IconButton, Select, Switch, Tooltip, cn, toast } from "@liberty/ds";
+import { ArrowRightIcon, Button, CheckIcon, ChevronDownIcon, ChipButton, CopyIcon, Dot, Field, IconButton, LockdownIcon, PlugIcon, RocketIcon, Segmented, Select, Switch, Tooltip, ZapIcon, cn, toast } from "@liberty/ds";
 import type { DotVariant, SelectOption } from "@liberty/ds";
-import {
-  ArrowRightIcon,
-  CaretDownIcon,
-  CheckIcon,
-  CopyIcon,
-  GoogleLogoIcon,
-  LightningIcon,
-  LockSimpleIcon,
-  PlugsConnectedIcon,
-  RocketLaunchIcon,
-  SparkleIcon,
-} from "@phosphor-icons/react";
+import { GoogleLogoIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { Tag } from "../shell/parts";
 import type { TagTone } from "../shell/parts";
-import { testLiberBackend } from "../shell/settings-api";
-import type { AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
+import { AGY_FALLBACK_MODELS, THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, testLiberBackend } from "../shell/settings-api";
+import type { AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch, ThoughtLevel } from "../shell/settings-api";
 import { FormField, SaveBar, SettingRow, SettingsGroup, SettingsPage } from "./parts";
 
 type Ai = PublicLibertySettings["ai"];
@@ -46,6 +35,8 @@ interface Draft {
   readonly provider: AiProviderMode;
   readonly agyEnabled: boolean;
   readonly geminiDir: string;
+  readonly agyModel: string;
+  readonly thoughtLevel: ThoughtLevel;
   readonly anthropicModel: string;
   readonly anthropicKey: string;
   readonly anthropicClear: boolean;
@@ -63,6 +54,8 @@ function draftOf(ai: Ai): Draft {
     provider: ai.provider,
     agyEnabled: ai.agyAcp.enabled,
     geminiDir: ai.agyAcp.geminiDir,
+    agyModel: ai.agyAcp.model || (AGY_FALLBACK_MODELS[0]?.id ?? ""),
+    thoughtLevel: ai.agyAcp.thoughtLevel,
     anthropicModel: ai.anthropic.model,
     anthropicKey: "",
     anthropicClear: false,
@@ -83,7 +76,7 @@ function patchOf(draft: Draft): SettingsUpdatePatch {
   return {
     ai: {
       provider: draft.provider,
-      agyAcp: { enabled: draft.agyEnabled, geminiDir: draft.geminiDir.trim() || ".liberty-acp" },
+      agyAcp: { enabled: draft.agyEnabled, geminiDir: draft.geminiDir.trim() || ".liberty-acp", model: draft.agyModel, thoughtLevel: draft.thoughtLevel },
       anthropic: { model: draft.anthropicModel.trim(), ...keyPatch(draft.anthropicKey, draft.anthropicClear) },
       gemini: { model: draft.geminiModel.trim(), ...keyPatch(draft.geminiKey, draft.geminiClear) },
       openaiCompatible: { url: draft.openaiUrl.trim(), model: draft.openaiModel.trim(), ...keyPatch(draft.openaiKey, draft.openaiClear) },
@@ -149,7 +142,7 @@ function CopyCommand({ command }: { command: string }) {
  * The live readout: a lamp and its word, the chain Liber answers through in order, the last round trip in
  * milliseconds and the test that times one. A failed or passed test reads on its own line under it.
  */
-function StatusRow({ settings }: { settings: PublicLibertySettings }) {
+function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; onResult?: (result: BackendTestResult) => void }) {
   const chain = settings.environment.activeBackends;
   const thinking = chain.some((name) => name !== LOCAL);
   const [testing, setTesting] = useState(false);
@@ -161,7 +154,10 @@ function StatusRow({ settings }: { settings: PublicLibertySettings }) {
   const test = () => {
     setTesting(true);
     testLiberBackend()
-      .then(setResult)
+      .then((next) => {
+        setResult(next);
+        onResult?.(next);
+      })
       .catch((error: unknown) => {
         setResult({ ok: false, provider: chain[0] ?? "none", latencyMs: 0, message: error instanceof Error ? error.message : "No response from server." });
       })
@@ -182,7 +178,11 @@ function StatusRow({ settings }: { settings: PublicLibertySettings }) {
             <ol aria-label="Fallback order" className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 ps-4.25 text-label">
               {chain.map((name, index) => (
                 <li key={name} className={cn("flex min-w-0 items-center gap-1.5", index === 0 ? "font-medium text-ink-2" : "text-ink-3")}>
-                  {index > 0 ? <ArrowRightIcon size={11} aria-hidden="true" className="shrink-0 text-ink-4" /> : null}
+                  {index > 0 ? (
+                    <span aria-hidden="true" className="inline-grid shrink-0 text-ink-4">
+                      <ArrowRightIcon size={13} />
+                    </span>
+                  ) : null}
                   <span className="truncate">{backendWords(name)}</span>
                 </li>
               ))}
@@ -195,7 +195,7 @@ function StatusRow({ settings }: { settings: PublicLibertySettings }) {
           <span className="text-body-lg font-medium tracking-tight text-ink tabular-nums">{latency}</span>
           <span className="text-caption text-ink-3">ms</span>
         </p>
-        <Button variant="secondary" size="sm" icon={<LightningIcon />} loading={testing} onClick={test}>
+        <Button variant="secondary" size="sm" icon={<ZapIcon />} loading={testing} onClick={test}>
           Test
         </Button>
       </div>
@@ -271,7 +271,11 @@ function ProviderRow({
           label={open ? `Close ${name}` : `Set up ${name}`}
           aria-expanded={open}
           aria-controls={bodyId}
-          icon={<CaretDownIcon className={cn("transition-[rotate] duration-hover ease-out", open && "rotate-180")} />}
+          icon={
+            <span className={cn("inline-grid transition-[rotate] duration-hover ease-out", open && "rotate-180")}>
+              <ChevronDownIcon />
+            </span>
+          }
           onClick={onToggle}
         />
       </div>
@@ -376,7 +380,7 @@ function QuickChips({ label, choices, value, onChoose }: { label: string; choice
             }}
             className="gap-1.5"
           >
-            {on ? <CheckIcon size={12} weight="bold" aria-hidden="true" /> : null}
+            {on ? <CheckIcon size={14} /> : null}
             <span className="tabular-nums">{choice.label}</span>
           </ChipButton>
         );
@@ -395,7 +399,15 @@ const keyTag = (hasKey: boolean, clear: boolean) => (hasKey && !clear ? tag("acc
 export function AiBrainTab({ settings, saving, update }: { settings: PublicLibertySettings; saving: boolean; update: (patch: SettingsUpdatePatch) => Promise<PublicLibertySettings> }) {
   const base = draftOf(settings.ai);
   const [draft, setDraft] = useState<Draft>(base);
+  const [seen, setSeen] = useState<Draft>(base);
   const [open, setOpen] = useState<ProviderId | null>(null);
+  const [tested, setTested] = useState<readonly { readonly id: string; readonly name: string }[] | null>(null);
+  const agyModels = tested ?? agyModelsOf(settings);
+  // A change made elsewhere (the model picker in Liber's chat) lands here too, unless you are mid-edit.
+  if (!sameDraft(seen, base)) {
+    setSeen(base);
+    if (sameDraft(draft, seen)) setDraft(base);
+  }
   const env = settings.environment;
   const ai = settings.ai;
   const dirty = !sameDraft(draft, base);
@@ -429,7 +441,12 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
   return (
     <SettingsPage title="Models" line="Where Liber thinks, in what order, and with which keys.">
       <SettingsGroup title="Status">
-        <StatusRow settings={settings} />
+        <StatusRow
+          settings={settings}
+          onResult={(result) => {
+            if (result.availableModels && result.availableModels.length > 0) setTested(result.availableModels);
+          }}
+        />
         <SettingRow
           title="Routing"
           description={mode?.line}
@@ -454,15 +471,17 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         aside={`${String(inChain.filter(Boolean).length)} in chain`}
         note={
           <>
-            <LockSimpleIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
+            <span className="inline-grid shrink-0">
+              <LockdownIcon size={14} />
+            </span>
             Keys stay on your server and are masked here.
           </>
         }
       >
         <ProviderRow
-          icon={<RocketLaunchIcon size={16} />}
+          icon={<RocketIcon size={16} />}
           name="Antigravity ACP"
-          summary={draft.agyEnabled ? `Local agy bridge · ${profile}` : "Local agy bridge · off"}
+          summary={draft.agyEnabled ? `${agyModels.find((each) => each.id === draft.agyModel)?.name ?? draft.agyModel} · ${profile}` : "Local agy bridge · off"}
           status={agyTag}
           live={inChain[0] === true}
           open={open === "agy"}
@@ -478,6 +497,37 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
             />
           }
         >
+          <FormField label="Model" hint="The models agy reports on this machine.">
+            {({ id, describedBy }) => (
+              <Select
+                id={id}
+                label="agy model"
+                value={draft.agyModel}
+                options={[
+                  ...agyModels.map((each) => ({ value: each.id, label: each.name })),
+                  ...(agyModels.some((each) => each.id === draft.agyModel) || !draft.agyModel ? [] : [{ value: draft.agyModel, label: draft.agyModel }]),
+                ]}
+                onValueChange={(value) => {
+                  set("agyModel", value);
+                }}
+                {...(describedBy ? { "aria-describedby": describedBy } : {})}
+              />
+            )}
+          </FormField>
+          <FormField label="Reasoning effort" hint="Higher thinks longer before answering, and costs more time.">
+            {({ describedBy }) => (
+              <div {...(describedBy ? { "aria-describedby": describedBy } : {})}>
+                <Segmented
+                  label="Reasoning effort"
+                  value={draft.thoughtLevel}
+                  options={THOUGHT_LEVELS}
+                  onValueChange={(value) => {
+                    if (isThoughtLevel(value)) set("thoughtLevel", value);
+                  }}
+                />
+              </div>
+            )}
+          </FormField>
           <FormField label="Profile folder" hint="A folder inside your home directory.">
             {({ id, describedBy }) => (
               <Field
@@ -508,7 +558,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         </ProviderRow>
 
         <ProviderRow
-          icon={<SparkleIcon size={16} />}
+          icon={<span className="text-label leading-none font-strong">A</span>}
           name="Anthropic"
           summary={draft.anthropicModel.trim() || "No model"}
           status={keyTag(ai.anthropic.hasApiKey, draft.anthropicClear)}
@@ -570,7 +620,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         </ProviderRow>
 
         <ProviderRow
-          icon={<PlugsConnectedIcon size={16} />}
+          icon={<PlugIcon size={16} />}
           name="OpenAI-compatible"
           summary={endpointHost ? `${endpointHost}${draft.openaiModel.trim() ? ` · ${draft.openaiModel.trim()}` : ""}` : "OpenAI, OpenRouter or Ollama"}
           status={draft.openaiUrl.trim() ? tag("plain", "Set") : tag("plain", "Not set")}

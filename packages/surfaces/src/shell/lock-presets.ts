@@ -3,8 +3,8 @@ import { toast } from "@liberty/ds";
 import type { BlockRule, Instant, NonEmpty, PresetId, TighteningEdit } from "@liberty/domain";
 import { MAX_REMOTE_LOCK_MS, clampRemoteTighten, instantFromMs } from "@liberty/domain";
 import { useState } from "react";
-import type { LockdownConfig, LockdownPresetConfig } from "../shell/settings-api";
-import { nowInstant } from "../shell/time";
+import type { LockdownConfig, LockdownPresetConfig } from "./settings-api";
+import { nowInstant } from "./time";
 
 export const CAP_HOURS = MAX_REMOTE_LOCK_MS / 3_600_000;
 

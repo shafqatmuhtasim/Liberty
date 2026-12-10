@@ -1,8 +1,7 @@
 import { useItems } from "@liberty/client";
-import { Button, Card, Field, IconButton, cn } from "@liberty/ds";
+import { ArrowRightIcon, Button, CheckIcon, Field, IconButton, XIcon, cn } from "@liberty/ds";
 import type { IsoDate, Item } from "@liberty/domain";
 import { create } from "@liberty/domain";
-import { CheckIcon, SkipForwardIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
@@ -27,8 +26,8 @@ const WORDS: Readonly<Record<Habit["fields"]["direction"], { readonly yes: strin
 
 /** The three answers to a day, in the order a hand reaches for them. */
 const ANSWERS: readonly { readonly result: Result; readonly icon: ReactNode; readonly word: (words: (typeof WORDS)["build"]) => string }[] = [
-  { result: "done", icon: <CheckIcon weight="bold" />, word: (words) => words.yes },
-  { result: "skipped", icon: <SkipForwardIcon />, word: () => "Skipped" },
+  { result: "done", icon: <CheckIcon />, word: (words) => words.yes },
+  { result: "skipped", icon: <ArrowRightIcon />, word: () => "Skipped" },
   { result: "slipped", icon: <XIcon />, word: (words) => words.no },
 ];
 
@@ -57,16 +56,16 @@ function HabitRow({ habit, logs }: { habit: Habit; logs: readonly HabitLog[] }) 
     void commit(`${habit.fields.title}: ${said}`, create("habit_log", habit.spaceId, { habit: habit.id, on: today, result }));
   };
   return (
-    <li className="arrive flex min-h-14 items-center gap-3 border-t border-line py-2 ps-4.5 pe-2 first:border-t-0 max-sheet:ps-3.5">
+    <li className="arrive flex min-h-12 items-center gap-3 border-t border-line py-2 ps-2 pe-1 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body-sm font-medium text-ink">{habit.fields.title}</p>
+        <p className="truncate text-label font-medium text-ink">{habit.fields.title}</p>
         <div className="mt-1 flex items-center gap-2">
           <ol aria-label={`${habit.fields.title}, the last 7 days`} className="flex items-center gap-0.75">
             {week.map(({ day, result }) => (
               <li key={day} className="flex">
                 <span
                   aria-hidden="true"
-                  className={cn("size-1.5 rounded-full transition-[background-color] duration-hover ease-out", PIP[result ?? "none"], day === today && "ring-1 ring-ink-3 ring-offset-1 ring-offset-raised")}
+                  className={cn("size-1.5 rounded-full transition-[background-color] duration-hover ease-out", PIP[result ?? "none"], day === today && "ring-1 ring-ink-3 ring-offset-1 ring-offset-canvas")}
                 />
                 <span className="sr-only">
                   {weekdayLong(day)}: {result === null ? "no answer" : result}
@@ -101,7 +100,7 @@ function HabitAdd() {
   const [text, setText] = useState("");
   return (
     <form
-      className="flex items-center gap-2 border-t border-line px-3.5 py-3"
+      className="flex items-center gap-2 border-t border-line ps-2 pe-1 pt-3"
       onSubmit={(event) => {
         event.preventDefault();
         const title = text.trim();
@@ -145,7 +144,7 @@ export function useHabitPulse() {
   return { habits, logs, answered, done, aim };
 }
 
-/** Habits today: one press for today's answer on each, and its week as seven pips. */
+/** Habits today, flat on the canvas: one press for today's answer on each, and its week as seven pips. */
 export function HabitsSection() {
   const { habits, logs, answered } = useHabitPulse();
   return (
@@ -157,7 +156,7 @@ export function HabitsSection() {
           </Tally>
         ) : null}
       </SectionHead>
-      <Card padding="none" clip>
+      <div className="-mx-2 flex flex-col">
         {habits.length > 0 ? (
           <ul aria-label="Habits" className="flex flex-col">
             {habits.map((habit) => (
@@ -165,10 +164,10 @@ export function HabitsSection() {
             ))}
           </ul>
         ) : (
-          <p className="px-4.5 py-4 text-label text-ink-3 max-sheet:px-3.5">No habits yet.</p>
+          <p className="px-2 pb-3 text-label text-ink-3">No habits yet.</p>
         )}
         <HabitAdd />
-      </Card>
+      </div>
     </section>
   );
 }

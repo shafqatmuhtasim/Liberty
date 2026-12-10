@@ -9,7 +9,7 @@ const ID = 'gcal' as ConnectorId;
 const API = 'https://www.googleapis.com/calendar/v3';
 const WINDOW_DAYS = 7;
 const MINUTE = 60_000;
-export const STARTER_CURSOR = 'starter:1';
+export const UNCONFIGURED_CURSOR = 'unconfigured';
 
 export interface GcalConfig {
   /** Calendar id (`primary`, `team@group.calendar.google.com`) → Space. */
@@ -81,40 +81,6 @@ function delta(d: DeltaInput): ExternalDelta {
   };
 }
 
-/** Built at sync time: the founder sync sits inside the next two hours of whenever you first open Liberty. */
-export function starterDeltas(nowMs: number): readonly ExternalDelta[] {
-  const sync = Math.floor((nowMs + 90 * MINUTE) / (5 * MINUTE)) * 5 * MINUTE;
-  const playtest = Math.ceil((nowMs + 26 * 60 * MINUTE) / (60 * MINUTE)) * 60 * MINUTE;
-  const founderSpan = { start: instant(sync), end: instant(sync + 30 * MINUTE) };
-  const playtestSpan = { start: instant(playtest), end: instant(playtest + 90 * MINUTE) };
-  return [
-    delta({
-      externalId: 'starter:gcal:founder-sync',
-      revision: founderSpan.start,
-      calendar: 'primary',
-      organizer: 'Priya Raman',
-      title: 'Founder sync',
-      details: 'Agenda: Zitemaker Pro conversion numbers, the investor update due Thursday, and who owns the storefront launch.',
-      span: founderSpan,
-      allDay: false,
-      needsRsvp: false,
-      cancelled: false,
-    }),
-    delta({
-      externalId: 'starter:gcal:minecraft-playtest',
-      revision: playtestSpan.start,
-      calendar: 'primary',
-      organizer: 'Theo',
-      title: 'Minecraft server playtest',
-      details: 'Full playtest of the 1.21.4 build with the new chunk loader. Bring a second account for the PvP arena.',
-      span: playtestSpan,
-      allDay: false,
-      needsRsvp: true,
-      cancelled: false,
-    }),
-  ];
-}
-
 interface Moment {
   readonly dateTime?: string;
   readonly date?: string;
@@ -154,12 +120,12 @@ export function eventDelta(calendar: string, e: CalendarEvent): ExternalDelta | 
   });
 }
 
-const updatedMinOf = (cursor: string | null) => (cursor && cursor !== STARTER_CURSOR && Number.isFinite(Date.parse(cursor)) ? cursor : null);
+const updatedMinOf = (cursor: string | null) => (cursor && cursor !== UNCONFIGURED_CURSOR && Number.isFinite(Date.parse(cursor)) ? cursor : null);
 
 export async function sync(ctx: ConnectorContext, cursor: string | null): Promise<{ readonly deltas: readonly ExternalDelta[]; readonly cursor: string }> {
   const token = await optionalSecret(ctx, 'GCAL_ACCESS_TOKEN');
   const nowMs = Date.now();
-  if (token === '') return { deltas: cursor === STARTER_CURSOR ? [] : starterDeltas(nowMs), cursor: STARTER_CURSOR };
+  if (token === '') return { deltas: [], cursor: 'unconfigured' };
   const updatedMin = updatedMinOf(cursor);
   const deltas: ExternalDelta[] = [];
   for (const calendar of configOf(ctx.config).calendars ?? ['primary']) {

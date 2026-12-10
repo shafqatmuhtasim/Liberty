@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectorContext, SpaceId } from '@liberty/module-sdk';
 import { contract, urgencyRules } from '../contract';
-import { parseFrom, server, STARTER_CURSOR } from '../server';
+import { parseFrom, server, UNCONFIGURED_CURSOR } from '../server';
 
 const connector = server.connectors.gmail;
 
@@ -27,16 +27,11 @@ describe('contract', () => {
 });
 
 describe('sync without a token', () => {
-  it('hands out an investor check-in from a VIP and a client email, once', async () => {
+  it('returns zero fake cards until an access token is configured', async () => {
     const first = await connector.sync(ctx(), null);
-    expect(first.deltas.map((d) => [d.externalId, d.routeKey])).toEqual([
-      ['starter:gmail:investor-checkin', 'northbeam.vc'],
-      ['starter:gmail:client-launch', 'brightlane.co'],
-    ]);
-    expect(first.deltas[0]?.facts).toMatchObject({ senderLists: ['vip'], awaitingMe: true });
-    expect(first.deltas[1]?.facts.senderLists).toEqual(['client']);
+    expect(first.deltas).toEqual([]);
+    expect(first.cursor).toBe(UNCONFIGURED_CURSOR);
     expect((await connector.sync(ctx(), first.cursor)).deltas).toEqual([]);
-    expect(first.cursor).toBe(STARTER_CURSOR);
   });
 });
 

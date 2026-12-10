@@ -1,11 +1,10 @@
 import { useItems } from "@liberty/client";
-import { Button, Card, Field, IconButton, Select, SpaceOrb, cn } from "@liberty/ds";
+import { Button, Field, IconButton, PinIcon, PlusIcon, Select, SpaceMark, XIcon, cn } from "@liberty/ds";
 import { archive, create, edit, instantFromMs } from "@liberty/domain";
-import { LockSimpleIcon, LockSimpleOpenIcon, PlusIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { Fragment, useState } from "react";
 import { useCommit } from "../shell/actions";
 import { SectionHead, Tally } from "../shell/parts";
-import { orbOf } from "../shell/space-look";
+import { spaceHue, spaceIcon } from "../shell/space-look";
 import { hhmm, useNow } from "../shell/time";
 import type { Block } from "./day";
 import { blocksOn, dayStartMs, endOf, minutesWords, nextFreeSlot, nextQuarter, overlaps, parseClock, startOf } from "./day";
@@ -35,7 +34,7 @@ function AddBlock({ blocks, now, onDone }: { blocks: readonly Block[]; now: numb
   return (
     <form
       aria-label="Add a time block"
-      className="arrive flex flex-col gap-2.5 border-b border-line bg-wash px-4 pt-3.5 pb-3"
+      className="arrive flex flex-col gap-2.5 border-b border-line px-2 pb-3"
       onSubmit={(event) => {
         event.preventDefault();
         if (!ready || from === null) return;
@@ -80,8 +79,7 @@ function AddBlock({ blocks, now, onDone }: { blocks: readonly Block[]; now: numb
         {from === null ? (
           <span className="text-attention-text">Use a time like 14:00.</span>
         ) : clash ? (
-          <span className="inline-flex items-center gap-1.5 text-attention-text">
-            <WarningIcon size={12} aria-hidden="true" />
+          <span className="text-attention-text">
             Overlaps “{clash.fields.title}” at {hhmm(startOf(clash))}
           </span>
         ) : (
@@ -97,7 +95,7 @@ function AddBlock({ blocks, now, onDone }: { blocks: readonly Block[]; now: numb
 /** The terracotta line for now, between the block that ended and the one to come. */
 function NowLine({ now }: { now: number }) {
   return (
-    <li aria-hidden="true" className="relative z-10 -my-px flex h-0 items-center ps-3 pe-4">
+    <li aria-hidden="true" className="relative z-10 -my-px flex h-0 items-center ps-1 pe-2">
       <span className="rounded-full bg-accent px-1.5 text-micro font-medium text-white tabular-nums">{hhmm(now)}</span>
       <span className="h-px flex-1 bg-accent" />
     </li>
@@ -117,19 +115,22 @@ function BlockRow({ block, now }: { block: Block; now: number }) {
   return (
     <li
       aria-current={current ? "time" : undefined}
-      className={cn("flex min-h-13 items-center gap-3 border-t border-line py-2 ps-4.5 pe-2 first:border-t-0 max-sheet:ps-3.5", current && "bg-accent-soft")}
+      className={cn(
+        "flex min-h-12 items-center gap-3 border-t border-line py-2 ps-2 pe-1 transition-[background-color] duration-hover ease-out first:border-t-0",
+        current ? "bg-accent-soft" : "hover-fine:bg-sunken",
+      )}
     >
       <span className={cn("w-10 shrink-0 text-label font-medium tabular-nums", past ? "text-ink-3" : "text-ink")}>{hhmm(start)}</span>
       <span aria-hidden="true" className={cn("h-7 w-0.75 shrink-0 rounded-full", current ? "bg-accent" : fixed ? "bg-ink" : "bg-line-2")} />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-body-sm font-medium", past ? "text-ink-3" : "text-ink")}>{title}</p>
+        <p className={cn("truncate text-label font-medium", past ? "text-ink-3" : "text-ink")}>{title}</p>
         <p className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3 tabular-nums">
           <span>
             {hhmm(end)} · {minutesWords(block.fields.minutes)}
           </span>
           {space ? (
             <>
-              <SpaceOrb space={orbOf(space)} size="xs" />
+              <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
               <span className="truncate">{space.fields.name}</span>
             </>
           ) : null}
@@ -138,7 +139,7 @@ function BlockRow({ block, now }: { block: Block; now: number }) {
       <IconButton
         label={fixed ? `Let “${title}” move` : `Fix “${title}” in place`}
         pressed={fixed}
-        icon={fixed ? <LockSimpleIcon weight="fill" /> : <LockSimpleOpenIcon />}
+        icon={<PinIcon filled={fixed} />}
         onClick={() => {
           void commit(fixed ? `“${title}” can move` : `“${title}” is fixed`, edit(block, { flex: fixed ? "movable" : "fixed" }));
         }}
@@ -154,7 +155,7 @@ function BlockRow({ block, now }: { block: Block; now: number }) {
   );
 }
 
-/** Today's blocks as a short list beside the day's work, with now marked in place and a one-line form to add one. */
+/** Today's blocks as flat rows beside the day's work, with now marked in place and a one-line form to add one. */
 export function Schedule() {
   const now = useNow(30_000);
   const blocks = blocksOn(useItems("event"), now);
@@ -181,7 +182,7 @@ export function Schedule() {
           </Button>
         </span>
       </SectionHead>
-      <Card padding="none" clip>
+      <div className="-mx-2 flex flex-col">
         {adding ? (
           <AddBlock
             blocks={blocks}
@@ -201,9 +202,9 @@ export function Schedule() {
             ))}
           </ol>
         ) : (
-          <p className="px-4.5 py-4 text-label text-ink-3 max-sheet:px-3.5">Nothing blocked yet.</p>
+          <p className="px-2 py-1 text-label text-ink-3">Nothing blocked yet.</p>
         )}
-      </Card>
+      </div>
     </section>
   );
 }

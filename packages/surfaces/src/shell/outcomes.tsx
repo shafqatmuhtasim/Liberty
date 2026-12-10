@@ -1,36 +1,211 @@
-import { useLiberty } from "@liberty/client";
-import { Receipt } from "@liberty/ds";
-import type { Outcome, Proposal, Receipt as ReceiptRecord, Rejection } from "@liberty/domain";
-import { WarningCircleIcon } from "@phosphor-icons/react";
+import { useItem, useLiberty, useSyncStatus } from "@liberty/client";
+import { Button, Card, Check, CheckCircleIcon, LearnIcon, Receipt, ShieldAlertIcon, SpaceMark, TodayIcon, UndoIcon, cn } from "@liberty/ds";
+import type { AnyItem, ItemChange, ItemId, KindName, Outcome, Proposal, Receipt as ReceiptRecord, Rejection } from "@liberty/domain";
+import { edit } from "@liberty/domain";
 import { useState } from "react";
-import { undoCommand } from "./actions";
+import type { ReactNode } from "react";
+import { undoCommand, useCommit } from "./actions";
+import { useShell } from "./context";
 import { ProposalView } from "./proposals";
+import { spaceHue, spaceIcon } from "./space-look";
 import type { OutcomeViews } from "./views";
 import { changeTitle, rejectionWords } from "./words";
 
-/** What Liber did, as one line with Undo while it can still be undone. */
-function Committed({ receipt }: { readonly kind: "committed"; readonly receipt: ReceiptRecord }) {
+/** The kinds an action card can show as live things; anything else stays a one-line receipt. */
+const CARD_KINDS: ReadonlySet<KindName> = new Set<KindName>(["space", "task", "skill_track", "habit", "day_plan", "check_in"]);
+const SHOWN = 6;
+
+const ENERGY_WORDS: Readonly<Record<string, string>> = { low_battery: "Low battery", normal: "Normal", full_send: "Full send" };
+
+/** A row of an action card: what it is, then a jump to where it lives. */
+function Row({ lead, children, jump }: { lead: ReactNode; children: ReactNode; jump?: { readonly label: string; readonly go: () => void } }) {
+  return (
+    <li className="flex min-h-9 items-center gap-3">
+      <span className="inline-grid shrink-0 place-items-center">{lead}</span>
+      <div className="min-w-0 flex-1 text-label text-pretty wrap-break-word text-ink">{children}</div>
+      {jump ? (
+        <Button variant="ghost" size="xs" onClick={jump.go} className="-me-1.5 shrink-0">
+          {jump.label}
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+/** The room a row belongs to, as its bare icon in quiet ink on the row's own column: no tile round it. */
+function RoomTile({ children }: { children: ReactNode }) {
+  return <span className="grid size-(--size-monogram-sm) place-items-center text-ink-3">{children}</span>;
+}
+
+/** One thing Liber made or changed, read live from the replica, so a later edit or a tick shows here too. */
+function ChangedThing({ change }: { change: ItemChange }) {
+  const { openSpace, openTrack, go } = useShell();
+  const commit = useCommit();
+  const item = useItem(change.itemId as ItemId<KindName>) as AnyItem | undefined;
+  if (!item || item.lifecycle !== "live") return null;
+  switch (item.kind) {
+    case "space":
+      return (
+        <Row
+          lead={<SpaceMark name={item.fields.name} icon={spaceIcon(item)} hue={spaceHue(item)} size="sm" />}
+          jump={{
+            label: "Open",
+            go: () => {
+              openSpace(item.id);
+            },
+          }}
+        >
+          <span className="font-medium">{item.fields.name}</span>
+        </Row>
+      );
+    case "task": {
+      const done = item.fields.state === "done";
+      const title = item.fields.title;
+      const spaceId = item.spaceId;
+      return (
+        <Row
+          lead={
+            <Check
+              label={`Mark done: ${title}`}
+              checked={done}
+              onCheckedChange={() => {
+                void commit(done ? `Reopened “${title}”` : `Done: ${title}`, edit(item, { state: done ? "todo" : "done" }));
+              }}
+            />
+          }
+          {...(spaceId
+            ? {
+                jump: {
+                  label: "Open",
+                  go: () => {
+                    openSpace(spaceId);
+                  },
+                },
+              }
+            : {})}
+        >
+          <span className={cn(done && "text-ink-3")}>{title}</span>
+        </Row>
+      );
+    }
+    case "skill_track":
+      return (
+        <Row
+          lead={
+            <RoomTile>
+              <LearnIcon size={16} />
+            </RoomTile>
+          }
+          jump={{
+            label: "Open",
+            go: () => {
+              openTrack(item.id);
+            },
+          }}
+        >
+          <span className="font-medium">{item.fields.goal}</span>
+        </Row>
+      );
+    case "habit":
+      return (
+        <Row
+          lead={
+            <RoomTile>
+              <CheckCircleIcon size={16} />
+            </RoomTile>
+          }
+        >
+          {item.fields.title}
+          <span className="ms-2 text-caption text-ink-3 tabular-nums">{`${String(item.fields.perWeek)}/wk`}</span>
+        </Row>
+      );
+    case "day_plan":
+      return (
+        <Row
+          lead={
+            <RoomTile>
+              <TodayIcon size={16} />
+            </RoomTile>
+          }
+          jump={{
+            label: "Today",
+            go: () => {
+              go("today");
+            },
+          }}
+        >
+          Today’s priorities
+          <span className="ms-2 text-caption text-ink-3 tabular-nums">{`${String(item.fields.priorities.length)} of 3`}</span>
+        </Row>
+      );
+    case "check_in":
+      return (
+        <Row
+          lead={
+            <RoomTile>
+              <TodayIcon size={16} />
+            </RoomTile>
+          }
+        >
+          {`Energy: ${ENERGY_WORDS[item.fields.energy] ?? item.fields.energy}`}
+          {item.fields.mood !== null ? <span className="ms-2 text-caption text-ink-3 tabular-nums">{`Mood ${String(item.fields.mood)} of 5`}</span> : null}
+        </Row>
+      );
+    default:
+      return null;
+  }
+}
+
+/**
+ * What Liber did. Made or changed Spaces, tasks, tracks, habits and plans come back as one white hairline container:
+ * a quiet title line with Undo, then the things themselves as plain rows, live (a task ticks off right here), each
+ * with a jump to where it lives. No box inside it. Anything else, and anything undone, is one receipt line.
+ */
+function Committed({ receipt, compact = false }: { readonly kind: "committed"; readonly receipt: ReceiptRecord; readonly compact?: boolean }) {
   const store = useLiberty();
+  // Read `at` into the live check so React Compiler invalidates when the delta lands in the replica.
+  const sync = useSyncStatus();
   const [undone, setUndone] = useState(receipt.undo === "undone");
   const [first, ...more] = receipt.changes;
   const line = `${changeTitle(first, store, "did")}${more.length > 0 ? ` and ${String(more.length)} more` : ""}`;
   const canUndo = receipt.undo === "available" && !undone;
+  const undo = () => {
+    void undoCommand(store, receipt.commandId).then((outcome) => {
+      if (outcome.kind !== "rejected") setUndone(true);
+    });
+  };
+  const shown = receipt.changes.filter((change) => change.op !== "archive" && CARD_KINDS.has(change.kind));
+  const live = sync.at >= 0 ? shown.filter((change) => store.get(change.itemId as ItemId<KindName>)?.lifecycle === "live") : [];
+
+  if (undone || compact || live.length === 0) {
+    return (
+      <Receipt state={undone ? "undone" : "done"} {...(canUndo ? { onAction: undo, actionLabel: "Undo" } : {})}>
+        {line}
+      </Receipt>
+    );
+  }
+
   return (
-    <Receipt
-      state={undone ? "undone" : "done"}
-      {...(canUndo
-        ? {
-            onAction: () => {
-              void undoCommand(store, receipt.commandId).then((outcome) => {
-                if (outcome.kind !== "rejected") setUndone(true);
-              });
-            },
-            actionLabel: "Undo",
-          }
-        : {})}
-    >
-      {line}
-    </Receipt>
+    <div className="arrive">
+      <Card padding="none">
+        <div className="flex flex-col gap-1.5 px-4 pt-3 pb-3">
+          <div className="flex min-h-8 items-center gap-2.5">
+            <p className="min-w-0 flex-1 text-label text-pretty text-ink-3">{line}</p>
+            {canUndo ? (
+              <Button variant="ghost" size="xs" icon={<UndoIcon />} onClick={undo} className="-me-1.5 shrink-0">
+                Undo
+              </Button>
+            ) : null}
+          </div>
+          <ul aria-label="What Liber made" className="flex flex-col">
+            {live.slice(0, SHOWN).map((change) => (
+              <ChangedThing key={change.itemId} change={change} />
+            ))}
+          </ul>
+          {live.length > SHOWN ? <p className="text-caption text-ink-3 tabular-nums">{`${String(live.length - SHOWN)} more`}</p> : null}
+        </div>
+      </Card>
+    </div>
   );
 }
 
@@ -41,7 +216,7 @@ function Proposed({ proposal }: { readonly kind: "proposed"; readonly proposal: 
 function Rejected({ rejection }: { readonly kind: "rejected"; readonly rejection: Rejection }) {
   return (
     <p className="arrive flex items-center gap-2 text-caption text-ink-3">
-      <WarningCircleIcon size={14} aria-hidden="true" />
+      <ShieldAlertIcon size={14} />
       {rejectionWords(rejection)}
     </p>
   );
@@ -55,10 +230,10 @@ export const OUTCOME_VIEWS: OutcomeViews = {
   rejected: Rejected,
 };
 
-export function OutcomeView({ outcome }: { outcome: Outcome }) {
+export function OutcomeView({ outcome, compact = false }: { outcome: Outcome; compact?: boolean }) {
   switch (outcome.kind) {
     case "committed":
-      return <Committed {...outcome} />;
+      return <Committed {...outcome} compact={compact} />;
     case "proposed":
       return <Proposed {...outcome} />;
     case "diary_only":

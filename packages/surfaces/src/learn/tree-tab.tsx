@@ -1,20 +1,9 @@
-import { Button, ChipButton, Dot, IconButton, Ring, Tile, cn } from "@liberty/ds";
+import { Button, ChipButton, Dot, IconButton, LockdownIcon, PlayIcon, PlusIcon, Ring, SparkIcon, Tile, ZapIcon, cn } from "@liberty/ds";
 import type { SubskillId } from "@liberty/domain";
 import { encompassCredit, instantMs } from "@liberty/domain";
-import {
-  ArrowsInIcon,
-  ChatCircleDotsIcon,
-  CheckCircleIcon,
-  LightningIcon,
-  LockSimpleIcon,
-  MagnifyingGlassMinusIcon,
-  MagnifyingGlassPlusIcon,
-  StudentIcon,
-  TreeStructureIcon,
-} from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { Tag } from "../shell/parts";
+import { StatusMark, Tag } from "../shell/parts";
 import { FeynmanDrawer } from "./feynman";
 import { layoutGraph } from "./graph-layout";
 import type { NodeState, TrackModel } from "./model";
@@ -60,8 +49,13 @@ const BAR: Readonly<Record<NodeState, string>> = {
 };
 
 function StateMark({ state }: { state: NodeState }) {
-  if (state === "mastered") return <CheckCircleIcon size={14} weight="fill" aria-hidden="true" className="text-positive" />;
-  if (state === "locked") return <LockSimpleIcon size={13} aria-hidden="true" className="text-ink-4" />;
+  if (state === "mastered") return <StatusMark state="done" />;
+  if (state === "locked")
+    return (
+      <span aria-hidden="true" className="inline-grid text-ink-4">
+        <LockdownIcon size={14} />
+      </span>
+    );
   if (state === "fading") return <Dot variant="attention" />;
   return <Dot variant="accent" halo={state === "frontier"} />;
 }
@@ -361,16 +355,15 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
       </div>
 
       <div className="absolute start-4 top-4 flex items-center gap-0.5 rounded-full bg-raised p-1 shadow-raised">
-        <IconButton label="Zoom out" icon={<MagnifyingGlassMinusIcon />} disabled={view.k <= MIN_ZOOM} onClick={() => step(1 / STEP)} />
+        <IconButton label="Zoom out" icon={<span className="text-body-lg leading-none font-medium">−</span>} disabled={view.k <= MIN_ZOOM} onClick={() => step(1 / STEP)} />
         <span className="min-w-12 text-center text-label font-medium text-ink-2 tabular-nums" aria-live="polite">
           {Math.round(view.k * 100)}%
         </span>
-        <IconButton label="Zoom in" icon={<MagnifyingGlassPlusIcon />} disabled={view.k >= MAX_ZOOM} onClick={() => step(STEP)} />
+        <IconButton label="Zoom in" icon={<PlusIcon />} disabled={view.k >= MAX_ZOOM} onClick={() => step(STEP)} />
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-line-2" />
         <Button
           variant="ghost"
           size="xs"
-          icon={<ArrowsInIcon />}
           onClick={() => {
             touched.current = false;
             frame.current = "fit";
@@ -426,7 +419,6 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
     return (
       <div className="flex flex-col">
         <div className="flex flex-col gap-2 px-5 pt-5 pb-4.5">
-          <TreeStructureIcon size={20} aria-hidden="true" className="text-ink-3" />
           <h2 className="text-body font-medium text-ink">Select a node</h2>
           <p className="text-label text-pretty text-ink-3">
             Click a node to inspect prerequisites and refresh credit. Double-click to practice.
@@ -484,10 +476,10 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
         </div>
         <p className="text-caption text-ink-3">{STATE_LOOK[state].line}.</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="primary" size="sm" icon={<StudentIcon />} onClick={() => onStudy(selected)}>
+          <Button variant="primary" size="sm" icon={<PlayIcon filled />} onClick={() => onStudy(selected)}>
             Practice
           </Button>
-          <Button variant="secondary" size="sm" icon={<ChatCircleDotsIcon />} onClick={() => onGrill(selected)}>
+          <Button variant="secondary" size="sm" icon={<SparkIcon />} onClick={() => onGrill(selected)}>
             Grill me
           </Button>
         </div>
@@ -551,7 +543,9 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
               })}
             </ul>
             <p className="flex items-start gap-1.5 text-caption text-ink-3">
-              <LightningIcon size={12} aria-hidden="true" className="mt-0.5 shrink-0 text-accent-text" />
+              <span className="mt-0.5 inline-grid shrink-0 text-accent-text">
+                <ZapIcon size={13} />
+              </span>
               An unaided pass refreshes these prerequisites.
             </p>
           </>

@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -87,5 +90,25 @@ func TestServerClientQuickCaptureAndLock(t *testing.T) {
 	}
 	if !strings.Contains(NewUUIDv4(), "-") {
 		t.Fatalf("UUIDv4 malformed")
+	}
+}
+
+func TestCreateShortcutNativeCOM(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("windows only")
+	}
+	dir := t.TempDir()
+	lnk := filepath.Join(dir, "LibertyTest.lnk")
+	target := filepath.Join(os.Getenv("SystemRoot"), "System32", "notepad.exe")
+	if err := CreateShortcut(lnk, target, "--background", dir, target, "Liberty Personal OS"); err != nil {
+		t.Fatalf("CreateShortcut failed: %v", err)
+	}
+	raw, err := os.ReadFile(lnk)
+	if err != nil {
+		t.Fatalf("read .lnk failed: %v", err)
+	}
+	// Windows Shell Link (.lnk) binary header always begins with HeaderSize = 0x0000004C.
+	if len(raw) < 76 || raw[0] != 0x4C || raw[1] != 0x00 || raw[2] != 0x00 || raw[3] != 0x00 {
+		t.Fatalf("invalid .lnk header: len=%d magic=%x", len(raw), raw[:min(4, len(raw))])
 	}
 }

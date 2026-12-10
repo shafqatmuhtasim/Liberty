@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import type { TurnEvent } from '@liberty/domain';
-import { agyAcpOptionsFromEnv, createAgyAcpBackend, createLiber, createLocalCompanionBackend } from '../index';
+import { agyAcpOptionsFromEnv, createAgyAcpBackend, createLiber, createLocalCompanionBackend, probeAgyAcp, resolveAgyGeminiDir } from '../index';
 import { fakePort, put, ticket, world } from './fake-port';
 
 async function collect(events: AsyncIterable<TurnEvent>): Promise<TurnEvent[]> {
@@ -77,8 +77,13 @@ rl.on('line', async (line) => {
       send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'invalid hooks.json schema' } });
       return;
     }
+    const sysAppend = msg.params?._meta?.antigravity?.systemPrompt?.append;
+    if (sysAppend !== undefined && typeof sysAppend !== 'string') {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'systemPrompt.append must be a string' } });
+      return;
+    }
     mcpSpec = msg.params.mcpServers?.[0];
-    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'sess-mock-1' } });
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'sess-mock-1', models: { currentModelId: 'mock-model' } } });
     return;
   }
   if (msg.method === 'session/prompt') {
@@ -117,12 +122,16 @@ rl.on('line', async (line) => {
 }
 
 describe('contained agy acp backend', () => {
-  it('validates relative geminiDir and reports unavailable when binary is missing', async () => {
-    expect(() => createAgyAcpBackend({ agyBin: 'agy', geminiDir: '/abs/path' })).toThrow(/relative/);
+  it('resolves geminiDir to an absolute path and reports unavailable when binary is missing', async () => {
+    expect(resolveAgyGeminiDir('.liberty-acp')).toBe(resolve(homedir(), '.liberty-acp'));
+    const abs = resolve(tmpdir(), 'custom-liberty-acp');
+    expect(resolveAgyGeminiDir(abs)).toBe(abs);
     expect(agyAcpOptionsFromEnv({ LIBERTY_USE_AGY_ACP: '0' })).toBeNull();
 
     const missing = createAgyAcpBackend({ agyBin: join(tmpdir(), 'definitely-missing-agy-bin.exe') });
     expect(await missing.available()).toBe(false);
+    const probe = await probeAgyAcp({ agyBin: join(tmpdir(), 'definitely-missing-agy-bin.exe') });
+    expect(probe.ok).toBe(false);
   });
 
   it('runs full ACP handshake, verifies containment hooks, bridges MCP tools, and streams text', async () => {

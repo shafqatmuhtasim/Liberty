@@ -1,6 +1,5 @@
-import { Button, Field, IconButton, NavItem, Popover, Segmented, Textarea, cn } from "@liberty/ds";
+import { ArchiveIcon, Button, DocIcon, Field, IconButton, NavItem, PlusIcon, Popover, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
 import { archive, create, edit } from "@liberty/domain";
-import { ArchiveIcon, ChatCircleDotsIcon, FileTextIcon, FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
@@ -170,8 +169,7 @@ function Library({
               <NavItem
                 key={note.id}
                 label={note.fields.title || "Untitled"}
-                icon={<FileTextIcon size={16} />}
-                activeIcon={<FileTextIcon size={16} weight="fill" />}
+                icon={<DocIcon size={16} />}
                 current={selected === note.id}
                 trailing={String(wordCount(note.body))}
                 onClick={() => {
@@ -257,12 +255,12 @@ function Studio({ space, note }: { space: Space; note: Note }) {
           }}
         />
         <div className="flex items-center gap-1">
-          <Button variant={dirty ? "primary" : "ghost"} size="sm" icon={<FloppyDiskIcon />} disabled={!dirty} onClick={save} aria-keyshortcuts="Control+S">
+          <Button variant={dirty ? "primary" : "ghost"} size="sm" disabled={!dirty} onClick={save} aria-keyshortcuts="Control+S">
             {dirty ? "Save" : "Saved"}
           </Button>
           <IconButton
             label="Ask Liber about this doc"
-            icon={<ChatCircleDotsIcon />}
+            icon={<SparkIcon />}
             onClick={() => {
               ask(`Read my “${called}” doc in ${space.fields.name} and tell me what is missing, unclear or risky. Then suggest the next section to write.\n\n${excerpt(body, 1400)}`);
             }}
@@ -352,7 +350,7 @@ export function DocsTab({ space, notes, body, selected, onSelect, onNewDoc }: Do
         <Studio key={note.id} space={space} note={note} />
       ) : (
         <div className="grid min-h-0 place-items-center p-8">
-          <Empty icon={<FileTextIcon />} title="No docs yet" line={`Write the first doc for ${space.fields.name}.`}>
+          <Empty icon={<DocIcon />} title="No docs yet" line={`Write the first doc for ${space.fields.name}.`}>
             <Button
               variant="primary"
               size="sm"

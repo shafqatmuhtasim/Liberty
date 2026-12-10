@@ -1,22 +1,5 @@
-import { Button, Card, Field, IconButton, Segmented, Select, cn } from "@liberty/ds";
+import { ArchiveIcon, Button, Card, CheckCircleIcon, CheckIcon, ClockIcon, Field, IconButton, KanbanIcon, ListIcon, PlayIcon, PlusIcon, RocketIcon, Segmented, Select, ShieldAlertIcon, SparkIcon, StopIcon, UndoIcon, cn } from "@liberty/ds";
 import { archive, create, edit } from "@liberty/domain";
-import {
-  ArchiveIcon,
-  ArrowCounterClockwiseIcon,
-  BroomIcon,
-  CheckIcon,
-  CheckCircleIcon,
-  CircleDashedIcon,
-  CircleHalfIcon,
-  HourglassSimpleIcon,
-  KanbanIcon,
-  ListBulletsIcon,
-  PauseIcon,
-  PlayIcon,
-  PlusIcon,
-  RocketLaunchIcon,
-  ShieldWarningIcon,
-} from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
@@ -56,9 +39,9 @@ const viewOption = (value: View, label: string, icon: ReactNode) => ({
   ),
 });
 
-const LIST_VIEW = viewOption("list", "List", <ListBulletsIcon size={14} />);
-const BOARD_VIEW = viewOption("board", "Board", <KanbanIcon size={14} />);
-const RELEASE_VIEW = viewOption("release", "Release", <RocketLaunchIcon size={14} />);
+const LIST_VIEW = viewOption("list", "List", <ListIcon size={15} />);
+const BOARD_VIEW = viewOption("board", "Board", <KanbanIcon size={15} />);
+const RELEASE_VIEW = viewOption("release", "Release", <RocketIcon size={15} />);
 
 interface Lane {
   readonly state: Exclude<TaskState, "dropped">;
@@ -68,9 +51,9 @@ interface Lane {
 }
 
 const LANES: readonly Lane[] = [
-  { state: "doing", title: "In progress", icon: <CircleHalfIcon size={16} weight="fill" />, empty: "No active tasks." },
-  { state: "todo", title: "To do", icon: <CircleDashedIcon size={16} />, empty: "No tasks queued." },
-  { state: "done", title: "Done", icon: <CheckCircleIcon size={16} weight="fill" />, empty: "No completed tasks." },
+  { state: "doing", title: "In progress", icon: <PlayIcon size={16} filled />, empty: "No active tasks." },
+  { state: "todo", title: "To do", icon: <ClockIcon size={16} />, empty: "No tasks queued." },
+  { state: "done", title: "Done", icon: <CheckCircleIcon size={16} filled />, empty: "No completed tasks." },
 ];
 
 /** The board reads left to right, the way work moves. */
@@ -99,14 +82,14 @@ function BoardCard({ task }: { task: Task }) {
           {due || size === "micro" || task.labels.title === "external" ? (
             <p className="flex flex-wrap items-center gap-1.5">
               {due ? <Tag tone={due.carried ? "attention" : "plain"}>{due.words}</Tag> : null}
-              {size === "micro" ? <Tag icon={<HourglassSimpleIcon size={11} weight="fill" />}>Micro</Tag> : null}
-              {task.labels.title === "external" ? <Tag icon={<ShieldWarningIcon size={11} />}>From outside</Tag> : null}
+              {size === "micro" ? <Tag icon={<ClockIcon size={13} />}>Micro</Tag> : null}
+              {task.labels.title === "external" ? <Tag icon={<ShieldAlertIcon size={13} />}>From outside</Tag> : null}
             </p>
           ) : null}
           <div className="-mx-1 flex items-center gap-1 border-t border-line pt-2">
             {state === "todo" ? (
               <>
-                <Button variant="secondary" size="xs" icon={<PlayIcon weight="fill" />} onClick={() => move("doing", `Started “${title}”`)}>
+                <Button variant="secondary" size="xs" icon={<PlayIcon filled />} onClick={() => move("doing", `Started “${title}”`)}>
                   Start
                 </Button>
                 <Button variant="ghost" size="xs" icon={<CheckIcon />} onClick={() => move("done", `Done: ${title}`)}>
@@ -118,12 +101,12 @@ function BoardCard({ task }: { task: Task }) {
                 <Button variant="primary" size="xs" icon={<CheckIcon />} onClick={() => move("done", `Done: ${title}`)}>
                   Finish
                 </Button>
-                <Button variant="ghost" size="xs" icon={<PauseIcon />} onClick={() => move("todo", `Paused “${title}”`)}>
+                <Button variant="ghost" size="xs" icon={<StopIcon />} onClick={() => move("todo", `Paused “${title}”`)}>
                   Pause
                 </Button>
               </>
             ) : (
-              <Button variant="secondary" size="xs" icon={<ArrowCounterClockwiseIcon />} onClick={() => move("todo", `Reopened “${title}”`)}>
+              <Button variant="secondary" size="xs" icon={<UndoIcon />} onClick={() => move("todo", `Reopened “${title}”`)}>
                 Reopen
               </Button>
             )}
@@ -197,7 +180,7 @@ function Board({ space, tasks }: { space: Space; tasks: readonly Task[] }) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="rounded-lg px-3 py-5 text-center text-label text-pretty text-ink-3 shadow-edge">{lane.empty}</p>
+                  <p className="px-1.5 py-1 text-label text-pretty text-ink-3">{lane.empty}</p>
                 )}
                 <LaneAdd space={space} lane={lane} />
               </div>
@@ -247,7 +230,7 @@ function Release({ space }: { space: Space }) {
         <Button
           variant="ghost"
           size="xs"
-          icon={<RocketLaunchIcon />}
+          icon={<SparkIcon />}
           onClick={() => {
             ask(`Is ${space.fields.name} ready to release? Walk the release checklist with me: what is still unchecked, what is risky, and what must happen before I ship.`);
           }}
@@ -294,7 +277,7 @@ export function TasksTab({ space, tasks, release }: { space: Space; tasks: reado
           <Button
             variant="ghost"
             size="sm"
-            icon={<RocketLaunchIcon />}
+            icon={<RocketIcon />}
             onClick={() => {
               release.show();
               setView("release");
@@ -305,7 +288,7 @@ export function TasksTab({ space, tasks, release }: { space: Space; tasks: reado
         ) : null}
         {current === "release" ? null : (
           <>
-            <Button variant="ghost" size="sm" icon={<BroomIcon />} disabled={done.length === 0} onClick={clearDone}>
+            <Button variant="ghost" size="sm" disabled={done.length === 0} onClick={clearDone}>
               Clear done
             </Button>
             <Select

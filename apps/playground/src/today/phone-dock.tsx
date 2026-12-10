@@ -24,7 +24,7 @@ export function PhoneDock() {
   const [spacesOpen, setSpacesOpen] = useState(false);
   return (
     <div className="absolute inset-x-0 bottom-0 z-5 bg-linear-to-b from-transparent to-canvas to-25% px-3 pt-7.5">
-      <div className="rounded-3xl bg-raised p-2.5 shadow-floating">
+      <div className="rounded-2xl bg-raised p-2.5 shadow-frame">
         {state.room === "today" && receipt?.who === "receipt" ? (
           <Receipt
             state={receipt.undone ? "undone" : "done"}

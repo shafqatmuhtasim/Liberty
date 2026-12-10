@@ -1,4 +1,4 @@
-import { ArrowUpIcon, MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
+import { MicIcon, SendIcon, StopIcon } from "../icons/glyphs";
 import { useState } from "react";
 import type { ComponentProps, CSSProperties } from "react";
 import { cn } from "../lib/cn";
@@ -15,8 +15,8 @@ function VoiceIcon({ listening }: { listening: boolean }) {
   const hidden = "scale-25 opacity-0 blur-tick";
   return (
     <span aria-hidden="true" className="grid place-items-center">
-      <MicrophoneIcon className={cn(base, listening && hidden)} />
-      <StopIcon weight="fill" className={cn(base, !listening && hidden)} />
+      <MicIcon className={cn(base, listening && hidden)} />
+      <StopIcon filled className={cn(base, !listening && hidden)} />
     </span>
   );
 }
@@ -44,10 +44,11 @@ export interface ComposerProps extends Omit<ComponentProps<"form">, "onSubmit" |
 }
 
 /**
- * A text field, a voice toggle and a send button in one raised bar. Enter sends and clears. With
+ * A text field, a voice toggle and a send button in one white bar. Enter sends and clears. With
  * voice on, the field gives way to a 22-bar waveform that only scales, so it never touches layout.
- * The bar is a pill round the 36px charcoal send button and the 6px between, and takes the focus ring while its
- * field has focus. The waveform is the one place terracotta moves.
+ * The bar is a crisp 12px rectangle with a hairline and a 1px contact drop, round a 36px charcoal send key with
+ * 6px corners and the 6px between (concentric). While its field has focus the hairline firms up and a pale 3px
+ * ring settles round it, never a cloud. The waveform is the one place terracotta moves.
  */
 export function Composer({
   label,
@@ -96,7 +97,7 @@ export function Composer({
         changeText("");
       }}
       className={cn(
-        "flex items-center gap-1.5 rounded-full bg-raised p-1.5 shadow-floating",
+        "flex items-center gap-1.5 rounded-sm bg-raised p-1.5 shadow-raised",
         "transition-[box-shadow] duration-hover ease-out",
         "has-[input:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus data-[force=focus]:outline-none",
         className,
@@ -107,6 +108,7 @@ export function Composer({
         label={voiceLabel}
         icon={<VoiceIcon listening={isListening} />}
         pressed={isListening}
+        shape="square"
         disabled={disabled}
         onClick={() => {
           changeListening(!isListening);
@@ -140,11 +142,11 @@ export function Composer({
         aria-label={sendLabel}
         disabled={disabled || !canSend}
         className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-full material-charcoal veil detent",
+          "grid size-9 shrink-0 place-items-center rounded-2xs material-charcoal veil detent",
           "disabled:opacity-50",
         )}
       >
-        <ArrowUpIcon size={17} weight="bold" aria-hidden="true" className="relative" />
+        <SendIcon size={17} className="relative" />
       </button>
     </form>
   );

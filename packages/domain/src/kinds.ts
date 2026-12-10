@@ -35,6 +35,7 @@ export const CORE_KINDS = {
     name: f.text,
     accentHue: f.number,
     texture: f.oneOf('plain', 'grain', 'dither', 'glass', 'gradient'),
+    icon: f.opt(f.oneOf('code', 'cube', 'rocket', 'heart', 'globe', 'terminal', 'layers', 'star')),
     effect: f.opt(f.text),
     layout: f.doc(layoutSchema),
   }),

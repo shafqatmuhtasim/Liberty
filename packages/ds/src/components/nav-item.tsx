@@ -12,9 +12,9 @@ export interface NavItemProps extends Omit<ComponentProps<"button">, "children" 
   icon?: ReactNode;
   /** The same icon in fill weight, shown while `current`. */
   activeIcon?: ReactNode;
-  /** This is the place you are in: a raised row with a hairline, ink in full. aria-current="page". */
+  /** This is the place you are in: a white row with a hairline, ink in full. aria-current="page". */
   current?: boolean;
-  /** For a toggle (show or hide a panel) rather than a place: the same raised row while it is on, aria-pressed. */
+  /** For a toggle (show or hide a panel) rather than a place: the same white row while it is on, aria-pressed. */
   pressed?: boolean;
   /** A place that waits outside the door while you are locked in: quieter ink. */
   held?: boolean;
@@ -26,13 +26,15 @@ export interface NavItemProps extends Omit<ComponentProps<"button">, "children" 
   trailing?: ReactNode;
   /** row is a sidebar line, 34px, left to right. tab is a bottom-bar place: its icon over its name. */
   layout?: NavItemLayout;
-  /** The surface a row sits on, so its badge is ringed in it. */
+  /** The surface a row sits on: its badge is ringed in it, and on raised (a popover or a menu) the chosen row is a
+   * sunken fill with full ink, never a white row on white or a tick. */
   surface?: BadgeSurface;
 }
 
 /**
- * One place in the navigation, as words. A row is 34px with an icon (or a space's orb), a name and, at the end, a
- * count or a quiet state. The place you are in is a raised row with a hairline, not a colour. A tab is the same
+ * One place in the navigation, as words. A row is 34px with an icon (or a space's orb), a 13px name and, at the end,
+ * a count or a quiet state. The place you are in is a white row with a 1px hairline and no drop, not a colour or a
+ * heavier weight; each row fades its own wash in on hover and squeezes a touch on press. A tab is the same
  * place in the phone's bottom bar: the icon over its name, with the count on the corner. Both press with the
  * detent and answer hover with a wash, on a fine pointer only.
  */
@@ -72,15 +74,22 @@ export function NavItem({
     );
   }
   const raised = current || pressed === true;
+  const menu = surface === "raised";
+  const look = raised
+    ? menu
+      ? "bg-sunken font-medium text-ink"
+      : "bg-raised text-ink shadow-hairline"
+    : held
+      ? "text-ink-3 hover-fine:bg-rail-hover"
+      : "text-ink-2 hover-fine:bg-rail-hover hover-fine:text-ink";
   return (
     <button
       type={type}
       aria-current={current ? "page" : undefined}
       aria-pressed={pressed}
       className={cn(
-        "flex h-8.5 w-full items-center gap-2.5 rounded-xs px-2.5 text-start text-body-sm detent-card",
-        "transition-[background-color,color] duration-hover ease-out",
-        raised ? "bg-raised font-medium text-ink shadow-raised" : held ? "text-ink-3 hover-fine:bg-rail-hover" : "text-ink-2 hover-fine:bg-rail-hover hover-fine:text-ink",
+        "flex h-8.5 w-full items-center gap-2.5 rounded-2xs px-2.5 text-start text-label detent-card",
+        look,
         className,
       )}
       {...props}

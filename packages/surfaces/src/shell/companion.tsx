@@ -1,15 +1,15 @@
 import { useChat, useItem, useLiberty, useLockdownStatus } from "@liberty/client";
 import type { ActiveStep, ChatChannel, ViewContext } from "@liberty/client";
-import { Button, Composer, Drawer, IconButton, Message, Segmented, Thought, Tooltip, cn, toast, trackPointer, useSheet } from "@liberty/ds";
+import { Button, ChipButton, Composer, Drawer, EyeIcon, IconButton, Message, RefreshIcon, Segmented, ShieldAlertIcon, SidebarIcon, SlidersIcon, Thought, Tooltip, TrashIcon, cn, toast, trackPointer, useSheet } from "@liberty/ds";
 import type { ThoughtStep } from "@liberty/ds";
 import type { LedgerId, LedgerMessage, Outcome, SpaceId, StreamRef, TurnEvent } from "@liberty/domain";
-import { EraserIcon, EyeIcon, ShieldWarningIcon, SidebarSimpleIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { COMPANION_STREAM, DEFAULT_DRAWER_WIDTH, MAX_DRAWER_WIDTH, MIN_DRAWER_WIDTH, ROOM_NAME, useShell } from "./context";
 import type { ActiveRoom, Asked } from "./context";
 import { FormattedReply } from "./formatted-reply";
 import { OutcomeView } from "./outcomes";
+import { ModelPicker } from "./model-picker";
 import { LiberAvatar, PRESENCE_LOOK, useLiberPresence } from "./presence";
 import { ProposalView, useProposalFeed } from "./proposals";
 import { PartView } from "./reply-parts";
@@ -20,13 +20,20 @@ const streamKey = (stream: StreamRef): string =>
 
 const sameStream = (a: StreamRef | null, b: StreamRef): boolean => a !== null && streamKey(a) === streamKey(b);
 
+/** Liber's own reasoning, streamed as one step that keeps its id while the latest line of thought replaces its detail. */
+const isReasoning = (step: Pick<ActiveStep, "id" | "source">): boolean => step.id === "reasoning" || step.id === "thinking" || step.source === "reasoning";
+
+/** A provider that could not be reached, or a brief that could not be read: the turn itself failed, not one tool in it. */
+const isTurnFailure = (step: Pick<ActiveStep, "id" | "status">): boolean => step.status === "error" && (step.id.startsWith("backend-") || step.id === "context");
+
 /** The client's live step, in the words the Thought pill uses. A failed step is finished, with what went wrong under it. */
 function thoughtStep(step: ActiveStep): ThoughtStep {
+  const reasoning = isReasoning(step);
   return {
     id: step.id,
-    label: step.label,
+    label: reasoning ? "Reasoning" : step.label,
     status: step.status === "running" ? "active" : "done",
-    ...(step.source ? { source: step.source } : {}),
+    ...(step.source && !reasoning ? { source: step.source } : {}),
     ...(step.status === "error" ? { detail: step.detail ?? "Didn’t finish" } : step.detail ? { detail: step.detail } : {}),
   };
 }
@@ -36,14 +43,24 @@ interface FinishedThought {
   readonly seconds: number;
 }
 
-/** One line of the ledger: words in a Message, and any block, confirm or quote under it in its own view. */
-function MessageRow({ message, thought }: { message: LedgerMessage; thought: FinishedThought | undefined }) {
+/** One line of the ledger: words in a Message, and any block, confirm, quote or turn outcome under it. */
+function MessageRow({
+  message,
+  thought,
+  outcomes,
+}: {
+  message: LedgerMessage;
+  thought: FinishedThought | undefined;
+  outcomes: readonly { readonly key: string; readonly outcome: Outcome }[] | undefined;
+}) {
   const store = useLiberty();
   const from = message.principal === "user" ? "user" : "liber";
   const words = message.parts.filter((part): part is Extract<typeof part, { part: "text" }> => part.part === "text");
   const rest = message.parts.filter((part) => part.part !== "text");
   const combinedText = words.map((part) => part.text).join("");
   const durable = !String(message.id).startsWith("pending-");
+  // When the turn already rendered a live widget block, keep the commit receipt compact so items aren't listed twice.
+  const hasBlock = rest.some((part) => part.part === "block");
   const forget = () => {
     void store
       .forget({ kind: "ledger", id: message.id })
@@ -64,12 +81,15 @@ function MessageRow({ message, thought }: { message: LedgerMessage; thought: Fin
       ) : null}
       {message.label === "external" && from === "liber" ? (
         <p className="flex items-center gap-1.5 text-caption text-ink-3">
-          <ShieldWarningIcon size={13} aria-hidden="true" />
+          <ShieldAlertIcon size={14} />
           Based on external content
         </p>
       ) : null}
       {rest.map((part, index) => (
         <PartView key={String(index)} part={part} />
+      ))}
+      {outcomes?.map(({ key: id, outcome }) => (
+        <OutcomeView key={id} outcome={outcome} compact={hasBlock} />
       ))}
       {message.interrupted ? <p className="text-caption text-ink-3">Stopped early.</p> : null}
       {durable ? (
@@ -79,48 +99,85 @@ function MessageRow({ message, thought }: { message: LedgerMessage; thought: Fin
             from === "user" ? "start-0" : "end-0",
           )}
         >
-          <IconButton label="Forget this message" icon={<EraserIcon />} onClick={forget} />
+          <IconButton label="Forget this message" icon={<TrashIcon />} onClick={forget} />
         </span>
       ) : null}
     </div>
   );
 }
 
-/** Talks to Liber and keeps what the turn produced: its steps and time, and every outcome it reported. */
+/** A turn that did not get through, and what to send again. */
+interface TurnFailure {
+  readonly text: string;
+  readonly via: "typed" | "voice";
+  readonly line: string;
+}
+
+type KeyedOutcome = { readonly key: string; readonly outcome: Outcome };
+
+/** Talks to Liber and keeps what each turn produced: its steps, outcomes anchored to its reply, and any failure. */
 function useTurns(channel: ChatChannel, context: ViewContext) {
   const [thoughts, setThoughts] = useState<ReadonlyMap<LedgerId, FinishedThought>>(new Map());
-  const [outcomes, setOutcomes] = useState<readonly { readonly key: string; readonly outcome: Outcome }[]>([]);
+  const [messageOutcomes, setMessageOutcomes] = useState<ReadonlyMap<LedgerId, readonly KeyedOutcome[]>>(new Map());
+  const [pendingOutcomes, setPendingOutcomes] = useState<readonly KeyedOutcome[]>([]);
+  const [failure, setFailure] = useState<TurnFailure | null>(null);
 
-  const run = async (events: AsyncIterable<TurnEvent>) => {
+  const run = async (events: AsyncIterable<TurnEvent>, text: string, via: "typed" | "voice") => {
     const started = Date.now();
     const steps = new Map<string, ThoughtStep>();
+    const turnOutcomes: KeyedOutcome[] = [];
+    // The last provider error stands unless a later provider took the turn over.
+    let failed: string | null = null;
+    setFailure(null);
+    setPendingOutcomes([]);
     try {
       for await (const ev of events) {
-        if (ev.ev === "step") {
+        if (ev.ev === "backend") {
+          failed = null;
+        } else if (ev.ev === "step") {
           steps.set(ev.id, thoughtStep({ id: ev.id, label: ev.label, status: ev.status, ...(ev.source ? { source: ev.source } : {}), ...(ev.detail ? { detail: ev.detail } : {}) }));
+          if (isTurnFailure(ev)) failed = ev.detail ?? "Liber couldn’t reach a model.";
         } else if (ev.ev === "outcome") {
-          const outcome = ev.outcome;
-          setOutcomes((list) => [...list, { key: `${String(started)}-${String(list.length)}`, outcome }]);
+          const entry: KeyedOutcome = { key: `${String(started)}-${String(turnOutcomes.length)}`, outcome: ev.outcome };
+          turnOutcomes.push(entry);
+          setPendingOutcomes([...turnOutcomes]);
         } else if (ev.ev === "done") {
           const id = ev.message.id;
           const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
           setThoughts((map) => new Map(map).set(id, { steps: [...steps.values()], seconds }));
+          if (turnOutcomes.length > 0) {
+            const attached = [...turnOutcomes];
+            setMessageOutcomes((map) => new Map(map).set(id, attached));
+          }
+          setPendingOutcomes([]);
+          if (failed !== null) setFailure({ text, via, line: failed });
         } else if (ev.ev === "interrupted") {
-          toast(ev.why === "backend_lost" ? "Connection lost." : "Stopped.");
+          setPendingOutcomes([]);
+          if (ev.why === "cancelled") toast("Stopped.");
+          else setFailure({ text, via, line: ev.why === "backend_lost" ? "The connection to the model dropped mid-answer." : "Liber stopped before it finished." });
         }
       }
     } catch {
-      toast("Couldn’t reach Liber. Check your connection.");
+      setPendingOutcomes([]);
+      setFailure({ text, via, line: "Couldn’t reach Liber. Check your connection." });
     }
   };
 
   return {
     thoughts,
-    outcomes,
+    messageOutcomes,
+    pendingOutcomes,
     // Every message carries what you are looking at, so Liber answers about the room, space, tab or doc in front of you.
-    send: (text: string, via: "typed" | "voice") => run(channel.send({ text, via }, context)),
+    send: (text: string, via: "typed" | "voice") => run(channel.send({ text, via }, context), text, via),
+    failure,
+    retry: () => (failure ? run(channel.send({ text: failure.text, via: failure.via }, context), failure.text, failure.via) : Promise.resolve()),
+    dismissFailure: () => {
+      setFailure(null);
+    },
     clear: () => {
-      setOutcomes([]);
+      setMessageOutcomes(new Map());
+      setPendingOutcomes([]);
+      setFailure(null);
     },
   };
 }
@@ -180,7 +237,9 @@ function ContextIndicator() {
         title={`Liber sees ${trail.join(" · ")}`}
         className="inline-flex h-6.5 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-sunken ps-2 pe-2.5 text-caption text-ink-2 shadow-hairline"
       >
-        <EyeIcon size={13} aria-hidden="true" className="shrink-0 text-ink-3" />
+        <span className="inline-grid text-ink-3">
+          <EyeIcon size={14} />
+        </span>
         <span className="sr-only">Liber sees: </span>
         {trail.map((crumb, index) => (
           <Fragment key={`${String(index)}-${crumb}`}>
@@ -189,6 +248,44 @@ function ContextIndicator() {
           </Fragment>
         ))}
       </p>
+    </div>
+  );
+}
+
+const OPENERS: readonly { readonly label: string; readonly ask: string }[] = [
+  {
+    label: "Set up my Spaces and priorities",
+    ask: "Help me set up my Spaces and today's three priorities. Ask me what I'm working on first.",
+  },
+  {
+    label: "Build a learning track",
+    ask: "Help me pick something to master, then architect a skill graph for it, create the track, slot it, and start a diagnostic drill.",
+  },
+  {
+    label: "Plan my day",
+    ask: "Plan my day with me: read my energy check-in, today's three, my open tasks and my schedule, then propose realistic blocks I can accept.",
+  },
+];
+
+/** A fresh chat: one question, and three ways to start as bare hairline rows on the panel's ground. */
+function EmptyChat({ onAsk }: { onAsk: (text: string) => void }) {
+  return (
+    <div className="arrive flex flex-col gap-3 pb-2">
+      <p className="text-body font-medium text-ink">What should we work on?</p>
+      <div className="flex flex-col gap-1.5">
+        {OPENERS.map((opener) => (
+          <ChipButton
+            key={opener.label}
+            variant="line"
+            block
+            onClick={() => {
+              onAsk(opener.ask);
+            }}
+          >
+            {opener.label}
+          </ChipButton>
+        ))}
+      </div>
     </div>
   );
 }
@@ -336,7 +433,7 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
 
   // The newest line (including freshly mounted module blocks) stays in view.
   const partsCount = messages.reduce((sum, m) => sum + m.parts.length, 0);
-  const count = messages.length + partsCount + proposals.length + turns.outcomes.length + activeTurn.steps.length + activeTurn.streamingText.length;
+  const count = messages.length + partsCount + proposals.length + turns.pendingOutcomes.length + activeTurn.steps.length + activeTurn.streamingText.length;
   useEffect(() => {
     const scroller = body.current?.parentElement;
     if (!scroller) return;
@@ -359,10 +456,12 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
       });
   };
 
-  const shownOutcomes = turns.outcomes.filter(({ outcome }) => outcome.kind !== "proposed" || !proposals.some((p) => p.id === outcome.proposal.id));
+  const filterPending = (list: readonly { readonly key: string; readonly outcome: Outcome }[]) =>
+    list.filter(({ outcome }) => outcome.kind !== "proposed" || !proposals.some((p) => p.id === outcome.proposal.id));
+  const shownPendingOutcomes = filterPending(turns.pendingOutcomes);
 
-  const openSettings = () => {
-    showSettings();
+  const openSettings = (tab?: "brain") => {
+    showSettings(tab);
     if (phone) setDrawer(false);
   };
 
@@ -378,7 +477,7 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
         className="h-full w-[var(--drawer-width)] max-sheet:w-auto"
         header={
           <>
-            <div className="flex h-15 items-center gap-2.5 ps-4.5 pe-2.5">
+            <div className="flex h-14 items-center gap-2.5 ps-4.5 pe-2.5">
               <LiberAvatar presence={presence} size="md" />
               <div className="min-w-0 flex-1">
                 <p className="text-body-sm leading-tight font-medium">Liber</p>
@@ -390,12 +489,19 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
                 </Button>
               ) : null}
               <Tooltip label="Liber settings" shortcut="Ctrl ,">
-                <IconButton label="Liber settings" icon={<SlidersHorizontalIcon />} onClick={openSettings} />
+                <IconButton label="Liber settings" icon={<SlidersIcon />}
+                  onClick={() => {
+                    openSettings();
+                  }} />
               </Tooltip>
               <Tooltip label="Hide Liber" shortcut="Ctrl L">
                 <IconButton
                   label="Hide Liber"
-                  icon={<SidebarSimpleIcon mirrored />}
+                  icon={
+                    <span className="inline-grid -scale-x-100">
+                      <SidebarIcon />
+                    </span>
+                  }
                   aria-keyshortcuts="Control+L"
                   onClick={() => {
                     setDrawer(false);
@@ -409,7 +515,10 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
           </>
         }
         footer={
-          <div className="px-2.5 pt-1 pb-3">
+          <div className="px-3 pt-1 pb-3">
+            <div className="flex min-w-0 ps-1.5 pb-1.5">
+              <ModelPicker />
+            </div>
             <Composer
               label="Message Liber"
               placeholder={locked ? "What’s pulling your focus?" : "Ask Liber…"}
@@ -423,30 +532,75 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
           </div>
         }
       >
-        <div ref={body} className="flex min-h-full flex-col justify-end gap-3.5 px-4.5 pt-4 pb-3">
+        <div ref={body} className="flex min-h-full flex-col justify-end gap-4 px-4.5 pt-4 pb-3">
           {taint === "tainted" ? (
-            <p className="arrive flex items-start gap-2 rounded-sm bg-accent-soft px-3 py-2.5 text-label text-accent-text">
-              <ShieldWarningIcon size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <p className="arrive flex items-start gap-2 rounded-xs bg-accent-soft px-3 py-2.5 text-label text-accent-text">
+              <span className="inline-grid pt-0.5">
+                <ShieldAlertIcon size={16} />
+              </span>
               External content is in this chat. Liber will ask before making changes.
             </p>
           ) : null}
           {messages.length === 0 && !activeTurn.running ? (
-            <p className="self-center py-6 text-center text-label text-ink-3">Ask a question, plan your day, or work through a problem.</p>
+            <EmptyChat
+              onAsk={(text) => {
+                void turns.send(text, "typed");
+              }}
+            />
           ) : null}
-          {messages.map((message) => (
-            <MessageRow key={message.id} message={message} thought={turns.thoughts.get(message.id)} />
-          ))}
+          {messages.map((message) => {
+            const attached = turns.messageOutcomes.get(message.id);
+            return (
+              <MessageRow
+                key={message.id}
+                message={message}
+                thought={turns.thoughts.get(message.id)}
+                outcomes={attached ? filterPending(attached) : undefined}
+              />
+            );
+          })}
           {proposals.map((proposal) => (
             <ProposalView key={proposal.id} proposal={proposal} />
           ))}
-          {shownOutcomes.map(({ key: id, outcome }) => (
+          {shownPendingOutcomes.map(({ key: id, outcome }) => (
             <OutcomeView key={id} outcome={outcome} />
           ))}
-          {activeTurn.running ? <Thought status="working" steps={activeTurn.steps.map(thoughtStep)} /> : null}
+          {activeTurn.running ? (
+            <Thought status="working" reveal={activeTurn.steps.some(isReasoning) ? "while-working" : "closed"} steps={activeTurn.steps.map(thoughtStep)} />
+          ) : null}
           {activeTurn.running && activeTurn.streamingText ? (
             <Message from="liber">
               <FormattedReply text={activeTurn.streamingText} streaming />
             </Message>
+          ) : null}
+          {turns.failure && !activeTurn.running ? (
+            <div role="alert" className="arrive flex flex-col gap-2.5 rounded-xs bg-raised px-3.5 py-3 shadow-raised">
+              <p className="text-label text-ink">
+                <span className="font-medium">That turn didn’t go through.</span> <span className="text-ink-2">{turns.failure.line}</span>
+              </p>
+              <div className="-ms-1 flex flex-wrap items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  icon={<RefreshIcon />}
+                  onClick={() => {
+                    void turns.retry();
+                  }}
+                >
+                  Retry
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => {
+                    turns.dismissFailure();
+                    openSettings("brain");
+                  }}
+                >
+                  Open Models settings
+                </Button>
+              </div>
+            </div>
           ) : null}
         </div>
       </Drawer>

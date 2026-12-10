@@ -44,6 +44,8 @@ export interface SystemStatus {
     readonly guardConnected: boolean;
     readonly guardDevice: string | null;
     readonly lastReplicaAt: string | null;
+    /** The Windows guard is running elevated with --enforce: apps and sites are blocked by the OS, not only timed. */
+    readonly enforcing?: boolean;
     readonly scheduler?: LockdownScheduler;
   };
   readonly connectors: readonly ConnectorStatus[];
@@ -114,6 +116,7 @@ function parseStatus(raw: unknown): SystemStatus | null {
       guardConnected: lockdown["guardConnected"] === true,
       guardDevice: textOrNull(lockdown["guardDevice"]),
       lastReplicaAt: textOrNull(lockdown["lastReplicaAt"]),
+      enforcing: lockdown["enforcing"] === true,
       ...(scheduler ? { scheduler } : {}),
     },
     connectors: (Array.isArray(raw["connectors"]) ? raw["connectors"] : []).map(connectorOf).filter((each): each is ConnectorStatus => each !== null),

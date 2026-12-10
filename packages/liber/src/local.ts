@@ -396,12 +396,27 @@ async function* eveningReview(turn: Turn): AsyncGenerator<string, void, undefine
   }
 }
 
+async function* createSpace(turn: Turn, text: string): AsyncGenerator<string, void, undefined> {
+  const quoted = /["“]([^"”]{2,50})["”]/.exec(text)?.[1]?.trim();
+  const afterNamed = /\b(?:space|workspace)\s+(?:called|named|for)?\s*([a-z0-9][a-z0-9 _-]{1,40})/i.exec(text)?.[1]?.trim();
+  const name = capitalize((quoted || afterNamed || '').replace(/[\s.,!?]+$/, '').trim());
+  if (!name) {
+    yield 'What should I call the new space?';
+    return;
+  }
+  const outcome = await turn.record('clear', [{ op: 'create', ref: '$sp', kind: 'space', spaceId: null, fields: { name } }]);
+  if (outcome?.kind === 'committed') {
+    await turn.call('show', { block: { type: 'space_overview', params: { spaceId: '$sp' } } });
+  }
+  yield outcomeLine(outcome, `Created **${name}**. Add tasks right here or open it to flesh out the brief.`);
+}
+
 async function* architectTrack(turn: Turn, text: string): AsyncGenerator<string, void, undefined> {
   const quoted = /["“]([^"”]{2,80})["”]/.exec(text)?.[1]?.trim();
-  const afterFor = /\bfor\s+([a-z0-9][^.,;\n]{2,60})/i.exec(text)?.[1]?.trim();
+  const afterFor = /\b(?:for|learn|master|study)\s+([a-z0-9][^.,;\n]{2,60})/i.exec(text)?.[1]?.trim();
   const goal = quoted || afterFor || '';
   if (!goal) {
-    yield 'Name the subject you want to master (e.g. *“Architect a skill graph for Distributed Consensus”* or *“PostgreSQL Internals”*) and I will build a prerequisite DAG with weighted encompass edges.';
+    yield 'Name the subject you want to master (e.g. *“I want to learn Distributed Consensus”* or *“PostgreSQL Internals”*) and I will build a prerequisite DAG with weighted encompass edges.';
     return;
   }
   const slugBase = (s: string) =>
@@ -429,7 +444,10 @@ async function* architectTrack(turn: Turn, text: string): AsyncGenerator<string,
       { from: nodes[4]!.id, to: nodes[5]!.id, encompass: 0.6 },
     ],
   };
-  const outcome = await turn.record('clear', [{ op: 'create', kind: 'skill_track', spaceId: null, fields: { goal, graph, phase: 'diagnosing' } }]);
+  const outcome = await turn.record('clear', [{ op: 'create', ref: '$tr', kind: 'skill_track', spaceId: null, fields: { goal, graph, phase: 'diagnosing' } }]);
+  if (outcome?.kind === 'committed') {
+    await turn.call('show', { block: { type: 'skill_graph', params: { track: '$tr' } } });
+  }
   yield outcomeLine(
     outcome,
     `### Skill graph created — ${goal}\n- **Foundations:** ${nodes[0]!.name}, ${nodes[1]!.name}\n- **Core:** ${nodes[2]!.name}\n- **Stress tests:** ${nodes[3]!.name}, ${nodes[4]!.name}\n- **Capstone:** ${nodes[5]!.name}\n\nOpen **Learn → Practice** to start diagnosing your frontier node.`,
@@ -587,7 +605,8 @@ async function route(turn: Turn, text: string, brief: string, viewContext?: stri
   if (on(/\b(?:lock (?:me )?(?:in|down)|lockdown|defend (?:my )?(?:focus|time|morning|evening|sleep)|focus (?:mode|block|session)|block (?:distractions|social|everything))\b/)) return lockIn(turn, text);
   if (on(/\b(?:triage|inbox metadata|which cards|unpulled card)\b/)) return triageInbox(turn);
   if (on(/\b(?:evening review|daily review|wrap up (?:my )?day|end of day|debrief)\b/)) return eveningReview(turn);
-  if (on(/\b(?:architect|build|create|design)\b.*\b(?:skill graph|learning track|curriculum)\b/)) return architectTrack(turn, text);
+  if (on(/\b(?:architect|build|create|design)\b.*\b(?:skill graph|learning track|curriculum)\b|\bi want to learn\b|\bi wanna learn\b/)) return architectTrack(turn, text);
+  if (on(/\b(?:create|make|new|add)\b.*\b(?:space|workspace)\b/)) return createSpace(turn, text);
   if (!on(/^(?:(?:hey|ok|okay|please)[,\s]+)*(?:add|create|new|put)\b/) && on(/\b(?:while (?:i|you) wait|agent (?:is )?(?:running|working)|micro ?tasks?|quick wins?)\b/)) return whileYouWait(turn);
   if (on(/\b(?:plugin release|release checklist|ship (?:the )?(?:minecraft )?plugin)\b/)) return pluginRelease(turn, text);
   if (on(/\b(?:plan (?:out )?(?:my|the|out)? ?(?:day|today|morning|afternoon)|pick (?:my )?(?:three|top|3) priorities|what should i (?:do|work on|focus on)|today'?s plan|my priorities|prioriti[sz]e)\b/)) return planDay(turn);

@@ -140,8 +140,8 @@ export function SettingsSkeleton() {
         <div className="h-6 w-28 rounded-xs bg-sunken" />
         <div className="h-4 w-64 rounded-xs bg-sunken" />
       </div>
-      <div className="h-36 rounded-lg bg-sunken shadow-hairline" />
-      <div className="h-64 rounded-lg bg-sunken shadow-hairline" />
+      <div className="h-36 rounded-xs bg-sunken" />
+      <div className="h-64 rounded-xs bg-sunken" />
     </div>
   );
 }

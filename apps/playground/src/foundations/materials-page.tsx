@@ -3,10 +3,10 @@ import { DocSection, Subhead } from "../shell/doc-section";
 import { colorValue, radiusPx, radiusTokens } from "./tokens";
 
 const SURFACES = [
-  { name: "rail", className: "bg-rail", use: "The sidebar and the page behind the frame." },
-  { name: "canvas", className: "bg-canvas", use: "The framed page every room sits on." },
-  { name: "raised", className: "bg-raised", use: "Cards, popovers and the Liber drawer." },
-  { name: "sunken", className: "bg-sunken", use: "Pale insets and your own bubble." },
+  { name: "rail", className: "bg-rail", use: "The sidebar (zinc-50)." },
+  { name: "canvas", className: "bg-canvas", use: "The room and Liber's column (zinc-25), flush beside the rail." },
+  { name: "raised", className: "bg-raised", use: "White: a widget, the composer, a popover, the place you are in." },
+  { name: "sunken", className: "bg-sunken", use: "A selected or hovered row, a well." },
 ] as const;
 
 const RADII = [
@@ -22,16 +22,16 @@ const RADII = [
 ] as const;
 
 const SHADOWS = [
-  { name: "raised", className: "shadow-raised", use: "Cards and rows resting on the page." },
-  { name: "lifted", className: "shadow-lifted", use: "Hover, the composer, a card being held." },
-  { name: "floating", className: "shadow-floating", use: "Popovers, the command bar and the composer." },
-  { name: "frame", className: "shadow-frame", use: "The inset frame of the app." },
+  { name: "raised", className: "shadow-raised", use: "The one container that earns lift, the composer, a widget: a 1px ring and a 1px contact drop." },
+  { name: "lifted", className: "shadow-lifted", use: "Hover on a pressable card: the ring firms up." },
+  { name: "floating", className: "shadow-floating", use: "Only what floats over the page: popovers, the command bar." },
+  { name: "frame", className: "shadow-frame", use: "The phone dock: a ring and a contact drop." },
 ] as const;
 
 export function MaterialsPage() {
   return (
     <>
-      <DocSection title="Surfaces" description="A calm zinc ladder in four layers. Shape comes from a 1px hairline first and a whisper of lift second, so a card reads as a card without ever looking outlined.">
+      <DocSection title="Surfaces" description="A calm zinc ladder in four layers: rail, canvas, white, sunken. Shape comes from a 1px hairline and a 1px contact drop, never a soft cloud.">
         <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
           {SURFACES.map((surface) => (
             <li key={surface.name} className="flex flex-col gap-3">

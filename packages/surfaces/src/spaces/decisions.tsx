@@ -1,6 +1,5 @@
-import { Button, Field, IconButton, Textarea } from "@liberty/ds";
+import { ArchiveIcon, Button, CheckCircleIcon, ChevronDownIcon, Field, IconButton, ResetIcon, Textarea, UndoIcon, XIcon, cn } from "@liberty/ds";
 import { archive, create, edit } from "@liberty/domain";
-import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowsClockwiseIcon, CaretDownIcon, NotePencilIcon, SealCheckIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import { Tag } from "../shell/parts";
@@ -110,7 +109,11 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
         <IconButton
           label={open ? `Close ${title}` : `Open ${title}`}
           aria-expanded={open}
-          icon={<CaretDownIcon className={open ? "rotate-180 transition-[rotate] duration-hover ease-out" : "transition-[rotate] duration-hover ease-out"} />}
+          icon={
+            <span className={cn("inline-grid transition-[rotate] duration-hover ease-out", open && "rotate-180")}>
+              <ChevronDownIcon />
+            </span>
+          }
           onClick={() => {
             setOpen(!open);
           }}
@@ -149,7 +152,9 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
               <ul className="mt-1.5 flex flex-col gap-1">
                 {rejected.map((option) => (
                   <li key={option} className="flex items-start gap-2 text-body-sm text-ink-2">
-                    <XIcon size={13} aria-hidden="true" className="mt-1 shrink-0 text-ink-4" />
+                    <span className="mt-0.75 inline-grid shrink-0 text-ink-4">
+                      <XIcon size={14} />
+                    </span>
                     <span className="min-w-0 text-pretty">{option}</span>
                   </li>
                 ))}
@@ -188,7 +193,6 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
                 <Button
                   variant="ghost"
                   size="xs"
-                  icon={<NotePencilIcon />}
                   onClick={() => {
                     setRationale(decision.body);
                   }}
@@ -240,14 +244,14 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
 
           <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
             {state === "open" ? (
-              <Button variant="secondary" size="xs" icon={<SealCheckIcon />} disabled={!choice && !choosing.trim()} onClick={decide}>
+              <Button variant="secondary" size="xs" icon={<CheckCircleIcon />} disabled={!choice && !choosing.trim()} onClick={decide}>
                 Mark decided
               </Button>
             ) : (
               <Button
                 variant="ghost"
                 size="xs"
-                icon={<ArrowCounterClockwiseIcon />}
+                icon={<UndoIcon />}
                 onClick={() => {
                   void commit(`Reopened: ${title}`, edit(decision, { state: "open" }));
                 }}
@@ -259,7 +263,7 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
               <Button
                 variant="ghost"
                 size="xs"
-                icon={<ArrowsClockwiseIcon />}
+                icon={<ResetIcon />}
                 onClick={() => {
                   void commit(`Reversed: ${title}`, edit(decision, { state: "reversed" }));
                 }}

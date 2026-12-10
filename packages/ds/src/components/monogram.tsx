@@ -1,4 +1,4 @@
-import { IconContext } from "@phosphor-icons/react";
+import { IconScale } from "../icons/glyph";
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 import { SpaceOrb } from "./space-orb";
@@ -23,7 +23,7 @@ export interface MonogramProps extends ComponentProps<"span"> {
 
 /**
  * A tile that stands for a space: the first letter of its name, an icon the owner picked, or the space's own
- * orb. Children are the glyph, a letter or a Phosphor icon, which takes the tile's size. A tile is
+ * orb. Children are the glyph, a letter or a drawn icon, which takes the tile's size. For a Space, SpaceMark is the newer tile. A tile is
  * decoration, so it is hidden from screen readers: say the name in text beside it.
  */
 export function Monogram({ size = "md", current = false, orb, className, children, ...props }: MonogramProps) {
@@ -52,7 +52,7 @@ export function Monogram({ size = "md", current = false, orb, className, childre
       )}
       {...props}
     >
-      <IconContext.Provider value={{ size: icon, weight: "regular" }}>{children}</IconContext.Provider>
+      <IconScale size={icon}>{children}</IconScale>
     </span>
   );
 }

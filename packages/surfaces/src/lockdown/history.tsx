@@ -1,13 +1,12 @@
-import { Dot } from "@liberty/ds";
+import { CalendarIcon, Dot, RefreshIcon } from "@liberty/ds";
 import type { LockdownStatus } from "@liberty/domain";
-import { ArrowClockwiseIcon, CalendarBlankIcon, HeartbeatIcon } from "@phosphor-icons/react";
 import { Sep } from "../shell/parts";
 import type { LockdownConfig, LockdownHistoryEntry } from "../shell/settings-api";
 import type { SystemStatus } from "../shell/system";
 import { hhmm } from "../shell/time";
 import { Chip, Lamp, Panel, PanelHead } from "./instrument";
-import { durationShort, presetName } from "./presets";
-import type { Preset } from "./presets";
+import { durationShort, presetName } from "../shell/lock-presets";
+import type { Preset } from "../shell/lock-presets";
 
 type Verdict = "holding" | "completed" | "extended" | "broken_out";
 
@@ -56,7 +55,7 @@ function LedgerRow({ entry, presets, now }: { entry: LockdownHistoryEntry; prese
     <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1.5 border-t border-line px-5 py-3.5 first:border-t-0 @max-room-narrow/horizon:grid-cols-[minmax(0,1fr)_auto]">
       <div className="text-caption text-ink-3 tabular-nums @max-room-narrow/horizon:col-span-2">
         <p className="font-medium text-ink-2">{Number.isNaN(start) ? "Unknown" : dayWords(start, now)}</p>
-        <p>{Number.isNaN(start) || Number.isNaN(end) ? "—" : `${hhmm(start)} → ${hhmm(end)}`}</p>
+        <p>{Number.isNaN(start) || Number.isNaN(end) ? "—" : `${hhmm(start)}–${hhmm(end)}`}</p>
       </div>
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
@@ -64,7 +63,7 @@ function LedgerRow({ entry, presets, now }: { entry: LockdownHistoryEntry; prese
           <span className="shrink-0 text-label font-regular text-ink-3 tabular-nums">{durationShort(entry.minutes)}</span>
           {entry.source === "schedule" ? (
             <span className="inline-flex shrink-0 items-center gap-1 text-caption font-regular text-ink-3">
-              <CalendarBlankIcon size={12} aria-hidden="true" />
+              <CalendarIcon size={13} />
               Scheduled
             </span>
           ) : null}
@@ -169,7 +168,6 @@ export function HistoryTab({
           <PanelHead
             title="Enforcers"
             line={offline ? "PC offline." : enforcers.length === 0 ? "None reported." : `${String(healthy)} of ${String(enforcers.length)} healthy.`}
-            trailing={<HeartbeatIcon size={16} aria-hidden="true" className="text-ink-3" />}
           />
           <div className="mt-3.5">
             {enforcers.length > 0 ? (
@@ -197,7 +195,9 @@ export function HistoryTab({
             ) : null}
             {!offline && status.integrity === "recovered" ? (
               <p className="flex items-start gap-2 border-t border-line px-5 py-3.5 text-caption text-ink-3">
-                <ArrowClockwiseIcon size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <span className="mt-0.5 inline-grid shrink-0">
+                  <RefreshIcon size={14} />
+                </span>
                 State recovered after restart.
               </p>
             ) : null}

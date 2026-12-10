@@ -248,28 +248,59 @@ describe('lockdown', () => {
 });
 
 describe('mirror connectors & hydrated cards', () => {
-  it('syncs all 5 connectors, serves hydrated CardViews routed to Spaces, and suppresses forgotten cards', async () => {
+  it('syncs unconfigured connectors with zero fake cards, ingests signed webhooks routed to Spaces, and suppresses forgotten cards', async () => {
     const first = await post<{ synced: number; summarized: number }>('/api/v1/mirror/sync', {});
     expect(first.synced).toBe(5);
-    expect(first.summarized).toBe(10);
+    expect(first.summarized).toBe(0);
+
+    const before = await get<{ cards: unknown[] }>('/api/v1/cards');
+    expect(before.cards).toHaveLength(0);
+
+    // Ingest a real signed GitHub CI failure webhook routed to a Space.
+    const payload = JSON.stringify({
+      action: 'completed',
+      repository: { full_name: 'studio/vaultshop' },
+      sender: { login: 'octocat' },
+      workflow_run: {
+        id: 112233,
+        run_number: 12,
+        name: 'checkout-e2e',
+        head_branch: 'main',
+        conclusion: 'failure',
+        updated_at: new Date().toISOString(),
+        actor: { login: 'octocat' },
+      },
+    });
+    const sig = `sha256=${createHmac('sha256', WEBHOOK_SECRET).update(payload).digest('hex')}`;
+    const ingestRes = await app.request('/api/v1/webhooks/github', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-github-event': 'workflow_run', 'x-hub-signature-256': sig },
+      body: payload,
+    });
+    expect(ingestRes.status).toBe(200);
 
     const { cards } = await get<{
       cards: { id: string; source: string; spaceId: string | null; sender: string; subject: string; summary: string; urgency: string }[];
     }>('/api/v1/cards');
-    expect(cards).toHaveLength(10);
-    expect(cards.some((c) => c.source === 'github' && c.subject.includes('CI failed'))).toBe(true);
-    expect(cards.some((c) => c.source === 'zitemaker' && c.urgency === 'now' && c.spaceId !== null)).toBe(true);
-    expect(cards.every((c) => c.summary.length > 0 && c.summary !== '[external text]')).toBe(true);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ source: 'github', urgency: 'soon' });
+    expect(cards[0]?.spaceId).not.toBeNull();
+    expect(cards[0]?.summary.length).toBeGreaterThan(0);
+    expect(cards[0]?.summary).not.toBe('[external text]');
 
-    // Forgetting a card removes it permanently and keeps it gone across re-syncs.
+    // Forgetting a card removes it permanently and keeps it suppressed if the same webhook replays.
     const victim = cards[0]!;
     const report = await post<ForgetReport>('/api/v1/forget', { kind: 'card', id: victim.id });
     expect(report.alreadyGone).toBe(false);
 
-    await post('/api/v1/mirror/sync', {});
+    await app.request('/api/v1/webhooks/github', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-github-event': 'workflow_run', 'x-hub-signature-256': sig },
+      body: payload,
+    });
     const after = await get<{ cards: { id: string }[] }>('/api/v1/cards');
     expect(after.cards.some((c) => c.id === victim.id)).toBe(false);
-    expect(after.cards).toHaveLength(9);
+    expect(after.cards).toHaveLength(0);
   });
 
   it('verifies GitHub HMAC webhooks and rejects tampered signatures', async () => {
@@ -427,17 +458,18 @@ describe('desktop uplink, system status & bearer auth', () => {
 
   it('re-scores live inbox cards deterministically when triage rules change', async () => {
     expect(compileInboxRules([], 'github' as never)).toEqual([]);
+    // The prior GitHub webhook test ingested deploy-prod failure card in PG18.
     const putRes = await request('/api/v1/inbox/rules', {
       method: 'PUT',
       body: JSON.stringify({
         rules: [
           {
-            id: 'rule-northside-now',
-            name: 'Northside VIP keyword',
+            id: 'rule-deploy-now',
+            name: 'Deploy keyword rule',
             urgency: 'now',
             matchType: 'keyword',
-            value: 'Northside',
-            connector: 'zitemaker',
+            value: 'deploy-prod',
+            connector: 'github',
             enabled: true,
           },
         ],
@@ -448,39 +480,37 @@ describe('desktop uplink, system status & bearer auth', () => {
     expect(putBody.rescored.checked).toBeGreaterThan(0);
 
     const { cards } = await get<{ cards: { subject: string; urgency: string; rule: string | null }[] }>('/api/v1/cards');
-    const northside = cards.find((c) => c.subject.includes('Northside'));
-    expect(northside).toMatchObject({ urgency: 'now', rule: 'Northside VIP keyword' });
-    const other = cards.find((c) => !c.subject.includes('Northside'));
-    expect(other?.urgency).toBe('fyi');
+    const deployCard = cards.find((c) => c.subject.includes('deploy-prod'));
+    expect(deployCard).toMatchObject({ urgency: 'now', rule: 'Deploy keyword rule' });
 
-    // Disabling the rule immediately drops Northside back to FYI.
+    // Disabling the rule immediately drops the card back to FYI.
     await request('/api/v1/inbox/rules', {
       method: 'PUT',
       body: JSON.stringify({
         rules: [
           {
-            id: 'rule-northside-now',
-            name: 'Northside VIP keyword',
+            id: 'rule-deploy-now',
+            name: 'Deploy keyword rule',
             urgency: 'now',
             matchType: 'keyword',
-            value: 'Northside',
-            connector: 'zitemaker',
+            value: 'deploy-prod',
+            connector: 'github',
             enabled: false,
           },
         ],
       }),
     });
     const after = await get<{ cards: { subject: string; urgency: string; rule: string | null }[] }>('/api/v1/cards');
-    expect(after.cards.find((c) => c.subject.includes('Northside'))).toMatchObject({ urgency: 'fyi', rule: null });
+    expect(after.cards.find((c) => c.subject.includes('deploy-prod'))).toMatchObject({ urgency: 'fyi', rule: null });
   });
 
-  it('stores masked connector credentials, tests starter mode, and never leaks raw secrets', async () => {
+  it('stores masked connector credentials, reports honest unconfigured state, and never leaks raw secrets', async () => {
     const before = await get<{ connectors: { id: string; mode: string; fields: { key: string; hasValue: boolean }[] }[] }>('/api/v1/connectors/config');
     expect(before.connectors).toHaveLength(5);
     expect(before.connectors.find((c) => c.id === 'github')?.mode).toBe('starter');
 
     const starterTest = await post<{ ok: boolean; mode: string }>('/api/v1/connectors/github/test', {});
-    expect(starterTest).toMatchObject({ ok: true, mode: 'starter' });
+    expect(starterTest).toMatchObject({ ok: false, mode: 'starter' });
 
     const savedRes = await request('/api/v1/connectors/config', {
       method: 'PUT',
@@ -558,6 +588,100 @@ describe('desktop uplink, system status & bearer auth', () => {
     expect(brief.priorities.length).toBeGreaterThan(0);
     expect(brief.lockdown.brokenOut7d).toBeGreaterThanOrEqual(1);
     expect(brief.learn.activeTrackGoal).toBe('Rust Ownership & Borrowing');
+  });
+
+  it('runs the full 4-station PC Lockdown gauntlet with personalized roasts and resets workspace cleanly', async () => {
+    const gSettings = createSettingsStore();
+    const gApp = createServerApp({
+      engine,
+      settings: gSettings,
+      liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })] }),
+      gauntletConfig: { cooldownSec: 0, roastSec: 0, holdSec: 0, confession: 'I quit early.' },
+    });
+    const req = (path: string, init: RequestInit = {}) =>
+      gApp.request(path, { ...init, headers: { ...HEADERS, ...(init.headers as Record<string, string>) } });
+
+    const until = new Date(Date.now() + 60 * 60_000).toISOString();
+    await req('/api/v1/lockdown/tighten', {
+      method: 'POST',
+      body: JSON.stringify({ edits: [{ edit: 'lock.start', preset: 'focus', until, why: 'Ship v1 checkout' }] }),
+    });
+
+    // 1. Start gauntlet -> cooldown
+    const s1 = (await (await req('/api/v1/lockdown/gauntlet/start', { method: 'POST', body: '{}' })).json()) as LockdownStatus;
+    expect(s1.gauntlet?.stage.stage).toBe('cooldown');
+    const attempt = s1.gauntlet!.attempt;
+
+    // 2. Cooldown -> confession
+    const s2 = (await (
+      await req('/api/v1/lockdown/gauntlet/step', { method: 'POST', body: JSON.stringify({ attempt, input: { in: 'next' } }) })
+    ).json()) as LockdownStatus;
+    expect(s2.gauntlet?.stage.stage).toBe('confession');
+
+    // Type exact confession char by char
+    for (const ch of 'I quit early.') {
+      await req('/api/v1/lockdown/gauntlet/step', { method: 'POST', body: JSON.stringify({ attempt, input: { in: 'type', append: ch } }) });
+    }
+
+    // 3. Confession -> roast (personalized with real promise)
+    const s3 = (await (
+      await req('/api/v1/lockdown/gauntlet/step', { method: 'POST', body: JSON.stringify({ attempt, input: { in: 'next' } }) })
+    ).json()) as LockdownStatus;
+    expect(s3.gauntlet?.stage.stage).toBe('roast');
+    if (s3.gauntlet?.stage.stage === 'roast') {
+      expect(s3.gauntlet.stage.lines.join(' ')).toContain('Ship v1 checkout');
+    }
+
+    // 4. Roast -> shame_hold -> release + broken_out recorded
+    const s4 = (await (
+      await req('/api/v1/lockdown/gauntlet/step', { method: 'POST', body: JSON.stringify({ attempt, input: { in: 'next' } }) })
+    ).json()) as LockdownStatus;
+    expect(s4.gauntlet?.stage.stage).toBe('shame_hold');
+
+    const s5 = (await (
+      await req('/api/v1/lockdown/gauntlet/step', { method: 'POST', body: JSON.stringify({ attempt, input: { in: 'hold', down: true } }) })
+    ).json()) as LockdownStatus;
+    expect(s5.lock.state).toBe('open');
+    expect(s5.gauntlet).toBeNull();
+    expect(gSettings.getLockdownConfig().history[0]?.outcome).toBe('broken_out');
+
+    // Workspace reset wipes all items and forces clients to receive reset: true
+    const resetRes = await req('/api/v1/workspace/reset', { method: 'POST', body: JSON.stringify({ confirm: true }) });
+    expect(resetRes.status).toBe(200);
+    const deltaAfter = (await (await req('/api/v1/changes?since=0')).json()) as Delta;
+    expect(deltaAfter.reset).toBe(true);
+    expect(deltaAfter.upserts).toEqual([]);
+    expect(gSettings.getLockdownConfig().history).toEqual([]);
+  });
+
+  it('exposes the live agy model catalog and switches active model and thoughtLevel cleanly', async () => {
+    const mSettings = createSettingsStore();
+    const mApp = createServerApp({
+      engine,
+      settings: mSettings,
+      liber: createLiber({ open: (t) => engine.liber(t), backends: mSettings.backends(), resolveBackends: () => mSettings.backends() }),
+    });
+    const req = (path: string, init: RequestInit = {}) =>
+      mApp.request(path, { ...init, headers: { ...HEADERS, ...(init.headers as Record<string, string>) } });
+
+    const before = (await (await req('/api/v1/settings')).json()) as {
+      ai: { agyAcp: { model: string; thoughtLevel: string } };
+      environment: { agyModels: readonly { id: string; name: string }[] };
+    };
+    expect(before.environment.agyModels.length).toBeGreaterThanOrEqual(5);
+    expect(before.environment.agyModels.some((m) => m.id === 'claude-opus-5-5')).toBe(true);
+
+    const switched = (await (
+      await req('/api/v1/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ ai: { agyAcp: { model: 'claude-opus-5-5', thoughtLevel: 'medium' } } }),
+      })
+    ).json()) as {
+      ai: { agyAcp: { model: string; thoughtLevel: string } };
+      environment: { activeBackends: readonly string[] };
+    };
+    expect(switched.ai.agyAcp.model).toBe('claude-opus-5-5');
+    expect(switched.ai.agyAcp.thoughtLevel).toBe('medium');
   });
 });
 

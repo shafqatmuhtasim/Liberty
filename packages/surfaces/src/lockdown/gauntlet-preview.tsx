@@ -1,6 +1,5 @@
-import { Button, Segmented, toast } from "@liberty/ds";
+import { Button, ChevronDownIcon, Segmented, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletStage } from "@liberty/domain";
-import { CaretDownIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useNow } from "../shell/time";
 import { Gauntlet } from "./gauntlet";
@@ -103,7 +102,11 @@ export function GauntletPreview() {
           variant="quiet"
           size="sm"
           aria-expanded={open}
-          icon={<CaretDownIcon className={open ? "rotate-180" : undefined} />}
+          icon={
+            <span className={open ? "inline-grid rotate-180" : "inline-grid"}>
+              <ChevronDownIcon />
+            </span>
+          }
           onClick={() => {
             setOpen((last) => !last);
           }}

@@ -60,6 +60,8 @@ export { Select } from "./components/select";
 export type { SelectOption, SelectProps, SelectSize } from "./components/select";
 export { SlideSwitch } from "./components/slide-switch";
 export type { SlideSwitchProps } from "./components/slide-switch";
+export { SpaceMark, spaceInitial } from "./components/space-mark";
+export type { SpaceMarkProps, SpaceMarkSize } from "./components/space-mark";
 export { SpaceOrb } from "./components/space-orb";
 export type { SpaceName, SpaceOrbProps, SpaceOrbSize, SpaceOrbSpec } from "./components/space-orb";
 export { Swatch } from "./components/swatch";
@@ -101,3 +103,6 @@ export { Thought } from "./components/thought";
 export type { ThoughtProps, ThoughtReveal, ThoughtStep, ThoughtStepStatus } from "./components/thought";
 export { Toast, Toaster, dismissToast, toast } from "./components/toast";
 export type { ToastAction, ToastOptions, ToastProps } from "./components/toast";
+
+// The drawn icon set (ICONS.md at the repo root): a component per icon, LibertyIcon by name, and the name lists.
+export * from "./icons";

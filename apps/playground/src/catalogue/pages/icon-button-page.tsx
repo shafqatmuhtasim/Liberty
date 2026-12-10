@@ -67,6 +67,9 @@ export function IconButtonPage() {
                 <IconButton label="Talk instead" icon={<MicrophoneIcon />} />
               </Tooltip>
             </Specimen>
+            <Specimen label="Square">
+              <IconButton label="Talk instead" icon={<MicrophoneIcon />} shape="square" />
+            </Specimen>
           </SpecimenRow>
         </Stage>
       </Section>
@@ -77,6 +80,7 @@ export function IconButtonPage() {
             { name: "label", type: "string (required)", description: "The accessible name. There is no visible text." },
             { name: "icon", type: "ReactNode (required)", description: "A Phosphor icon, drawn at 18px in regular weight." },
             { name: "pressed", type: "boolean", description: "A toggle that is on. Sets aria-pressed." },
+            { name: "shape", type: '"round" | "square"', description: "square takes 6px corners to sit inside a squared container such as the composer. Defaults to round." },
           ]}
         />
       </Section>

@@ -1,6 +1,5 @@
-import { Button, Field, IconButton, Monogram, toast } from "@liberty/ds";
+import { ArchiveIcon, Button, CopyIcon, Field, IconButton, LinkIcon, Monogram, PlusIcon, toast } from "@liberty/ds";
 import { archive, create } from "@liberty/domain";
-import { ArchiveIcon, CopyIcon, LinkSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import type { Curiosity, Person, Space } from "./model";
@@ -128,7 +127,9 @@ function LinkRow({ link }: { link: Curiosity }) {
   const domain = domainOf(url);
   return (
     <li className="arrive flex items-center gap-3 border-t border-line py-2.5 ps-4 pe-2.5 first:border-t-0">
-      <LinkSimpleIcon size={15} aria-hidden="true" className="shrink-0 text-ink-3" />
+      <span className="inline-grid shrink-0 text-ink-3">
+        <LinkIcon size={16} />
+      </span>
       <div className="min-w-0 flex-1">
         {href ? (
           <a

@@ -1,8 +1,7 @@
 import { useSyncStatus } from "@liberty/client";
-import { Dot, Mark, NavItem, Pill, Popover, RailItem, SceneryPicker, SpaceOrb, cn, useSheet } from "@liberty/ds";
-import type { DotVariant, SpaceOrbSpec } from "@liberty/ds";
+import { Dot, ImageIcon, Mark, NavItem, Pill, Popover, RailItem, SceneryPicker, cn, useSheet } from "@liberty/ds";
+import type { DotVariant } from "@liberty/ds";
 import type { SyncStatus } from "@liberty/domain";
-import { ImageIcon } from "@phosphor-icons/react";
 import type { ReactElement } from "react";
 import { useState } from "react";
 import { PICKER_GROUPS } from "../scenery/images";
@@ -74,20 +73,17 @@ export function SceneryChooser({
 }
 
 /** The bar along the top of a room: where you are, plus a direct Scenery switcher right on the banner. */
-export function TopBar({ room, title, orb }: { room: RailRoom; title?: string; orb?: SpaceOrbSpec }) {
+export function TopBar({ room, title }: { room: RailRoom; title?: string }) {
   const phone = useSheet();
   return (
     <div className="flex h-10 w-full items-center gap-2.5 ps-2 pe-2 text-label">
       {phone ? (
-        <span aria-hidden="true" className="size-5.5 text-ink group-data-[ink=light]/scenery:text-ink-inverse">
+        <span aria-hidden="true" className="size-5.5 text-ink group-data-[ink=light]/scenery:text-ink-photo">
           <Mark brand="liberty" />
         </span>
       ) : null}
       <div className={cn(phone && "sr-only")}>
-        <Pill
-          variant="glass"
-          leading={orb === undefined ? <RoomIcon room={room} size={15} /> : <SpaceOrb space={orb} size="sm" lit />}
-        >
+        <Pill variant="glass" leading={<RoomIcon room={room} size={15} />}>
           <span className="font-medium text-ink">{title ?? ROOM_NAME[room]}</span>
         </Pill>
       </div>
@@ -112,6 +108,6 @@ export function SceneryNavItem({ compact = false }: { compact?: boolean }) {
   return compact ? (
     <SceneryChooser side="right" trigger={<RailItem label="Scenery" tile={false} icon={<ImageIcon />} />} />
   ) : (
-    <SceneryChooser trigger={<NavItem label="Scenery" icon={<ImageIcon size={17} />} />} />
+    <SceneryChooser trigger={<NavItem label="Scenery" icon={<ImageIcon size={18} />} />} />
   );
 }

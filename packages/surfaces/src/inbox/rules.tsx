@@ -1,5 +1,4 @@
-import { Button, Card, Field, IconButton, Select, Switch, cn, toast } from "@liberty/ds";
-import { FunnelSimpleIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from "@phosphor-icons/react";
+import { Button, Card, Field, FilterIcon, IconButton, PlusIcon, Select, ShieldIcon, Switch, TrashIcon, cn, toast } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Empty, Tag } from "../shell/parts";
@@ -42,7 +41,7 @@ function ConnectorBadge({ connector }: { connector: string }) {
   if (connector === "all") return <Tag>All connectors</Tag>;
   const look = sourceLook(connector);
   const Icon = look.icon;
-  return <Tag icon={<Icon size={12} />}>{look.name}</Tag>;
+  return <Tag icon={<Icon size={13} />}>{look.name}</Tag>;
 }
 
 function Labelled({ id, label, children, className }: { id: string; label: string; children: ReactNode; className?: string }) {
@@ -177,7 +176,6 @@ function RuleRow({ rule, onToggle, onRemove }: { rule: InboxRuleEntry; onToggle:
         <p className={cn("truncate text-body-sm font-medium", rule.enabled ? "text-ink" : "text-ink-3")}>{rule.name}</p>
         <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="inline-flex h-5.5 min-w-0 items-center gap-1.25 rounded-full bg-sunken px-2 text-caption text-ink-2 shadow-hairline">
-            <FunnelSimpleIcon size={11} aria-hidden="true" className="shrink-0" />
             <span className="truncate">{MATCH[rule.matchType].words(rule.value)}</span>
           </span>
           <ConnectorBadge connector={rule.connector} />
@@ -295,13 +293,15 @@ export function RulesTab({
               ))}
             </ul>
           ) : (
-            <Empty icon={<FunnelSimpleIcon />} title="No rules" line="Add a rule to sort incoming signals automatically." />
+            <Empty icon={<FilterIcon />} title="No rules" line="Add a rule to sort incoming signals automatically." />
           )}
         </Card>
       </WorkbenchSection>
 
       <p className="-mt-4 flex items-start gap-1.5 px-1 text-caption text-ink-3">
-        <ShieldCheckIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
+        <span className="inline-grid shrink-0">
+          <ShieldIcon size={14} />
+        </span>
         Rules re-score live and incoming cards deterministically on metadata only.
       </p>
     </div>

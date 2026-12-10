@@ -10,6 +10,7 @@
     "start": "pnpm build:web && pnpm --filter @liberty/server start",
     "build": "pnpm --filter @liberty/playground build",
     "build:web": "pnpm --filter @liberty/web build",
+    "build:desktop": "node scripts/build-desktop.mjs",
     "lint": "oxlint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @liberty/playground test",

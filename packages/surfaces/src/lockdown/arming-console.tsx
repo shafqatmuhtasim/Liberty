@@ -1,11 +1,10 @@
-import { Field, Segmented, SlideSwitch, Tile, cn, toast } from "@liberty/ds";
-import { AppWindowIcon, CheckIcon, GlobeSimpleIcon, ShieldCheckIcon, SealCheckIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, Field, GlobeIcon, Segmented, ShieldIcon, SlideSwitch, TerminalIcon, Tile, cn, toast } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { hhmm } from "../shell/time";
 import { BigClock, Chip, Lamp, Panel, PanelHead } from "./instrument";
-import { CAP_HOURS, EXACT_PATH_NOTE, durationShort, durationWords, isFullPath, startEdits, untilFrom, useTighten } from "./presets";
-import type { Preset } from "./presets";
+import { CAP_HOURS, EXACT_PATH_NOTE, durationShort, durationWords, isFullPath, startEdits, untilFrom, useTighten } from "../shell/lock-presets";
+import type { Preset } from "../shell/lock-presets";
 
 const DURATIONS = [
   { value: "45", label: "45m", ariaLabel: "45 minutes" },
@@ -37,16 +36,8 @@ function PresetCard({ preset, chosen, onChoose }: { preset: Preset; chosen: bool
           <Lamp on={chosen} />
         </span>
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-caption text-ink-3 tabular-nums">
-          <span className="inline-flex items-center gap-1">
-            <GlobeSimpleIcon size={12} aria-hidden="true" />
-            {preset.domains.length}
-          </span>
-          {apps > 0 ? (
-            <span className="inline-flex items-center gap-1">
-              <AppWindowIcon size={12} aria-hidden="true" />
-              {apps}
-            </span>
-          ) : null}
+          <span>{preset.domains.length === 1 ? "1 site" : `${String(preset.domains.length)} sites`}</span>
+          {apps > 0 ? <span>{apps === 1 ? "1 app" : `${String(apps)} apps`}</span> : null}
           <span>{durationShort(preset.minutes)}</span>
         </span>
       </span>
@@ -188,8 +179,7 @@ export function ArmingConsole({
             <span className="text-body font-medium text-ink">{thrown ? "Locking…" : "Slide to lock"}</span>
             <span className="text-label text-ink-3 tabular-nums">{ready ? `${preset.name} · ${durationWords(minutes)}` : "Pick a duration"}</span>
           </SlideSwitch>
-          <p className="flex min-w-0 flex-1 items-center gap-1.5 text-label text-ink-3 @max-room-narrow/horizon:basis-full">
-            <CheckIcon size={13} aria-hidden="true" className="shrink-0" />
+          <p className="min-w-0 flex-1 text-label text-ink-3 @max-room-narrow/horizon:basis-full">
             You can extend a lock, never shorten it. Your goal shows on the lock screen.
           </p>
         </div>
@@ -260,18 +250,20 @@ export function ScopePreview({ preset }: { preset: Preset | undefined }) {
     <Panel label="Active scope">
       <PanelHead title={preset.name} line={preset.line} trailing={preset.strict ? <Chip>Strict</Chip> : null} />
       <div className="mt-3">
-        <ScopeGroup icon={<GlobeSimpleIcon size={14} />} title="Sites" count={preset.domains.length}>
+        <ScopeGroup icon={<GlobeIcon size={16} />} title="Sites" count={preset.domains.length}>
           <Chips label="Blocked sites" items={plain(preset.domains)} empty="No blocked sites." />
         </ScopeGroup>
-        <ScopeGroup icon={<AppWindowIcon size={14} />} title="Windows apps" count={preset.processes.length}>
+        <ScopeGroup icon={<TerminalIcon size={16} />} title="Windows apps" count={preset.processes.length}>
           <Chips label="Blocked apps" items={apps} empty="No blocked apps." />
           {names.length > 0 ? <p className="text-caption text-ink-3">Name-only entries don't block. Use a full .exe path.</p> : null}
         </ScopeGroup>
-        <ScopeGroup icon={<SealCheckIcon size={14} />} title="Always open" count={preset.allowUrls.length}>
+        <ScopeGroup icon={<CheckCircleIcon size={16} />} title="Always open" count={preset.allowUrls.length}>
           <Chips label="Allowed exceptions" items={plain(preset.allowUrls)} quiet empty="No exceptions." />
         </ScopeGroup>
         <p className="flex items-start gap-1.5 border-t border-line px-5 py-3 text-caption text-ink-3">
-          <ShieldCheckIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
+          <span className="inline-grid shrink-0">
+            <ShieldIcon size={14} />
+          </span>
           {EXACT_PATH_NOTE}
         </p>
       </div>

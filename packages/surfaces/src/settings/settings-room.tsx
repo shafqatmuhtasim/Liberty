@@ -1,5 +1,4 @@
-import { Button, Monogram, NavItem, Segmented } from "@liberty/ds";
-import { ArrowClockwiseIcon, BrainIcon, CloudSlashIcon, SlidersHorizontalIcon, UserFocusIcon } from "@phosphor-icons/react";
+import { Button, LayersIcon, NavItem, RefreshIcon, Segmented, SlidersIcon, SparkIcon } from "@liberty/ds";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { SyncPill } from "../shell/chrome";
@@ -15,9 +14,9 @@ import { PersonaTab } from "./persona-tab";
 import { WorkspaceTab } from "./workspace-tab";
 
 const SECTIONS: readonly { readonly id: SettingsTab; readonly label: string; readonly icon: ReactNode }[] = [
-  { id: "brain", label: "Models", icon: <BrainIcon size={17} /> },
-  { id: "persona", label: "Persona", icon: <UserFocusIcon size={17} /> },
-  { id: "workspace", label: "Workspace", icon: <SlidersHorizontalIcon size={17} /> },
+  { id: "brain", label: "Models", icon: <SparkIcon size={18} /> },
+  { id: "persona", label: "Persona", icon: <SlidersIcon size={18} /> },
+  { id: "workspace", label: "Workspace", icon: <LayersIcon size={18} /> },
 ];
 
 const isSettingsTab = (id: string): id is SettingsTab => SECTIONS.some((section) => section.id === id);
@@ -29,11 +28,11 @@ function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeo
   if (settings === null) {
     if (loading) return <SettingsSkeleton />;
     return (
-      <Empty icon={<CloudSlashIcon />} title="Server unreachable" line={error ?? "Couldn't load settings. Local changes sync when it's back."}>
+      <Empty title="Server unreachable" line={error ?? "Couldn't load settings. Local changes sync when it's back."}>
         <Button
           variant="secondary"
           size="sm"
-          icon={<ArrowClockwiseIcon />}
+          icon={<RefreshIcon />}
           onClick={() => {
             void reload();
           }}
@@ -47,8 +46,8 @@ function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeo
 }
 
 /**
- * Settings as one sheet: a narrow column of three places on the start side, and the open one on a calm reading
- * measure beside it. Under the split width the column folds into a segmented switch over the page. Ctrl+, and Spotlight
+ * Settings as one sheet: a narrow column of three places on the start side, its icons on the header's leading edge,
+ * and the open one on a calm reading measure beside it. Under the split width the column folds into a segmented switch over the page. Ctrl+, and Spotlight
  * open a place through the shell, so the choice here is the shell's own.
  */
 export function SettingsRoom() {
@@ -65,16 +64,12 @@ export function SettingsRoom() {
     <Workbench>
       <WorkbenchHeader
         title="Settings"
-        leading={
-          <Monogram size="md" current>
-            <RoomIcon room="settings" size={20} />
-          </Monogram>
-        }
+        icon={<RoomIcon room="settings" />}
         actions={<SyncPill />}
       />
       <WorkbenchBody>
-        <div className="grid grid-cols-[12.25rem_minmax(0,42rem)] justify-center gap-x-14 @max-split/horizon:grid-cols-1 @max-split/horizon:gap-y-7">
-          <nav aria-label="Settings" className="sticky top-26 flex flex-col gap-0.5 self-start @max-split/horizon:hidden">
+        <div className="grid grid-cols-[12.25rem_minmax(0,44rem)] gap-x-12 @max-split/horizon:grid-cols-1 @max-split/horizon:gap-y-7">
+          <nav aria-label="Settings" className="sticky top-22 -ms-2.5 flex flex-col gap-0.5 self-start @max-split/horizon:hidden">
             {SECTIONS.map((each) => (
               <NavItem
                 key={each.id}

@@ -1,5 +1,4 @@
-import { Monogram } from "@liberty/ds";
-import { BriefcaseIcon, CubeIcon, RocketLaunchIcon } from "@phosphor-icons/react";
+import { CodeIcon, CubeIcon, Monogram, RocketIcon } from "@liberty/ds";
 import { Props, Section, Specimen, SpecimenRow, Stage } from "../parts";
 
 export function MonogramPage() {
@@ -32,15 +31,15 @@ export function MonogramPage() {
 
       <Section
         title="Icons"
-        note="An owner can give a space an icon instead. The icon is a Phosphor regular glyph, sized to the tile."
-        code={`<Monogram current><BriefcaseIcon /></Monogram>
+        note="An owner can give a space an icon instead: a drawn icon, sized to the tile. For a Space, SpaceMark picks the icon by name and tints the tile."
+        code={`<Monogram current><CodeIcon /></Monogram>
 <Monogram><CubeIcon /></Monogram>`}
       >
         <Stage tone="surface">
           <SpecimenRow>
             <Specimen label="Current">
               <Monogram current>
-                <BriefcaseIcon />
+                <CodeIcon />
               </Monogram>
             </Specimen>
             <Specimen label="Other">
@@ -50,7 +49,7 @@ export function MonogramPage() {
             </Specimen>
             <Specimen label="Other">
               <Monogram>
-                <RocketLaunchIcon />
+                <RocketIcon />
               </Monogram>
             </Specimen>
           </SpecimenRow>
@@ -115,7 +114,7 @@ export function MonogramPage() {
       <Section title="Props">
         <Props
           rows={[
-            { name: "children", type: "ReactNode", description: "The glyph: a letter, or a Phosphor icon, which takes the tile's size." },
+            { name: "children", type: "ReactNode", description: "The glyph: a letter, or a drawn icon, which takes the tile's size." },
             { name: "current", type: "boolean", description: "The place you are in: charcoal with a pale glyph, or a lit orb. Default false." },
             { name: "orb", type: "SpaceOrbSpec", description: "A space as a luminous orb instead of a letter: a built-in space by name, or a hue in degrees. Children are ignored." },
             { name: "size", type: '"xs" | "sm" | "md"', description: "20, 26 or 38px. Default md." },

@@ -1,4 +1,4 @@
-import { IconContext } from "@phosphor-icons/react";
+import { IconScale } from "../icons/glyph";
 import { Slot } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
@@ -85,7 +85,7 @@ export function RailItem({
           {glyph}
         </Monogram>
       ) : (
-        <IconContext.Provider value={{ size: 20, weight: "regular" }}>{glyph}</IconContext.Provider>
+        <IconScale size={20}>{glyph}</IconScale>
       )}
       {badge ? <Badge count={badge} className="absolute end-0.5 top-0.75" aria-hidden="true" /> : null}
     </Comp>

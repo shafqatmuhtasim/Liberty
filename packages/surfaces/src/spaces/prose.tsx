@@ -1,5 +1,4 @@
-import { cn } from "@liberty/ds";
-import { CheckSquareIcon, SquareIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, cn } from "@liberty/ds";
 import type { ReactNode } from "react";
 
 /*
@@ -185,7 +184,7 @@ function BlockView({ block }: { block: Block }) {
             {block.items.map((item, index) => (
               <li key={`${String(index)}:${item.text}`} className="flex items-start gap-2.5 text-body">
                 <span aria-hidden="true" className={cn("mt-0.75 inline-grid shrink-0", item.check ? "text-ink" : "text-ink-4")}>
-                  {item.check ? <CheckSquareIcon size={17} weight="fill" /> : <SquareIcon size={17} />}
+                  {item.check ? <CheckCircleIcon size={18} filled /> : <span className="m-0.5 block size-3.5 rounded-full shadow-check" />}
                 </span>
                 <span className="sr-only">{item.check ? "Done: " : "To do: "}</span>
                 <span className={cn("min-w-0 text-pretty", item.check ? "text-ink-3 line-through decoration-line-2" : "text-ink-2")}>{inline(item.text)}</span>

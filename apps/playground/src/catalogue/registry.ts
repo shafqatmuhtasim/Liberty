@@ -9,6 +9,7 @@ import { DotPage } from "./pages/dot-page";
 import { DotMatrixPage } from "./pages/dot-matrix-page";
 import { MeterPage } from "./pages/meter-page";
 import { SlideSwitchPage } from "./pages/slide-switch-page";
+import { SpaceMarkPage } from "./pages/space-mark-page";
 import { SpaceOrbPage } from "./pages/space-orb-page";
 import { FieldPage } from "./pages/field-page";
 import { HoldButtonPage } from "./pages/hold-button-page";
@@ -79,6 +80,7 @@ export const registry: readonly CatalogueEntry[] = [
   { name: "scenery", title: "Scenery banner", summary: "The banner across a room, in dark or light ink, and the picker that changes its picture.", page: SceneryBannerPage },
   { name: "segmented", title: "Segmented", summary: "One choice from a few, with a single thumb that slides.", page: SegmentedPage },
   { name: "slide-switch", title: "Slide switch", summary: "Lockdown's breaker: a knurled metal knob in a black slot, with an ember lamp.", page: SlideSwitchPage },
+  { name: "space-mark", title: "Space mark", summary: "A Space as its first letter or a picked icon, in a tile tinted with its hue.", page: SpaceMarkPage },
   { name: "space-orb", title: "Space orb", summary: "An organic luminous orb for a space, built in or at any hue.", page: SpaceOrbPage },
   { name: "swatch", title: "Swatch", summary: "A pressable chip of one colour token.", page: SwatchPage },
   { name: "text-shimmer", title: "Text shimmer", summary: "Words with a quiet light crossing them while something is happening.", page: TextShimmerPage },

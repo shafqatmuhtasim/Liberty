@@ -1,15 +1,16 @@
 import { useLiberty } from "@liberty/client";
-import { Button, Meter, toast } from "@liberty/ds";
+import { Button, Meter, PlusIcon, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletView, LockdownStatus } from "@liberty/domain";
 import { instantFromMs } from "@liberty/domain";
-import { AppWindowIcon, DoorOpenIcon, GlobeSimpleIcon, PlusIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sep } from "../shell/parts";
+import { startLockdownGauntlet, stepLockdownGauntlet } from "../shell/settings-api";
+import { useSystemStatus } from "../shell/system";
 import { hhmm } from "../shell/time";
 import { Gauntlet } from "./gauntlet";
 import { BigClock, Chip, Lamp } from "./instrument";
-import { durationShort, isFullPath, presetName, useTighten } from "./presets";
-import type { Preset } from "./presets";
+import { durationShort, isFullPath, presetName, useTighten } from "../shell/lock-presets";
+import type { Preset } from "../shell/lock-presets";
 
 export type Locked = Extract<LockdownStatus["lock"], { state: "locked" }>;
 
@@ -32,7 +33,7 @@ function Extend({ lock }: { lock: Locked }) {
           key={each.minutes}
           variant="light"
           size="sm"
-          icon={<PlusIcon weight="bold" />}
+          icon={<PlusIcon />}
           disabled={busy}
           onClick={() => {
             extend(each.minutes, each.words);
@@ -46,30 +47,91 @@ function Extend({ lock }: { lock: Locked }) {
   );
 }
 
-/** The way out, asked for. At the PC it starts the four steps; anywhere else it says where they run. */
+/** A countdown station ticks once a second while it runs, so the clock moves without a keypress. */
+const POLL_MS = 1000;
+
+const ticking = (view: GauntletView | null | undefined): boolean =>
+  view !== null && view !== undefined && (view.stage.stage === "cooldown" || view.stage.stage === "roast") && view.stage.secondsLeft > 0;
+
+/**
+ * The way out, asked for. On the PC that runs Liberty (the guard's own shell, or this server when it is local, not
+ * a relay), it starts the four stations right here: cool down, confess, Liber's turn, hold. Anywhere else it says
+ * where they run, because a relay can only make a lock stricter.
+ */
 function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
   const store = useLiberty();
   const bridge = store.lockdown;
+  const system = useSystemStatus();
+  const local = bridge.role === "remote" && system !== null && system.lockdown.mode !== "relay";
   const [asked, setAsked] = useState(false);
   const [starting, setStarting] = useState(false);
+  // The gauntlet as the server last answered a start or a step: undefined until this device has asked.
+  const [mine, setMine] = useState<GauntletView | null | undefined>(undefined);
+  const live = mine === undefined ? gauntlet : mine;
+  const attempt = live?.attempt ?? null;
+  const running = local && ticking(live);
 
-  const send = (input: GauntletInput) => {
-    if (bridge.role === "enforcer" && gauntlet) void bridge.advance(gauntlet.attempt, input);
-    else if (input.in === "never_mind") setAsked(false);
+  // Every answer from the local gauntlet: show where it stands, and once it lets go, bring the store's lock up to date
+  // so the curtain lifts and History records the break-out.
+  useEffect(() => {
+    if (!running || attempt === null) return;
+    const timer = window.setInterval(() => {
+      stepLockdownGauntlet(attempt, { in: "poll" })
+        .then((next) => {
+          setMine(next.gauntlet);
+          if (next.lock.state === "open" || next.gauntlet === null) void bridge.status();
+        })
+        .catch(() => undefined);
+    }, POLL_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [running, attempt, bridge]);
+
+  const settle = (next: LockdownStatus) => {
+    setMine(next.gauntlet);
+    if (next.lock.state === "open" || next.gauntlet === null) void bridge.status();
   };
 
-  if (gauntlet) return <Gauntlet stage={gauntlet.stage} send={send} title="Unlock early" note="Logged in weekly review" />;
+  const send = (input: GauntletInput) => {
+    if (bridge.role === "enforcer" && live) {
+      void bridge.advance(live.attempt, input);
+      return;
+    }
+    if (local && live) {
+      stepLockdownGauntlet(live.attempt, input)
+        .then(settle)
+        .catch(() => {
+          toast("Liberty didn’t answer. Still locked.");
+        });
+      return;
+    }
+    if (input.in === "never_mind") setAsked(false);
+  };
+
+  if (live) return <Gauntlet stage={live.stage} send={send} title="Unlock early" note="Logged in weekly review" />;
 
   if (!asked) {
     return (
       <Button
         variant="quiet"
         size="sm"
-        icon={<DoorOpenIcon />}
         loading={starting}
         onClick={() => {
           if (bridge.role === "remote") {
-            setAsked(true);
+            if (!local) {
+              setAsked(true);
+              return;
+            }
+            setStarting(true);
+            startLockdownGauntlet()
+              .then(settle)
+              .catch(() => {
+                toast("Couldn’t start the unlock steps. Still locked.");
+              })
+              .finally(() => {
+                setStarting(false);
+              });
             return;
           }
           setStarting(true);
@@ -89,7 +151,7 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
   }
 
   return (
-    <div className="arrive max-w-xl rounded-xl bg-glass-strong px-5 py-4.5 shadow-floating backdrop-blur-veil">
+    <div className="arrive max-w-xl rounded-sm bg-glass-strong px-5 py-4.5 shadow-floating backdrop-blur-veil">
       <h2 className="text-label font-medium text-ink">Unlock from your PC</h2>
       <p className="mt-2 text-body-sm text-ink-2">
         This device can only extend locks. Early unlock requires your PC keyboard (cooldown, phrase, prompt, and 10-second hold).
@@ -145,15 +207,9 @@ export function FocusCurtain({ lock, now, gauntlet, presets }: { lock: Locked; n
         {preset ? (
           <p className="flex flex-wrap items-center gap-2 text-caption text-ink-3 tabular-nums">
             <span>Holding</span>
-            <Chip>
-              <GlobeSimpleIcon size={12} aria-hidden="true" />
-              {preset.domains.length} sites
-            </Chip>
+            <Chip>{preset.domains.length} sites</Chip>
             {preset.processes.some(isFullPath) ? (
-              <Chip>
-                <AppWindowIcon size={12} aria-hidden="true" />
-                {preset.processes.filter(isFullPath).length} apps
-              </Chip>
+              <Chip>{preset.processes.filter(isFullPath).length} apps</Chip>
             ) : null}
             <Chip>{durationShort(Math.round(total / 60_000))} session</Chip>
           </p>

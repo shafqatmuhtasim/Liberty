@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectorContext, SpaceId } from '@liberty/module-sdk';
 import { contract, urgencyRules } from '../contract';
-import { server, STARTER_CURSOR, starterDeltas } from '../server';
+import { server, UNCONFIGURED_CURSOR } from '../server';
 
 const connector = server.connectors.gcal;
-const HOUR = 3_600_000;
 
 function ctx(secrets: Record<string, string> = {}, config: unknown = null): ConnectorContext {
   return { config, signal: new AbortController().signal, secret: async (name) => secrets[name] ?? '' };
@@ -22,24 +21,12 @@ describe('contract', () => {
   });
 });
 
-describe('starter cards', () => {
-  it('puts the founder sync inside the next two hours with a real CalendarSpan', () => {
-    const now = Date.parse('2026-12-08T09:03:00Z');
-    const [sync, playtest] = starterDeltas(now);
-    const start = Date.parse(sync?.event?.start ?? '');
-    expect(start - now).toBeGreaterThan(0);
-    expect(start - now).toBeLessThanOrEqual(2 * HOUR);
-    expect(Date.parse(sync?.event?.end ?? '') - start).toBe(HOUR / 2);
-    expect(sync?.facts.deadline).toBe(sync?.event?.start);
-    expect(playtest?.facts).toMatchObject({ awaitingMe: true, tags: ['event', 'needs_rsvp'] });
-  });
-
-  it('are handed out once, with stable ids', async () => {
+describe('sync without a token', () => {
+  it('returns zero fake events until an access token is configured', async () => {
     const first = await connector.sync(ctx(), null);
-    const second = await connector.sync(ctx(), null);
-    expect(first.deltas.map((d) => d.externalId)).toEqual(['starter:gcal:founder-sync', 'starter:gcal:minecraft-playtest']);
-    expect(second.deltas.map((d) => d.externalId)).toEqual(first.deltas.map((d) => d.externalId));
-    expect((await connector.sync(ctx(), STARTER_CURSOR)).deltas).toEqual([]);
+    expect(first.cursor).toBe(UNCONFIGURED_CURSOR);
+    expect(first.deltas).toEqual([]);
+    expect((await connector.sync(ctx(), UNCONFIGURED_CURSOR)).deltas).toEqual([]);
   });
 });
 

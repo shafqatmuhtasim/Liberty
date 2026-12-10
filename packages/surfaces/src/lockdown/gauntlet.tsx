@@ -1,6 +1,5 @@
-import { Button, Counter, Field, HoldButton, Meter, cn, toast } from "@liberty/ds";
+import { Button, Counter, Field, HoldButton, LockdownIcon, Meter, cn, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletStage } from "@liberty/domain";
-import { LockSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { clock } from "../shell/time";
@@ -22,7 +21,7 @@ function Stay({ send }: { send: (input: GauntletInput) => void }) {
     <Button
       variant="light"
       size="lg"
-      icon={<LockSimpleIcon weight="fill" />}
+      icon={<LockdownIcon filled />}
       onClick={() => {
         send({ in: "never_mind" });
       }}
@@ -224,7 +223,7 @@ export function Gauntlet({ stage, send, title, note }: { stage: GauntletStage; s
       onKeyDown={(event) => {
         if (event.key === "Escape") send({ in: "never_mind" });
       }}
-      className="rounded-xl bg-glass-strong px-5 pt-4.5 pb-5 shadow-floating backdrop-blur-veil"
+      className="rounded-sm bg-glass-strong px-5 pt-4.5 pb-5 shadow-floating backdrop-blur-veil"
     >
       <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
         <h2 className="text-label font-medium text-ink">{title}</h2>

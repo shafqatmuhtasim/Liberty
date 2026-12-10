@@ -101,7 +101,7 @@ export function Textarea({
           if (value === undefined) fit();
         }}
         className={cn(
-          "block w-full min-w-0 rounded-sm px-3.5 py-2.5 text-body caret-accent outline-none scrollbar-quiet",
+          "block w-full min-w-0 rounded-xs px-3.5 py-2.5 text-body-sm caret-accent outline-none scrollbar-quiet",
           "transition-[box-shadow,background-color] duration-hover ease-out focus-visible:outline-none data-[force=focus]:outline-none disabled:opacity-50",
           fill ? "min-h-64 flex-1 resize-none overflow-y-auto" : autoGrow ? "max-h-(--size-textarea-max) resize-none overflow-y-auto" : "resize-y",
           VARIANT[variant],

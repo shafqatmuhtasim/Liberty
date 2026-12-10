@@ -7,8 +7,11 @@ export interface InertTextProps {
   /** Who wrote it, such as "From an inbox card". */
   readonly source?: string;
   readonly className?: string;
-  /** block: a quoted inset with its source above. line: one truncated line with no chrome, for a row in a list. */
-  readonly variant?: "block" | "line";
+  /**
+   * block: a quoted inset with its source above. plain: the same words with no inset, for a container that already
+   * seals them. line: one truncated line with no chrome, for a row in a list.
+   */
+  readonly variant?: "block" | "plain" | "line";
 }
 
 /**
@@ -24,7 +27,7 @@ export function InertText({ text, source = "External content", className, varian
     );
   }
   return (
-    <figure className={cn("rounded-sm bg-sunken px-3 py-2.5 shadow-hairline", className)}>
+    <figure className={cn(variant === "block" && "rounded-xs bg-sunken px-3 py-2.5 shadow-hairline", className)}>
       <figcaption className="mb-1 text-caption text-ink-3">{source}</figcaption>
       <blockquote translate="no" className="text-body-sm wrap-break-word whitespace-pre-line text-ink-2">
         {unsealExternalText(text)}

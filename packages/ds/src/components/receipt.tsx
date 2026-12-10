@@ -1,4 +1,5 @@
-import { ArrowCounterClockwiseIcon, CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
+import { ResetIcon } from "../icons/glyphs";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Button } from "./button";
@@ -29,7 +30,7 @@ export function ReceiptLine({ state = "done", children, undoneText = "Undone", o
           colour === "positive" ? "material-ok text-white" : "text-ink-3",
         )}
       >
-        {icon ?? (undone ? <ArrowCounterClockwiseIcon size={15} /> : <CheckIcon size={11} weight="bold" />)}
+        {icon ?? (undone ? <ResetIcon size={15} /> : <CheckIcon size={11} weight="bold" />)}
       </span>
       <span key={state} className="min-w-0 flex-1 text-swap">
         {undone ? undoneText : children}
@@ -70,7 +71,7 @@ export function Receipt({ state = "done", children, undoneText, onAction, action
     <div
       data-state={state}
       className={cn(
-        "arrive flex max-w-full items-center gap-2.5 rounded-sm bg-rail py-1 ps-2.5 pe-1 text-label text-ink-2 shadow-hairline",
+        "arrive flex max-w-full items-center gap-2.5 rounded-xs bg-rail py-1 ps-2.5 pe-1 text-label text-ink-2 shadow-hairline",
         "data-[state=undone]:text-ink-3",
         className,
       )}

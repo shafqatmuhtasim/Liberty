@@ -1,4 +1,4 @@
-import { IconContext } from "@phosphor-icons/react";
+import { IconScale } from "../icons/glyph";
 import { Slot } from "radix-ui";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { cn } from "../lib/cn";
@@ -65,11 +65,11 @@ export function Button({
   const Comp = asChild ? Slot.Root : "button";
   const dimensions = SIZE[size];
   const iconCell = icon ? (
-    <IconContext.Provider value={{ size: ICON_PX[size], weight: "regular" }}>
+    <IconScale size={ICON_PX[size]}>
       <span className="inline-flex shrink-0" aria-hidden="true">
         {icon}
       </span>
-    </IconContext.Provider>
+    </IconScale>
   ) : null;
   const guard = (event: MouseEvent<HTMLButtonElement>) => {
     if (loading) {

@@ -1,14 +1,13 @@
-import { Button, ChipButton, Field, IconButton, Select, Switch, cn, toast } from "@liberty/ds";
+import { Button, CalendarIcon, ChipButton, Field, IconButton, Select, Switch, TrashIcon, ZapIcon, cn, toast } from "@liberty/ds";
 import { instantFromMs } from "@liberty/domain";
-import { CalendarPlusIcon, LightningIcon, MoonIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import type { LockdownConfig, LockdownSchedule } from "../shell/settings-api";
 import { useSystemStatus } from "../shell/system";
 import { hhmm } from "../shell/time";
 import { Chip, Lamp, Panel, PanelHead } from "./instrument";
-import { durationShort, presetName, startEdits, useTighten } from "./presets";
-import type { Preset } from "./presets";
+import { durationShort, presetName, startEdits, useTighten } from "../shell/lock-presets";
+import type { Preset } from "../shell/lock-presets";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const JS_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -145,14 +144,11 @@ function ScheduleRow({
         <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-ink-3 tabular-nums">
           <Chip>{presetName(schedule.presetId, presets)}</Chip>
           <span className="text-label font-medium text-ink-2">
-            {schedule.startTime} → {schedule.endTime}
+            {schedule.startTime}–{schedule.endTime}
           </span>
           {span !== null ? <span>{durationShort(span)}</span> : null}
           {overnight ? (
-            <span className="inline-flex items-center gap-1">
-              <MoonIcon size={12} aria-hidden="true" />
-              Overnight
-            </span>
+            <span>Overnight</span>
           ) : null}
           {!live && schedule.enabled && slot.next !== null ? <span>Next {nextWords(slot.next, now)}</span> : null}
         </p>
@@ -160,7 +156,7 @@ function ScheduleRow({
       <DayPills days={schedule.days} />
       <div className="flex items-center gap-1.5">
         {live && preset ? (
-          <Button variant="light" size="sm" icon={<LightningIcon weight="fill" />} loading={busy} disabled={locked} onClick={arm}>
+          <Button variant="light" size="sm" icon={<ZapIcon filled />} loading={busy} disabled={locked} onClick={arm}>
             {locked ? "Locked in" : "Arm now"}
           </Button>
         ) : null}
@@ -319,9 +315,9 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3.5">
           <p className="min-w-0 flex-1 text-caption text-ink-3">
-            {ready ? `${name.trim()} · ${chosen.name} · ${days.join(" ")} · ${start} → ${end}` : "Enter a name, days, and time range."}
+            {ready ? `${name.trim()} · ${chosen.name} · ${days.join(" ")} · ${start}–${end}` : "Enter a name, days, and time range."}
           </p>
-          <Button type="submit" variant="light" size="sm" icon={<CalendarPlusIcon />} loading={saving} disabled={!ready}>
+          <Button type="submit" variant="light" size="sm" icon={<CalendarIcon />} loading={saving} disabled={!ready}>
             Add schedule
           </Button>
         </div>
@@ -417,8 +413,7 @@ export function SchedulesTab({
               ))}
             </ul>
           ) : (
-            <p className="flex items-center gap-2 border-t border-line px-5 py-6 text-label text-ink-3">
-              <PlusIcon size={14} aria-hidden="true" />
+            <p className="border-t border-line px-5 py-6 text-label text-ink-3">
               Add a recurring focus or sleep window.
             </p>
           )}

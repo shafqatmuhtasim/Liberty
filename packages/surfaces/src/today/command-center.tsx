@@ -1,7 +1,6 @@
 import { useItems } from "@liberty/client";
-import { Button, Card, Dot, Ring, Select, TextShimmer } from "@liberty/ds";
+import { Button, Dot, Ring, Select, TextShimmer, cn } from "@liberty/ds";
 import { archive } from "@liberty/domain";
-import { HourglassSimpleIcon, SparkleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
@@ -13,31 +12,36 @@ import type { AgentPresence } from "../shell/system";
 import { TaskAdd, TaskRow, byOpenThenId, isOpen } from "../shell/tasks";
 import type { Task } from "../shell/tasks";
 import { HabitsSection } from "./habits";
-import { MAX_PRIORITIES, usePlan } from "./plan";
+import { MAX_PRIORITIES, usePlan } from "../shell/day-plan";
 import { Schedule } from "./schedule";
 
 const PICK_THREE = "Pick my three priorities for today from my open tasks. Weigh my energy check-in and anything due, then pin them for me.";
 
-/** The one to three things today is for: pinned rows, and slim numbered lines for the slots still open. */
+/**
+ * The one to three things today is for: the pinned tasks as flat rows, and while fewer than three are pinned, one
+ * quiet line that says how many slots are free with a way to fill them.
+ */
 function Priorities() {
   const { pinned, toggle } = usePlan();
   const { ask } = useShell();
   const all = useItems("task");
   const tasks = pinned.map((id) => all.find((task) => task.id === id)).filter((task): task is Task => task !== undefined);
   const done = tasks.filter((task) => task.fields.state === "done").length;
-  const open = MAX_PRIORITIES - tasks.length;
+  const free = MAX_PRIORITIES - tasks.length;
   return (
     <section aria-label="Priorities">
       <SectionHead title="Priorities">
-        <span className="flex items-center gap-2">
-          <Ring value={tasks.length === 0 ? 0 : (done / tasks.length) * 100} size="sm" label="Priorities done" />
-          <Tally>
-            {done}/{Math.max(tasks.length, MAX_PRIORITIES)}
-          </Tally>
-        </span>
+        {tasks.length > 0 ? (
+          <span className="flex items-center gap-2">
+            <Ring value={(done / tasks.length) * 100} size="sm" label="Priorities done" />
+            <Tally>
+              {done}/{tasks.length}
+            </Tally>
+          </span>
+        ) : null}
       </SectionHead>
-      <Card padding="none" clip>
-        <ul aria-label="Today’s priorities" className="flex flex-col">
+      {tasks.length > 0 ? (
+        <ul aria-label="Today’s priorities" className="-mx-2 flex flex-col">
           {tasks.map((task) => (
             <TaskRow
               key={task.id}
@@ -48,28 +52,22 @@ function Priorities() {
               }}
             />
           ))}
-          {Array.from({ length: open }, (_, index) => (
-            <li key={`slot-${String(index)}`} className="flex min-h-11 items-center gap-3.5 border-t border-line py-1.5 ps-4.5 pe-2.5 first:border-t-0 max-sheet:ps-3.5">
-              <span aria-hidden="true" className="grid size-5.5 shrink-0 place-items-center rounded-full text-micro font-medium text-ink-3 shadow-hairline tabular-nums">
-                {tasks.length + index + 1}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-label text-ink-3">{index === 0 ? "Pin a task from below" : "Open"}</span>
-              {index === 0 ? (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  icon={<SparkleIcon />}
-                  onClick={() => {
-                    ask(PICK_THREE);
-                  }}
-                >
-                  {tasks.length === 0 ? "Pick with Liber" : "Fill with Liber"}
-                </Button>
-              ) : null}
-            </li>
-          ))}
         </ul>
-      </Card>
+      ) : null}
+      {free > 0 ? (
+        <p className={cn("flex min-h-10 items-center gap-3 text-label text-ink-3", tasks.length > 0 && "mt-1 border-t border-line pt-1")}>
+          <span className="min-w-0 flex-1">{tasks.length === 0 ? "Nothing pinned yet. Pin up to three tasks from below." : `${String(free)} more ${free === 1 ? "slot" : "slots"} free.`}</span>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              ask(PICK_THREE);
+            }}
+          >
+            {tasks.length === 0 ? "Pick with Liber" : "Fill with Liber"}
+          </Button>
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -83,7 +81,7 @@ const GROUPS: readonly { readonly id: string; readonly title: string; readonly k
   { id: "done", title: "Done", keep: (task) => task.fields.state === "done" },
 ];
 
-/** Every live task not pinned above, narrowed to one Space by a quiet select, grouped by where it stands. */
+/** Every live task not pinned above, narrowed to one Space by a quiet select, grouped by where it stands, flat on the canvas. */
 function Tasks() {
   const commit = useCommit();
   const { pinned, toggle } = usePlan();
@@ -123,14 +121,14 @@ function Tasks() {
           {options.length > 2 ? <Select label="Filter tasks by Space" size="sm" value={scope} options={options} onValueChange={setFilter} className="w-44" /> : null}
         </span>
       </SectionHead>
-      <Card padding="none" clip>
+      <div className="-mx-2 flex flex-col">
         {visible.length > 0 ? (
           GROUPS.map((group) => {
             const rows = visible.filter(group.keep);
             if (rows.length === 0) return null;
             return (
-              <div key={group.id} className="border-t border-line first:border-t-0">
-                <p className="flex items-center justify-between gap-3 bg-wash px-4.5 py-1.5 text-caption font-medium text-ink-3 max-sheet:px-3.5">
+              <div key={group.id} className="pt-4 first:pt-0">
+                <p className="flex items-center justify-between gap-3 px-2 pb-1.5 text-caption font-medium text-ink-3">
                   <span>{group.title}</span>
                   <span className="tabular-nums">{rows.length}</span>
                 </p>
@@ -151,10 +149,10 @@ function Tasks() {
             );
           })
         ) : (
-          <p className="px-4.5 py-4 text-label text-ink-3 max-sheet:px-3.5">{scope === ALL ? "No tasks yet." : "Nothing open in this Space."}</p>
+          <p className="px-2 pb-3 text-label text-ink-3">{scope === ALL ? "No tasks yet." : "Nothing open in this Space."}</p>
         )}
         <TaskAdd spaceId={space ? space.id : null} sizable placeholder={space ? `Add a task to ${space.fields.name}` : "Add a task"} />
-      </Card>
+      </div>
     </section>
   );
 }
@@ -194,13 +192,10 @@ function WhileYouWait() {
         live
         done="Cleared"
         fallback={
-          <Card padding="none">
-            <p className="flex items-center gap-2.5 px-4.5 py-3.5 text-label text-ink-2">
-              <HourglassSimpleIcon size={15} aria-hidden="true" className="shrink-0 text-ink-3" />
-              <span className="min-w-0 flex-1">While you wait</span>
-              <span className="text-ink-3 tabular-nums">{small === 1 ? "1 small task" : `${String(small)} small tasks`}</span>
-            </p>
-          </Card>
+          <p className="flex items-center gap-2.5 border-t border-line pt-3 text-label text-ink-2">
+            <span className="min-w-0 flex-1">While you wait</span>
+            <span className="text-ink-3 tabular-nums">{small === 1 ? "1 small task" : `${String(small)} small tasks`}</span>
+          </p>
         }
       />
     </section>

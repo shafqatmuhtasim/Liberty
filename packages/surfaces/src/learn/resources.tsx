@@ -1,8 +1,7 @@
 import { useItems } from "@liberty/client";
-import { Button, Field, IconButton, toast } from "@liberty/ds";
+import { ArchiveIcon, Button, CopyIcon, Field, FolderIcon, IconButton, LinkIcon, PlusIcon, toast } from "@liberty/ds";
 import type { Item } from "@liberty/domain";
 import { archive, create, edit } from "@liberty/domain";
-import { ArchiveIcon, BookOpenTextIcon, CopyIcon, PlusIcon, TrayArrowDownIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import type { TrackModel } from "./model";
@@ -32,7 +31,9 @@ function ResourceRow({ link, filed, trackId }: { link: Curiosity; filed: boolean
   const domain = domainOf(link.fields.url);
   return (
     <li className="arrive flex items-center gap-3 border-t border-line py-2.5 ps-4 pe-2.5 first:border-t-0">
-      <BookOpenTextIcon size={15} aria-hidden="true" className="shrink-0 text-ink-3" />
+      <span className="inline-grid shrink-0 text-ink-3">
+        <LinkIcon size={16} />
+      </span>
       <div className="min-w-0 flex-1">
         {href ? (
           <a
@@ -71,7 +72,7 @@ function ResourceRow({ link, filed, trackId }: { link: Curiosity; filed: boolean
       ) : (
         <IconButton
           label={`File ${link.fields.title} under this track`}
-          icon={<TrayArrowDownIcon />}
+          icon={<FolderIcon />}
           onClick={() => void commit(`Filed ${link.fields.title} under this track`, edit(link, {}, resourceTag(trackId)))}
         />
       )}

@@ -1,10 +1,9 @@
-import { Button, ChipButton, Field, NavItem, Switch, toast } from "@liberty/ds";
-import { AppWindowIcon, FloppyDiskIcon, GlobeSimpleIcon, LockSimpleIcon, MoonStarsIcon, PlusIcon, SealCheckIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { Button, CheckCircleIcon, ChipButton, Field, GlobeIcon, LockdownIcon, NavItem, PlusIcon, ShieldIcon, Switch, TerminalIcon, TrashIcon, XIcon, toast } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import type { LockdownConfig, LockdownPresetConfig } from "../shell/settings-api";
 import { Lamp, Panel, PanelHead } from "./instrument";
-import { CAP_HOURS, EXACT_PATH_NOTE, durationShort, isFullPath } from "./presets";
+import { CAP_HOURS, EXACT_PATH_NOTE, durationShort, isFullPath } from "../shell/lock-presets";
 
 const QUICK_MINUTES = [45, 90, 120, 240, 480] as const;
 
@@ -25,7 +24,7 @@ function cleanProcess(raw: string): string | null {
   return /\.exe$/i.test(value) && !/[<>|*?]/.test(value) ? value : null;
 }
 
-const iconFor = (preset: LockdownPresetConfig) => (preset.strict || /bed|sleep|night/i.test(preset.name) ? <MoonStarsIcon size={16} /> : <LockSimpleIcon size={16} />);
+const iconFor = (preset: LockdownPresetConfig) => (preset.strict ? <ShieldIcon size={18} /> : <LockdownIcon size={18} />);
 
 /** A list of chips, each one press from gone, with a field at its foot that adds one more. */
 function ChipList({
@@ -79,7 +78,9 @@ function ChipList({
               >
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate">{item}</span>
-                  <XIcon size={12} aria-hidden="true" className="shrink-0 text-ink-3" />
+                  <span className="inline-grid shrink-0 text-ink-3">
+                    <XIcon size={14} />
+                  </span>
                 </span>
               </ChipButton>
             </li>
@@ -257,7 +258,7 @@ function Editor({
 
       <ChipList
         title="Blocked sites"
-        icon={<GlobeSimpleIcon size={14} />}
+        icon={<GlobeIcon size={16} />}
         items={preset.domains}
         placeholder="youtube.com, x.com"
         clean={cleanDomain}
@@ -268,7 +269,7 @@ function Editor({
       />
       <ChipList
         title="Blocked Windows apps"
-        icon={<AppWindowIcon size={14} />}
+        icon={<TerminalIcon size={16} />}
         items={preset.processes}
         placeholder="C:\Program Files\Steam\steam.exe"
         clean={cleanProcess}
@@ -280,7 +281,7 @@ function Editor({
       />
       <ChipList
         title="Always open"
-        icon={<SealCheckIcon size={14} />}
+        icon={<CheckCircleIcon size={16} />}
         items={preset.allowUrls}
         placeholder="docs.rs, developer.mozilla.org"
         clean={cleanDomain}
@@ -318,7 +319,7 @@ function Editor({
             Discard
           </Button>
         ) : null}
-        <Button variant="light" size="sm" icon={<FloppyDiskIcon />} loading={saving} disabled={!dirty || !ready} onClick={onSave}>
+        <Button variant="light" size="sm" loading={saving} disabled={!dirty || !ready} onClick={onSave}>
           Save
         </Button>
       </div>

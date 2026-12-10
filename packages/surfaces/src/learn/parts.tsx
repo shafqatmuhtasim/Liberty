@@ -1,4 +1,5 @@
-import { Card, Segmented, cn } from "@liberty/ds";
+import { Card, cn } from "@liberty/ds";
+import { Children, isValidElement } from "react";
 import type { ReactNode } from "react";
 
 /** A quiet tabular count in a pill, beside a heading. */
@@ -21,9 +22,13 @@ export interface PanelProps {
 
 /**
  * A titled part of a room: the name and its count sit on the canvas, the actions at the end, and the body below in
- * one hairline card. A list runs edge to edge in it; a form or prose brings its own padding.
+ * one hairline card. A list runs edge to edge in it; a form or prose brings its own padding. A panel with nothing to
+ * list drops the card and says so in one quiet line, so no empty box ever sits on the canvas.
  */
 export function Panel({ title, count, actions, note, bare = false, children, className }: PanelProps) {
+  const only = Children.toArray(children);
+  const lone = only.length === 1 ? only[0] : null;
+  const empty = isValidElement<{ children: ReactNode }>(lone) && lone.type === PanelEmpty ? lone.props.children : null;
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col gap-2.5", className)}>
       <div className="flex min-h-8 items-center gap-2 ps-0.5">
@@ -33,7 +38,9 @@ export function Panel({ title, count, actions, note, bare = false, children, cla
         <span className="flex-1" />
         {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
       </div>
-      {bare ? (
+      {empty !== null ? (
+        <p className="ps-0.5 text-label text-pretty text-ink-3">{empty}</p>
+      ) : bare ? (
         children
       ) : (
         <Card padding="none" clip>
@@ -47,29 +54,4 @@ export function Panel({ title, count, actions, note, bare = false, children, cla
 /** One quiet line inside a panel when it has nothing to list yet. */
 export function PanelEmpty({ children }: { children: ReactNode }) {
   return <p className="px-4.5 py-5 text-label text-pretty text-ink-3">{children}</p>;
-}
-
-export interface ModeOption<M extends string> {
-  readonly value: M;
-  readonly label: string;
-}
-
-/** The room's few modes as one crisp segmented control. */
-export function ModeSwitch<M extends string>({ label, modes, value, onChange }: { label: string; modes: readonly ModeOption<M>[]; value: M; onChange: (mode: M) => void }) {
-  return (
-    <Segmented
-      label={label}
-      value={value}
-      options={modes.map((mode) => ({ value: mode.value, label: mode.label }))}
-      onValueChange={(next) => {
-        const found = modes.find((mode) => mode.value === next);
-        if (found) onChange(found.value);
-      }}
-    />
-  );
-}
-
-/** The header's actions hide on a phone, so the mode switch comes down into the body there. */
-export function PhoneModes({ children }: { children: ReactNode }) {
-  return <div className="hidden px-4 pt-4 max-sheet:flex">{children}</div>;
 }

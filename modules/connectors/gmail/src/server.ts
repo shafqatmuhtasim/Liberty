@@ -6,7 +6,7 @@ import { urgencyRules } from './contract';
 const ID = 'gmail' as ConnectorId;
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const MAX_MESSAGES = 25;
-export const STARTER_CURSOR = 'starter:1';
+export const UNCONFIGURED_CURSOR = 'unconfigured';
 
 export interface GmailConfig {
   /** Sender domain (`northbeam.vc`) → Space. */
@@ -85,27 +85,6 @@ function delta(d: DeltaInput): ExternalDelta {
   };
 }
 
-export const STARTER_DELTAS: readonly ExternalDelta[] = [
-  delta({
-    externalId: 'starter:gmail:investor-checkin',
-    revision: 'starter-1',
-    from: 'Maya Chen <maya@northbeam.vc>',
-    subject: 'Quick check-in before Thursday',
-    body: 'Hi! Before Thursday’s partner meeting, could you send a short update on Zitemaker: MRR, Pro conversions since launch, and what you need from us? A few bullet points is perfect.\n\nThanks,\nMaya',
-    lists: ['vip'],
-    labels: ['inbox', 'unread', 'important'],
-  }),
-  delta({
-    externalId: 'starter:gmail:client-launch',
-    revision: 'starter-1',
-    from: 'Jordan Ellis <jordan@brightlane.co>',
-    subject: 'Invoice #1042 and the storefront launch date',
-    body: 'The invoice for the Zitemaker Pro storefront setup came through, thanks. Can we lock the launch for Monday the 15th? Our team will upload the final product photos by Friday.',
-    lists: ['client'],
-    labels: ['inbox', 'unread'],
-  }),
-];
-
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' };
 const decodeEntities = (s: string) => s.replace(/&(#39|amp|lt|gt|quot|apos|nbsp);/g, (_m, name: string) => ENTITIES[name] ?? '');
 
@@ -135,13 +114,13 @@ export function messageDelta(m: Message, config: GmailConfig): ExternalDelta {
 
 /** The cursor is the newest `internalDate` seen, in ms; Gmail's `after:` takes seconds. */
 const queryFor = (cursor: string | null) => {
-  const ms = cursor && cursor !== STARTER_CURSOR ? Number(cursor) : Number.NaN;
+  const ms = cursor && cursor !== UNCONFIGURED_CURSOR ? Number(cursor) : Number.NaN;
   return Number.isFinite(ms) ? `in:inbox after:${Math.floor(ms / 1000)}` : 'in:inbox newer_than:2d';
 };
 
 export async function sync(ctx: ConnectorContext, cursor: string | null): Promise<{ readonly deltas: readonly ExternalDelta[]; readonly cursor: string }> {
   const token = await optionalSecret(ctx, 'GMAIL_ACCESS_TOKEN');
-  if (token === '') return { deltas: cursor === STARTER_CURSOR ? [] : STARTER_DELTAS, cursor: STARTER_CURSOR };
+  if (token === '') return { deltas: [], cursor: 'unconfigured' };
   const get = async <T>(path: string): Promise<T> => {
     const res = await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${token}` }, signal: ctx.signal });
     if (!res.ok) throw new Error(`Gmail answered ${res.status} for ${path.split('?')[0]}`);
@@ -152,7 +131,7 @@ export async function sync(ctx: ConnectorContext, cursor: string | null): Promis
     `/messages?${new URLSearchParams({ q: queryFor(cursor), maxResults: String(MAX_MESSAGES) }).toString()}`,
   );
   const deltas: ExternalDelta[] = [];
-  let newest = cursor && cursor !== STARTER_CURSOR && Number.isFinite(Number(cursor)) ? Number(cursor) : 0;
+  let newest = cursor && cursor !== UNCONFIGURED_CURSOR && Number.isFinite(Number(cursor)) ? Number(cursor) : 0;
   for (const { id } of list.messages ?? []) {
     const m = await get<Message>(`/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`);
     deltas.push(messageDelta(m, config));

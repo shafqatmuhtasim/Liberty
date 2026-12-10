@@ -27,7 +27,7 @@ const RUST_GRAPH = {
 function space(name: string, accentHue: number, texture: 'plain' | 'grain' | 'dither' | 'glass' | 'gradient') {
   const id = newItemId<'space'>();
   const layout = [{ block: 'task_board', slot: 'main', order: 0, params: { spaceId: id } }] as const;
-  return { op: 'create', kind: 'space', id, spaceId: null, fields: { name, accentHue, texture, effect: null, layout }, body: '' } as const satisfies AnyOp;
+  return { op: 'create', kind: 'space', id, spaceId: null, fields: { name, accentHue, texture, icon: null, effect: null, layout }, body: '' } as const satisfies AnyOp;
 }
 
 function task(spaceId: SpaceId, title: string, state: 'todo' | 'doing', due: IsoDate | null, size: 'micro' | 'normal' = 'normal') {

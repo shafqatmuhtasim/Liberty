@@ -6,7 +6,7 @@ import { colorTokens, colorValue } from "./tokens";
 const GROUPS = [
   {
     title: "Surfaces",
-    note: "A calm zinc ladder in three layers: the rail, which is the chrome and the page behind the frame, the canvas, which is the framed page, and white raised cards with pale sunken wells.",
+    note: "A calm zinc ladder: the rail (zinc-50) for the sidebar, the canvas (zinc-25) for the room and the drawer, meeting the rail flush at one hairline, white raised cards, and pale sunken wells and selected rows (zinc-100).",
     names: ["rail", "canvas", "surface", "raised", "sunken", "sunken-active", "drawer"],
   },
   {

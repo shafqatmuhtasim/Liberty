@@ -1,18 +1,18 @@
-import { GearSixIcon, GraduationCapIcon, LockSimpleIcon, SquaresFourIcon, SunHorizonIcon, TrayIcon } from "@phosphor-icons/react";
-import type { Icon } from "@phosphor-icons/react";
+import { InboxIcon, LearnIcon, LockdownIcon, SettingsIcon, SpacesIcon, TodayIcon } from "@liberty/ds";
+import type { IconComponent } from "@liberty/ds";
 import type { ActiveRoom } from "./context";
 
-const ROOM_ICONS: Readonly<Record<ActiveRoom, Icon>> = {
-  today: SunHorizonIcon,
-  space: SquaresFourIcon,
-  learn: GraduationCapIcon,
-  inbox: TrayIcon,
-  lockdown: LockSimpleIcon,
-  settings: GearSixIcon,
+const ROOM_ICONS: Readonly<Record<ActiveRoom, IconComponent>> = {
+  today: TodayIcon,
+  space: SpacesIcon,
+  learn: LearnIcon,
+  inbox: InboxIcon,
+  lockdown: LockdownIcon,
+  settings: SettingsIcon,
 };
 
-/** A room's icon: regular, or fill while it is the room you are in. */
-export function RoomIcon({ room, filled = false, size = 17 }: { room: ActiveRoom; filled?: boolean; size?: number }) {
+/** A room's drawn icon: the outline, or its solid twin while it is the room you are in. */
+export function RoomIcon({ room, filled = false, size }: { room: ActiveRoom; filled?: boolean; size?: number }) {
   const Glyph = ROOM_ICONS[room];
-  return <Glyph size={size} weight={filled ? "fill" : "regular"} />;
+  return <Glyph {...(size === undefined ? {} : { size })} filled={filled} />;
 }

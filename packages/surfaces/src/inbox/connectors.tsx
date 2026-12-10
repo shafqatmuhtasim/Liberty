@@ -1,7 +1,6 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, Card, Dot, Field, IconButton, Monogram, SpaceOrb, cn, toast } from "@liberty/ds";
+import { Button, Card, ChevronDownIcon, CopyIcon, Dot, Field, IconButton, Monogram, RefreshIcon, ShieldIcon, SpaceMark, cn, toast } from "@liberty/ds";
 import type { Item } from "@liberty/domain";
-import { ArrowsClockwiseIcon, CaretDownIcon, CircleDashedIcon, CopyIcon, KeyIcon, LightningIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { Tag } from "../shell/parts";
@@ -9,7 +8,7 @@ import { testConnector, useConnectorConfigs } from "../shell/settings-api";
 import type { ConnectorTestResult, PublicConnectorConfig, PublicConnectorField } from "../shell/settings-api";
 import { URGENCIES, URGENCY, sourceLook } from "../shell/signals";
 import type { Signal } from "../shell/signals";
-import { orbOf } from "../shell/space-look";
+import { spaceHue, spaceIcon } from "../shell/space-look";
 import { CONNECTOR_NAME, syncConnectors, useSystemStatus } from "../shell/system";
 import type { ConnectorStatus } from "../shell/system";
 import { hhmm, localDay, useNow } from "../shell/time";
@@ -167,7 +166,6 @@ function Credentials({ name, config, live, save }: { name: string; config: Publi
         onClick={pressRow}
         className="flex min-h-11 cursor-pointer items-center gap-2 py-1.5 ps-5 pe-2.5 text-caption transition-[background-color] duration-hover ease-out hover-fine:bg-wash max-sheet:ps-3.5"
       >
-        <KeyIcon size={13} aria-hidden="true" className="shrink-0 text-ink-3" />
         <span className={cn("min-w-0 flex-1 truncate font-medium", ready || live ? "text-ink-2" : "text-ink-3")}>{ready || live ? "Credentials set" : "Configure credentials"}</span>
         {required.length > 0 ? (
           <span className="shrink-0 text-ink-3 tabular-nums">
@@ -178,7 +176,11 @@ function Credentials({ name, config, live, save }: { name: string; config: Publi
           label={open ? `Close ${name} credentials` : `Configure ${name} credentials`}
           aria-expanded={open}
           aria-controls={bodyId}
-          icon={<CaretDownIcon className={cn("transition-[rotate] duration-hover ease-out", open && "rotate-180")} />}
+          icon={
+            <span className={cn("inline-grid transition-[rotate] duration-hover ease-out", open && "rotate-180")}>
+              <ChevronDownIcon />
+            </span>
+          }
           onClick={toggle}
         />
       </div>
@@ -206,7 +208,7 @@ function Credentials({ name, config, live, save }: { name: string; config: Publi
                   <span className="text-ink-3">Stored on your server. Secrets show masked.</span>
                 )}
               </p>
-              <Button variant="secondary" size="sm" icon={<LightningIcon />} loading={testing} onClick={test}>
+              <Button variant="secondary" size="sm" loading={testing} onClick={test}>
                 Test
               </Button>
             </div>
@@ -217,7 +219,7 @@ function Credentials({ name, config, live, save }: { name: string; config: Publi
   );
 }
 
-/** One connector as an instrument card: what it is, live or starter, when it last pulled, where its webhook lands and where its cards go. */
+/** One connector as an instrument card: what it is, live or not connected, when it last pulled, where its webhook lands and where its cards go. */
 function ConnectorCard({
   id,
   status,
@@ -274,7 +276,7 @@ function ConnectorCard({
               <span className="text-positive-text">Live</span>
             </Tag>
           ) : (
-            <Tag>Starter</Tag>
+            <Tag>Not connected</Tag>
           )}
         </div>
         <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line px-5 py-4 text-label max-sheet:px-3.5">
@@ -300,12 +302,11 @@ function ConnectorCard({
                 {routes.map((space) =>
                   space ? (
                     <span key={space.id} className="inline-flex items-center gap-1.5">
-                      <SpaceOrb space={orbOf(space)} size="xs" />
+                      <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
                       {space.fields.name}
                     </span>
                   ) : (
-                    <span key="unrouted" className="inline-flex items-center gap-1.5 text-ink-3">
-                      <CircleDashedIcon size={13} aria-hidden="true" />
+                    <span key="unrouted" className="text-ink-3">
                       Unrouted
                     </span>
                   ),
@@ -350,7 +351,7 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
         title="Connectors"
         description={`${String(live)} of ${String(ids.length)} live · ${last ? `last sync ${hhmm(last)}, ${ago(last, now)}` : "not synced yet"}${unrouted > 0 ? ` · ${String(unrouted)} unrouted` : ""}`}
         actions={
-          <Button variant="primary" size="sm" icon={<ArrowsClockwiseIcon />} loading={busy} onClick={syncAll}>
+          <Button variant="primary" size="sm" icon={<RefreshIcon />} loading={busy} onClick={syncAll}>
             Sync all
           </Button>
         }
@@ -363,7 +364,9 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
       </WorkbenchSection>
 
       <p className="-mt-4 flex items-start gap-1.5 px-1 text-caption text-ink-3">
-        <ShieldCheckIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
+        <span className="inline-grid shrink-0">
+          <ShieldIcon size={14} />
+        </span>
         Credentials stay on your server. Webhooks check signatures before accepting a payload. Card text stays sealed and read-only.
       </p>
     </div>

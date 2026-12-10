@@ -1,24 +1,11 @@
 import { useItems } from "@liberty/client";
-import { Button, Field, IconButton, Segmented, Select, Switch, cn } from "@liberty/ds";
+import { ArchiveIcon, Button, CheckCircleIcon, CheckIcon, Field, FlagIcon, IconButton, PlayIcon, Segmented, Select, SparkIcon, Switch, UndoIcon, XIcon, cn } from "@liberty/ds";
 import type { DrillId, Item, ItemId, SubskillId } from "@liberty/domain";
 import { archive, create, edit, encompassCredit, instantFromMs } from "@liberty/domain";
-import {
-  ArchiveIcon,
-  ArrowCounterClockwiseIcon,
-  ChatCircleDotsIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  CircleDashedIcon,
-  CircleHalfIcon,
-  FlagCheckeredIcon,
-  GavelIcon,
-  PlayIcon,
-  TrophyIcon,
-  XIcon,
-} from "@phosphor-icons/react";
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { useCommit } from "../shell/actions";
+import { StatusMark } from "../shell/parts";
 import { useShell } from "../shell/context";
 import { GradeBar } from "./grade-bar";
 import type { GateCondition, Grade, Help, TrackModel } from "./model";
@@ -40,11 +27,7 @@ function Condition({ condition }: { condition: GateCondition }) {
   const fill = { width: `${String(share)}%` } as CSSProperties;
   return (
     <li className="flex items-center gap-3.5 border-t border-line py-3 ps-4.5 pe-5 first:border-t-0">
-      {met ? (
-        <CheckCircleIcon size={18} weight="fill" aria-hidden="true" className="shrink-0 text-positive" />
-      ) : (
-        <CircleDashedIcon size={18} aria-hidden="true" className="shrink-0 text-ink-4" />
-      )}
+      <StatusMark state={met ? "done" : "off"} size={18} />
       <div className="min-w-0 flex-1">
         <p className="text-body-sm font-medium text-ink">{condition.label}</p>
         <p className="text-caption text-pretty text-ink-3">{condition.line}</p>
@@ -74,11 +57,11 @@ function Gate({ model }: { model: TrackModel }) {
       note={gate.ready ? "Open" : `${plural(gate.missing.length, "requirement")} left`}
       actions={
         gate.ready && phase !== "assessing" && phase !== "complete" ? (
-          <Button variant="primary" size="xs" icon={<GavelIcon />} onClick={() => void commit(`${track.fields.goal} is ready for assessment`, edit(track, { phase: "assessing" }))}>
+          <Button variant="primary" size="xs" onClick={() => void commit(`${track.fields.goal} is ready for assessment`, edit(track, { phase: "assessing" }))}>
             Start assessment
           </Button>
         ) : gate.ready && phase === "assessing" ? (
-          <Button variant="primary" size="xs" icon={<TrophyIcon />} onClick={() => void commit(`${track.fields.goal} complete`, edit(track, { phase: "complete" }))}>
+          <Button variant="primary" size="xs" icon={<CheckCircleIcon />} onClick={() => void commit(`${track.fields.goal} complete`, edit(track, { phase: "complete" }))}>
             Complete track
           </Button>
         ) : null
@@ -134,7 +117,7 @@ function DefenseLogger({ model, challenge, onDone }: { model: TrackModel; challe
   };
 
   return (
-    <div className="arrive flex flex-col gap-4 rounded-lg bg-sunken p-4.5 shadow-hairline">
+    <div className="arrive flex flex-col gap-4 pt-1">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-body-sm font-medium text-ink">Log a defense{challenge ? `: ${challenge.fields.title.slice(proofPrefix(model.track.fields.goal).length)}` : ""}</p>
@@ -182,12 +165,7 @@ function DefenseLogger({ model, challenge, onDone }: { model: TrackModel; challe
   );
 }
 
-const STATE_ICON = {
-  todo: <CircleDashedIcon size={16} aria-hidden="true" className="text-ink-3" />,
-  doing: <CircleHalfIcon size={16} weight="fill" aria-hidden="true" className="text-accent" />,
-  done: <CheckCircleIcon size={16} weight="fill" aria-hidden="true" className="text-positive" />,
-  dropped: <CircleDashedIcon size={16} aria-hidden="true" className="text-ink-4" />,
-} as const;
+const STATE_MARK = { todo: "todo", doing: "doing", done: "done", dropped: "off" } as const;
 
 function ChallengeRow({ model, task, defending, onDefend }: { model: TrackModel; task: Task; defending: boolean; onDefend: (open: boolean) => void }) {
   const commit = useCommit();
@@ -198,7 +176,9 @@ function ChallengeRow({ model, task, defending, onDefend }: { model: TrackModel;
   return (
     <li className="arrive flex flex-col gap-3 border-t border-line px-4.5 py-4 first:border-t-0">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 inline-grid shrink-0">{STATE_ICON[state]}</span>
+        <span className="mt-0.5 inline-grid shrink-0">
+          <StatusMark state={STATE_MARK[state]} />
+        </span>
         <div className="min-w-0 flex-1">
           <p className={cn("text-body font-medium text-pretty", state === "done" ? "text-ink-3 line-through decoration-line-2" : "text-ink")}>{title}</p>
           {task.body ? <p className="mt-1 text-label text-pretty whitespace-pre-line text-ink-2">{task.body}</p> : null}
@@ -207,7 +187,7 @@ function ChallengeRow({ model, task, defending, onDefend }: { model: TrackModel;
       </div>
       <div className="flex flex-wrap items-center gap-1.5 ps-7">
         {state === "todo" ? (
-          <Button variant="secondary" size="xs" icon={<PlayIcon weight="fill" />} onClick={() => void commit(`Started ${title}`, edit(task, { state: "doing" }))}>
+          <Button variant="secondary" size="xs" icon={<PlayIcon filled />} onClick={() => void commit(`Started ${title}`, edit(task, { state: "doing" }))}>
             Start
           </Button>
         ) : state === "doing" ? (
@@ -215,17 +195,17 @@ function ChallengeRow({ model, task, defending, onDefend }: { model: TrackModel;
             Mark shipped
           </Button>
         ) : (
-          <Button variant="ghost" size="xs" icon={<ArrowCounterClockwiseIcon />} onClick={() => void commit(`Reopened ${title}`, edit(task, { state: "todo" }))}>
+          <Button variant="ghost" size="xs" icon={<UndoIcon />} onClick={() => void commit(`Reopened ${title}`, edit(task, { state: "todo" }))}>
             Reopen
           </Button>
         )}
-        <Button variant={defending ? "secondary" : "ghost"} size="xs" icon={<FlagCheckeredIcon />} aria-expanded={defending} onClick={() => onDefend(!defending)}>
+        <Button variant={defending ? "secondary" : "ghost"} size="xs" icon={<FlagIcon />} aria-expanded={defending} onClick={() => onDefend(!defending)}>
           Log defense
         </Button>
         <Button
           variant="ghost"
           size="xs"
-          icon={<ChatCircleDotsIcon />}
+          icon={<SparkIcon />}
           onClick={() => {
             ask(
               `Conduct a rigorous mastery defense of my capstone “${title}” for the ${model.track.fields.goal} track. Ask one hard, integrative question at a time across ${model.graph.subskills.map((s) => s.name).join(", ")}. Make me justify trade-offs and edge cases, never give me the answers, and at the end grade the defense Again, Hard, Good or Easy with reasons.`,
@@ -308,7 +288,7 @@ export function ProofTab({ model }: { model: TrackModel }) {
               <Button
                 variant={defending === "track" ? "secondary" : "ghost"}
                 size="xs"
-                icon={<FlagCheckeredIcon />}
+                icon={<FlagIcon />}
                 aria-expanded={defending === "track"}
                 onClick={() => {
                   setDefending(defending === "track" ? null : "track");
@@ -319,7 +299,7 @@ export function ProofTab({ model }: { model: TrackModel }) {
               <Button
                 variant="ghost"
                 size="xs"
-                icon={<GavelIcon />}
+                icon={<SparkIcon />}
                 onClick={() => {
                   ask(
                     `Conduct an oral and written mastery defense of my whole ${model.track.fields.goal} track. Ask one hard integrative question at a time that forces me to combine ${model.graph.subskills.map((s) => s.name).join(", ")}. Never give me the answers. At the end, grade the defense Again, Hard, Good or Easy and tell me exactly what to drill next.`,

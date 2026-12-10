@@ -6,15 +6,17 @@ export type CardVariant = "raised" | "floating" | "inset" | "well";
 export type CardPadding = "none" | "sm" | "md" | "lg";
 
 /**
- * Concentric corners: a raised card is 16. An inset well is 22, which is 16 plus the 6px of padding that
- * holds a raised card inside it, so the gap looks even all the way round. Structure is a 1px hairline first
- * and a whisper of lift second; a floating card lifts higher (the sleep card over a picture); a recessed instrument well (`well`) is cupped, with a lit lip below it.
+ * Crisp, concentric corners: a raised card is 8. An inset well is 14, which is 8 plus the 6px of padding that
+ * holds a raised card inside it, so the gap looks even all the way round. Structure is a 1px hairline and a 1px
+ * contact drop, never a cloud; a floating card adds one short drop (the sleep card over a picture); a recessed
+ * instrument well (`well`) is cupped, with a lit lip below it. Reach for a card only when one unit of related data
+ * earns lift: a list is plain rows on the canvas.
  */
 const VARIANT: Readonly<Record<CardVariant, string>> = {
-  raised: "rounded-lg bg-raised shadow-raised",
-  floating: "rounded-lg bg-raised shadow-floating",
-  inset: "rounded-2xl bg-sunken shadow-hairline",
-  well: "rounded-2xl material-well",
+  raised: "rounded-xs bg-raised shadow-raised",
+  floating: "rounded-xs bg-raised shadow-floating",
+  inset: "rounded-md bg-sunken shadow-hairline",
+  well: "rounded-md material-well",
 };
 
 const PADDING: Readonly<Record<CardPadding, string>> = {

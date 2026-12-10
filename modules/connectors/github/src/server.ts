@@ -7,8 +7,7 @@ import { GITHUB_TAGS, urgencyRules } from './contract';
 const ID = 'github' as ConnectorId;
 const API = 'https://api.github.com';
 const MAX_PAGES = 3;
-/** Marks that the two starter cards were handed out, so a re-sync does not hand them out again. */
-export const STARTER_CURSOR = 'starter:1';
+export const UNCONFIGURED_CURSOR = 'unconfigured';
 
 export interface GithubConfig {
   /** Repo full name (`owner/repo`, any case) → Space. */
@@ -73,29 +72,6 @@ function delta(d: DeltaInput): ExternalDelta {
   };
 }
 
-export const STARTER_DELTAS: readonly ExternalDelta[] = [
-  delta({
-    externalId: 'starter:vaultshop:ci:142',
-    revision: 'starter-1',
-    repo: 'studio/vaultshop',
-    sender: 'GitHub Actions',
-    subject: 'CI failed on #142 · Add Stripe webhook retries',
-    raw: 'The checkout-e2e job failed on pull request #142 (Add Stripe webhook retries) in studio/vaultshop. 3 of 112 tests failed: the payment confirmation step timed out after 30s. Merging is blocked until CI is green.',
-    tags: ['ci_activity', GITHUB_TAGS.ciFailed, 'pullrequest'],
-    awaitingMe: true,
-  }),
-  delta({
-    externalId: 'starter:zitemaker-templates:review:57',
-    revision: 'starter-1',
-    repo: 'studio/zitemaker-templates',
-    sender: 'lena-k',
-    subject: 'Review requested on #57 · Portfolio template with dark mode',
-    raw: 'lena-k requested your review on pull request #57 in studio/zitemaker-templates. It adds a portfolio template with a dark mode toggle across 14 files, aimed at Friday’s template drop.',
-    tags: [GITHUB_TAGS.reviewRequested, 'pullrequest'],
-    awaitingMe: true,
-  }),
-];
-
 interface Notification {
   readonly id: string;
   readonly reason: string;
@@ -135,7 +111,7 @@ export function notificationDelta(n: Notification): ExternalDelta {
 }
 
 const nextLink = (link: string | null) => link?.match(/<([^>]+)>;\s*rel="next"/)?.[1] ?? null;
-const sinceOf = (cursor: string | null) => (cursor && cursor !== STARTER_CURSOR && Number.isFinite(Date.parse(cursor)) ? cursor : null);
+const sinceOf = (cursor: string | null) => (cursor && cursor !== UNCONFIGURED_CURSOR && Number.isFinite(Date.parse(cursor)) ? cursor : null);
 
 async function fetchNotifications(ctx: ConnectorContext, token: string, cursor: string | null): Promise<ExternalDelta[]> {
   const params = new URLSearchParams({ all: 'false', per_page: '50' });
@@ -157,7 +133,7 @@ async function fetchNotifications(ctx: ConnectorContext, token: string, cursor: 
 
 export async function sync(ctx: ConnectorContext, cursor: string | null): Promise<{ readonly deltas: readonly ExternalDelta[]; readonly cursor: string }> {
   const token = await optionalSecret(ctx, 'GITHUB_TOKEN');
-  if (token === '') return { deltas: cursor === STARTER_CURSOR ? [] : STARTER_DELTAS, cursor: STARTER_CURSOR };
+  if (token === '') return { deltas: [], cursor: 'unconfigured' };
   const startedAt = new Date().toISOString();
   return { deltas: await fetchNotifications(ctx, token, cursor), cursor: startedAt };
 }

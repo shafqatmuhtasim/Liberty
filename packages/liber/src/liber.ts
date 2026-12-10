@@ -20,6 +20,7 @@ export interface ModelRequest {
 }
 export type ModelEvent =
   | { readonly ev: 'text'; readonly delta: string }
+  | { readonly ev: 'thought'; readonly delta: string }
   | { readonly ev: 'foreign_tool'; readonly name: string }
   | { readonly ev: 'end' };
 export interface ModelBackend {
@@ -28,6 +29,8 @@ export interface ModelBackend {
   readonly trainingFree: true;
   available(): Promise<boolean>;
   run(request: ModelRequest, tools: ToolHost, signal: AbortSignal): AsyncIterable<ModelEvent>;
+  /** Optional cleanup hook when a backend instance is replaced or the server shuts down. */
+  dispose?(): Promise<void>;
 }
 export interface Liber {
   respond(ticket: TurnTicket, signal: AbortSignal, context?: TurnContext): AsyncIterable<TurnEvent>;
@@ -188,6 +191,7 @@ export function createLiber(deps: LiberDeps): Liber {
 
       const activeBackends = deps.resolveBackends ? deps.resolveBackends() : deps.backends;
       let answered = false;
+      let lastBackendError: { readonly id: BackendId; readonly message: string } | null = null;
       for (const backend of activeBackends) {
         if (contained.has(backend) || containedIds.has(backend.id) || signal.aborted) continue;
         if (!(await backend.available().catch(() => false))) continue;
@@ -199,8 +203,10 @@ export function createLiber(deps: LiberDeps): Liber {
         signal.addEventListener('abort', stop, { once: true });
         let live = true;
 
+        const refs = new Map<string, string>();
         const scope: TurnScope = {
           port,
+          refs,
           ...(deps.moduleBlocks ? { moduleBlocks: deps.moduleBlocks } : {}),
           emitPart: (part) => {
             parts.push(part);
@@ -247,6 +253,15 @@ export function createLiber(deps: LiberDeps): Liber {
         })();
 
         let failed = false;
+        let thoughtBuf = '';
+        let thinkingActive = false;
+        const finishThinking = () => {
+          if (!thinkingActive) return null;
+          thinkingActive = false;
+          const summary = clip(thoughtBuf.replace(/\s+/g, ' ').trim(), 160);
+          return { ev: 'step' as const, id: 'thinking', label: 'Reasoning', status: 'done' as const, source: 'liber', ...(summary ? { detail: summary } : {}) };
+        };
+
         try {
           for (let r = await channel.next(); !r.done; r = await channel.next()) {
             const item = r.value;
@@ -256,18 +271,36 @@ export function createLiber(deps: LiberDeps): Liber {
             }
             if (item.k === 'failed') {
               failed = true;
+              const msg = causeOf(item.error);
+              lastBackendError = { id: backend.id, message: msg };
+              const doneThought = finishThinking();
+              if (doneThought) yield doneThought;
+              yield { ev: 'step', id: `backend-${backend.id}`, label: `Provider (${backend.id})`, status: 'error', source: 'liber', detail: clip(msg, 160) };
               break;
             }
-            if (item.ev.ev === 'text') {
+            if (item.ev.ev === 'thought') {
               if (item.ev.delta === '') continue;
+              thoughtBuf += item.ev.delta;
+              thinkingActive = true;
+              const lines = thoughtBuf.split('\n').map((l) => l.trim()).filter(Boolean);
+              const latest = clip(lines.at(-1) ?? thoughtBuf.trim(), 140);
+              yield { ev: 'step', id: 'thinking', label: 'Reasoning', status: 'running', source: 'liber', ...(latest ? { detail: latest } : {}) };
+            } else if (item.ev.ev === 'text') {
+              if (item.ev.delta === '') continue;
+              const doneThought = finishThinking();
+              if (doneThought) yield doneThought;
               appendText(item.ev.delta);
               yield item.ev;
             } else if (item.ev.ev === 'foreign_tool') {
+              const doneThought = finishThinking();
+              if (doneThought) yield doneThought;
               contained.add(backend);
               containedIds.add(backend.id);
               why = 'containment';
               break;
             } else {
+              const doneThought = finishThinking();
+              if (doneThought) yield doneThought;
               break;
             }
           }
@@ -296,7 +329,14 @@ export function createLiber(deps: LiberDeps): Liber {
           break;
         }
       }
-      if (!answered) why = signal.aborted ? 'cancelled' : 'backend_lost';
+      if (!answered) {
+        why = signal.aborted ? 'cancelled' : 'backend_lost';
+        if (!signal.aborted && parts.length === 0 && lastBackendError) {
+          const fallbackNote = `Couldn’t reach **${lastBackendError.id}**: ${lastBackendError.message}. Open **Settings → Models** to test or reconnect.`;
+          appendText(fallbackNote);
+          yield { ev: 'text', delta: fallbackNote };
+        }
+      }
 
       const reply = await finish();
       finished = true;

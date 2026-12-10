@@ -1,4 +1,5 @@
-import { Monogram, cn } from "@liberty/ds";
+import { CheckCircleIcon, Monogram, PlayIcon, cn } from "@liberty/ds";
+import { useId } from "react";
 import type { ReactNode } from "react";
 
 /** The head of a section: its name, and at the end a note or an action. */
@@ -38,20 +39,64 @@ export function Tag({ icon, tone = "plain", children }: { icon?: ReactNode; tone
   );
 }
 
+export type StatusState = "done" | "doing" | "todo" | "off";
+
+/**
+ * Where a piece of work stands, as one small mark: done is an emerald tick, doing a terracotta play, still to do an
+ * empty well, and off (dropped, or not met) the same well in a fainter ink.
+ */
+export function StatusMark({ state, size = 16 }: { state: StatusState; size?: 16 | 18 }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-grid shrink-0 place-items-center",
+        size === 18 ? "size-4.5" : "size-4",
+        state === "done" ? "text-positive" : state === "doing" ? "text-accent" : state === "todo" ? "text-ink-3" : "text-ink-4",
+      )}
+    >
+      {state === "done" ? (
+        <CheckCircleIcon size={size} filled />
+      ) : state === "doing" ? (
+        <PlayIcon size={size} filled />
+      ) : (
+        <span className={cn("block rounded-full shadow-check", size === 18 ? "size-3.5" : "size-3", state === "off" && "opacity-60")} />
+      )}
+    </span>
+  );
+}
+
 /** A small dot between two things on a line. */
 export function Sep() {
   return <span aria-hidden="true" className="size-0.5 shrink-0 rounded-full bg-ink-4" />;
 }
 
 /** A calm empty state: a quiet tile, one line, and one line under it. */
-export function Empty({ icon, title, line, children }: { icon: ReactNode; title: string; line: string; children?: ReactNode }) {
+export function Empty({ icon, title, line, children }: { icon?: ReactNode; title: string; line: string; children?: ReactNode }) {
   return (
     <div className="arrive flex flex-col items-center gap-2 px-4 py-12 text-center">
-      <Monogram size="md">{icon}</Monogram>
+      {icon ? <Monogram size="md">{icon}</Monogram> : null}
       <p className="text-body font-medium">{title}</p>
       <p className="max-w-80 text-label text-ink-3">{line}</p>
       {children ? <div className="mt-2">{children}</div> : null}
     </div>
+  );
+}
+
+/**
+ * A whole room with nothing in it yet: a plain heading, one line on what the room is for, and the first step under
+ * it. It sits on the room's left edge at reading width, so it reads like the start of a page rather than a card.
+ */
+export function RoomEmpty({ title, line, children }: { title: string; line: string; children?: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="arrive flex w-full max-w-room-narrow flex-col pt-2 pb-12">
+      <h2 id={id} className="text-heading font-medium text-ink">
+        {title}
+      </h2>
+      <p className="mt-2 text-body text-pretty text-ink-2">{line}</p>
+      {children ? <div className="mt-6">{children}</div> : null}
+    </section>
   );
 }
 

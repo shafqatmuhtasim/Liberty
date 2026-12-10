@@ -1,8 +1,7 @@
 import { useItems } from "@liberty/client";
-import { Button, IconButton, Segmented, Textarea } from "@liberty/ds";
+import { ArchiveIcon, Button, ChevronDownIcon, IconButton, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
 import type { Item, SubskillId } from "@liberty/domain";
 import { archive, create, edit } from "@liberty/domain";
-import { ArchiveIcon, CaretDownIcon, ChatCircleDotsIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
@@ -101,18 +100,18 @@ function Editor({ model, subskill, note }: EditorProps) {
           }}
         />
       ) : (
-        <div className="min-h-20 rounded-md bg-raised px-4.5 py-4 shadow-hairline">
+        <div className="min-h-20 rounded-xs bg-raised px-4.5 py-4 shadow-hairline">
           <Prose text={draft} empty={<p className="text-body-sm text-ink-3">Nothing written yet.</p>} compact />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
-        <Button variant={dirty ? "primary" : "secondary"} size="xs" icon={<FloppyDiskIcon />} disabled={!dirty} aria-keyshortcuts="Control+S" onClick={save}>
+        <Button variant={dirty ? "primary" : "secondary"} size="xs" disabled={!dirty} aria-keyshortcuts="Control+S" onClick={save}>
           {dirty ? "Save note" : "Saved"}
         </Button>
         <Button
           variant="ghost"
           size="xs"
-          icon={<ChatCircleDotsIcon />}
+          icon={<SparkIcon />}
           disabled={words === 0}
           onClick={() => {
             ask(
@@ -162,7 +161,11 @@ export function FeynmanDrawer({ model, subskill, defaultOpen = false }: FeynmanD
         <IconButton
           label={open ? "Close the note" : "Open the note"}
           aria-expanded={open}
-          icon={<CaretDownIcon className={open ? "rotate-180 transition-[rotate] duration-hover ease-out" : "transition-[rotate] duration-hover ease-out"} />}
+          icon={
+            <span className={cn("inline-grid transition-[rotate] duration-hover ease-out", open && "rotate-180")}>
+              <ChevronDownIcon />
+            </span>
+          }
           onClick={() => {
             setOpen(!open);
           }}

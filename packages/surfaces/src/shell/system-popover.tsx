@@ -1,6 +1,5 @@
 import { useLiberty } from "@liberty/client";
-import { Button, Dot, EXIT_MS, Kbd, NavItem, Popover, RailItem } from "@liberty/ds";
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { Button, Dot, EXIT_MS, Kbd, NavItem, Popover, RailItem, SettingsIcon, SlidersIcon } from "@liberty/ds";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useShell } from "./context";
@@ -105,7 +104,17 @@ function Connectors({ connectors }: { connectors: readonly ConnectorStatus[] }) 
             key={id}
             name={CONNECTOR_NAME[id] ?? id}
             note={synced ? `Synced ${synced}` : connector ? "Not synced yet" : "Not on this server"}
-            end={connector ? <Tag tone={connector.mode === "live" ? "accent" : "plain"}>{connector.mode === "live" ? "Live" : "Starter"}</Tag> : null}
+            end={
+              connector ? (
+                connector.mode === "live" ? (
+                  <Tag icon={<Dot variant="positive" />}>
+                    <span className="text-positive-text">Live</span>
+                  </Tag>
+                ) : (
+                  <Tag>Not connected</Tag>
+                )
+              ) : null
+            }
           />
         );
       })}
@@ -186,7 +195,7 @@ export function SystemPanel({ status, onOpenSettings }: { status: SystemStatus |
       </Section>
       {onOpenSettings ? (
         <div className="border-t border-line px-2 pt-2 pb-1">
-          <Button variant="secondary" size="sm" icon={<SlidersHorizontalIcon />} onClick={onOpenSettings} className="w-full">
+          <Button variant="secondary" size="sm" icon={<SettingsIcon />} onClick={onOpenSettings} className="w-full">
             Open settings
           </Button>
         </div>
@@ -227,7 +236,7 @@ export function SystemNavItem({ compact = false }: { compact?: boolean }) {
       align={compact ? "end" : "start"}
       open={open}
       onOpenChange={setOpen}
-      trigger={compact ? <RailItem label="System" tile={false} icon={<SlidersHorizontalIcon />} /> : <NavItem label="System" icon={<SlidersHorizontalIcon size={17} />} />}
+      trigger={compact ? <RailItem label="System" tile={false} icon={<SlidersIcon />} /> : <NavItem label="System" icon={<SlidersIcon size={18} />} />}
     >
       <SystemPanel status={status} onOpenSettings={openSettings} />
     </Popover>

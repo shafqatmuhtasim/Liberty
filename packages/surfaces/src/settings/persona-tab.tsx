@@ -1,5 +1,4 @@
-import { Button, Segmented, Select, Textarea, toast } from "@liberty/ds";
-import { ChatCircleDotsIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import { Button, Segmented, Select, ShieldIcon, SparkIcon, Textarea, toast } from "@liberty/ds";
 import { useState } from "react";
 import { ROOM_NAME, useShell } from "../shell/context";
 import type { RailRoom } from "../shell/context";
@@ -96,7 +95,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
         <Button
           variant="secondary"
           size="sm"
-          icon={<ChatCircleDotsIcon />}
+          icon={<SparkIcon />}
           onClick={() => {
             openLiber();
           }}
@@ -159,7 +158,9 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
         title="Room instructions"
         note={
           <>
-            <ShieldCheckIcon size={13} aria-hidden="true" className="mt-px shrink-0" />
+            <span className="inline-grid shrink-0">
+              <ShieldIcon size={14} />
+            </span>
             Persona shapes tone and focus. Permissions, confirmations and injection isolation stay fixed.
           </>
         }

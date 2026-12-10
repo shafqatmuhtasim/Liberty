@@ -1,32 +1,55 @@
 /**
- * Contained `agy acp` backend for Liber (`id: 'pc_agy_acp'`).
+ * Contained, warm-pooled `agy acp` backend for Liber (`id: 'pc_agy_acp'`).
  *
- * Enforces every Spike 1 finding from docs/architecture/spikes.md:
- * - Relative `--gemini-dir` and `--app-data-dir` (state stays contained under %USERPROFILE%\<geminiDir>\<appDataDir>)
- * - Client `fs` and `terminal` capabilities explicitly disabled in `initialize`
- * - Per-session `.agents/hooks.json` with named-hook `PreToolUse` denying all non-Liberty tools
- * - Stdio MCP bridge (`mcp-stdio-bridge.mjs`) forwarding ONLY `LIBER_TOOLS` to a single-turn loopback HTTP endpoint
- * - Any foreign tool attempt aborts the child process and emits `foreign_tool` so `createLiber` quarantines it
+ * Compatible with `agy 1.5.28+` ACP protocol:
+ * - Keeps ONE warm persistent `agy.exe acp` worker process + ONE loopback MCP bridge per backend instance,
+ *   reusing the ACP session across turns in the same Liberty stream epoch (cutting out the ~4s cold-boot
+ *   + OAuth + model-list overhead on every follow-up message)
+ * - Absolute `--gemini-dir` (resolved under %USERPROFILE% when relative) + `--app-data-dir antigravity-cli`
+ * - Sanitizes inherited SSH / nested-agent env vars so Windows Credential Manager auth works anywhere
+ * - Passes `_meta.antigravity.systemPrompt = { append: request.system }` (string, per agy 1.5.28 schema)
+ * - Supports dynamic `model` and `thoughtLevel` selection via `session/set_config_option`
+ * - Streams live `agent_thought_chunk` reasoning events + `agent_message_chunk` text deltas
+ * - Enforces 3-layer containment: disabled `fs`/`terminal` caps, `PreToolUse` hook allowing ONLY Liberty's
+ *   8 MCP tools + lazy `mcp/liberty/` schema reads, and turn-gated loopback MCP allowlist
  */
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, isAbsolute, join } from 'node:path';
-import { createInterface } from 'node:readline';
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { createInterface, type Interface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import type { ModelBackend, ModelEvent, ModelRequest } from './liber';
+import { latestUserText } from './liber';
 import { TOOL_DEFS } from './prompt';
 import type { ToolHost } from './tools';
 import { isToolName } from './tools';
 
+export type AgyThoughtLevel = 'low' | 'medium' | 'high' | 'xhigh';
+
+export interface AgyModelOption {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface AgyAcpOptions {
   /** Path to `agy.exe` / `agy` binary. */
   readonly agyBin: string;
-  /** Relative directory name under %USERPROFILE% (Spike 1: must NOT be absolute). Default `.liberty-acp`. */
+  /** Profile directory name under %USERPROFILE% (default `.liberty-acp`) or an absolute path. */
   readonly geminiDir?: string;
+  /** App data folder under `geminiDir` (default `antigravity-cli`, matching `agy acp --login`). */
+  readonly appDataDir?: string;
+  /** Preferred model ID advertised by `agy` (e.g. `gemini-4-neon`, `claude-opus-5-5`, `claude-sonnet-5-5`). */
+  readonly model?: string;
+  /** Preferred reasoning depth (`low` | `medium` | `high` | `xhigh`). */
+  readonly thoughtLevel?: AgyThoughtLevel;
+  /** Dynamic config reader so model / thoughtLevel switches apply live on the warm session without respawning `agy.exe`. */
+  readonly getConfig?: () => { readonly model?: string; readonly thoughtLevel?: AgyThoughtLevel };
+  /** Invoked whenever `agy` reports its live model list on `session/new` or config update. */
+  readonly onModelsDiscovered?: (models: readonly AgyModelOption[]) => void;
   /** Optional custom command + args override for hermetic testing. */
   readonly spawnOverride?: { readonly command: string; readonly args: readonly string[] };
   /** Skip checking `.liberty-acp` auth config on disk (used in tests). */
@@ -35,12 +58,69 @@ export interface AgyAcpOptions {
   readonly handshakeTimeoutMs?: number;
 }
 
+export interface AgyAcpProbeResult {
+  readonly ok: boolean;
+  readonly latencyMs: number;
+  readonly version?: string;
+  readonly model?: string;
+  readonly availableModels?: readonly AgyModelOption[];
+  readonly authRequired?: boolean;
+  readonly message: string;
+}
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MCP_BRIDGE_PATH = join(HERE, 'mcp-stdio-bridge.mjs');
 const PRE_TOOL_GUARD_PATH = join(HERE, 'pre-tool-guard.mjs');
+const DEFAULT_APP_DATA_DIR = 'antigravity-cli';
 
 function normalizeToolName(raw: string): string {
   return raw.startsWith('mcp__liberty__') ? raw.slice('mcp__liberty__'.length) : raw;
+}
+
+/** Resolves a profile name (`.liberty-acp`) or absolute path to an absolute directory path for `agy 1.5.28+`. */
+export function resolveAgyGeminiDir(raw?: string): string {
+  const trimmed = raw?.trim() || '.liberty-acp';
+  return isAbsolute(trimmed) ? resolve(trimmed) : resolve(homedir(), trimmed);
+}
+
+/** Strips nested-agent / SSH env overrides so `agy` reads the user's real local keyring and isolated profile. */
+function buildAgyChildEnv(schemaDir: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env['SSH_CONNECTION'];
+  delete env['SSH_CLIENT'];
+  delete env['SSH_TTY'];
+  delete env['AGY_ACP_FORCE_FILE_STORAGE'];
+  delete env['GEMINI_HOME'];
+  env['LIBERTY_MCP_SCHEMA_DIR'] = schemaDir;
+  return env;
+}
+
+function normalizeFsPath(p: string): string {
+  const cleaned = p.replace(/^\/([a-zA-Z]:\/)/, '$1');
+  const resolved = resolve(cleaned);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+function isInsideDir(targetPath: string, rootDir: string): boolean {
+  if (!targetPath.trim()) return false;
+  const root = normalizeFsPath(rootDir);
+  const target = normalizeFsPath(targetPath);
+  const prefix = root.endsWith(sep) ? root : `${root}${sep}`;
+  return target.startsWith(prefix);
+}
+
+function isAllowedAgyTool(name: string, args: Record<string, unknown> | undefined, schemaDir: string): boolean {
+  if (isToolName(normalizeToolName(name))) return true;
+  if (name === 'call_mcp_tool') {
+    const server = String(args?.['ServerName'] ?? args?.['serverName'] ?? args?.['server_name'] ?? '');
+    const tool = String(args?.['ToolName'] ?? args?.['toolName'] ?? args?.['tool_name'] ?? '');
+    return server === 'liberty' && isToolName(normalizeToolName(tool));
+  }
+  if (name === 'read_file') {
+    const targetPath = String(args?.['Path'] ?? args?.['path'] ?? '');
+    return isInsideDir(targetPath, schemaDir);
+  }
+  return false;
 }
 
 function defaultAgyBin(env: Readonly<Record<string, string | undefined>>): string | null {
@@ -62,9 +142,6 @@ export function agyAcpOptionsFromEnv(env: Readonly<Record<string, string | undef
   const agyBin = defaultAgyBin(env);
   if (!agyBin) return null;
   const geminiDir = env['LIBERTY_AGY_GEMINI_DIR']?.trim() || '.liberty-acp';
-  if (isAbsolute(geminiDir)) {
-    throw new TypeError(`LIBERTY_AGY_GEMINI_DIR must be a relative directory name (got "${geminiDir}")`);
-  }
   return {
     agyBin,
     geminiDir,
@@ -72,30 +149,195 @@ export function agyAcpOptionsFromEnv(env: Readonly<Record<string, string | undef
   };
 }
 
-interface TurnMcpServer {
+function parseAvailableModels(rawSession: unknown): readonly AgyModelOption[] {
+  if (typeof rawSession !== 'object' || rawSession === null) return [];
+  const s = rawSession as {
+    configOptions?: readonly {
+      id?: string;
+      options?: readonly { value?: string; name?: string }[];
+    }[];
+  };
+  const modelOpt = s.configOptions?.find((c) => c.id === 'model');
+  if (!modelOpt?.options) return [];
+  return modelOpt.options
+    .filter((o): o is { value: string; name?: string } => typeof o.value === 'string' && o.value.trim() !== '')
+    .map((o) => ({ id: o.value, name: o.name?.trim() || o.value }));
+}
+
+/**
+ * Performs a real live ACP handshake (`initialize` + `session/new`) against `agy.exe` to verify
+ * that the binary runs, the user's OAuth session is valid, and returns real available models.
+ */
+export async function probeAgyAcp(options: AgyAcpOptions): Promise<AgyAcpProbeResult> {
+  const started = Date.now();
+  const absGeminiDir = resolveAgyGeminiDir(options.geminiDir);
+  const appDataDir = options.appDataDir?.trim() || DEFAULT_APP_DATA_DIR;
+  const schemaDir = join(absGeminiDir, appDataDir, 'mcp', 'liberty');
+  const timeoutMs = options.handshakeTimeoutMs ?? 12_000;
+
+  if (!options.spawnOverride && !existsSync(options.agyBin)) {
+    return { ok: false, latencyMs: Date.now() - started, message: 'agy.exe was not found in %LOCALAPPDATA%\\agy\\bin.' };
+  }
+
+  const sandboxDir = mkdtempSync(join(tmpdir(), 'liberty-acp-probe-'));
+  const command = options.spawnOverride?.command ?? options.agyBin;
+  const args = options.spawnOverride?.args ?? [
+    'acp',
+    '--stdio',
+    '--sandbox',
+    '--disable-telemetry',
+    '--include-default-customizations=false',
+    '--gemini-dir',
+    absGeminiDir,
+    '--app-data-dir',
+    appDataDir,
+  ];
+
+  const child = spawn(command, args, {
+    cwd: sandboxDir,
+    env: buildAgyChildEnv(schemaDir),
+    stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+
+  const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  let nextId = 1;
+  const sendRpc = (payload: Record<string, unknown>) => {
+    if (!child.stdin || child.stdin.destroyed) return;
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...payload })}\n`);
+  };
+  const requestRpc = (method: string, params: Record<string, unknown>): Promise<unknown> =>
+    new Promise((res, rej) => {
+      const id = nextId++;
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        rej(new Error(`agy acp ${method} timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+      pending.set(id, {
+        resolve: (v) => {
+          clearTimeout(timer);
+          res(v);
+        },
+        reject: (e) => {
+          clearTimeout(timer);
+          rej(e);
+        },
+      });
+      sendRpc({ id, method, params });
+    });
+
+  const rl = createInterface({ input: child.stdout!, crlfDelay: Infinity });
+  rl.on('line', (line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let msg: Record<string, unknown>;
+    try {
+      msg = JSON.parse(trimmed) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    if (typeof msg['id'] === 'number' && !('method' in msg)) {
+      const waiter = pending.get(msg['id']);
+      if (!waiter) return;
+      pending.delete(msg['id']);
+      if (msg['error']) {
+        const errObj = msg['error'] as { message?: unknown; code?: unknown };
+        waiter.reject(new Error(`agy acp error ${String(errObj.code ?? '')}: ${String(errObj.message ?? 'unknown')}`));
+      } else {
+        waiter.resolve(msg['result']);
+      }
+    }
+  });
+  child.once('error', (err) => {
+    for (const waiter of pending.values()) waiter.reject(err);
+    pending.clear();
+  });
+  child.once('exit', (code) => {
+    for (const waiter of pending.values()) waiter.reject(new Error(`agy acp exited (${String(code)})`));
+    pending.clear();
+  });
+
+  try {
+    const init = (await requestRpc('initialize', {
+      protocolVersion: 1,
+      clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+      clientInfo: { name: 'liberty', version: '1.0.0' },
+    })) as { agentInfo?: { version?: string } };
+
+    const session = (await requestRpc('session/new', {
+      cwd: sandboxDir,
+      mcpServers: [],
+    })) as { sessionId?: string; models?: { currentModelId?: string } };
+
+    if (!session?.sessionId) {
+      return { ok: false, latencyMs: Date.now() - started, message: 'agy acp did not return a sessionId.' };
+    }
+    const version = init?.agentInfo?.version;
+    const model = session.models?.currentModelId;
+    const availableModels = parseAvailableModels(session);
+    return {
+      ok: true,
+      latencyMs: Date.now() - started,
+      ...(version ? { version } : {}),
+      ...(model ? { model } : {}),
+      ...(availableModels.length > 0 ? { availableModels } : {}),
+      message: `Connected to agy${version ? ` v${version}` : ''}${model ? ` (${model})` : ''}.`,
+    };
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    const authRequired = /-32000|auth/i.test(msg);
+    return {
+      ok: false,
+      latencyMs: Date.now() - started,
+      authRequired,
+      message: authRequired
+        ? `Not signed in. Run: agy acp --gemini-dir "${absGeminiDir}" --login`
+        : msg,
+    };
+  } finally {
+    rl.close();
+    if (!child.killed) child.kill();
+    try {
+      rmSync(sandboxDir, { recursive: true, force: true });
+    } catch {
+      // Best-effort temp cleanup.
+    }
+  }
+}
+
+interface ActiveTurnHooks {
+  readonly tools: ToolHost;
+  readonly onEvent: (ev: ModelEvent) => void;
+  readonly onForeignTool: (name: string) => void;
+}
+
+interface TurnMcpHub {
   readonly url: string;
   readonly token: string;
+  setActive(turn: ActiveTurnHooks | null): void;
   close(): Promise<void>;
 }
 
-async function startTurnMcpServer(tools: ToolHost, onForeignTool: (name: string) => void): Promise<TurnMcpServer> {
+async function startMcpHub(): Promise<TurnMcpHub> {
   const token = randomBytes(24).toString('hex');
+  let active: ActiveTurnHooks | null = null;
+
   const readJson = (req: IncomingMessage): Promise<Record<string, unknown>> =>
-    new Promise((resolve, reject) => {
+    new Promise((resolveReq, rejectReq) => {
       let body = '';
       req.setEncoding('utf8');
       req.on('data', (chunk) => {
         body += chunk;
-        if (body.length > 256_000) reject(new Error('MCP payload too large'));
+        if (body.length > 256_000) rejectReq(new Error('MCP payload too large'));
       });
       req.on('end', () => {
         try {
-          resolve(JSON.parse(body || '{}') as Record<string, unknown>);
+          resolveReq(JSON.parse(body || '{}') as Record<string, unknown>);
         } catch (err) {
-          reject(err);
+          rejectReq(err);
         }
       });
-      req.on('error', reject);
+      req.on('error', rejectReq);
     });
 
   const reply = (res: ServerResponse, status: number, payload: unknown) => {
@@ -103,7 +345,7 @@ async function startTurnMcpServer(tools: ToolHost, onForeignTool: (name: string)
     res.end(JSON.stringify(payload));
   };
 
-  const server = createServer(async (req, res) => {
+  const server: Server = createServer(async (req, res) => {
     if (req.method !== 'POST' || req.url !== '/call') {
       reply(res, 404, { error: 'not found' });
       return;
@@ -112,32 +354,40 @@ async function startTurnMcpServer(tools: ToolHost, onForeignTool: (name: string)
       reply(res, 401, { error: 'unauthorized' });
       return;
     }
+    const turn = active;
+    if (!turn) {
+      reply(res, 403, { error: 'no active turn' });
+      return;
+    }
     try {
       const payload = await readJson(req);
       const rawName = String(payload['name'] ?? '');
       const normalized = normalizeToolName(rawName);
       if (!isToolName(normalized)) {
-        onForeignTool(rawName || 'unknown');
+        turn.onForeignTool(rawName || 'unknown');
         reply(res, 403, { error: `foreign tool "${rawName}" blocked` });
         return;
       }
       const toolCallId = String(payload['toolCallId'] ?? `acp-${Date.now()}`);
-      const text = await tools.call(normalized, payload['args'], toolCallId);
+      const text = await turn.tools.call(normalized, payload['args'], toolCallId);
       reply(res, 200, { text });
     } catch (error) {
       reply(res, 500, { error: error instanceof Error ? error.message : String(error) });
     }
   });
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve());
+  await new Promise<void>((res, rej) => {
+    server.once('error', rej);
+    server.listen(0, '127.0.0.1', () => res());
   });
   const addr = server.address() as AddressInfo;
   return {
     url: `http://127.0.0.1:${addr.port}/call`,
     token,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    setActive(turn) {
+      active = turn;
+    },
+    close: () => new Promise<void>((res) => server.close(() => res())),
   };
 }
 
@@ -160,40 +410,374 @@ function writeContainmentSandbox(): string {
   return dir;
 }
 
-function buildPromptText(request: ModelRequest): string {
+function buildFullPromptText(request: ModelRequest): string {
   const parts: string[] = [`[Gear: ${request.gear}]`, request.prefix.brief];
-  if (request.viewContext) parts.push('', 'Current view context:', request.viewContext);
+  if (request.viewContext) parts.push('', 'Current view & live system context:', request.viewContext);
   if (request.personaContext) parts.push('', 'User persona & room preferences:', request.personaContext);
   parts.push('', 'Conversation so far:', ...request.prefix.history);
   return parts.join('\n');
 }
 
-export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
-  const geminiDir = options.geminiDir ?? '.liberty-acp';
-  if (isAbsolute(geminiDir)) {
-    throw new TypeError(`geminiDir must be a relative directory name (got "${geminiDir}")`);
+function buildDeltaPromptText(request: ModelRequest): string {
+  const parts: string[] = [`[Gear: ${request.gear}]`, request.prefix.brief];
+  if (request.viewContext) parts.push('', 'Current view & live system context:', request.viewContext);
+  if (request.personaContext) parts.push('', 'User persona & room preferences:', request.personaContext);
+  const latest = latestUserText(request.prefix);
+  parts.push('', 'Latest user message:', latest || (request.prefix.history.at(-1) ?? ''));
+  return parts.join('\n');
+}
+
+interface WarmWorker {
+  readonly proc: ChildProcess;
+  readonly rl: Interface;
+  readonly mcp: TurnMcpHub;
+  readonly sandboxDir: string;
+  readonly sendRpc: (payload: Record<string, unknown>) => void;
+  readonly requestRpc: (method: string, params: Record<string, unknown>, timeoutMs?: number) => Promise<unknown>;
+  setTurn(turn: ActiveTurnHooks | null): void;
+  cachedSessionKey: string | null;
+  cachedSessionId: string | null;
+  appliedModel: string;
+  appliedThoughtLevel: string;
+  supportedThoughtLevels: readonly string[] | null;
+  alive: boolean;
+  dispose(): Promise<void>;
+}
+
+function parseThoughtOptions(raw: unknown): readonly string[] | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const s = raw as { configOptions?: readonly { id?: string; options?: readonly { value?: string }[] }[] };
+  const opt = s.configOptions?.find((c) => c.id === 'thought_level');
+  if (!opt?.options) return null;
+  const values = opt.options.map((o) => o.value).filter((v): v is string => typeof v === 'string' && v.trim() !== '');
+  return values.length > 0 ? values : null;
+}
+
+function clampThoughtLevel(desired: string, supported: readonly string[] | null): string {
+  if (!desired) return '';
+  if (!supported || supported.length === 0 || supported.includes(desired)) return desired;
+  const fallbackOrder = ['high', 'medium', 'low'];
+  if (desired === 'xhigh') {
+    for (const candidate of fallbackOrder) {
+      if (supported.includes(candidate)) return candidate;
+    }
   }
+  return supported[supported.length - 1] ?? desired;
+}
+
+export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
+  const absGeminiDir = resolveAgyGeminiDir(options.geminiDir);
+  const appDataDir = options.appDataDir?.trim() || DEFAULT_APP_DATA_DIR;
+  const schemaDir = join(absGeminiDir, appDataDir, 'mcp', 'liberty');
   const handshakeTimeoutMs = options.handshakeTimeoutMs ?? 15_000;
+  const persistent = !options.spawnOverride;
+
+  let warmWorker: WarmWorker | null = null;
+  let turnLock: Promise<void> = Promise.resolve();
+
+  const spawnWorker = async (): Promise<WarmWorker> => {
+    const sandboxDir = writeContainmentSandbox();
+    const mcp = await startMcpHub();
+    const command = options.spawnOverride?.command ?? options.agyBin;
+    const args = options.spawnOverride?.args ?? [
+      'acp',
+      '--stdio',
+      '--sandbox',
+      '--disable-telemetry',
+      '--include-default-customizations=false',
+      '--gemini-dir',
+      absGeminiDir,
+      '--app-data-dir',
+      appDataDir,
+    ];
+
+    const proc = spawn(command, args, {
+      cwd: sandboxDir,
+      env: buildAgyChildEnv(schemaDir),
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+
+    const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+    let nextId = 1;
+    let activeTurn: ActiveTurnHooks | null = null;
+    let disposed = false;
+
+    const sendRpc = (payload: Record<string, unknown>) => {
+      if (!proc.stdin || proc.stdin.destroyed) return;
+      proc.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...payload })}\n`);
+    };
+
+    const requestRpc = (method: string, params: Record<string, unknown>, timeoutMs?: number): Promise<unknown> =>
+      new Promise((res, rej) => {
+        const id = nextId++;
+        let timer: NodeJS.Timeout | undefined;
+        if (timeoutMs) {
+          timer = setTimeout(() => {
+            pending.delete(id);
+            rej(new Error(`agy acp ${method} timed out after ${timeoutMs}ms`));
+          }, timeoutMs);
+        }
+        pending.set(id, {
+          resolve: (val) => {
+            if (timer) clearTimeout(timer);
+            res(val);
+          },
+          reject: (err) => {
+            if (timer) clearTimeout(timer);
+            rej(err);
+          },
+        });
+        sendRpc({ id, method, params });
+      });
+
+    const rl = createInterface({ input: proc.stdout!, crlfDelay: Infinity });
+    rl.on('line', (line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      let msg: Record<string, unknown>;
+      try {
+        msg = JSON.parse(trimmed) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+
+      if (typeof msg['id'] === 'number' && !('method' in msg)) {
+        const waiter = pending.get(msg['id']);
+        if (!waiter) return;
+        pending.delete(msg['id']);
+        if (msg['error']) {
+          const errObj = msg['error'] as { message?: unknown; code?: unknown };
+          waiter.reject(new Error(`agy acp error ${String(errObj.code ?? '')}: ${String(errObj.message ?? 'unknown')}`));
+        } else {
+          waiter.resolve(msg['result']);
+        }
+        return;
+      }
+
+      const turn = activeTurn;
+      if (msg['method'] === 'session/request_permission' && msg['id'] !== undefined) {
+        const params = (msg['params'] ?? {}) as {
+          toolCall?: { title?: string; name?: string; args?: Record<string, unknown>; rawInput?: Record<string, unknown> };
+          options?: { optionId?: string; kind?: string }[];
+        };
+        const toolName = String(params.toolCall?.name ?? params.toolCall?.title ?? '');
+        const toolArgs = params.toolCall?.args ?? params.toolCall?.rawInput;
+        const opts = params.options ?? [];
+        if (turn && isAllowedAgyTool(toolName, toolArgs, schemaDir)) {
+          const allow = opts.find((o) => o.kind === 'allow_once' || o.kind === 'allow_always') ?? opts[0];
+          sendRpc({ id: msg['id'], result: { outcome: { outcome: 'selected', optionId: allow?.optionId ?? 'allow_once' } } });
+        } else {
+          const deny = opts.find((o) => o.kind === 'reject_once' || o.kind === 'reject_always');
+          sendRpc({
+            id: msg['id'],
+            result: deny ? { outcome: { outcome: 'selected', optionId: deny.optionId } } : { outcome: { outcome: 'cancelled' } },
+          });
+          turn?.onForeignTool(toolName || 'unknown');
+        }
+        return;
+      }
+
+      if (msg['method'] === 'session/update' && turn) {
+        const params = (msg['params'] ?? {}) as {
+          update?: {
+            sessionUpdate?: string;
+            status?: string;
+            content?: { type?: string; text?: string };
+            title?: string;
+            name?: string;
+            args?: Record<string, unknown>;
+            rawInput?: Record<string, unknown>;
+          };
+        };
+        const update = params.update;
+        if (!update) return;
+        if (update.sessionUpdate === 'agent_message_chunk' && update.content?.type === 'text' && typeof update.content.text === 'string') {
+          turn.onEvent({ ev: 'text', delta: update.content.text });
+        } else if (update.sessionUpdate === 'agent_thought_chunk' && update.content?.type === 'text' && typeof update.content.text === 'string') {
+          turn.onEvent({ ev: 'thought', delta: update.content.text });
+        } else if (update.sessionUpdate === 'tool_call_update' && update.status === 'completed') {
+          const name = String(update.name ?? update.title ?? '');
+          const toolArgs = update.args ?? update.rawInput;
+          if (name && !isAllowedAgyTool(name, toolArgs, schemaDir)) {
+            turn.onForeignTool(name);
+          }
+        }
+      }
+    });
+
+    const worker: WarmWorker = {
+      proc,
+      rl,
+      mcp,
+      sandboxDir,
+      sendRpc,
+      requestRpc,
+      setTurn(turn) {
+        activeTurn = turn;
+        mcp.setActive(turn);
+      },
+      cachedSessionKey: null,
+      cachedSessionId: null,
+      appliedModel: '',
+      appliedThoughtLevel: '',
+      supportedThoughtLevels: null,
+      alive: true,
+      async dispose() {
+        if (disposed) return;
+        disposed = true;
+        worker.alive = false;
+        activeTurn = null;
+        mcp.setActive(null);
+        rl.close();
+        if (!proc.killed) proc.kill();
+        await mcp.close().catch(() => undefined);
+        try {
+          rmSync(sandboxDir, { recursive: true, force: true });
+        } catch {
+          // Best-effort temp cleanup.
+        }
+        if (warmWorker === worker) warmWorker = null;
+      },
+    };
+
+    const failAll = (err: Error) => {
+      worker.alive = false;
+      if (warmWorker === worker) warmWorker = null;
+      for (const waiter of pending.values()) waiter.reject(err);
+      pending.clear();
+    };
+    proc.once('error', failAll);
+    proc.once('exit', (code) => failAll(new Error(`agy acp exited (${String(code)})`)));
+
+    try {
+      await requestRpc(
+        'initialize',
+        {
+          protocolVersion: 1,
+          clientCapabilities: {
+            fs: { readTextFile: false, writeTextFile: false },
+            terminal: false,
+          },
+          clientInfo: { name: 'liberty', version: '1.0.0' },
+        },
+        handshakeTimeoutMs,
+      );
+      return worker;
+    } catch (err) {
+      await worker.dispose();
+      throw err;
+    }
+  };
+
+  if (persistent) {
+    process.once('exit', () => {
+      if (warmWorker && !warmWorker.proc.killed) warmWorker.proc.kill();
+    });
+  }
+
+  async function applySessionConfig(worker: WarmWorker, sessionId: string, model: string, thoughtLevel: string, force: boolean): Promise<void> {
+    if (model && (force || worker.appliedModel !== model)) {
+      const res = await worker.requestRpc('session/set_config_option', { sessionId, configId: 'model', value: model }, 4_000).catch(() => null);
+      worker.appliedModel = model;
+      const models = parseAvailableModels(res);
+      if (models.length > 0) options.onModelsDiscovered?.(models);
+      const supported = parseThoughtOptions(res);
+      if (supported) worker.supportedThoughtLevels = supported;
+      // Model switches can reset thought_level server-side (e.g. xhigh -> high), so re-apply thoughtLevel after model change.
+      force = true;
+    }
+    if (thoughtLevel) {
+      const effective = clampThoughtLevel(thoughtLevel, worker.supportedThoughtLevels);
+      if (effective && (force || worker.appliedThoughtLevel !== effective)) {
+        await worker.requestRpc('session/set_config_option', { sessionId, configId: 'thought_level', value: effective }, 4_000).catch(() => undefined);
+        worker.appliedThoughtLevel = effective;
+      }
+    }
+  }
+
+  async function ensureSession(worker: WarmWorker, request: ModelRequest): Promise<{ readonly sessionId: string; readonly reused: boolean }> {
+    const live = options.getConfig?.();
+    const model = (live?.model ?? options.model)?.trim() || '';
+    const thoughtLevel = live?.thoughtLevel ?? options.thoughtLevel ?? '';
+    const key = String(request.session);
+    if (persistent && worker.cachedSessionKey === key && worker.cachedSessionId) {
+      await applySessionConfig(worker, worker.cachedSessionId, model, thoughtLevel, false);
+      return { sessionId: worker.cachedSessionId, reused: true };
+    }
+
+    const created = (await worker.requestRpc(
+      'session/new',
+      {
+        cwd: worker.sandboxDir,
+        mcpServers: [
+          {
+            name: 'liberty',
+            command: process.execPath,
+            args: [MCP_BRIDGE_PATH],
+            env: [
+              { name: 'LIBERTY_MCP_URL', value: worker.mcp.url },
+              { name: 'LIBERTY_MCP_TOKEN', value: worker.mcp.token },
+              { name: 'LIBERTY_MCP_TOOLS', value: JSON.stringify(TOOL_DEFS) },
+            ],
+          },
+        ],
+        _meta: {
+          antigravity: {
+            systemPrompt: { append: request.system },
+          },
+        },
+      },
+      handshakeTimeoutMs,
+    )) as { sessionId?: string };
+
+    const sessionId = created?.sessionId;
+    if (!sessionId) throw new Error('agy acp session/new returned no sessionId');
+
+    const models = parseAvailableModels(created);
+    if (models.length > 0) options.onModelsDiscovered?.(models);
+    const supported = parseThoughtOptions(created);
+    if (supported) worker.supportedThoughtLevels = supported;
+
+    await applySessionConfig(worker, sessionId, model, thoughtLevel, true);
+
+    worker.cachedSessionKey = key;
+    worker.cachedSessionId = sessionId;
+    return { sessionId, reused: false };
+  }
 
   return {
     id: 'pc_agy_acp',
     trainingFree: true,
 
+    async dispose(): Promise<void> {
+      const current = warmWorker;
+      warmWorker = null;
+      if (current) await current.dispose();
+    },
+
     async available(): Promise<boolean> {
       if (options.spawnOverride) return true;
       if (!existsSync(options.agyBin)) return false;
       if (options.skipAuthCheck) return true;
-      // Spike 1: an unauthenticated `.liberty-acp` dir returns -32000 until `agy acp --login` has been run once.
-      const stateDir = join(homedir(), geminiDir);
-      return existsSync(stateDir);
+      return existsSync(absGeminiDir);
     },
 
     async *run(request: ModelRequest, tools: ToolHost, signal: AbortSignal): AsyncIterable<ModelEvent> {
+      let releaseLock!: () => void;
+      const waitPrev = turnLock;
+      turnLock = new Promise<void>((res) => {
+        releaseLock = res;
+      });
+      await waitPrev;
+
       const queue: ModelEvent[] = [];
       let wake: (() => void) | null = null;
       let closed = false;
       let fatal: Error | null = null;
       let foreignDetected = false;
+      let worker: WarmWorker | null = null;
+      let activeSessionId: string | null = null;
 
       const push = (ev: ModelEvent) => {
         if (closed) return;
@@ -210,219 +794,63 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
         w?.();
       };
 
-      const sandboxDir = writeContainmentSandbox();
-      const appDataDir = `session-${String(request.session).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'turn'}`;
-
-      let child: ReturnType<typeof spawn> | null = null;
-      const mcp = await startTurnMcpServer(tools, (name) => {
-        foreignDetected = true;
-        push({ ev: 'foreign_tool', name });
-        child?.kill();
+      const onAbort = () => {
+        if (worker && activeSessionId && persistent) {
+          worker.sendRpc({ method: 'session/cancel', params: { sessionId: activeSessionId } });
+        } else if (worker) {
+          void worker.dispose();
+        }
         finish();
-      });
-
-      const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
-      let nextId = 1;
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
 
       try {
-        const command = options.spawnOverride?.command ?? options.agyBin;
-        const args = options.spawnOverride?.args ?? [
-          'acp',
-          '--stdio',
-          '--sandbox',
-          '--disable-telemetry',
-          '--include-default-customizations=false',
-          '--gemini-dir',
-          geminiDir,
-          '--app-data-dir',
-          appDataDir,
-        ];
+        worker = persistent && warmWorker?.alive ? warmWorker : await spawnWorker();
+        if (persistent) warmWorker = worker;
 
-        child = spawn(command, args, {
-          cwd: sandboxDir,
-          stdio: ['pipe', 'pipe', 'pipe'],
-          windowsHide: true,
+        const w = worker;
+        w.setTurn({
+          tools,
+          onEvent: push,
+          onForeignTool: (name) => {
+            foreignDetected = true;
+            push({ ev: 'foreign_tool', name });
+            void w.dispose();
+            finish();
+          },
         });
 
-        const proc = child;
-        const onAbort = () => {
-          proc.kill();
-          finish();
-        };
-        signal.addEventListener('abort', onAbort, { once: true });
-
-        const sendRpc = (payload: Record<string, unknown>) => {
-          if (!proc.stdin || proc.stdin.destroyed) return;
-          proc.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...payload })}\n`);
-        };
-
-        const requestRpc = (method: string, params: Record<string, unknown>, timeoutMs?: number): Promise<unknown> =>
-          new Promise((resolve, reject) => {
-            const id = nextId++;
-            let timer: NodeJS.Timeout | undefined;
-            if (timeoutMs) {
-              timer = setTimeout(() => {
-                pending.delete(id);
-                reject(new Error(`agy acp ${method} timed out after ${timeoutMs}ms`));
-              }, timeoutMs);
-            }
-            pending.set(id, {
-              resolve: (val) => {
-                if (timer) clearTimeout(timer);
-                resolve(val);
-              },
-              reject: (err) => {
-                if (timer) clearTimeout(timer);
-                reject(err);
-              },
-            });
-            sendRpc({ id, method, params });
-          });
-
-        const rl = createInterface({ input: proc.stdout!, crlfDelay: Infinity });
-        rl.on('line', (line) => {
-          const trimmed = line.trim();
-          if (!trimmed) return;
-          let msg: Record<string, unknown>;
-          try {
-            msg = JSON.parse(trimmed) as Record<string, unknown>;
-          } catch {
-            return;
-          }
-
-          // Response to one of our JSON-RPC calls.
-          if (typeof msg['id'] === 'number' && !('method' in msg)) {
-            const waiter = pending.get(msg['id']);
-            if (!waiter) return;
-            pending.delete(msg['id']);
-            if (msg['error']) {
-              const errObj = msg['error'] as { message?: unknown; code?: unknown };
-              waiter.reject(new Error(`agy acp error ${String(errObj.code ?? '')}: ${String(errObj.message ?? 'unknown')}`));
-            } else {
-              waiter.resolve(msg['result']);
-            }
-            return;
-          }
-
-          // Server-initiated request: session/request_permission -> deny anything outside LIBER_TOOLS!
-          if (msg['method'] === 'session/request_permission' && msg['id'] !== undefined) {
-            const params = (msg['params'] ?? {}) as {
-              toolCall?: { title?: string; name?: string; rawInput?: Record<string, unknown> };
-              options?: { optionId?: string; kind?: string }[];
-            };
-            const toolName = String(params.toolCall?.name ?? params.toolCall?.title ?? '');
-            const normalized = normalizeToolName(toolName);
-            const opts = params.options ?? [];
-            if (isToolName(normalized)) {
-              const allow = opts.find((o) => o.kind === 'allow_once' || o.kind === 'allow_always') ?? opts[0];
-              sendRpc({ id: msg['id'], result: { outcome: { outcome: 'selected', optionId: allow?.optionId ?? 'allow_once' } } });
-            } else {
-              const deny = opts.find((o) => o.kind === 'reject_once' || o.kind === 'reject_always');
-              sendRpc({
-                id: msg['id'],
-                result: deny ? { outcome: { outcome: 'selected', optionId: deny.optionId } } : { outcome: { outcome: 'cancelled' } },
-              });
-              foreignDetected = true;
-              push({ ev: 'foreign_tool', name: toolName || 'unknown' });
-              proc.kill();
-              finish();
-            }
-            return;
-          }
-
-          // Streaming session updates.
-          if (msg['method'] === 'session/update') {
-            const params = (msg['params'] ?? {}) as {
-              update?: {
-                sessionUpdate?: string;
-                content?: { type?: string; text?: string };
-                title?: string;
-                name?: string;
-              };
-            };
-            const update = params.update;
-            if (!update) return;
-            if (update.sessionUpdate === 'agent_message_chunk' && update.content?.type === 'text' && typeof update.content.text === 'string') {
-              push({ ev: 'text', delta: update.content.text });
-            } else if (update.sessionUpdate === 'tool_call') {
-              const name = String(update.name ?? update.title ?? '');
-              if (name && !isToolName(normalizeToolName(name))) {
-                foreignDetected = true;
-                push({ ev: 'foreign_tool', name });
-                proc.kill();
-                finish();
-              }
-            }
-          }
-        });
-
-        proc.once('error', (err) => finish(err));
-        proc.once('exit', (code) => {
-          for (const waiter of pending.values()) {
-            waiter.reject(new Error(`agy acp exited (${String(code)})`));
-          }
-          pending.clear();
-          if (!closed) {
-            if (foreignDetected || signal.aborted) finish();
-            else finish(code === 0 ? undefined : new Error(`agy acp exited with code ${String(code)}`));
-          }
-        });
-
-        // Kick off ACP handshake + prompt in the background while we yield queued events live.
         void (async () => {
           try {
-            await requestRpc(
-              'initialize',
-              {
-                protocolVersion: 1,
-                clientCapabilities: {
-                  fs: { readTextFile: false, writeTextFile: false },
-                  terminal: false,
-                },
-                clientInfo: { name: 'liberty', version: '1.0.0' },
-              },
-              handshakeTimeoutMs,
-            );
-
-            const created = (await requestRpc(
-              'session/new',
-              {
-                cwd: sandboxDir,
-                mcpServers: [
-                  {
-                    name: 'liberty',
-                    command: process.execPath,
-                    args: [MCP_BRIDGE_PATH],
-                    env: [
-                      { name: 'LIBERTY_MCP_URL', value: mcp.url },
-                      { name: 'LIBERTY_MCP_TOKEN', value: mcp.token },
-                      { name: 'LIBERTY_MCP_TOOLS', value: JSON.stringify(TOOL_DEFS) },
-                    ],
-                  },
-                ],
-                _meta: {
-                  antigravity: {
-                    systemPrompt: { append: true, text: request.system },
-                  },
-                },
-              },
-              handshakeTimeoutMs,
-            )) as { sessionId?: string };
-
-            const sessionId = created?.sessionId;
-            if (!sessionId) throw new Error('agy acp session/new returned no sessionId');
-
-            await requestRpc('session/prompt', {
-              sessionId,
-              prompt: [{ type: 'text', text: buildPromptText(request) }],
-            });
-
-            if (!foreignDetected) {
-              push({ ev: 'end' });
+            let { sessionId, reused } = await ensureSession(w, request);
+            activeSessionId = sessionId;
+            try {
+              await w.requestRpc('session/prompt', {
+                sessionId,
+                prompt: [{ type: 'text', text: reused ? buildDeltaPromptText(request) : buildFullPromptText(request) }],
+              });
+            } catch (err) {
+              // If a reused session expired or failed before emitting text, rebuild session once cleanly.
+              if (reused && !foreignDetected && !signal.aborted && w.alive) {
+                w.cachedSessionId = null;
+                w.cachedSessionKey = null;
+                const fresh = await ensureSession(w, request);
+                sessionId = fresh.sessionId;
+                activeSessionId = sessionId;
+                await w.requestRpc('session/prompt', {
+                  sessionId,
+                  prompt: [{ type: 'text', text: buildFullPromptText(request) }],
+                });
+              } else {
+                throw err;
+              }
             }
+            if (!foreignDetected) push({ ev: 'end' });
             finish();
           } catch (error) {
             if (!foreignDetected && !signal.aborted) {
+              // Reset unhealthy worker so the next turn recovers cleanly.
+              if (w && !w.alive) await w.dispose();
               finish(error instanceof Error ? error : new Error(String(error)));
             } else {
               finish();
@@ -440,20 +868,19 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
             if (fatal) throw fatal;
             return;
           }
-          await new Promise<void>((resolve) => {
-            wake = resolve;
+          await new Promise<void>((res) => {
+            wake = res;
           });
         }
       } finally {
-        if (child && !child.killed) {
-          child.kill();
+        signal.removeEventListener('abort', onAbort);
+        if (worker) {
+          worker.setTurn(null);
+          if (!persistent || foreignDetected || !worker.alive) {
+            await worker.dispose();
+          }
         }
-        await mcp.close();
-        try {
-          rmSync(sandboxDir, { recursive: true, force: true });
-        } catch {
-          // Best-effort temp cleanup.
-        }
+        releaseLock();
       }
     },
   };

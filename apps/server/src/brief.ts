@@ -188,12 +188,14 @@ export async function buildDailyBrief(deps: {
   const brokenOut7d = recentHistory.filter((h) => h.outcome === 'broken_out').length;
 
   const firstPriority = priorities.find((p) => p.state === 'todo' || p.state === 'doing') ?? priorities[0];
-  const headline =
-    kind === 'evening'
-      ? `${doneCount} done today, ${doneHabitIds.size}/${habits.length} habits logged${firstPriority ? ` — tomorrow starts with “${firstPriority.title}”` : ''}.`
+  const isCleanSlate = spaces.length === 0 && tasks.length === 0 && tracks.length === 0 && habits.length === 0;
+  const headline = isCleanSlate
+    ? 'Clean slate — create your first Space or tell Liber what you’re building.'
+    : kind === 'evening'
+      ? `${doneCount} done today${habits.length > 0 ? `, ${doneHabitIds.size}/${habits.length} habits logged` : ''}${firstPriority ? ` — tomorrow starts with “${firstPriority.title}”` : ''}.`
       : firstPriority
         ? `Lead with “${firstPriority.title}”${nowCards > 0 ? ` · ${nowCards} inbox ${nowCards === 1 ? 'card' : 'cards'} marked Now` : ''}${dueCount > 0 ? ` · ${dueCount} drill ${dueCount === 1 ? 'rep' : 'reps'} due` : ''}.`
-        : `${openTasks.length} open tasks${nowCards > 0 ? ` · ${nowCards} Now in Inbox` : ' · Inbox clear'}.`;
+        : `${openTasks.length} open ${openTasks.length === 1 ? 'task' : 'tasks'}${nowCards > 0 ? ` · ${nowCards} Now in Inbox` : ' · Inbox clear'}.`;
 
   return {
     kind,

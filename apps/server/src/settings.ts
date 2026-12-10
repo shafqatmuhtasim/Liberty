@@ -1,13 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { LockdownStatus, NonEmpty } from '@liberty/domain';
-import type { ModelBackend } from '@liberty/liber';
+import type { AgyModelOption, AgyThoughtLevel, ModelBackend } from '@liberty/liber';
 import {
   createAgyAcpBackend,
   createAnthropicBackend,
   createLocalCompanionBackend,
   createOpenAICompatibleBackend,
+  probeAgyAcp,
+  resolveAgyGeminiDir,
 } from '@liberty/liber';
 import {
   createAnthropicSummarizer,
@@ -38,7 +40,12 @@ export interface PersonaSettings {
 
 export interface StoredAiSettings {
   readonly provider: AiProviderMode;
-  readonly agyAcp: { readonly enabled: boolean; readonly geminiDir: string };
+  readonly agyAcp: {
+    readonly enabled: boolean;
+    readonly geminiDir: string;
+    readonly model: string;
+    readonly thoughtLevel: AgyThoughtLevel;
+  };
   readonly anthropic: { readonly model: string; readonly apiKey: string };
   readonly gemini: { readonly model: string; readonly apiKey: string };
   readonly openaiCompatible: { readonly url: string; readonly model: string; readonly apiKey: string };
@@ -129,7 +136,12 @@ export interface PublicSecretField {
 export interface PublicLibertySettings {
   readonly ai: {
     readonly provider: AiProviderMode;
-    readonly agyAcp: { readonly enabled: boolean; readonly geminiDir: string };
+    readonly agyAcp: {
+      readonly enabled: boolean;
+      readonly geminiDir: string;
+      readonly model: string;
+      readonly thoughtLevel: AgyThoughtLevel;
+    };
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
     readonly openaiCompatible: { readonly url: string; readonly model: string } & PublicSecretField;
@@ -139,9 +151,21 @@ export interface PublicLibertySettings {
     readonly agyInstalled: boolean;
     readonly agyBin: string | null;
     readonly agyAuthReady: boolean;
+    readonly agyModels: readonly AgyModelOption[];
     readonly activeBackends: readonly string[];
   };
 }
+
+const DEFAULT_AGY_MODELS: readonly AgyModelOption[] = [
+  { id: 'gemini-4-neon', name: 'Gemini 4 Neon' },
+  { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon' },
+  { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen' },
+  { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
+  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' },
+  { id: 'gemini-pro-orchestrator-neon', name: 'Orchestrator (Neon)' },
+  { id: 'gemini-pro-orchestrator', name: 'Orchestrator (Carbon)' },
+  { id: 'gemini-pro-orchestrator-argon', name: 'Orchestrator (Argon)' },
+];
 
 export const PERSONA_PRESETS: Readonly<Record<Exclude<PersonaPreset, 'custom'>, { readonly label: string; readonly tone: string; readonly rules: string }>> = {
   cofounder: {
@@ -243,14 +267,10 @@ const DEFAULT_LOCKDOWN: LockdownConfig = {
     },
   ],
   schedules: [
-    { id: 'sched-morning', name: 'Morning Deep Build', presetId: 'focus', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], startTime: '09:00', endTime: '12:00', enabled: true },
-    { id: 'sched-bedtime', name: 'Sleep Wall', presetId: 'bedtime', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], startTime: '23:30', endTime: '07:00', enabled: true },
+    { id: 'sched-morning', name: 'Morning Deep Build', presetId: 'focus', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], startTime: '09:00', endTime: '12:00', enabled: false },
+    { id: 'sched-bedtime', name: 'Sleep Wall', presetId: 'bedtime', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], startTime: '23:30', endTime: '07:00', enabled: false },
   ],
-  history: [
-    { id: 'hist-1', preset: 'focus', startedAt: new Date(Date.now() - 26 * 3_600_000).toISOString(), until: new Date(Date.now() - 24.5 * 3_600_000).toISOString(), minutes: 90, why: 'Template gallery sprint', outcome: 'completed' },
-    { id: 'hist-2', preset: 'writing', startedAt: new Date(Date.now() - 50 * 3_600_000).toISOString(), until: new Date(Date.now() - 49 * 3_600_000).toISOString(), minutes: 60, why: 'Investor update draft', outcome: 'completed' },
-    { id: 'hist-3', preset: 'bedtime', startedAt: new Date(Date.now() - 74 * 3_600_000).toISOString(), until: new Date(Date.now() - 66 * 3_600_000).toISOString(), minutes: 480, why: 'Nightly wind-down', outcome: 'completed' },
-  ],
+  history: [],
 };
 
 function detectAgyBin(env: Readonly<Record<string, string | undefined>>): string | null {
@@ -277,6 +297,8 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
       agyAcp: {
         enabled: true,
         geminiDir: env['LIBERTY_AGY_GEMINI_DIR']?.trim() || '.liberty-acp',
+        model: env['LIBERTY_AGY_MODEL']?.trim() || 'gemini-4-neon',
+        thoughtLevel: parseThoughtLevel(env['LIBERTY_AGY_THOUGHT_LEVEL'], 'high'),
       },
       anthropic: {
         model: env['LIBERTY_ANTHROPIC_MODEL']?.trim() || 'claude-sonnet-4-20250514',
@@ -296,7 +318,7 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
       preset: 'cofounder',
       tone: PERSONA_PRESETS.cofounder.tone,
       rules: PERSONA_PRESETS.cofounder.rules,
-      userProfile: 'Founder building Zitemaker, Minecraft plugins, and Startup initiatives while mastering systems programming deeply.',
+      userProfile: '',
       roomInstructions: {
         today: 'Keep me locked onto at most 3 real needle-movers. Split brain-dumps cleanly into tasks and micro-tasks.',
         space: 'Think like a staff architect and product co-founder: crisp specs, explicit trade-offs in Decisions, and shippable milestones.',
@@ -320,6 +342,7 @@ export interface SettingsStore {
   getLockdownConfig(): LockdownConfig;
   setLockdownConfig(config: Partial<LockdownConfig>): LockdownConfig;
   appendLockHistory(entry: Omit<LockdownHistoryEntry, 'id'>): void;
+  clearLockHistory(): void;
   /** Reconciles open/expired locks against active history rows so early gauntlet releases record `broken_out`. */
   reconcileLockHistory(status: LockdownStatus, nowIso: string): boolean;
   recordLockBreakout(nowIso: string, why?: string): void;
@@ -332,7 +355,17 @@ export interface SettingsStore {
   /** Quarantined tool-less summarizer wired to the configured AI provider, with deterministic local fallback. */
   mirrorSummarizer(): QuarantinedSummarizer;
   personaPrompt(room?: string): string;
-  testBackend(): Promise<{ readonly ok: boolean; readonly provider: string; readonly latencyMs: number; readonly message: string }>;
+  testBackend(): Promise<{
+    readonly ok: boolean;
+    readonly provider: string;
+    readonly latencyMs: number;
+    readonly message: string;
+    readonly availableModels?: readonly AgyModelOption[];
+  }>;
+}
+
+function parseThoughtLevel(raw: unknown, fallback: AgyThoughtLevel): AgyThoughtLevel {
+  return raw === 'low' || raw === 'medium' || raw === 'high' || raw === 'xhigh' ? raw : fallback;
 }
 
 const GEMINI_OPENAI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
@@ -362,6 +395,9 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
 
   let cachedBackends: NonEmpty<ModelBackend> | null = null;
   let cachedNames: readonly string[] = ['local companion'];
+  let warmAgyKey: string | null = null;
+  let warmAgyBackend: ModelBackend | null = null;
+  let discoveredAgyModels: readonly AgyModelOption[] = DEFAULT_AGY_MODELS;
 
   const persist = () => {
     if (!filePath) return;
@@ -376,9 +412,9 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
   const agyInfo = () => {
     const agyBin = detectAgyBin(env);
     const geminiDir = state.ai.agyAcp.geminiDir.trim() || '.liberty-acp';
-    const safeDir = isAbsolute(geminiDir) ? '.liberty-acp' : geminiDir;
-    const authReady = agyBin !== null && existsSync(join(homedir(), safeDir));
-    return { agyInstalled: agyBin !== null, agyBin, agyAuthReady: authReady, geminiDir: safeDir };
+    const absGeminiDir = resolveAgyGeminiDir(geminiDir);
+    const authReady = agyBin !== null && existsSync(absGeminiDir);
+    return { agyInstalled: agyBin !== null, agyBin, agyAuthReady: authReady, geminiDir, absGeminiDir };
   };
 
   const rebuildBackends = (): NonEmpty<ModelBackend> => {
@@ -387,10 +423,32 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
     const agy = agyInfo();
     const { ai } = state;
 
+    const wantsAgy = (ai.provider === 'auto' || ai.provider === 'agy_acp') && ai.agyAcp.enabled && agy.agyBin !== null;
+    const nextAgyKey = wantsAgy && agy.agyBin ? `${agy.agyBin}|${agy.geminiDir}` : null;
+    if (warmAgyBackend && warmAgyKey !== nextAgyKey) {
+      const stale = warmAgyBackend;
+      warmAgyBackend = null;
+      warmAgyKey = null;
+      void stale.dispose?.().catch(() => undefined);
+    }
+
     const pushAgy = () => {
       if (ai.agyAcp.enabled && agy.agyBin) {
-        chain.push(createAgyAcpBackend({ agyBin: agy.agyBin, geminiDir: agy.geminiDir, skipAuthCheck: env['LIBERTY_AGY_SKIP_AUTH_CHECK'] === '1' }));
-        names.push(`agy acp (${agy.agyAuthReady ? agy.geminiDir : 'login needed'})`);
+        if (!warmAgyBackend || warmAgyKey !== nextAgyKey) {
+          warmAgyKey = nextAgyKey;
+          warmAgyBackend = createAgyAcpBackend({
+            agyBin: agy.agyBin,
+            geminiDir: agy.geminiDir,
+            getConfig: () => ({ model: state.ai.agyAcp.model, thoughtLevel: state.ai.agyAcp.thoughtLevel }),
+            onModelsDiscovered: (models) => {
+              if (models.length > 0) discoveredAgyModels = models;
+            },
+            skipAuthCheck: env['LIBERTY_AGY_SKIP_AUTH_CHECK'] === '1',
+          });
+        }
+        chain.push(warmAgyBackend);
+        const label = ai.agyAcp.model.trim() || 'default';
+        names.push(`agy acp · ${label} (${agy.agyAuthReady ? agy.geminiDir : 'login needed'})`);
       }
     };
     const pushAnthropic = () => {
@@ -446,8 +504,12 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         break;
     }
 
-    chain.push(createLocalCompanionBackend());
-    names.push('local companion');
+    // Only use the deterministic offline companion when the user explicitly selected `local`
+    // or has zero real AI providers configured — never silently swallow real provider errors.
+    if (ai.provider === 'local' || chain.length === 0) {
+      chain.push(createLocalCompanionBackend());
+      names.push('local companion');
+    }
     cachedBackends = chain as [ModelBackend, ...ModelBackend[]];
     cachedNames = names;
     return cachedBackends;
@@ -470,6 +532,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         agyInstalled: agy.agyInstalled,
         agyBin: agy.agyBin,
         agyAuthReady: agy.agyAuthReady,
+        agyModels: discoveredAgyModels,
         activeBackends: cachedNames,
       },
     };
@@ -497,11 +560,9 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         const nextAgy = isRecord(ai['agyAcp'])
           ? {
               enabled: bool(ai['agyAcp']['enabled'], nextAi.agyAcp.enabled),
-              geminiDir: (() => {
-                const candidate = text(ai['agyAcp']['geminiDir'], nextAi.agyAcp.geminiDir).trim() || '.liberty-acp';
-                if (isAbsolute(candidate)) throw new TypeError('agyAcp.geminiDir must be a relative directory name');
-                return candidate;
-              })(),
+              geminiDir: text(ai['agyAcp']['geminiDir'], nextAi.agyAcp.geminiDir).trim() || '.liberty-acp',
+              model: text(ai['agyAcp']['model'], nextAi.agyAcp.model).trim() || nextAi.agyAcp.model,
+              thoughtLevel: parseThoughtLevel(ai['agyAcp']['thoughtLevel'], nextAi.agyAcp.thoughtLevel),
             }
           : nextAi.agyAcp;
 
@@ -595,6 +656,17 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         lockdown: {
           ...state.lockdown,
           history: [next, ...state.lockdown.history].slice(0, 40),
+        },
+      };
+      persist();
+    },
+
+    clearLockHistory() {
+      state = {
+        ...state,
+        lockdown: {
+          ...state.lockdown,
+          history: [],
         },
       };
       persist();
@@ -805,18 +877,20 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
       const name = cachedNames[0] ?? 'local companion';
       const agy = agyInfo();
       if (name.startsWith('agy acp')) {
-        if (!agy.agyInstalled) {
+        if (!agy.agyInstalled || !agy.agyBin) {
           return { ok: false, provider: name, latencyMs: Date.now() - started, message: 'agy.exe was not found in %LOCALAPPDATA%\\agy\\bin.' };
         }
-        if (!agy.agyAuthReady) {
-          return {
-            ok: false,
-            provider: name,
-            latencyMs: Date.now() - started,
-            message: `agy.exe is installed, but ~/${agy.geminiDir} has not been signed in yet. Run: agy acp --gemini-dir ${agy.geminiDir} --login`,
-          };
+        const probe = await probeAgyAcp({ agyBin: agy.agyBin, geminiDir: agy.geminiDir });
+        if (probe.availableModels && probe.availableModels.length > 0) {
+          discoveredAgyModels = probe.availableModels;
         }
-        return { ok: true, provider: name, latencyMs: Date.now() - started, message: `agy acp binary and isolated profile (~/${agy.geminiDir}) are ready.` };
+        return {
+          ok: probe.ok,
+          provider: name,
+          latencyMs: probe.latencyMs,
+          message: probe.message,
+          ...(probe.availableModels ? { availableModels: probe.availableModels } : {}),
+        };
       }
       const ok = await active.available().catch(() => false);
       return {

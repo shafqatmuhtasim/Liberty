@@ -1,5 +1,5 @@
 import type { ViewContext } from "@liberty/client";
-import type { SpaceId, StreamRef } from "@liberty/domain";
+import type { ItemId, SpaceId, StreamRef } from "@liberty/domain";
 import { createContext, use, useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { isSceneryId } from "../scenery/images";
@@ -50,6 +50,10 @@ export interface Shell {
   readonly spaceId: SpaceId | null;
   openSpace(id: SpaceId): void;
   closeSpace(): void;
+  /** The track open in Learn, or null for the one in the first slot. */
+  readonly trackId: ItemId<"skill_track"> | null;
+  /** Opens Learn on this track, from anywhere, such as a card in Liber's chat. */
+  openTrack(id: ItemId<"skill_track">): void;
   /** Collapsible left navigation rail. */
   readonly sidebarCollapsed: boolean;
   setSidebarCollapsed(collapsed: boolean): void;
@@ -176,6 +180,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [room, setRoom] = useState<ActiveRoom>(deepLink.room ?? "today");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("brain");
   const [spaceId, setSpaceId] = useState<SpaceId | null>(null);
+  const [trackId, setTrackId] = useState<ItemId<"skill_track"> | null>(null);
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(readSidebarCollapsed);
   const [stream, setStream] = useState<StreamRef>(COMPANION_STREAM);
   // Full-bleed canvas by default: Liber stays tucked away until summoned with Ctrl+L or click.
@@ -289,6 +294,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     closeSpace() {
       setSpaceId(null);
       setExtraContext({});
+    },
+    trackId,
+    openTrack(id) {
+      setTrackId(id);
+      setExtraContext({});
+      setRoom("learn");
     },
     sidebarCollapsed,
     setSidebarCollapsed,

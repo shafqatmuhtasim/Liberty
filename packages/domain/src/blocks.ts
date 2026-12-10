@@ -43,6 +43,10 @@ const optionsSchema: Schema<readonly { name: string; points: readonly string[] }
 );
 const nodesSchema: Schema<readonly { id: string; label: string }[]> = z.array(z.object({ id: nonEmptyText, label: z.string() }).strict());
 const linksSchema: Schema<readonly [string, string][]> = z.array(z.tuple([nonEmptyText, nonEmptyText]));
+const choicesSchema: Schema<readonly { readonly label: string; readonly detail?: string; readonly reply: string }[]> = z
+  .array(z.object({ label: nonEmptyText, detail: z.string().optional(), reply: nonEmptyText }).strict())
+  .min(1)
+  .max(6);
 
 const live = <T extends AnyItem>(items: readonly (T | undefined)[]): T[] =>
   items.filter((i): i is T => i !== undefined && i.lifecycle === 'live');
@@ -119,11 +123,49 @@ function selectMirrorFeed(p: { readonly spaceId: SpaceId | null }, r: ItemReader
   return p.spaceId === null ? [] : selectOne(p.spaceId, r);
 }
 
+/** The Space itself, followed by its live tasks, decisions, and notes for an inline Grok-Bot workspace card. */
+function selectSpaceOverview(p: { readonly spaceId: SpaceId }, r: ItemReader): readonly AnyItem[] {
+  const space = r.get(p.spaceId);
+  if (!space || space.lifecycle !== 'live') return [];
+  return [space, ...live(r.list('task', p.spaceId)), ...live(r.list('decision', p.spaceId)), ...live(r.list('note', p.spaceId))];
+}
+
+/** Today's check-in row (if already logged on `on`). */
+function selectCheckIn(p: { readonly on: IsoDate }, r: ItemReader): readonly AnyItem[] {
+  const found = live(r.list('check_in')).find((c) => c.fields.on === p.on);
+  return found ? [found] : [];
+}
+
+/** Everything a live Daily Brief widget needs: day_plan + priorities + open tasks + habits + today's logs + active tracks. */
+function selectDayBrief(p: { readonly on: IsoDate }, r: ItemReader): readonly AnyItem[] {
+  const plan = live(r.list('day_plan')).find((d) => d.fields.on === p.on);
+  const checkIn = live(r.list('check_in')).find((c) => c.fields.on === p.on);
+  const tasks = live(r.list('task'));
+  const habits = live(r.list('habit'));
+  const logs = live(r.list('habit_log')).filter((l) => l.fields.on === p.on);
+  const tracks = live(r.list('skill_track'));
+  const slots = live(r.list('learn_slots'));
+  const spaces = live(r.list('space'));
+  return [
+    ...(plan ? [plan] : []),
+    ...(checkIn ? [checkIn] : []),
+    ...slots,
+    ...spaces,
+    ...tasks,
+    ...habits,
+    ...logs,
+    ...tracks,
+  ];
+}
+
 export const CORE_BLOCKS = {
   day_timeline: bound({ on: f.date }, selectDayTimeline),
   priority_stack: bound({ on: f.date }, selectPriorityStack),
   task_board: bound({ spaceId: f.ref('space') }, selectTaskBoard),
   task_list: bound({ ids: f.doc(taskIdsSchema) }, selectTaskList),
+  space_overview: bound({ spaceId: f.ref('space') }, selectSpaceOverview),
+  check_in_card: bound({ on: f.date }, selectCheckIn),
+  day_brief: bound({ on: f.date }, selectDayBrief),
   roadmap: bound({ root: f.ref('task') }, selectRoadmap),
   decision: bound({ id: f.ref('decision') }, (p, r) => selectOne(p.id, r)),
   people_notes: bound({ spaceId: f.ref('space') }, selectPeopleNotes),
@@ -139,8 +181,10 @@ export const CORE_BLOCKS = {
   weekly_review: measured({ weekOf: f.date }),
   diagnostic: authored({ track: f.ref('skill_track'), questions: f.doc(questionsSchema) }),
   comparison: authored({ title: f.text, options: f.doc(optionsSchema) }),
-  concept_diagram: authored({ nodes: f.doc(nodesSchema), links: f.doc(linksSchema) }),
+  concept_diagram: authored({ title: f.opt(f.text), nodes: f.doc(nodesSchema), links: f.doc(linksSchema) }),
   first_step: authored({ goal: f.text, step: f.text, minutes: f.number }),
+  action_choices: authored({ prompt: f.text, choices: f.doc(choicesSchema) }),
+  lockdown_card: authored({ preset: f.oneOf('focus', 'writing', 'bedtime'), minutes: f.number, why: f.text }),
   /** Id only; prose hydrates in the UI, never via the model. */
   mirror_ref: authored({ card: f.doc(cardSchema) }),
   /** The user moves it to the composer; nothing sends it. */

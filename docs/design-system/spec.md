@@ -48,7 +48,7 @@ docs/design-system/      this spec
 docs/design/             the studies the look came from, and the final screenshots of the live app
 ```
 
-Stack: React 19.3 with the React Compiler, Vite 8, Tailwind v4, Radix (`radix-ui`) for behaviour, Motion for springs where CSS cannot, Phosphor icons (regular weight, fill for the current item), cmdk for the command bar, TypeScript 7 strict. Versions are pinned. Say why when you add a dependency.
+Stack: React 19.3 with the React Compiler, Vite 8, Tailwind v4, Radix (`radix-ui`) for behaviour, Motion for springs where CSS cannot, custom drawn Liberty icons (`ICONS.md`, 55 icons + 16 solid twins exported from `@liberty/ds`), cmdk for the command bar, TypeScript 7 strict. Versions are pinned. Say why when you add a dependency.
 
 ## 2. Tokens
 
@@ -56,7 +56,7 @@ Read `tokens.css`. Rules that hold across it:
 
 - `@theme static`, with every stock palette, size, radius, easing and weight reset first, so nothing leaks in. Every `--color-*` stays on one line because `contrast.mjs` parses the file.
 - Three tiers: primitives (`zinc`, `terra`, `emerald`, `obsidian`, `ember`, OKLCH, no meaning), semantic (`ink`, `raised`, `accent`, `line`: what a surface or ink is for) and component (`primary-*`, `meter-*`, `knob-*`, `shadow-*`).
-- Surfaces are a ladder: `rail` (the sidebar and the page behind the frame, `#FAFAFA`), `canvas` (the framed page, `#FCFCFC`, also `surface`), `raised` (white card), `sunken` (pale inset), `drawer`. Ink steps are `ink`, `ink-2`, `ink-3` (muted, must pass 4.5:1 on every surface it sits on), `ink-4` (decorative strokes only, never text) and `ink-art` (words over a painted scene). `control-line` outlines a resting control at 3:1.
+- Surfaces are a ladder: `rail` (the sidebar and the page behind the frame, `#FAFAFA`), `canvas` (the framed page, `#FCFCFC`, also `surface`), `raised` (white card), `sunken` (pale inset), `drawer`. Ink steps are `ink`, `ink-2`, `ink-3` (muted, must pass 4.5:1 on every surface it sits on), `ink-4` (decorative strokes only, never text), `ink-art` (words over a painted scene) and `ink-photo` (white type over a light-ink photograph, fixed so Lockdown never darkens it). `control-line` outlines a resting control at 3:1.
 - Elevation is a hairline first and a whisper of lift second: `shadow-raised`, `-lifted`, `-floating`, `-frame`, with named shapes for controls (`-primary`, `-well`, `-knob`, `-slot`). Nothing blurs wider than 30px. In Lockdown a lift is an outline and a tight black drop, never a glow.
 - Radii are concentric: outer radius is inner radius plus the padding between. 6 a key, 8 a nav row, 12 a row or field, 14 a proposal, 16 a card, 18 a bubble or composer, 22 a drawer or sheet, 28 the frame. Buttons, pills, checks and thumbs are round.
 - Type scale is tokens: `text-micro` 11 to `text-lead` 17, the headings, the room titles (`text-title-sm` to `text-hero`, in Inter at 500) and the counters (`text-counter` 13, `text-counter-xl` 136 at weight 200). Spacing is Tailwind's 4px scale. The monogram sizes are `--size-monogram-*`.

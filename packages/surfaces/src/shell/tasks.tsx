@@ -1,13 +1,12 @@
 import { useItem } from "@liberty/client";
-import { Button, Check, Field, IconButton, SpaceOrb, cn } from "@liberty/ds";
+import { ArchiveIcon, Button, Check, ClockIcon, Field, IconButton, PinIcon, ShieldAlertIcon, SpaceMark, cn } from "@liberty/ds";
 import type { Item, SpaceId } from "@liberty/domain";
 import { archive, create, edit } from "@liberty/domain";
-import { ArchiveIcon, HourglassSimpleIcon, PushPinIcon, ShieldWarningIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "./actions";
 import { Sep, Tag } from "./parts";
-import { orbOf } from "./space-look";
+import { spaceHue, spaceIcon } from "./space-look";
 import { localDay } from "./time";
 
 export type Task = Item<"task">;
@@ -26,7 +25,7 @@ function SpaceMeta({ spaceId }: { spaceId: SpaceId }) {
   if (!space) return null;
   return (
     <>
-      <SpaceOrb space={orbOf(space)} size="xs" />
+      <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
       <span>{space.fields.name}</span>
     </>
   );
@@ -43,7 +42,11 @@ export interface TaskRowProps {
   readonly sizable?: boolean;
 }
 
-/** One task: a check, what it is, where it lives and when, and at the end a pin and a way to archive it. */
+/**
+ * One task as a flat row straight on its ground: a check, what it is, where it lives and when, and at the end a pin
+ * and a way to archive it. Rows are divided by hairlines and each fades its own sunken fill in under the pointer.
+ * Put them in a list with `-mx-2` so the text lines up with the section head while the fill reaches past it.
+ */
 export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable = false }: TaskRowProps) {
   const commit = useCommit();
   const done = task.fields.state === "done";
@@ -57,7 +60,10 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable
   const micro = task.fields.size === "micro";
   if (micro) meta.push(<span key="micro">Small task</span>);
   return (
-    <li data-done={done} className="arrive flex min-h-15 items-center gap-3.5 border-t border-line py-3 ps-4.5 pe-2.5 first:border-t-0 max-sheet:gap-3 max-sheet:ps-3.5">
+    <li
+      data-done={done}
+      className="arrive flex min-h-12 items-center gap-3 border-t border-line py-2 ps-2 pe-1 transition-[background-color] duration-hover ease-out first:border-t-0 hover-fine:bg-sunken"
+    >
       <Check
         label={`Mark done: ${title}`}
         checked={done}
@@ -66,22 +72,22 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable
         }}
       />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-body font-medium wrap-break-word", done && "text-ink-3")}>{title}</p>
+        <p className={cn("text-label font-medium wrap-break-word", done ? "text-ink-3" : "text-ink")}>{title}</p>
         {meta.length > 0 || outside ? (
-          <p className="mt-0.75 flex flex-wrap items-center gap-x-1.75 gap-y-0.5 text-label text-ink-2">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.75 gap-y-0.5 text-caption text-ink-3">
             {meta.flatMap((piece, index) => (index === 0 ? [piece] : [<Sep key={`sep-${String(index)}`} />, piece]))}
-            {outside ? <Tag icon={<ShieldWarningIcon size={12} />}>From outside</Tag> : null}
+            {outside ? <Tag icon={<ShieldAlertIcon size={13} />}>From outside</Tag> : null}
           </p>
         ) : null}
       </div>
       {onPin && !done ? (
-        <IconButton label={pinned ? `Unpin “${title}” from today` : `Pin “${title}” to today`} pressed={pinned} icon={<PushPinIcon weight={pinned ? "fill" : "regular"} />} onClick={onPin} />
+        <IconButton label={pinned ? `Unpin “${title}” from today` : `Pin “${title}” to today`} pressed={pinned} icon={<PinIcon filled={pinned} />} onClick={onPin} />
       ) : null}
       {sizable && !done ? (
         <IconButton
           label={micro ? `Make “${title}” a regular task` : `Mark “${title}” as a small task`}
           pressed={micro}
-          icon={<HourglassSimpleIcon weight={micro ? "fill" : "regular"} />}
+          icon={<ClockIcon />}
           onClick={() => {
             void commit(micro ? `“${title}” is a regular task again` : `“${title}” is in While you wait`, edit(task, { size: micro ? "normal" : "micro" }));
           }}
@@ -98,14 +104,14 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable
   );
 }
 
-/** A one-line form that adds a real task, in a space or loose. */
+/** A one-line form that adds a real task, in a space or loose: an inline row under a hairline, no box round it. */
 export function TaskAdd({ spaceId, placeholder = "Add a task", sizable = false }: { spaceId: SpaceId | null; placeholder?: string; sizable?: boolean }) {
   const commit = useCommit();
   const [text, setText] = useState("");
   const [micro, setMicro] = useState(false);
   return (
     <form
-      className="flex items-center gap-2 border-t border-line px-3.5 py-3"
+      className="flex items-center gap-2 border-t border-line ps-2 pe-1 pt-3"
       onSubmit={(event) => {
         event.preventDefault();
         const title = text.trim();
@@ -128,7 +134,7 @@ export function TaskAdd({ spaceId, placeholder = "Add a task", sizable = false }
         <IconButton
           label="Small task, for While you wait"
           pressed={micro}
-          icon={<HourglassSimpleIcon weight={micro ? "fill" : "regular"} />}
+          icon={<ClockIcon />}
           onClick={() => {
             setMicro(!micro);
           }}

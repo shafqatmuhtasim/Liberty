@@ -53,7 +53,7 @@ function Live() {
 function Working() {
   return (
     <div className="grid gap-8 sm:grid-cols-2">
-      <Cell label="Collapsed: the petals bloom and Thinking shimmers">
+      <Cell label="Collapsed: Thinking… shimmers">
         <Thought status="working" steps={stepsAt(1)} />
       </Cell>
       <Cell label="Open: the light moves to the step under way">
@@ -68,7 +68,7 @@ export function ThoughtPage() {
     <>
       <Section
         title="Working"
-        note="While Liber works the pill holds its blooming avatar and a shimmering word. Press it at any time for the steps: done ones are ticked, the one under way has the terracotta dot, the rest wait."
+        note="While Liber works it is one quiet line over a hairline, with a shimmering word. Press it at any time for the steps: done ones are ticked, the one under way has the terracotta dot, the rest wait."
         code={`<Thought status="working" steps={steps} />
 <Thought status="working" steps={steps} reveal="open" />`}
       >
@@ -82,7 +82,7 @@ export function ThoughtPage() {
 
       <Section
         title="Completed"
-        note="The shimmer stops, the avatar rests, and the pill says how long it took and in how many steps. It still opens. With no steps there is nothing to open, so it is a plain line."
+        note="The shimmer stops and the line says how long it took and in how many steps. It still opens. With no steps there is nothing to open, so it is a plain line."
         code={`<Thought seconds={4} steps={steps} />
 <Thought seconds={4} steps={steps} reveal="open" />
 <Thought seconds={2} />`}
@@ -104,7 +104,7 @@ export function ThoughtPage() {
 
       <Section
         title="Live"
-        note="Replay a run. The steps open while it works and fold away when it is done, unless you have pressed the pill yourself: then your choice holds."
+        note="Replay a run. The steps open while it works and fold away when it is done, unless you have pressed the line yourself: then your choice holds. Toggle it mid-flight and it turns back from where it is."
         code={`<Thought status="working" steps={steps} reveal="while-working" />
 <Thought seconds={3} steps={steps} reveal="while-working" />`}
       >

@@ -1,10 +1,8 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, Card, ChipButton, Field, Segmented, Textarea, cn } from "@liberty/ds";
+import { ArrowLeftIcon, Button, Card, ChipButton, Field, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
 import type { IsoDate, MetricName, MetricSeries } from "@liberty/domain";
 import { create, edit, instantFromMs } from "@liberty/domain";
-import { ArrowLeftIcon, ArrowsClockwiseIcon, BatteryMediumIcon, BedIcon, CheckCircleIcon, MoonStarsIcon, SmileyIcon, SparkleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState } from "react";
-import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
 import { SectionHead, Sep, Tally } from "../shell/parts";
@@ -102,10 +100,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 px-5 py-4 max-sheet:px-3.5">
-          <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
-            <BatteryMediumIcon size={15} aria-hidden="true" className="text-ink-3" />
-            Energy
-          </span>
+          <span className="text-label font-medium text-ink">Energy</span>
           <Segmented
             label="Energy today"
             value={shown.energy ?? ""}
@@ -118,7 +113,6 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
 
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 border-t border-line px-5 py-4 max-sheet:px-3.5">
           <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
-            <SmileyIcon size={15} aria-hidden="true" className="text-ink-3" />
             Mood
             <span className="font-regular text-ink-3">{shown.mood === null ? "· optional" : `· ${moodWord(shown.mood)}`}</span>
           </span>
@@ -146,7 +140,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3.5 max-sheet:px-3.5">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 max-sheet:px-3.5">
           <p className="min-w-0 flex-1 text-label text-ink-3">
             {checkIn ? (dirty ? "Unsaved changes" : "Saved for today") : "Not logged today"}
           </p>
@@ -267,7 +261,7 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
             </ChipButton>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3.5 max-sheet:px-3.5">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 max-sheet:px-3.5">
           <p className="min-w-0 flex-1 text-label text-ink-3 tabular-nums">
             {nights.length > 0
               ? `Last logged: ${nights
@@ -279,7 +273,7 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
                   .join(" · ")}`
               : "No recent logs"}
           </p>
-          <Button type="submit" variant="secondary" size="sm" icon={<BedIcon />} disabled={!ready}>
+          <Button type="submit" variant="secondary" size="sm" disabled={!ready}>
             Log sleep
           </Button>
         </div>
@@ -291,7 +285,6 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
 interface TrendSpec {
   readonly name: MetricName;
   readonly title: string;
-  readonly icon: ReactNode;
   /** The figure for the week, and its unit. */
   readonly readout: (series: MetricSeries) => { readonly value: string; readonly unit: string } | null;
   /** Where the week sits against its mark, 0 to 100, and that in words. */
@@ -305,7 +298,6 @@ const TRENDS: readonly TrendSpec[] = [
   {
     name: "tasks_done",
     title: "Tasks done",
-    icon: <CheckCircleIcon size={14} />,
     readout: (series) => ({ value: String(Math.round(total(series))), unit: "this week" }),
     gauge: (series) => {
       const active = values(series).filter((value) => value > 0).length;
@@ -317,7 +309,6 @@ const TRENDS: readonly TrendSpec[] = [
   {
     name: "habit_hit_rate",
     title: "Habit hit rate",
-    icon: <ArrowsClockwiseIcon size={14} />,
     readout: (series) => {
       const hit = average(series);
       return hit === null ? null : { value: String(Math.round(hit * 100)), unit: "%" };
@@ -332,7 +323,6 @@ const TRENDS: readonly TrendSpec[] = [
   {
     name: "sleep_hours",
     title: "Sleep",
-    icon: <MoonStarsIcon size={14} />,
     readout: (series) => {
       const avg = average(series);
       return avg === null ? null : { value: avg.toFixed(1), unit: "h avg" };
@@ -347,7 +337,6 @@ const TRENDS: readonly TrendSpec[] = [
   {
     name: "mood",
     title: "Mood",
-    icon: <SmileyIcon size={14} />,
     readout: (series) => {
       const avg = average(series);
       return avg === null ? null : { value: avg.toFixed(1), unit: "of 5" };
@@ -369,14 +358,9 @@ function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSerie
   const points = series?.points ?? [];
   const lastIndex = points.length - 1;
   return (
-    <li className="flex items-center gap-5 border-t border-line px-5 py-4 first:border-t-0 max-sheet:px-3.5">
+    <li className="flex items-center gap-5 border-t border-line px-2 py-3.5 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-caption font-medium text-ink-3">
-          <span aria-hidden="true" className="inline-grid">
-            {spec.icon}
-          </span>
-          {spec.title}
-        </p>
+        <p className="text-caption font-medium text-ink-3">{spec.title}</p>
         <p className="mt-1 flex items-baseline gap-1">
           <span className="text-title-sm font-medium tracking-tight text-ink tabular-nums">{readout ? readout.value : loading ? "…" : "—"}</span>
           {readout ? <span className="text-caption text-ink-3">{readout.unit}</span> : null}
@@ -434,7 +418,7 @@ function Figure({ value, words }: { value: string; words: string }) {
 function BriefStrip({ brief }: { brief: DailyBrief }) {
   const { lockdown } = brief;
   return (
-    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line bg-wash px-5 py-3 text-label text-ink-3 tabular-nums max-sheet:px-3.5">
+    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-line pt-3 text-label text-ink-3 tabular-nums">
       <Figure value={String(brief.priorities.length)} words={brief.priorities.length === 1 ? "priority" : "priorities"} />
       <Sep />
       <Figure value={String(brief.inbox.now)} words="in Now" />
@@ -454,7 +438,7 @@ function BriefStrip({ brief }: { brief: DailyBrief }) {
   );
 }
 
-/** The server's brief for the day: one headline, then the real counts under it. Morning looks ahead, evening looks back. */
+/** The server's brief for the day, straight on the canvas: one headline, then the real counts under a hairline. Morning looks ahead, evening looks back. */
 function DailyBriefCard({ nonce }: { nonce: number }) {
   const [side, setSide] = useState<BriefSide>(() => (new Date().getHours() < 15 ? "morning" : "evening"));
   const { brief, loading, failed } = useDailyBrief(side, nonce);
@@ -470,12 +454,12 @@ function DailyBriefCard({ nonce }: { nonce: number }) {
           }}
         />
       </SectionHead>
-      <Card padding="none" clip>
-        <p aria-live="polite" className={cn("px-5 py-4 text-body text-pretty max-sheet:px-3.5", brief ? "text-ink" : "text-ink-3")}>
+      <div className="flex flex-col gap-3">
+        <p aria-live="polite" className={cn("max-w-180 text-body text-pretty", brief ? "text-ink" : "text-ink-3")}>
           {brief ? brief.headline : loading ? "Loading brief…" : failed ? "Server offline. No brief right now." : "No brief yet."}
         </p>
         {brief ? <BriefStrip brief={brief} /> : null}
-      </Card>
+      </div>
     </section>
   );
 }
@@ -500,7 +484,7 @@ export function ReviewView({ onBack }: { onBack: () => void }) {
         <Button
           variant="secondary"
           size="sm"
-          icon={<SparkleIcon />}
+          icon={<SparkIcon />}
           onClick={() => {
             ask(EVENING_WRAP);
           }}
@@ -522,13 +506,11 @@ export function ReviewView({ onBack }: { onBack: () => void }) {
         </div>
         <section aria-label="Last 7 days">
           <SectionHead title="Last 7 days">{failed ? <Tally>Offline</Tally> : null}</SectionHead>
-          <Card padding="none" clip>
-            <ul aria-label="This week" className="flex flex-col">
-              {TRENDS.map((spec) => (
-                <Trend key={spec.name} spec={spec} series={series[spec.name]} loading={loading} />
-              ))}
-            </ul>
-          </Card>
+          <ul aria-label="This week" className="-mx-2 flex flex-col">
+            {TRENDS.map((spec) => (
+              <Trend key={spec.name} spec={spec} series={series[spec.name]} loading={loading} />
+            ))}
+          </ul>
         </section>
       </div>
     </div>

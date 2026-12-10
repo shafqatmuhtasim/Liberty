@@ -35,7 +35,7 @@ export function Lamp({ on }: { on: boolean }) {
 /** A pane of smoked glass on the night ridge: the material every Lockdown instrument sits in. */
 export function Panel({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className={cn("min-w-0 overflow-hidden rounded-xl bg-glass-strong shadow-floating backdrop-blur-veil", className)}>
+    <section aria-label={label} className={cn("min-w-0 overflow-hidden rounded-sm bg-glass-strong shadow-floating backdrop-blur-veil", className)}>
       {children}
     </section>
   );

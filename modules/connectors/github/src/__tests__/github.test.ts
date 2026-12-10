@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectorContext, SpaceId } from '@liberty/module-sdk';
 import { contract, GITHUB_TAGS, urgencyRules } from '../contract';
-import { server, STARTER_CURSOR } from '../server';
+import { server, UNCONFIGURED_CURSOR } from '../server';
 
 const connector = server.connectors.github;
 
@@ -30,19 +30,11 @@ describe('contract', () => {
 });
 
 describe('sync without a token', () => {
-  it('hands out two stable starter cards once, then nothing', async () => {
+  it('returns zero fake cards until credentials are configured', async () => {
     const first = await connector.sync(ctx(), null);
-    expect(first.cursor).toBe(STARTER_CURSOR);
-    expect(first.deltas.map((d) => d.externalId)).toEqual(['starter:vaultshop:ci:142', 'starter:zitemaker-templates:review:57']);
-    expect(first.deltas.map((d) => d.routeKey)).toEqual(['studio/vaultshop', 'studio/zitemaker-templates']);
-    const ci = first.deltas[0];
-    expect(ci?.facts.tags).toContain(GITHUB_TAGS.ciFailed);
-    expect(ci?.facts.awaitingMe).toBe(true);
-    expect(String(ci?.raw)).toBe('[external text]');
-
-    const again = await connector.sync(ctx(), null);
-    expect(again.deltas.map((d) => [d.externalId, d.revision])).toEqual(first.deltas.map((d) => [d.externalId, d.revision]));
-    expect((await connector.sync(ctx(), STARTER_CURSOR)).deltas).toEqual([]);
+    expect(first.cursor).toBe(UNCONFIGURED_CURSOR);
+    expect(first.deltas).toEqual([]);
+    expect((await connector.sync(ctx(), UNCONFIGURED_CURSOR)).deltas).toEqual([]);
   });
 });
 

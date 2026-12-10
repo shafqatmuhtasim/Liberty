@@ -1,4 +1,4 @@
-import { IconContext } from "@phosphor-icons/react";
+import { IconScale } from "../icons/glyph";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ComponentProps, KeyboardEvent, ReactNode } from "react";
 import { cn } from "../lib/cn";
@@ -157,7 +157,7 @@ export function Tabs({ label, items, value, onValueChange, trailing, variant = "
   const geometry = bar ? ({ "--tab-x": `${String(bar.x)}px`, "--tab-w": String(bar.w) } as CSSProperties) : undefined;
 
   return (
-    <div className={cn("flex min-w-0 items-center gap-3", underline ? "h-11" : "h-9", underline && rule && "shadow-rule-bottom", className)} {...props}>
+    <div className={cn("flex min-w-0 items-center gap-3", underline ? "h-10" : "h-9", underline && rule && "shadow-rule-bottom", className)} {...props}>
       <div
         ref={strip}
         role="tablist"
@@ -171,7 +171,7 @@ export function Tabs({ label, items, value, onValueChange, trailing, variant = "
         style={geometry}
         className={cn("relative flex h-full min-w-0 flex-1 scroll-fade-x", underline ? "items-stretch gap-1" : "items-center gap-0.5")}
       >
-        <IconContext.Provider value={{ size: underline ? 16 : 15, weight: "regular" }}>
+        <IconScale size={underline ? 16 : 15}>
           {items.map((item) => {
             const open = item.id === value;
             return (
@@ -193,8 +193,8 @@ export function Tabs({ label, items, value, onValueChange, trailing, variant = "
                 className={cn(
                   "group/tab relative inline-flex shrink-0 items-center gap-2 font-medium whitespace-nowrap focus-visible:-outline-offset-2",
                   underline
-                    ? "h-full rounded-xs px-2.5 text-body-sm text-ink-3 transition-[color] duration-hover ease-out hover-fine:text-ink data-[state=active]:text-ink"
-                    : "h-7.5 rounded-full px-3 text-label text-ink-2 detent hover-fine:bg-wash hover-fine:text-ink data-[state=active]:bg-raised data-[state=active]:text-ink data-[state=active]:shadow-raised data-[state=active]:hover-fine:bg-raised",
+                    ? "h-full rounded-2xs px-2.5 text-label text-ink-3 transition-[color] duration-hover ease-out hover-fine:text-ink data-[state=active]:text-ink"
+                    : "h-7.5 rounded-full px-3 text-label text-ink-2 detent hover-fine:bg-wash hover-fine:text-ink data-[state=active]:bg-raised data-[state=active]:text-ink data-[state=active]:shadow-hairline data-[state=active]:hover-fine:bg-raised",
                 )}
               >
                 {item.icon ? (
@@ -220,7 +220,7 @@ export function Tabs({ label, items, value, onValueChange, trailing, variant = "
               </button>
             );
           })}
-        </IconContext.Provider>
+        </IconScale>
         {underline && bar ? (
           <span
             aria-hidden="true"

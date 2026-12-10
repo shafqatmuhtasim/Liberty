@@ -1,28 +1,17 @@
 import { useCardViews, useCards, useItem, useLiberty } from "@liberty/client";
-import { Button, Card, SpaceOrb, cn, toast } from "@liberty/ds";
-import type { DotVariant } from "@liberty/ds";
+import { Button, CalendarIcon, Card, GlobeIcon, PlugIcon, PlusIcon, SpaceMark, SparkIcon, TrashIcon, cn, toast } from "@liberty/ds";
+import type { DotVariant, IconProps } from "@liberty/ds";
 import type { CardMeta, CardView, SpaceId, Urgency } from "@liberty/domain";
 import { create, unsealExternalText } from "@liberty/domain";
-import {
-  ArrowBendDownRightIcon,
-  CalendarBlankIcon,
-  CheckSquareOffsetIcon,
-  DiscordLogoIcon,
-  EnvelopeSimpleIcon,
-  EraserIcon,
-  FunnelSimpleIcon,
-  GithubLogoIcon,
-  GlobeSimpleIcon,
-  PlugIcon,
-} from "@phosphor-icons/react";
-import type { Icon } from "@phosphor-icons/react";
+import { DiscordLogoIcon, GithubLogoIcon, GoogleLogoIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
+import type { ComponentType } from "react";
 import { useCommit } from "./actions";
 import { useShell } from "./context";
 import { InertText } from "./inert-text";
 import { Sep, Tag } from "./parts";
 import type { TagTone } from "./parts";
-import { orbOf } from "./space-look";
+import { spaceHue, spaceIcon } from "./space-look";
 import { hhmm, localDay } from "./time";
 import { valueWords } from "./words";
 
@@ -36,16 +25,17 @@ export type Signal = CardMeta & Partial<Pick<CardView, "sender" | "subject" | "s
 
 export interface SourceLook {
   readonly name: string;
-  readonly icon: Icon;
+  /** A drawn icon, or the connector's own official mark (GitHub, Discord, Google). */
+  readonly icon: ComponentType<Pick<IconProps, "size" | "className">>;
 }
 
 /** The connectors the surfaces know by sight, by their canonical id. */
 export const SOURCE_META: Readonly<Record<"github" | "zitemaker" | "discord" | "gcal" | "gmail", SourceLook>> = {
   github: { name: "GitHub", icon: GithubLogoIcon },
-  zitemaker: { name: "Zitemaker", icon: GlobeSimpleIcon },
+  zitemaker: { name: "Zitemaker", icon: GlobeIcon },
   discord: { name: "Discord", icon: DiscordLogoIcon },
-  gcal: { name: "Google Calendar", icon: CalendarBlankIcon },
-  gmail: { name: "Gmail", icon: EnvelopeSimpleIcon },
+  gcal: { name: "Google Calendar", icon: GoogleLogoIcon },
+  gmail: { name: "Gmail", icon: GoogleLogoIcon },
 };
 
 const MATCH: readonly { readonly match: RegExp; readonly id: keyof typeof SOURCE_META }[] = [
@@ -101,12 +91,12 @@ export function useSignals(spaceId?: SpaceId | null): readonly Signal[] {
 const TASK_TITLE_MAX = 140;
 const CONFIRM_MS = 3200;
 
-function SpaceMark({ spaceId }: { spaceId: SpaceId }) {
+function SpaceTag({ spaceId }: { spaceId: SpaceId }) {
   const space = useItem(spaceId);
   if (!space) return null;
   return (
     <span className="inline-flex items-center gap-1.5">
-      <SpaceOrb space={orbOf(space)} size="xs" />
+      <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
       {space.fields.name}
     </span>
   );
@@ -185,14 +175,14 @@ export function SignalActions({ card, className }: { card: Signal; className?: s
   const { pull, pulling, makeTask, forget, confirming } = useSignalActions(card);
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      <Button variant="secondary" size="sm" loading={pulling} icon={<ArrowBendDownRightIcon />} onClick={pull}>
+      <Button variant="secondary" size="sm" loading={pulling} icon={<SparkIcon />} onClick={pull}>
         Pull into Liber
       </Button>
-      <Button variant="ghost" size="sm" icon={<CheckSquareOffsetIcon />} onClick={makeTask}>
+      <Button variant="ghost" size="sm" icon={<PlusIcon />} onClick={makeTask}>
         Make task
       </Button>
       <span className="flex-1" />
-      <Button variant={confirming ? "danger" : "ghost"} size="sm" icon={<EraserIcon />} onClick={forget}>
+      <Button variant={confirming ? "danger" : "ghost"} size="sm" icon={<TrashIcon />} onClick={forget}>
         {confirming ? "Confirm forget" : "Forget"}
       </Button>
     </div>
@@ -215,20 +205,20 @@ export function SignalCard({ card, inSpace = false }: { card: Signal; inSpace?: 
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-label text-ink-2">
             <Tag tone={urgency.tone}>{urgency.label}</Tag>
             <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-              <SourceIcon size={15} aria-hidden="true" />
+              <SourceIcon size={16} />
               {source.name}
             </span>
             {card.spaceId && !inSpace ? (
               <>
                 <Sep />
-                <SpaceMark spaceId={card.spaceId} />
+                <SpaceTag spaceId={card.spaceId} />
               </>
             ) : null}
             {card.event ? (
               <>
                 <Sep />
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <CalendarBlankIcon size={13} aria-hidden="true" />
+                  <CalendarIcon size={14} />
                   {spanWords(card.event)}
                 </span>
               </>
@@ -245,8 +235,7 @@ export function SignalCard({ card, inSpace = false }: { card: Signal; inSpace?: 
           )}
           {card.summary ? <InertText text={card.summary} source="Summary" /> : null}
 
-          <p className="flex items-center gap-1.5 text-caption text-ink-3">
-            <FunnelSimpleIcon size={12} aria-hidden="true" />
+          <p className="text-caption text-ink-3">
             {card.rule ? (
               <span>
                 Rule: <span className="font-medium text-ink-2">{card.rule}</span>

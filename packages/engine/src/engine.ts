@@ -16,6 +16,7 @@ import type {
   SessionId,
   SourceRef,
   SpaceId,
+  StateVersion,
   StreamRef,
   TurnId,
   Urgency,
@@ -417,6 +418,8 @@ export interface LibertyEngine extends Engine {
     rulesFor: (connector: ConnectorId) => readonly UrgencyRule[],
     at?: Instant,
   ): Promise<{ readonly checked: number; readonly updated: number }>;
+  /** Wipes all user items, chat history, mirror cards, proposals, and aggregates and forces connected clients to reset. */
+  resetWorkspace(): Promise<{ readonly version: StateVersion }>;
   close(): Promise<void>;
 }
 
@@ -508,6 +511,17 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
           }
         }
         return { checked: rows.length, updated };
+      }),
+    resetWorkspace: () =>
+      store.mutate(async (tx) => {
+        await tx.rows(
+          `TRUNCATE derives, session_reads, turns, proposals, command_log, ledger_active, ledger_tombstone,
+                    sessions, mirror_raw, mirror_cards, mirror_suppressions, connector_state, items,
+                    change_feed, trigger_fire, outbox, lockdown_relay, day_aggregates, lockdown_replica CASCADE`,
+        );
+        await tx.rows('UPDATE state_clock SET version = $1, feed_floor = $1', [tx.next]);
+        await tx.rows("SELECT pg_notify('liberty_changes', $1)", [String(tx.next)]);
+        return { version: tx.next };
       }),
     close: () => store.close(),
   };

@@ -147,7 +147,7 @@ export function SceneryTitle({ title, subtitle, as: Heading = "h1", className, .
       <Heading
         className={cn(
           "text-title-lg font-medium text-ink @max-scenery-narrow:text-title",
-          "group-data-[ink=light]/scenery:text-ink-inverse group-data-[ink=light]/scenery:glow-title",
+          "group-data-[ink=light]/scenery:text-ink-photo group-data-[ink=light]/scenery:glow-title",
         )}
       >
         {title}
@@ -156,7 +156,7 @@ export function SceneryTitle({ title, subtitle, as: Heading = "h1", className, .
         <p
           className={cn(
             "mt-2 max-w-105 text-body text-ink-art",
-            "group-data-[ink=light]/scenery:text-ink-inverse/92 group-data-[ink=light]/scenery:glow-subtitle",
+            "group-data-[ink=light]/scenery:text-ink-photo/92 group-data-[ink=light]/scenery:glow-subtitle",
           )}
         >
           {subtitle}

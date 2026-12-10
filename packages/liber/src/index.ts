@@ -10,5 +10,5 @@ export type { OpenAICompatibleOptions } from './openai';
 export { createOpenAICompatibleBackend, openAICompatibleOptionsFromEnv } from './openai';
 export type { AnthropicOptions } from './anthropic';
 export { createAnthropicBackend } from './anthropic';
-export type { AgyAcpOptions } from './agy-acp';
-export { agyAcpOptionsFromEnv, createAgyAcpBackend } from './agy-acp';
+export type { AgyAcpOptions, AgyAcpProbeResult, AgyModelOption, AgyThoughtLevel } from './agy-acp';
+export { agyAcpOptionsFromEnv, createAgyAcpBackend, probeAgyAcp, resolveAgyGeminiDir } from './agy-acp';

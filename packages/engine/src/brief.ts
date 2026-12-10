@@ -19,6 +19,10 @@ const titleOf = (item: AnyItem): string => {
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const OPEN_TASK = "kind = 'task' AND lifecycle = 'live' AND fields ->> 'state' IN ('todo', 'doing')";
+const clipLine = (raw: string, max = 160): string => {
+  const first = raw.replace(/\s+/g, ' ').trim();
+  return first.length > max ? `${first.slice(0, max - 1)}…` : first;
+};
 
 function topTask(tasks: readonly AnyItem[]): AnyItem | undefined {
   const due = (t: AnyItem) => shown(t, 'due') || '9999-12-31';
@@ -27,7 +31,9 @@ function topTask(tasks: readonly AnyItem[]): AnyItem | undefined {
 
 /**
  * Deterministic: built only from committed rows, ordered by stable keys, no clock reads, so the same
- * state_version yields the same bytes. The 5-line Life Pulse comes first, then this stream's items.
+ * state_version yields the same bytes. Gives Liber full situational awareness upfront (Life Pulse,
+ * Spaces with exact IDs, latest Day Plan priorities, Habits, Schedule, Learn tracks, Long-Term Memories,
+ * and open stream tasks) so it never wastes tool calls discovering basic workspace structure.
  */
 export async function compileBrief(sql: Sql, stream: StreamRef, at: number): Promise<ModelText> {
   const checkIns = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'check_in' AND lifecycle = 'live' ORDER BY fields ->> 'on' DESC, id DESC LIMIT 3`)).map(toItem);
@@ -44,6 +50,19 @@ export async function compileBrief(sql: Sql, stream: StreamRef, at: number): Pro
   const [lock] = await sql.rows<{ status: LockdownStatus }>('SELECT status FROM lockdown_replica');
   const spaces = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'space' AND lifecycle = 'live' ORDER BY id`)).map(toItem);
   const tasks = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE ${OPEN_TASK} ORDER BY id`)).map(toItem);
+  const [latestPlan] = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'day_plan' AND lifecycle = 'live' ORDER BY fields ->> 'on' DESC, id DESC LIMIT 1`)).map(toItem);
+  const habits = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'habit' AND lifecycle = 'live' ORDER BY id LIMIT 12`)).map(toItem);
+  const events = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'event' AND lifecycle = 'live' ORDER BY fields ->> 'start' DESC, id DESC LIMIT 8`)).map(toItem);
+  const tracks = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'skill_track' AND lifecycle = 'live' ORDER BY id LIMIT 6`)).map(toItem);
+  const [learnSlots] = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'learn_slots' AND lifecycle = 'live' ORDER BY id LIMIT 1`)).map(toItem);
+  const memories = (
+    await sql.rows<ItemRow>(
+      `SELECT ${ITEM_COLUMNS} FROM items
+       WHERE kind = 'note' AND lifecycle = 'live'
+         AND (fields ->> 'title' LIKE 'Memory ·%' OR fields ->> 'title' LIKE 'Memory:%')
+       ORDER BY id DESC LIMIT 20`,
+    )
+  ).map(toItem);
 
   const energy = checkIns.length === 0 ? 'no check-ins' : checkIns.map((c) => `${shown(c, 'on')} ${shown(c, 'energy')}`).join(', ');
   const pulse = [
@@ -57,9 +76,77 @@ export async function compileBrief(sql: Sql, stream: StreamRef, at: number): Pro
   ];
   while (pulse.length < 5) pulse.push('—');
 
+  const lines: string[] = [`# Brief @ v${at}`, '## Life Pulse', ...pulse.map((l, i) => `${i + 1}. ${l}`)];
+
+  if (spaces.length === 0 && tasks.length === 0 && tracks.length === 0) {
+    lines.push(
+      '## Workspace State',
+      '- Fresh empty workspace (0 spaces, 0 tasks). If the user is getting started, guide a crisp 60-second setup to create their real Spaces and today’s 1–3 priorities.',
+    );
+  } else {
+    lines.push('## Spaces');
+    if (spaces.length === 0) {
+      lines.push('- none yet');
+    } else {
+      for (const s of [...spaces].sort((a, b) => titleOf(a).localeCompare(titleOf(b)) || byId(a, b))) {
+        const openCount = tasks.filter((t) => t.spaceId === s.id).length;
+        const bodyNote = clipLine(shown(s, 'body'), 100);
+        lines.push(`- ${titleOf(s)} (id: ${s.id} · ${openCount} open${bodyNote ? ` · ${bodyNote}` : ''})`);
+      }
+    }
+  }
+
+  if (latestPlan && latestPlan.kind === 'day_plan') {
+    const taskMap = new Map(tasks.map((t) => [t.id, t]));
+    const pinned = latestPlan.fields.priorities.map((pid, idx) => {
+      const t = taskMap.get(pid);
+      return `${idx + 1}. ${t ? `${titleOf(t)} [${shown(t, 'state')}]` : pid} (id: ${pid})`;
+    });
+    lines.push(`## Latest Day Plan (${shown(latestPlan, 'on')})`, ...pinned);
+  }
+
   const spaceId = stream.stream === 'companion' ? null : stream.spaceId;
   const inStream = (spaceId === null ? tasks : tasks.filter((t) => t.spaceId === spaceId))
-    .map((t) => `- task ${t.id} [${shown(t, 'state')}] ${titleOf(t)}${shown(t, 'due') ? ` (due ${shown(t, 'due')})` : ''}${t.needsReview ? ' (needs review)' : ''}`);
+    .slice(0, 40)
+    .map((t) => `- task ${t.id} [${shown(t, 'state')}${shown(t, 'size') === 'micro' ? ', micro' : ''}] ${titleOf(t)}${shown(t, 'due') ? ` (due ${shown(t, 'due')})` : ''}${t.needsReview ? ' (needs review)' : ''}`);
+  lines.push('## Open in this stream', ...(inStream.length > 0 ? inStream : ['- nothing open']));
 
-  return modelText([`# Brief @ v${at}`, '## Life Pulse', ...pulse.map((l, i) => `${i + 1}. ${l}`), '## Open in this stream', ...(inStream.length > 0 ? inStream : ['- nothing open'])].join('\n'));
+  if (habits.length > 0) {
+    lines.push(
+      '## Habits',
+      ...habits.map((h) => `- habit ${h.id} [${shown(h, 'direction')} · ${shown(h, 'perWeek')}/wk] ${titleOf(h)}`),
+    );
+  }
+
+  if (events.length > 0) {
+    lines.push(
+      '## Scheduled Blocks',
+      ...events.map((e) => `- event ${e.id} ${shown(e, 'start')} (${shown(e, 'minutes')}m, ${shown(e, 'flex')}) ${titleOf(e)}`),
+    );
+  }
+
+  if (tracks.length > 0 || learnSlots) {
+    lines.push('## Learn Tracks');
+    if (learnSlots && learnSlots.kind === 'learn_slots') {
+      lines.push(`- learn_slots (id: ${learnSlots.id}) first=${learnSlots.fields.first ?? 'null'} second=${learnSlots.fields.second ?? 'null'}`);
+    } else {
+      lines.push('- learn_slots: none yet (create one when adding a track)');
+    }
+    for (const tr of tracks) {
+      if (tr.kind !== 'skill_track') continue;
+      const subs = tr.fields.graph.subskills.map((s) => `${s.id}:${s.name}`).join(', ');
+      lines.push(`- track ${tr.id} [${shown(tr, 'phase')}] ${titleOf(tr)} — subskills: ${subs}`);
+    }
+  }
+
+  if (memories.length > 0) {
+    lines.push('## Long-Term Memory (durable facts & patterns)');
+    for (const m of memories) {
+      const topic = titleOf(m).replace(/^Memory\s*[·:]\s*/i, '');
+      const body = clipLine(shown(m, 'body'), 200);
+      lines.push(`- [${topic}] (note ${m.id}): ${body || '(empty)'}`);
+    }
+  }
+
+  return modelText(lines.join('\n'));
 }

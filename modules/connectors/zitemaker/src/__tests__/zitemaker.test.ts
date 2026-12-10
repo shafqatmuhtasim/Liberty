@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectorContext, SpaceId } from '@liberty/module-sdk';
 import { contract, urgencyRules } from '../contract';
-import { familyOf, server, STARTER_CURSOR } from '../server';
+import { familyOf, server, UNCONFIGURED_CURSOR } from '../server';
 
 const connector = server.connectors.zitemaker;
 
@@ -31,16 +31,11 @@ describe('contract', () => {
 });
 
 describe('sync without credentials', () => {
-  it('hands out an urgent checkout ticket and a Pro upgrade, once', async () => {
+  it('returns zero fake tickets until URL and API key are configured', async () => {
     const first = await connector.sync(ctx({ ZITEMAKER_API_URL: 'https://api.zitemaker.test' }), null);
-    expect(first.deltas.map((d) => [d.externalId, d.routeKey])).toEqual([
-      ['support:starter-ticket-checkout', 'support'],
-      ['billing:starter-sub-northside', 'billing'],
-    ]);
-    expect(first.deltas[0]?.facts).toMatchObject({ awaitingMe: true, senderLists: ['client'] });
-    expect(first.deltas[0]?.facts.tags).toEqual(['support', 'support_ticket_created', 'priority_urgent']);
-    expect(first.deltas[1]?.facts.tags).toContain('subscription_upgraded');
-    expect((await connector.sync(ctx(), STARTER_CURSOR)).deltas).toEqual([]);
+    expect(first.cursor).toBe(UNCONFIGURED_CURSOR);
+    expect(first.deltas).toEqual([]);
+    expect((await connector.sync(ctx(), UNCONFIGURED_CURSOR)).deltas).toEqual([]);
   });
 });
 

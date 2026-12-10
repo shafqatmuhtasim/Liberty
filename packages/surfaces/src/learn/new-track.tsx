@@ -1,7 +1,6 @@
-import { Button, Field, Popover } from "@liberty/ds";
+import { Button, Field, PlusIcon, Popover, SparkIcon } from "@liberty/ds";
 import type { ItemId, SubskillId } from "@liberty/domain";
 import { claimSlot, create, isSkillGraph, parseSkillGraph } from "@liberty/domain";
-import { ChatCircleDotsIcon, PlusIcon, TreeStructureIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
@@ -36,11 +35,13 @@ interface NewTrackProps {
   readonly slots: Slots | undefined;
   /** How the opener looks: primary on an empty room, secondary in a header. */
   readonly variant?: "primary" | "secondary" | "ghost";
+  /** Which edge of the opener the form lines up with. */
+  readonly align?: "start" | "end";
   onCreated(id: ItemId<"skill_track">): void;
 }
 
 /** A starter track in one form: a goal and four subskills already wired as a small graph, or Liber maps a full one. */
-export function NewTrack({ slots, variant = "secondary", onCreated }: NewTrackProps) {
+export function NewTrack({ slots, variant = "secondary", align = "end", onCreated }: NewTrackProps) {
   const commit = useCommit();
   const { ask } = useShell();
   const [open, setOpen] = useState(false);
@@ -69,7 +70,7 @@ export function NewTrack({ slots, variant = "secondary", onCreated }: NewTrackPr
     <Popover
       label="New learning track"
       size="md"
-      align="end"
+      align={align}
       open={open}
       onOpenChange={(next) => {
         if (next) setOpen(true);
@@ -112,11 +113,8 @@ export function NewTrack({ slots, variant = "secondary", onCreated }: NewTrackPr
           }}
           className="w-full"
         />
-        <div className="flex flex-col gap-2 rounded-md bg-sunken p-3 shadow-hairline">
-          <p className="flex items-center gap-1.5 text-caption font-medium text-ink-2">
-            <TreeStructureIcon size={14} aria-hidden="true" />
-            Starter subskills
-          </p>
+        <div className="flex flex-col gap-2 border-t border-line pt-3">
+          <p className="text-caption font-medium text-ink-2">Starter subskills</p>
           <div className="grid grid-cols-2 gap-2 max-sheet:grid-cols-1">
             {STARTER.map((slot, index) => (
               <Field
@@ -136,12 +134,12 @@ export function NewTrack({ slots, variant = "secondary", onCreated }: NewTrackPr
           </div>
           <p className="text-caption text-pretty text-ink-3">Foundations feed the core idea, which feeds applying it.</p>
         </div>
-        <Button type="submit" variant="primary" size="sm" icon={<PlusIcon />} disabled={!ready}>
+        <Button type="submit" variant="primary" size="sm" disabled={!ready}>
           Create track
         </Button>
       </form>
       <div className="mt-1.5 border-t border-line px-1.5 pt-2.5 pb-1">
-        <Button variant="ghost" size="sm" icon={<ChatCircleDotsIcon />} onClick={architect}>
+        <Button variant="ghost" size="sm" icon={<SparkIcon />} onClick={architect}>
           {aim ? "Have Liber build the full graph" : "Ask Liber to suggest a track"}
         </Button>
       </div>

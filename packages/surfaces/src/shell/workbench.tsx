@@ -1,10 +1,10 @@
-import { Card, Tabs, cn } from "@liberty/ds";
+import { ArrowLeftIcon, Card, IconButton, Tabs, Tooltip, cn } from "@liberty/ds";
 import type { TabItem } from "@liberty/ds";
 import type { ReactNode } from "react";
 
 /*
  * The workbench: the plain, full-bleed frame of the rooms you work in (Spaces, Learn, Inbox, Settings). No picture,
- * no banner: a crisp header that stays put while you scroll, a row of tabs on its floor, and a wide body. The scenic
+ * no banner: a slim toolbar that stays put while you scroll, the page's modes as pills under it, and a wide body. The scenic
  * rooms (Today, Lockdown) keep their RoomHeader and RoomBody instead.
  */
 
@@ -27,39 +27,62 @@ export interface WorkbenchTabs {
 
 export interface WorkbenchHeaderProps {
   readonly title: string;
-  /** Before the title: a space's orb, or an icon tile. */
-  readonly leading?: ReactNode;
-  /** A quiet line under the title. */
-  readonly subtitle?: ReactNode;
-  /** Small pills right after the title, such as a state or a count. */
+  /** The room's outline icon before the title, drawn at 16px in quiet ink. Never a tile. */
+  readonly icon?: ReactNode;
+  /** In place of the icon, drawn as given: a space's own mark at xs. */
+  readonly mark?: ReactNode;
+  /** A back arrow at the very start, for a page inside a room. */
+  readonly back?: { readonly label: string; readonly onClick: () => void };
+  /** Sets the icon and title in a quiet chip: for one thing you have open (a space, a track), not a room. */
+  readonly chip?: boolean;
+  /** Right after the title: a caret that switches to a sibling, such as another track. */
+  readonly menu?: ReactNode;
+  /** Muted, after a dot: a count you would act on, such as "3 now". Leave it out when it is zero. */
   readonly meta?: ReactNode;
-  /** At the end of the top row: the primary action, Ask Liber, the sync pill. */
+  /** At the end of the row: quiet icon buttons, then at most one labelled primary. */
   readonly actions?: ReactNode;
-  /** A tab row on the header's floor. */
+  /** The page's modes, as pills on a second row. */
   readonly tabs?: WorkbenchTabs;
   readonly className?: string;
 }
 
 /**
- * The head of a workbench: an optional orb or icon tile, the title in Inter at 500, its meta and a quiet subtitle,
- * the actions at the end, and on its floor the room's tabs with the ink bar resting on the hairline. It is frosted
- * glass and sticks to the top of the room, so the tabs are always one move away however far you have scrolled. The
- * floor runs edge to edge; the contents keep the workbench's measure.
+ * The head of a workbench: a 56px toolbar level with the sidebar's top row, not a title band. The room's outline
+ * icon and its name at body size, a muted count after a dot, quiet actions at the end, and the page's modes as pills
+ * on a second row. The page's own heading lives in the body, so nothing up here competes with it. It is frosted glass
+ * and sticks to the top, so the modes are always one move away.
  */
-export function WorkbenchHeader({ title, leading, subtitle, meta, actions, tabs, className }: WorkbenchHeaderProps) {
+export function WorkbenchHeader({ title, icon, mark, back, chip = false, menu, meta, actions, tabs, className }: WorkbenchHeaderProps) {
+  const name = (
+    <>
+      {mark ? (
+        <span aria-hidden="true" className="inline-grid shrink-0">
+          {mark}
+        </span>
+      ) : icon ? (
+        <span aria-hidden="true" className="inline-grid shrink-0 text-ink-3 [&_svg]:size-4">
+          {icon}
+        </span>
+      ) : null}
+      <h1 className="min-w-0 truncate text-label font-medium text-ink">{title}</h1>
+    </>
+  );
   return (
     <header className={cn("sticky top-0 z-10 shrink-0 bg-glass shadow-rule-bottom backdrop-blur-glass", className)}>
       <div className="mx-auto w-full max-w-workbench px-8 @max-room-narrow/horizon:px-4">
-        <div className={cn("flex min-h-17 items-center gap-3.5 pt-4.5", tabs ? "pb-2" : "pb-4.5")}>
-          {leading ? <span className="grid shrink-0 place-items-center">{leading}</span> : null}
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-              <h1 className="min-w-0 truncate text-title-sm font-medium tracking-tight text-ink">{title}</h1>
-              {meta ? <div className="flex shrink-0 items-center gap-1.5">{meta}</div> : null}
-            </div>
-            {subtitle ? <p className="mt-1 truncate text-label text-ink-3">{subtitle}</p> : null}
+        <div className="flex h-14 items-center gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {back ? <IconButton label={back.label} icon={<ArrowLeftIcon />} onClick={back.onClick} className="-ms-2.5" /> : null}
+            {chip ? <span className="flex h-8 min-w-0 items-center gap-2 rounded-full bg-wash ps-2 pe-3">{name}</span> : name}
+            {menu}
+            {meta ? (
+              <p className="flex shrink-0 items-center gap-2 text-label text-ink-3 tabular-nums">
+                <span aria-hidden="true">·</span>
+                {meta}
+              </p>
+            ) : null}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-2 max-sheet:hidden">{actions}</div> : null}
+          {actions ? <div className="flex shrink-0 items-center gap-1.5 max-sheet:hidden">{actions}</div> : null}
         </div>
         {tabs ? (
           <Tabs
@@ -67,14 +90,23 @@ export function WorkbenchHeader({ title, leading, subtitle, meta, actions, tabs,
             items={tabs.items}
             value={tabs.value}
             onValueChange={tabs.onValueChange}
-            rule={false}
-            className="-ms-2.5"
+            variant="pill"
+            className="-ms-1 mb-2.5"
             {...(tabs.trailing ? { trailing: tabs.trailing } : {})}
             {...(tabs.id ? { id: tabs.id } : {})}
           />
         ) : null}
       </div>
     </header>
+  );
+}
+
+/** A quiet icon-only action for a workbench header, named by its tooltip. */
+export function HeaderAction({ label, icon, pressed, onClick }: { label: string; icon: ReactNode; pressed?: boolean; onClick: () => void }) {
+  return (
+    <Tooltip label={label} side="bottom">
+      <IconButton label={label} icon={icon} shape="square" onClick={onClick} {...(pressed === undefined ? {} : { pressed })} />
+    </Tooltip>
   );
 }
 

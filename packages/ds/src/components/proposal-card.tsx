@@ -30,8 +30,8 @@ export interface ProposalCardProps
   onUndo: () => void;
 }
 
-/** Concentric with the card's content; a number because layout animation corrects a corner only when it is set in style. Mirrors --radius-md. */
-const RADIUS = 14;
+/** Concentric with the card's content; a number because layout animation corrects a corner only when it is set in style. Mirrors --radius-xs. */
+const RADIUS = 8;
 
 /**
  * Something Liber found that you may want, with a primary and a ghost answer. Answer it and the card does not
@@ -66,7 +66,7 @@ export function ProposalCard({
         style={{ borderRadius: RADIUS }}
         className={cn(
           "arrive relative min-w-0 transition-[background-color] duration-receipt ease-out",
-          open ? "bg-raised shadow-floating" : "bg-rail text-label text-ink-2 shadow-hairline",
+          open ? "bg-raised shadow-raised" : "bg-rail text-label text-ink-2 shadow-hairline",
           className,
         )}
         {...props}
@@ -82,7 +82,7 @@ export function ProposalCard({
               </p>
               <p className="mt-2 mb-2.5 text-body font-medium text-ink">{title}</p>
               {detail ? (
-                <p className="mb-3 flex items-center gap-2 rounded-sm bg-rail px-2.5 py-2 text-label text-ink-2 shadow-hairline">
+                <p className="mb-3 flex items-center gap-2 rounded-2xs bg-rail px-2.5 py-2 text-label text-ink-2 shadow-hairline">
                   <span aria-hidden="true" className="inline-grid size-4 shrink-0 place-items-center rounded-2xs bg-accent-soft text-accent-text">
                     <PlusIcon size={10} weight="bold" />
                   </span>

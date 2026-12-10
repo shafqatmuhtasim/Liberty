@@ -2,8 +2,8 @@ import { useItems } from "@liberty/client";
 import { toast } from "@liberty/ds";
 import type { Item, ItemId, Priorities } from "@liberty/domain";
 import { archive, create, edit } from "@liberty/domain";
-import { useCommit } from "../shell/actions";
-import { localDay } from "../shell/time";
+import { useCommit } from "./actions";
+import { localDay } from "./time";
 
 export const MAX_PRIORITIES = 3;
 

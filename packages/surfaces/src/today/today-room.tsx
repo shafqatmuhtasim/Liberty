@@ -1,10 +1,10 @@
 import { useItems } from "@liberty/client";
-import { Dot, Pill } from "@liberty/ds";
-import { HeartbeatIcon, SparkleIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, Dot, Pill, SparkIcon } from "@liberty/ds";
 import { useEffect, useState } from "react";
 import { useShell } from "../shell/context";
 import { RoomBody } from "../shell/parts";
 import { localDay } from "../shell/time";
+import { CleanStart } from "./clean-start";
 import { CommandCenter } from "./command-center";
 import { TodayHeader } from "./header";
 import { ReviewView } from "./review";
@@ -24,6 +24,10 @@ export function TodayRoom() {
   const [view, setView] = useState<TodayView>("today");
   const today = localDay();
   const checkedIn = useItems("check_in").some((item) => item.fields.on === today);
+  // A workspace with no Space and no task yet gets the first-day canvas instead of empty sections.
+  const spaces = useItems("space");
+  const tasks = useItems("task");
+  const fresh = spaces.length === 0 && tasks.length === 0;
 
   useEffect(() => {
     setViewContext({ tab: view === "review" ? "Check-in" : null });
@@ -33,11 +37,12 @@ export function TodayRoom() {
     <>
       <TodayHeader
         actions={
+          fresh ? null : (
           <>
             <Pill
               as="button"
               variant="glass"
-              leading={<SparkleIcon size={15} />}
+              leading={<SparkIcon size={15} />}
               onClick={() => {
                 ask(PLAN_DAY);
               }}
@@ -48,7 +53,7 @@ export function TodayRoom() {
               as="button"
               variant="glass"
               aria-pressed={view === "review"}
-              leading={<HeartbeatIcon size={15} weight={view === "review" ? "fill" : "regular"} />}
+              leading={<CheckCircleIcon size={15} filled={view === "review"} />}
               onClick={() => {
                 setView((last) => (last === "review" ? "today" : "review"));
               }}
@@ -59,11 +64,14 @@ export function TodayRoom() {
               </span>
             </Pill>
           </>
+          )
         }
       />
       <RoomBody>
         <div key={view} className="arrive pt-2">
-          {view === "today" ? (
+          {fresh ? (
+            <CleanStart />
+          ) : view === "today" ? (
             <CommandCenter />
           ) : (
             <ReviewView

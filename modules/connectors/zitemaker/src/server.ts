@@ -8,7 +8,7 @@ const ID = 'zitemaker' as ConnectorId;
 const MAX_PAGES = 5;
 /** Webhooks older than this are refused, so a captured request cannot be replayed later. */
 const MAX_SKEW_MS = 5 * 60_000;
-export const STARTER_CURSOR = 'starter:1';
+export const UNCONFIGURED_CURSOR = 'unconfigured';
 
 export interface ZitemakerConfig {
   /** Family (`support`, `orders`, `billing`, `ops`) → Space. `*` routes every family. */
@@ -84,36 +84,14 @@ export function eventDelta(e: ZitemakerEvent): ExternalDelta {
   };
 }
 
-export const STARTER_DELTAS: readonly ExternalDelta[] = [
-  eventDelta({
-    id: 'starter-1',
-    type: 'support.ticket.created',
-    ref: 'starter-ticket-checkout',
-    created_at: '2026-12-08T08:12:00Z',
-    title: 'Checkout button does nothing on my store',
-    body: 'Since this morning, customers on lumenbakery.zitemaker.site click Checkout and nothing happens. We have lost at least 6 orders already. This is our busiest week, please help ASAP.',
-    priority: 'urgent',
-    customer: { name: 'Ava Brooks', email: 'ava@lumenbakery.com', plan: 'pro' },
-  }),
-  eventDelta({
-    id: 'starter-1',
-    type: 'subscription.upgraded',
-    ref: 'starter-sub-northside',
-    created_at: '2026-12-08T07:40:00Z',
-    title: 'Northside Cycles upgraded to Pro (annual)',
-    body: 'Northside Cycles moved from Starter to Pro on the annual plan at $192 a year. Their store has 340 products and the custom domain northsidecycles.com.',
-    customer: { name: 'Northside Cycles', email: 'owner@northsidecycles.com', plan: 'pro' },
-  }),
-];
-
 const isEvent = (v: unknown): v is ZitemakerEvent =>
   isRecord(v) && typeof v['id'] === 'string' && typeof v['type'] === 'string' && typeof v['title'] === 'string' && typeof v['created_at'] === 'string';
 
 export async function sync(ctx: ConnectorContext, cursor: string | null): Promise<{ readonly deltas: readonly ExternalDelta[]; readonly cursor: string }> {
   const [base, key] = await Promise.all([optionalSecret(ctx, 'ZITEMAKER_API_URL'), optionalSecret(ctx, 'ZITEMAKER_API_KEY')]);
-  if (base === '' || key === '') return { deltas: cursor === STARTER_CURSOR ? [] : STARTER_DELTAS, cursor: STARTER_CURSOR };
+  if (base === '' || key === '') return { deltas: [], cursor: 'unconfigured' };
   const deltas: ExternalDelta[] = [];
-  let after = cursor && cursor !== STARTER_CURSOR ? cursor : null;
+  let after = cursor && cursor !== UNCONFIGURED_CURSOR ? cursor : null;
   for (let page = 0; page < MAX_PAGES; page++) {
     const params = new URLSearchParams({ limit: '100' });
     if (after) params.set('after', after);

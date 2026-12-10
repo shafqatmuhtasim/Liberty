@@ -1,5 +1,4 @@
 import { Button, Dot, Textarea } from "@liberty/ds";
-import { ArrowRightIcon, NotePencilIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { InertText } from "../shell/inert-text";
@@ -17,7 +16,6 @@ function SeeAll({ onClick, children }: { onClick: () => void; children: ReactNod
   return (
     <Button variant="ghost" size="xs" onClick={onClick}>
       {children}
-      <ArrowRightIcon size={13} aria-hidden="true" />
     </Button>
   );
 }
@@ -54,7 +52,6 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
           <Button
             variant="ghost"
             size="xs"
-            icon={<NotePencilIcon />}
             onClick={() => {
               setDraft(body.brief);
             }}
@@ -101,7 +98,9 @@ function SignalLine({ signal }: { signal: Signal }) {
   const Glyph = source.icon;
   return (
     <li className="flex items-start gap-3 border-t border-line px-4.5 py-3 first:border-t-0">
-      <Glyph size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-3" />
+      <span className="mt-0.5 inline-grid shrink-0 text-ink-3">
+        <Glyph size={16} />
+      </span>
       <span className="min-w-0 flex-1">
         {signal.subject ? (
           <InertText variant="line" text={signal.subject} source={`Subject, from ${source.name}`} className="text-body-sm font-medium text-ink" />

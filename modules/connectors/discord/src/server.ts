@@ -6,7 +6,7 @@ import { urgencyRules } from './contract';
 const ID = 'discord' as ConnectorId;
 const API = 'https://discord.com/api/v10';
 const FIRST_SYNC_LIMIT = 20;
-export const STARTER_CURSOR = 'starter:1';
+export const UNCONFIGURED_CURSOR = 'unconfigured';
 
 export interface DiscordConfig {
   /** Channel name (no `#`, any case) → Space. */
@@ -82,27 +82,6 @@ function delta(d: DeltaInput): ExternalDelta {
   };
 }
 
-export const STARTER_DELTAS: readonly ExternalDelta[] = [
-  delta({
-    externalId: 'starter:minecraft-dev:1',
-    revision: 'starter-1',
-    channel: 'minecraft-dev',
-    sender: 'Theo',
-    text: '@you the 1.21.4 build crashes on startup with the new chunk loader (NullPointerException in ChunkCache.load). Can you look before the 8pm playtest? Stack trace is pinned in the thread.',
-    mentionsMe: true,
-    everyone: false,
-  }),
-  delta({
-    externalId: 'starter:startup:1',
-    revision: 'starter-1',
-    channel: 'startup',
-    sender: 'Priya',
-    text: 'Landing page v2 preview is live on staging. The pricing section now shows the annual discount. Feedback welcome before Thursday.',
-    mentionsMe: false,
-    everyone: false,
-  }),
-];
-
 interface Message {
   readonly id: string;
   readonly content: string;
@@ -127,7 +106,7 @@ export function messageDelta(channel: { readonly id: string; readonly name: stri
 
 /** `{ channelId: lastMessageId }`, so each channel resumes where it stopped. */
 function afterOf(cursor: string | null): Record<string, string> {
-  if (!cursor || cursor === STARTER_CURSOR) return {};
+  if (!cursor || cursor === UNCONFIGURED_CURSOR) return {};
   try {
     const parsed: unknown = JSON.parse(cursor);
     return isRecord(parsed) ? Object.fromEntries(Object.entries(parsed).filter((e): e is [string, string] => typeof e[1] === 'string')) : {};
@@ -141,7 +120,7 @@ const newer = (a: string, b: string) => (a.length !== b.length ? a.length > b.le
 
 export async function sync(ctx: ConnectorContext, cursor: string | null): Promise<{ readonly deltas: readonly ExternalDelta[]; readonly cursor: string }> {
   const token = await optionalSecret(ctx, 'DISCORD_BOT_TOKEN');
-  if (token === '') return { deltas: cursor === STARTER_CURSOR ? [] : STARTER_DELTAS, cursor: STARTER_CURSOR };
+  if (token === '') return { deltas: [], cursor: 'unconfigured' };
   const config = configOf(ctx.config);
   const channelIds = [...new Set([...(config.channels ?? []), ...(await optionalSecret(ctx, 'DISCORD_CHANNEL_IDS')).split(',').map((s) => s.trim())])].filter((s) => s !== '');
   const userId = config.userId ?? (await optionalSecret(ctx, 'DISCORD_USER_ID'));

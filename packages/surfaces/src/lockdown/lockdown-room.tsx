@@ -1,6 +1,5 @@
 import { useLockdownStatus } from "@liberty/client";
-import { Button, Dot, Pill } from "@liberty/ds";
-import { ArrowLeftIcon, LockSimpleIcon, PlugsIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, Button, Dot, LockdownIcon, Pill, PlugIcon } from "@liberty/ds";
 import { useEffect, useState } from "react";
 import { SyncPill } from "../shell/chrome";
 import { useShell } from "../shell/context";
@@ -15,7 +14,7 @@ import { GauntletPreview } from "./gauntlet-preview";
 import { HistoryTab } from "./history";
 import { Lamp } from "./instrument";
 import { PresetsTab } from "./preset-editor";
-import { presetsFrom } from "./presets";
+import { presetsFrom } from "../shell/lock-presets";
 import { SchedulesTab } from "./schedules";
 
 type LockdownView = "control" | "presets" | "schedules" | "history";
@@ -29,17 +28,39 @@ const VIEW_NAME: Readonly<Record<LockdownView, string>> = {
 
 const PAGES: readonly Exclude<LockdownView, "control">[] = ["presets", "schedules", "history"];
 
-/** Who is holding the line: the guard on your PC, the server's stand-in while developing, or nobody because the PC is away. */
+const ADMIN_HINT = "Enable the Admin guard in the tray for OS blocking.";
+
+/** How Lockdown holds: the OS blocks for it, the guard only rehearses (dry-run), or a timer on this side alone. */
+function holdLine({ enforcing = false, guardConnected }: SystemStatus["lockdown"]): string {
+  if (enforcing) return "OS blocking";
+  return guardConnected ? "Dry-run" : "Local timer";
+}
+
+/** Who is holding the line: the guard enforcing on your PC, the guard in dry-run, the server's stand-in, or nobody because the PC is away. */
 function GuardPill({ offline, system }: { offline: boolean; system: SystemStatus | null }) {
   if (offline) {
     return (
-      <Pill variant="glass" leading={<PlugsIcon size={14} />}>
+      <Pill variant="glass" leading={<PlugIcon size={15} />}>
         <span className="text-ink-2">PC offline</span>
       </Pill>
     );
   }
   if (system === null) return null;
-  const { mode, guardConnected, guardDevice } = system.lockdown;
+  const { mode, guardConnected, guardDevice, enforcing = false } = system.lockdown;
+  if (enforcing) {
+    return (
+      <Pill variant="glass" leading={<Dot variant="positive" />} {...(guardDevice ? { title: guardDevice } : {})}>
+        <span className="text-ink-2">Enforcing</span>
+      </Pill>
+    );
+  }
+  if (guardConnected) {
+    return (
+      <Pill variant="glass" leading={<span aria-hidden="true" className="inline-block size-1.75 shrink-0 rounded-full bg-ink-3" />} title={ADMIN_HINT}>
+        <span className="text-ink-2">Dry-run</span>
+      </Pill>
+    );
+  }
   if (mode === "simulate") {
     return (
       <Pill variant="glass" leading={<Dot variant="accent" />}>
@@ -48,11 +69,8 @@ function GuardPill({ offline, system }: { offline: boolean; system: SystemStatus
     );
   }
   return (
-    <Pill variant="glass" leading={<Dot variant={guardConnected ? "positive" : "attention"} />}>
-      <span className="text-ink-2">
-        {guardConnected ? "Guard connected" : "Guard offline"}
-        {guardConnected && guardDevice ? <span className="text-ink-3"> · {guardDevice}</span> : null}
-      </span>
+    <Pill variant="glass" leading={<Dot variant="attention" />}>
+      <span className="text-ink-2">Guard offline</span>
     </Pill>
   );
 }
@@ -88,12 +106,20 @@ export function LockdownRoom() {
   return (
     <section aria-label="Lockdown" className="relative mx-auto flex min-h-full w-full max-w-room flex-col px-12 pb-9 @max-room-narrow/horizon:px-5 max-sheet:pb-56">
       <div className="flex h-14 shrink-0 items-center gap-2.5">
-        <Pill variant="glass" leading={<LockSimpleIcon size={15} weight={locked ? "fill" : "regular"} />}>
+        <Pill variant="glass" leading={<LockdownIcon size={15} filled={locked !== null} />}>
           <h1 className="font-medium text-ink">Lockdown</h1>
         </Pill>
-        <span className="flex items-center gap-2 ps-1.5 text-caption text-ink-3 @max-room-narrow/horizon:hidden">
+        <span className="flex min-w-0 items-center gap-2 ps-1.5 text-caption text-ink-3 @max-room-narrow/horizon:hidden">
           <Lamp on={locked !== null} />
-          {locked ? "Locked in" : offline ? "PC offline" : "Open"}
+          <span className="shrink-0">{locked ? "Locked in" : offline ? "PC offline" : "Open"}</span>
+          {system && !offline ? (
+            <>
+              <Sep />
+              <span className="min-w-0 truncate" {...(system.lockdown.enforcing ? {} : { title: ADMIN_HINT })}>
+                {holdLine(system.lockdown)}
+              </span>
+            </>
+          ) : null}
         </span>
         <span className="flex-1" />
         <nav aria-label="Lockdown pages" className="flex items-center gap-0.5 @max-room-narrow/horizon:hidden">

@@ -1,6 +1,5 @@
 import { useLockdownStatus } from "@liberty/client";
 import { Button, Toaster, TooltipProvider, cn, useSheet } from "@liberty/ds";
-import { CompassIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { InboxRoom } from "./inbox/inbox-room";
@@ -26,7 +25,7 @@ export function NotYetRoom() {
   const { go } = useShell();
   return (
     <RoomBody>
-      <Empty icon={<CompassIcon />} title="Not open yet" line="This room comes in a later build. Everything you need today is on the rail.">
+      <Empty title="Not open yet" line="This room comes in a later build. Everything you need today is on the rail.">
         <Button
           variant="secondary"
           size="sm"
@@ -76,14 +75,10 @@ function Screen() {
   return (
     <div data-app="liberty" data-mode={dark ? "lockdown" : undefined} className="fixed inset-0 isolate overflow-hidden bg-rail text-ink">
       {dark ? <Night /> : null}
-      <div className="flex h-dvh py-2.5 pe-2.5 max-sheet:p-0">
+      {/* Flush, edge to edge: the rail (zinc-50) and the room (zinc-25) meet at one hairline. Nothing floats. */}
+      <div className="flex h-dvh">
         <Sidebar presence={presence} />
-        <main
-          className={cn(
-            "relative flex min-w-0 flex-1 overflow-hidden rounded-3xl shadow-frame max-sheet:rounded-none max-sheet:shadow-none",
-            dark ? "bg-transparent" : "bg-canvas",
-          )}
-        >
+        <main className={cn("relative flex min-w-0 flex-1 overflow-hidden shadow-flush max-sheet:shadow-none", dark ? "bg-transparent" : "bg-canvas")}>
           {/* The room: every pixel the frame can spare, scrolling on its own. A workbench can fill it exactly instead. */}
           <div key={`${room}:${spaceId ?? ""}`} className="scenery-in @container/horizon flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet">
             <RoomScreen />

@@ -91,6 +91,7 @@ const (
 
 	mfString         = 0x00000000
 	mfGrayed         = 0x00000001
+	mfChecked        = 0x00000008
 	mfSeparator      = 0x00000800
 	tpmRightButton   = 0x0002
 	tpmBottomAlign   = 0x0020
@@ -106,13 +107,17 @@ const (
 
 	hotkeyIDCapture  = 1
 
-	cmdOpenLiberty   = 1001
-	cmdQuickCapture  = 1002
-	cmdLockFocus     = 1003
-	cmdLockWriting   = 1004
-	cmdOpenLockdown  = 1005
-	cmdOpenInbox     = 1006
-	cmdQuit          = 1099
+	cmdOpenLiberty      = 1001
+	cmdQuickCapture     = 1002
+	cmdLockFocus        = 1003
+	cmdLockWriting      = 1004
+	cmdOpenLockdown     = 1005
+	cmdOpenInbox        = 1006
+	cmdElevateGuard     = 1007
+	cmdInstallShortcuts = 1008
+	cmdToggleAutoStart  = 1009
+	cmdInstallHooks     = 1010
+	cmdQuit             = 1099
 )
 
 type wndClassExW struct {
@@ -197,9 +202,15 @@ type TrayConfig struct {
 	Device    string
 	Token     string
 	// Hotkey selects the global quick-capture chord: "alt+space" (default), "ctrl+shift+space", or "off".
-	Hotkey string
-	OnQuit func()
-	Logf   func(format string, args ...any)
+	Hotkey             string
+	QuitLabel          string
+	OnQuit             func()
+	OnElevateGuard     func() error
+	OnInstallShortcuts func() error
+	OnToggleAutoStart  func() (bool, error)
+	IsAutoStart        func() bool
+	OnInstallHooks     func() error
+	Logf               func(format string, args ...any)
 }
 
 type trayRuntime struct {
@@ -324,7 +335,10 @@ func (rt *trayRuntime) runMessageLoop(ctx context.Context, readyCh chan<- uintpt
 		activeTrayMu.Unlock()
 	}()
 
-	rt.hIcon = createDotIcon(0x2A, 0x2A, 0x2F, 0xF5, 0xF5, 0xF7)
+	rt.hIcon = LoadAppIcon(16)
+	if rt.hIcon == 0 {
+		rt.hIcon = createDotIcon(0x2A, 0x2A, 0x2F, 0xF5, 0xF5, 0xF7)
+	}
 	rt.addTrayIcon("Liberty · Open")
 	defer rt.removeTrayIcon()
 
@@ -424,7 +438,10 @@ func (rt *trayRuntime) updateTrayVisual() {
 		nextIcon = createDotIcon(0x71, 0x71, 0x7A, 0xE4, 0xE4, 0xE7)
 	default:
 		tip = "Liberty · Open"
-		nextIcon = createDotIcon(0x18, 0x18, 0x1B, 0xFA, 0xFA, 0xFA)
+		nextIcon = LoadAppIcon(16)
+		if nextIcon == 0 {
+			nextIcon = createDotIcon(0x18, 0x18, 0x1B, 0xFA, 0xFA, 0xFA)
+		}
 	}
 
 	if nextIcon != 0 {
@@ -511,9 +528,32 @@ func (rt *trayRuntime) showContextMenu() {
 	addItem(mfString, cmdLockWriting, "Lock in: Writing (60m)")
 	addItem(mfString, cmdOpenLockdown, "Open Lockdown")
 	addItem(mfString, cmdOpenInbox, "Open Inbox")
+	if rt.cfg.OnElevateGuard != nil || rt.cfg.OnInstallShortcuts != nil || rt.cfg.OnToggleAutoStart != nil || rt.cfg.OnInstallHooks != nil {
+		addSep()
+		if rt.cfg.OnElevateGuard != nil {
+			addItem(mfString, cmdElevateGuard, "Enable Real OS Lockdown (Admin)")
+		}
+		if rt.cfg.OnInstallShortcuts != nil {
+			addItem(mfString, cmdInstallShortcuts, "Create Desktop & Start Menu Shortcuts")
+		}
+		if rt.cfg.OnToggleAutoStart != nil {
+			flags := uint32(mfString)
+			if rt.cfg.IsAutoStart != nil && rt.cfg.IsAutoStart() {
+				flags |= mfChecked
+			}
+			addItem(flags, cmdToggleAutoStart, "Start Liberty at Login")
+		}
+		if rt.cfg.OnInstallHooks != nil {
+			addItem(mfString, cmdInstallHooks, "Install Coding Agent Hooks")
+		}
+	}
 	addSep()
 	addItem(mfString|mfGrayed, 0, statusLine)
-	addItem(mfString, cmdQuit, "Quit Liberty Shell")
+	quitLabel := rt.cfg.QuitLabel
+	if quitLabel == "" {
+		quitLabel = "Quit Liberty"
+	}
+	addItem(mfString, cmdQuit, quitLabel)
 
 	var pt point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
@@ -576,6 +616,46 @@ func (rt *trayRuntime) handleMenuCommand(cmd uintptr) {
 		go func() { _ = OpenAppWindow(rt.cfg.ServerURL, "lockdown", false) }()
 	case cmdOpenInbox:
 		go func() { _ = OpenAppWindow(rt.cfg.ServerURL, "inbox", false) }()
+	case cmdElevateGuard:
+		if rt.cfg.OnElevateGuard != nil {
+			go func() {
+				if err := rt.cfg.OnElevateGuard(); err != nil {
+					rt.cfg.Logf("tray: elevate guard failed: %v", err)
+					ShowErrorDialog("Liberty Lockdown", fmt.Sprintf("Could not start elevated OS Lockdown guard:\n\n%v", err))
+				}
+			}()
+		}
+	case cmdInstallShortcuts:
+		if rt.cfg.OnInstallShortcuts != nil {
+			go func() {
+				if err := rt.cfg.OnInstallShortcuts(); err != nil {
+					rt.cfg.Logf("tray: install shortcuts failed: %v", err)
+					ShowErrorDialog("Liberty", fmt.Sprintf("Could not create shortcuts:\n\n%v", err))
+				} else {
+					ShowInfoDialog("Liberty", "Created Desktop and Start Menu shortcuts for Liberty.")
+				}
+			}()
+		}
+	case cmdToggleAutoStart:
+		if rt.cfg.OnToggleAutoStart != nil {
+			go func() {
+				if _, err := rt.cfg.OnToggleAutoStart(); err != nil {
+					rt.cfg.Logf("tray: toggle autostart failed: %v", err)
+					ShowErrorDialog("Liberty", fmt.Sprintf("Could not update Windows login startup:\n\n%v", err))
+				}
+			}()
+		}
+	case cmdInstallHooks:
+		if rt.cfg.OnInstallHooks != nil {
+			go func() {
+				if err := rt.cfg.OnInstallHooks(); err != nil {
+					rt.cfg.Logf("tray: install hooks failed: %v", err)
+					ShowErrorDialog("Liberty", fmt.Sprintf("Could not install coding agent hooks:\n\n%v", err))
+				} else {
+					ShowInfoDialog("Liberty", "Installed Liberty hooks into Claude Code (~/.claude/settings.json).")
+				}
+			}()
+		}
 	case cmdQuit:
 		if rt.cfg.OnQuit != nil {
 			rt.cfg.OnQuit()

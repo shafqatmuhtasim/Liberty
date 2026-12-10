@@ -352,5 +352,41 @@ describe('Liberty 2.0 Liber brain upgrades: Anthropic, viewContext & persona iso
     const createdTrack = [...w.items.values()].find((i) => i.kind === 'skill_track' && (i.fields as { goal?: string }).goal === 'Distributed Consensus');
     expect(createdTrack).toBeDefined();
     expect(textOf(archEvents)).toContain('Skill graph created — Distributed Consensus');
+    expect(of(archEvents, 'part').some((p) => p.part.part === 'block' && p.part.block.type === 'skill_graph')).toBe(true);
+  });
+
+  it('wires atomic $ref IDs across record ops and subsequent show blocks in a single turn', async () => {
+    const w = world();
+    const atomicBackend = scripted([
+      (t) =>
+        t.call(
+          'record',
+          {
+            stance: 'clear',
+            ops: [
+              { op: 'create', ref: '$sp', kind: 'space', spaceId: null, fields: { name: 'Zitemaker', icon: 'rocket' }, body: 'Site builder.' },
+              { op: 'create', ref: '$t1', kind: 'task', spaceId: '$sp', fields: { title: 'Ship Stripe checkout' } },
+              { op: 'create', kind: 'day_plan', spaceId: null, fields: { on: '2026-12-11', priorities: ['$t1'] } },
+            ],
+          },
+          'c1',
+        ),
+      (t) => t.call('show', { block: { type: 'space_overview', params: { spaceId: '$sp' } } }, 'c2'),
+      (t) => t.call('show', { block: { type: 'concept_diagram', params: { title: 'Flow', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ from: 'a', to: 'b' }] } } }, 'c3'),
+      (t) => t.call('show', { block: { type: 'action_choices', params: { prompt: 'Next?', choices: [{ label: 'Lock in', reply: 'Lock me in for 60m' }] } } }, 'c4'),
+      { ev: 'text', delta: 'Zitemaker is live with your first task pinned.' },
+      { ev: 'end' },
+    ]);
+    const events = await say(w, 'create space Zitemaker and add Ship Stripe checkout', [atomicBackend]);
+    const space = [...w.items.values()].find((i) => i.kind === 'space');
+    const task = [...w.items.values()].find((i) => i.kind === 'task');
+    const plan = [...w.items.values()].find((i) => i.kind === 'day_plan');
+    expect(space).toBeDefined();
+    expect(task?.spaceId).toBe(space?.id);
+    expect((plan?.fields as { priorities?: readonly string[] } | undefined)?.priorities).toEqual([task?.id]);
+    const blocks = of(events, 'part').filter((p) => p.part.part === 'block').map((p) => (p.part as { block: { type: string; params?: Record<string, unknown> } }).block);
+    expect(blocks[0]).toMatchObject({ type: 'space_overview', params: { spaceId: space?.id } });
+    expect(blocks[1]).toMatchObject({ type: 'concept_diagram', params: { title: 'Flow', links: [['a', 'b']] } });
+    expect(blocks[2]).toMatchObject({ type: 'action_choices', params: { prompt: 'Next?' } });
   });
 });

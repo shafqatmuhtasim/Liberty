@@ -27,6 +27,7 @@ export interface SystemStatus {
     readonly guardConnected: boolean;
     readonly guardDevice: string | null;
     readonly lastReplicaAt: string | null;
+    readonly enforcing?: boolean;
     readonly scheduler?: {
       readonly enabledCount: number;
       readonly autoArmedCount: number;

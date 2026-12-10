@@ -45,11 +45,11 @@ function Screen() {
   return (
     <div data-app="today" data-mode={dark ? "lockdown" : undefined} className="fixed inset-0 isolate overflow-hidden bg-rail text-ink">
       {dark ? <Night /> : null}
-      <div className="flex h-dvh py-2.5 pe-2.5 max-sheet:p-0">
+      <div className="flex h-dvh">
         <Sidebar commands={commands} />
         <main
           className={cn(
-            "relative flex min-w-0 flex-1 overflow-hidden rounded-3xl shadow-frame max-sheet:rounded-none max-sheet:shadow-none",
+            "relative flex min-w-0 flex-1 overflow-hidden shadow-flush max-sheet:shadow-none",
             dark ? "bg-[color-mix(in_srgb,var(--color-lock-night)_28%,transparent)]" : "bg-canvas",
           )}
         >

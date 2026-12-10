@@ -8,7 +8,7 @@ export function ChipButtonPage() {
     <>
       <Section
         title="States"
-        note="A quick reply: a quiet hairline pill, 32px tall, with ink type. It takes a pale veil on hover, shrinks to 0.97 on press and fades when disabled."
+        note="A quick reply: a soft pill, 32px tall, with ink type. It takes a pale veil on hover, shrinks to 0.97 on press and fades when disabled."
         code={`<ChipButton>Shrink it</ChipButton>
 <ChipButton disabled>Not yet</ChipButton>`}
       >
@@ -30,6 +30,29 @@ export function ChipButtonPage() {
               <ChipButton disabled>Shrink it</ChipButton>
             </Specimen>
           </SpecimenRow>
+        </Stage>
+      </Section>
+
+      <Section
+        title="Line, block and chosen"
+        note="line is a bare hairline pill straight on the ground that whitens under the pointer: a follow-up, a starter or a choice Liber offers. block fills the column as a 12px row that wraps. aria-pressed marks the one you chose with an ink ring, never a tick."
+        code={`<ChipButton variant="line">Plan my afternoon</ChipButton>
+<ChipButton variant="line" block>Plan my afternoon around the two calls</ChipButton>
+<ChipButton variant="line" aria-pressed>Ship it today</ChipButton>`}
+      >
+        <Stage>
+          <div className="flex max-w-sm flex-col items-start gap-3">
+            <ChipButton variant="line">Plan my afternoon</ChipButton>
+            <ChipButton variant="line" data-force="hover">
+              Hovered
+            </ChipButton>
+            <ChipButton variant="line" aria-pressed>
+              Ship it today
+            </ChipButton>
+            <ChipButton variant="line" block>
+              Plan my afternoon around the two calls
+            </ChipButton>
+          </div>
         </Stage>
       </Section>
 
@@ -58,7 +81,13 @@ export function ChipButtonPage() {
       </Section>
 
       <Section title="Props">
-        <Props rows={[{ name: "...button props", type: "ComponentProps<\"button\">", description: "A button. The type is button unless you say otherwise. It takes layout classes only." }]} />
+        <Props
+          rows={[
+            { name: "variant", type: '"soft" | "line"', description: "soft is a quick reply under Liber's line. line is a bare hairline follow-up, starter or choice. Defaults to soft." },
+            { name: "block", type: "boolean", description: "Fill the column as a 12px row whose words wrap from the start edge." },
+            { name: "...button props", type: 'ComponentProps<"button">', description: "A button. The type is button unless you say otherwise. aria-pressed marks the chosen one. It takes layout classes only." },
+          ]}
+        />
       </Section>
     </>
   );
