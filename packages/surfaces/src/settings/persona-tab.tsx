@@ -1,6 +1,7 @@
 import { Button, Segmented, Select, ShieldIcon, SparkIcon, Textarea, toast } from "@liberty/ds";
 import { useState } from "react";
 import { ROOM_NAME, useShell } from "../shell/context";
+import { GET_TO_KNOW_ME } from "../shell/get-to-know";
 import type { RailRoom } from "../shell/context";
 import { PERSONA_PRESET_TEMPLATES } from "../shell/settings-api";
 import type { PersonaPreset, PersonaSettings, PublicLibertySettings, RoomInstructions, SettingsUpdatePatch } from "../shell/settings-api";
@@ -42,7 +43,7 @@ const samePersona = (a: PersonaSettings, b: PersonaSettings) =>
  * user-context layer; the safety layer under it never moves.
  */
 export function PersonaTab({ settings, saving, update }: { settings: PublicLibertySettings; saving: boolean; update: (patch: SettingsUpdatePatch) => Promise<PublicLibertySettings> }) {
-  const { openLiber } = useShell();
+  const { openLiber, ask } = useShell();
   const base = settings.persona;
   const [draft, setDraft] = useState<PersonaSettings>(base);
   const [room, setRoom] = useState<RailRoom>("today");
@@ -115,7 +116,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
         <div className="px-5 pt-4.5 pb-5">
           <Textarea
             label="About you"
-            hint="Current projects, goals and context."
+            hint="Current projects, goals and context. Or let Liber interview you and fill in the rest."
             autoGrow
             rows={3}
             maxLength={LIMIT.profile}
@@ -124,6 +125,17 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
               setDraft((last) => ({ ...last, userProfile: event.target.value }));
             }}
           />
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<SparkIcon />}
+            className="mt-3"
+            onClick={() => {
+              ask(GET_TO_KNOW_ME);
+            }}
+          >
+            Get to know me
+          </Button>
         </div>
         <div key={applied} className="text-swap divide-y divide-line">
           <div className="px-5 pt-4.5 pb-5">

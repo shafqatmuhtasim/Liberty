@@ -2,11 +2,13 @@ import { Button, Field } from "@liberty/ds";
 import { create } from "@liberty/domain";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
+import { GET_TO_KNOW_ME } from "../shell/get-to-know";
 import { LiberStart, StartAside, StartCard, StartGrid } from "../shell/liber-start";
 import type { Starter } from "../shell/liber-start";
 import { SpaceCreator } from "../shell/space-identity";
 
 const STARTERS: readonly Starter[] = [
+  { label: "Get to know me first", ask: GET_TO_KNOW_ME },
   {
     label: "Set up my Spaces and today’s 3 priorities",
     ask: "I'm starting fresh in Liberty. Ask me what I'm building, then set up my first Spaces with their opening tasks and pin today's three priorities.",

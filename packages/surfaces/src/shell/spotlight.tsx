@@ -5,6 +5,7 @@ import { create } from "@liberty/domain";
 import { useEffect, useState } from "react";
 import { useCommit } from "./actions";
 import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
+import { GET_TO_KNOW_ME } from "./get-to-know";
 import { syncConnectors } from "./system";
 
 const ROOM_WORDS: Readonly<Record<(typeof RAIL_ROOMS)[number], readonly string[]>> = {
@@ -158,6 +159,13 @@ export function Spotlight() {
     {
       heading: "Actions",
       items: [
+        {
+          label: "Let Liber get to know you",
+          keywords: ["interview", "about me", "profile", "memory", "onboarding", "talk", "yap"],
+          onSelect: () => {
+            ask(GET_TO_KNOW_ME);
+          },
+        },
         {
           label: "Sync connectors",
           keywords: ["github", "gmail", "discord", "calendar", "zitemaker", "mirror", "refresh"],
