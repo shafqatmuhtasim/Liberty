@@ -53,7 +53,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
       }}
       icon={<RoomIcon room={id} size={16} />}
       activeIcon={<RoomIcon room={id} size={16} filled />}
-      {...(extra.badge ? { badge: extra.badge, badgeLabel: `${String(extra.badge)} need you now` } : {})}
+      {...(extra.badge ? { badge: extra.badge, badgeLabel: `${String(extra.badge)} urgent` } : {})}
       {...(extra.trailing ? { trailing: extra.trailing } : {})}
     />
   );
@@ -87,9 +87,9 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
       </nav>
       <div className="mt-7 mb-2 flex items-center justify-between ps-2.5 text-caption text-ink-3">
         <h2>Spaces</h2>
-        <Tooltip label="New space with Liber" side="right">
+        <Tooltip label="New Space" side="right">
           <IconButton
-            label="Ask Liber for a new space"
+            label="New Space"
             icon={<PlusIcon size={14} />}
             className="size-6.5"
             onClick={() => {
@@ -181,7 +181,7 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
             {lamp}
           </span>
         }
-        {...(id === "inbox" && !locked && urgent > 0 ? { badge: urgent, badgeLabel: `${String(urgent)} need you now` } : {})}
+        {...(id === "inbox" && !locked && urgent > 0 ? { badge: urgent, badgeLabel: `${String(urgent)} urgent` } : {})}
         onClick={() => {
           go(id);
         }}

@@ -11,10 +11,9 @@ import { SettingRow, SettingsGroup, SettingsPage } from "./parts";
 /** Long enough to read the toast before the page comes back empty. */
 const RELOAD_AFTER_MS = 900;
 
-/** The two rooms that keep a picture across the top. The workbenches stay plain. */
+/** The room that wears a header image. Workbenches and Lockdown stay plain. */
 const SCENIC: readonly { readonly room: RailRoom; readonly line: string }[] = [
   { room: "today", line: "Header image for Today." },
-  { room: "lockdown", line: "Backdrop during focus sessions." },
 ];
 
 const SHORTCUTS: readonly { readonly keys: readonly string[]; readonly words: string; readonly where?: string }[] = [

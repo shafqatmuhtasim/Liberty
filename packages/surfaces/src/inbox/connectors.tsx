@@ -220,7 +220,7 @@ function ConnectorDetail({
         toast("Webhook URL copied");
       })
       .catch(() => {
-        toast("Couldn’t reach the clipboard. Select the URL instead.");
+        toast("Couldn’t copy URL. Select it instead.");
       });
   };
 

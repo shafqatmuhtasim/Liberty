@@ -99,7 +99,8 @@ function MessageRow({
     void store
       .forget({ kind: "ledger", id: message.id })
       .then((report) => {
-        toast(report.needsReview.length > 0 ? `Forgotten. ${String(report.needsReview.length)} things it shaped are marked for review.` : "Forgotten.");
+        const n = report.needsReview.length;
+        toast(n > 0 ? `Forgotten. ${String(n)} ${n === 1 ? "item" : "items"} marked for review.` : "Forgotten.");
       })
       .catch(() => {
         toast("Couldn’t reach the server. Try again.");
@@ -188,7 +189,7 @@ function useTurns(channel: ChatChannel, context: ViewContext) {
         } else if (ev.ev === "interrupted") {
           setPendingOutcomes([]);
           if (ev.why === "cancelled") toast("Stopped.");
-          else setFailure({ text, via, line: ev.why === "backend_lost" ? "The connection to the model dropped mid-answer." : "Liber stopped before it finished." });
+          else setFailure({ text, via, line: ev.why === "backend_lost" ? "Connection to the model dropped." : "Liber stopped before it finished." });
         }
       }
     } catch {
@@ -574,7 +575,7 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
           <div className="px-3 pt-2 pb-3">
             <Composer
               label="Message Liber"
-              placeholder={locked ? "What’s pulling your focus?" : "Ask Liber…"}
+              placeholder={locked ? "What’s distracting you?" : "Ask Liber…"}
               controls={<ModelPicker />}
               disabled={activeTurn.running}
               listening={listening}
@@ -644,7 +645,7 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
           {turns.failure && !activeTurn.running ? (
             <div role="alert" className="arrive flex flex-col gap-2.5 rounded-xs bg-raised px-3.5 py-3 border border-line">
               <p className="text-label text-ink">
-                <span className="">That turn didn’t go through.</span> <span className="text-ink-2">{turns.failure.line}</span>
+                <span>Couldn’t send message.</span> <span className="text-ink-2">{turns.failure.line}</span>
               </p>
               <div className="-ms-1 flex flex-wrap items-center gap-1.5">
                 <Button

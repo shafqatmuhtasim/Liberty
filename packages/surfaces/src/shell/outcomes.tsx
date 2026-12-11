@@ -197,7 +197,7 @@ function Committed({ receipt, compact = false }: { readonly kind: "committed"; r
               </Button>
             ) : null}
           </div>
-          <ul aria-label="What Liber made" className="flex flex-col">
+          <ul aria-label="Changes" className="flex flex-col">
             {live.slice(0, SHOWN).map((change) => (
               <ChangedThing key={change.itemId} change={change} />
             ))}

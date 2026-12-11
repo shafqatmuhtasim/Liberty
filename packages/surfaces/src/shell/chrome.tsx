@@ -35,8 +35,8 @@ export function sceneryRoom(room: ActiveRoom): RailRoom {
   return room === "settings" ? "today" : room;
 }
 
-/** The rooms that still wear a picture across the top: the workbenches (Spaces, Learn, Inbox, Settings) are plain. */
-export const SCENIC_ROOMS: readonly RailRoom[] = ["today", "lockdown"];
+/** The room that wears a picture across the top: Today. Workbenches and Lockdown are plain. */
+export const SCENIC_ROOMS: readonly RailRoom[] = ["today"];
 
 /** The picture behind the room you are in (or the room named), or one picture for every room. */
 export function SceneryChooser({
