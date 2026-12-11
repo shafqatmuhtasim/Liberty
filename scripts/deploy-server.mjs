@@ -54,5 +54,5 @@ for i in $(seq 1 60); do
   sleep 1
 done
 curl -fsS http://127.0.0.1:4180/api/v1/health >/dev/null || { sudo journalctl -u liberty -n 40 --no-pager; exit 1; }
-ls -1dt /home/liberty/app/releases/* | tail -n +4 | xargs -r sudo rm -rf`;
+sudo bash -c 'ls -1dt /home/liberty/app/releases/* | tail -n +4 | xargs -r rm -rf'`;
 run('ssh', [...ssh, remote]);
