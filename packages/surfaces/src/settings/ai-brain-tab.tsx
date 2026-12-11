@@ -1,12 +1,13 @@
-import { ArrowRightIcon, Button, CheckIcon, ChevronDownIcon, ChipButton, CopyIcon, Dot, Field, IconButton, LockdownIcon, PlugIcon, RocketIcon, Segmented, Select, Switch, Tooltip, ZapIcon, cn, toast } from "@liberty/ds";
+import { ArrowRightIcon, Button, CheckIcon, ChevronDownIcon, ChipButton, Dot, Field, IconButton, LockdownIcon, PlugIcon, RocketIcon, Segmented, Select, Switch, ZapIcon, cn, toast } from "@liberty/ds";
 import type { DotVariant, SelectOption } from "@liberty/ds";
 import { GoogleLogoIcon } from "@phosphor-icons/react";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { Tag } from "../shell/parts";
 import type { TagTone } from "../shell/parts";
 import { AGY_FALLBACK_MODELS, THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, testLiberBackend } from "../shell/settings-api";
 import type { AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch, ThoughtLevel } from "../shell/settings-api";
+import { AgyAccountsGroup } from "./agy-accounts";
 import { FormField, SaveBar, SettingRow, SettingsGroup, SettingsPage } from "./parts";
 
 type Ai = PublicLibertySettings["ai"];
@@ -76,7 +77,8 @@ function patchOf(draft: Draft): SettingsUpdatePatch {
   return {
     ai: {
       provider: draft.provider,
-      agyAcp: { enabled: draft.agyEnabled, geminiDir: draft.geminiDir.trim() || ".liberty-acp", model: draft.agyModel, thoughtLevel: draft.thoughtLevel },
+      // The account in use (its profile folder) changes from the Google accounts list, never from this draft.
+      agyAcp: { enabled: draft.agyEnabled, model: draft.agyModel, thoughtLevel: draft.thoughtLevel },
       anthropic: { model: draft.anthropicModel.trim(), ...keyPatch(draft.anthropicKey, draft.anthropicClear) },
       gemini: { model: draft.geminiModel.trim(), ...keyPatch(draft.geminiKey, draft.geminiClear) },
       openaiCompatible: { url: draft.openaiUrl.trim(), model: draft.openaiModel.trim(), ...keyPatch(draft.openaiKey, draft.openaiClear) },
@@ -99,43 +101,6 @@ function hostOf(url: string): string | null {
   } catch {
     return null;
   }
-}
-
-function CopyCommand({ command }: { command: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => {
-      setCopied(false);
-    }, 1600);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [copied]);
-  return (
-    <div className="flex items-center gap-2 rounded-sm material-well py-1 ps-3 pe-1">
-      <span translate="no" className="min-w-0 flex-1 truncate text-label font-medium text-ink tabular-nums select-all">
-        {command}
-      </span>
-      <Tooltip label={copied ? "Copied" : "Copy command"}>
-        <IconButton
-          label="Copy command"
-          icon={copied ? <CheckIcon /> : <CopyIcon />}
-          className="size-7.5"
-          onClick={() => {
-            void navigator.clipboard
-              .writeText(command)
-              .then(() => {
-                setCopied(true);
-              })
-              .catch(() => {
-                toast("Copy failed. Select it and copy by hand.");
-              });
-          }}
-        />
-      </Tooltip>
-    </div>
-  );
 }
 
 /**
@@ -422,7 +387,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
     setOpen((last) => (last === id ? null : id));
   };
   const profile = draft.geminiDir.trim() || ".liberty-acp";
-  const loginCommand = `agy acp --gemini-dir ${profile} --login`;
+  const inUse = env.agyAccounts?.find((account) => account.geminiDir === profile)?.email ?? profile;
   const inChain = [chainHas(/^agy acp/), chainHas(/^anthropic ·/), chainHas(/^gemini ·/), savedHost !== null && env.activeBackends.some((name) => name.endsWith(`(${savedHost})`))];
 
   const agyTag = !draft.agyEnabled ? tag("plain", "Off") : !env.agyInstalled ? tag("attention", "Not found") : env.agyAuthReady ? tag("accent", "Ready") : tag("attention", "Sign in");
@@ -481,7 +446,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         <ProviderRow
           icon={<RocketIcon size={16} />}
           name="Antigravity ACP"
-          summary={draft.agyEnabled ? `${agyModels.find((each) => each.id === draft.agyModel)?.name ?? draft.agyModel} · ${profile}` : "Local agy bridge · off"}
+          summary={draft.agyEnabled ? `${agyModels.find((each) => each.id === draft.agyModel)?.name ?? draft.agyModel} · ${inUse}` : "agy bridge · off"}
           status={agyTag}
           live={inChain[0] === true}
           open={open === "agy"}
@@ -528,28 +493,10 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
               </div>
             )}
           </FormField>
-          <FormField label="Profile folder" hint="A folder inside your home directory.">
-            {({ id, describedBy }) => (
-              <Field
-                id={id}
-                label="Profile folder"
-                spellCheck={false}
-                placeholder=".liberty-acp"
-                value={draft.geminiDir}
-                onChange={(event) => {
-                  set("geminiDir", event.target.value);
-                }}
-                {...(describedBy ? { "aria-describedby": describedBy } : {})}
-              />
-            )}
-          </FormField>
           {!env.agyInstalled ? (
-            <p className="text-label text-pretty text-ink-2">agy isn't on this machine. Install Antigravity, then test again.</p>
+            <p className="text-label text-pretty text-ink-2">agy isn't on the server. Install Antigravity there, then test again.</p>
           ) : !env.agyAuthReady ? (
-            <div className="flex flex-col gap-2">
-              <p className="text-label text-ink-2">Sign in once from a terminal:</p>
-              <CopyCommand command={loginCommand} />
-            </div>
+            <p className="text-label text-pretty text-ink-2">Not signed in. Add a Google account under Google accounts below.</p>
           ) : env.agyBin ? (
             <p className="truncate text-caption text-ink-3" title={env.agyBin}>
               {env.agyBin}
@@ -675,6 +622,8 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
           />
         </ProviderRow>
       </SettingsGroup>
+
+      {ai.agyAcp.enabled && env.agyInstalled ? <AgyAccountsGroup settings={settings} update={update} /> : null}
 
       <SaveBar
         open={dirty}

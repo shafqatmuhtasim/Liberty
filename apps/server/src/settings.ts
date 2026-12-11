@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { LockdownStatus, NonEmpty } from '@liberty/domain';
 import type { AgyModelOption, AgyThoughtLevel, ModelBackend } from '@liberty/liber';
@@ -18,6 +18,15 @@ import {
   createOpenAISummarizer,
   type QuarantinedSummarizer,
 } from '@liberty/mirror';
+import {
+  type AgyAccount,
+  type AgyQuotaGroup,
+  createSwitchingBackend,
+  DEFAULT_PROFILE,
+  fetchAgyUsage,
+  isLibertyProfile,
+  listAgyAccounts,
+} from './agy-accounts';
 
 export type AiProviderMode = 'auto' | 'agy_acp' | 'anthropic' | 'gemini' | 'openai_compatible' | 'local';
 export type PersonaPreset = 'cofounder' | 'socratic' | 'calm' | 'terse' | 'custom';
@@ -45,6 +54,8 @@ export interface StoredAiSettings {
     readonly geminiDir: string;
     readonly model: string;
     readonly thoughtLevel: AgyThoughtLevel;
+    /** Move to the next signed-in account when the active one runs out of quota. */
+    readonly autoSwitch: boolean;
   };
   readonly anthropic: { readonly model: string; readonly apiKey: string };
   readonly gemini: { readonly model: string; readonly apiKey: string };
@@ -141,6 +152,7 @@ export interface PublicLibertySettings {
       readonly geminiDir: string;
       readonly model: string;
       readonly thoughtLevel: AgyThoughtLevel;
+      readonly autoSwitch: boolean;
     };
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
@@ -152,6 +164,8 @@ export interface PublicLibertySettings {
     readonly agyBin: string | null;
     readonly agyAuthReady: boolean;
     readonly agyModels: readonly AgyModelOption[];
+    /** Google accounts signed in to agy on this server, the active one included. */
+    readonly agyAccounts: readonly AgyAccount[];
     readonly activeBackends: readonly string[];
   };
 }
@@ -289,6 +303,7 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
         geminiDir: env['LIBERTY_AGY_GEMINI_DIR']?.trim() || '.liberty-acp',
         model: env['LIBERTY_AGY_MODEL']?.trim() || 'gemini-4-neon',
         thoughtLevel: parseThoughtLevel(env['LIBERTY_AGY_THOUGHT_LEVEL'], 'high'),
+        autoSwitch: true,
       },
       anthropic: {
         model: env['LIBERTY_ANTHROPIC_MODEL']?.trim() || 'claude-sonnet-4-20250514',
@@ -345,6 +360,15 @@ export interface SettingsStore {
   /** Quarantined tool-less summarizer wired to the configured AI provider, with deterministic local fallback. */
   mirrorSummarizer(): QuarantinedSummarizer;
   personaPrompt(room?: string): string;
+  /** Signed-in agy accounts, the active one first. */
+  agyAccounts(): readonly AgyAccount[];
+  /** Makes a signed-in account the one Liber answers with. */
+  useAgyAccount(geminiDir: string): PublicLibertySettings;
+  /** Signs an account out of this server by deleting its profile folder. The active one can't be removed. */
+  removeAgyAccount(geminiDir: string): PublicLibertySettings;
+  /** Quota left on each account, by profile folder; null where agy couldn't say. Cached for two minutes. */
+  agyUsage(force?: boolean): Promise<Readonly<Record<string, readonly AgyQuotaGroup[] | null>>>;
+  agyBin(): string | null;
   testBackend(): Promise<{
     readonly ok: boolean;
     readonly provider: string;
@@ -385,8 +409,10 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
 
   let cachedBackends: NonEmpty<ModelBackend> | null = null;
   let cachedNames: readonly string[] = ['local companion'];
-  let warmAgyKey: string | null = null;
-  let warmAgyBackend: ModelBackend | null = null;
+  // One warm agy backend per account, made the first time that account answers.
+  let warmAgyBin: string | null = null;
+  const warmAgy = new Map<string, ModelBackend>();
+  let usageCache: { readonly at: number; readonly usage: Readonly<Record<string, readonly AgyQuotaGroup[] | null>> } | null = null;
   let discoveredAgyModels: readonly AgyModelOption[] = DEFAULT_AGY_MODELS;
 
   const persist = () => {
@@ -401,7 +427,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
 
   const agyInfo = () => {
     const agyBin = findAgyBin(env);
-    const geminiDir = state.ai.agyAcp.geminiDir.trim() || '.liberty-acp';
+    const geminiDir = state.ai.agyAcp.geminiDir.trim() || DEFAULT_PROFILE;
     const absGeminiDir = resolveAgyGeminiDir(geminiDir);
     const authReady = agyBin !== null && existsSync(absGeminiDir);
     return { agyInstalled: agyBin !== null, agyBin, agyAuthReady: authReady, geminiDir, absGeminiDir };
@@ -414,32 +440,54 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
     const { ai } = state;
 
     const wantsAgy = (ai.provider === 'auto' || ai.provider === 'agy_acp') && ai.agyAcp.enabled && agy.agyBin !== null;
-    const nextAgyKey = wantsAgy && agy.agyBin ? `${agy.agyBin}|${agy.geminiDir}` : null;
-    if (warmAgyBackend && warmAgyKey !== nextAgyKey) {
-      const stale = warmAgyBackend;
-      warmAgyBackend = null;
-      warmAgyKey = null;
-      void stale.dispose?.().catch(() => undefined);
+    if (!wantsAgy || warmAgyBin !== agy.agyBin) {
+      for (const stale of warmAgy.values()) void stale.dispose?.().catch(() => undefined);
+      warmAgy.clear();
+      warmAgyBin = wantsAgy ? agy.agyBin : null;
     }
 
     const pushAgy = () => {
-      if (ai.agyAcp.enabled && agy.agyBin) {
-        if (!warmAgyBackend || warmAgyKey !== nextAgyKey) {
-          warmAgyKey = nextAgyKey;
-          warmAgyBackend = createAgyAcpBackend({
-            agyBin: agy.agyBin,
-            geminiDir: agy.geminiDir,
+      const agyBin = agy.agyBin;
+      if (!ai.agyAcp.enabled || !agyBin) return;
+      const backendFor = (geminiDir: string): ModelBackend => {
+        let backend = warmAgy.get(geminiDir);
+        if (!backend) {
+          backend = createAgyAcpBackend({
+            agyBin,
+            geminiDir,
             getConfig: () => ({ model: state.ai.agyAcp.model, thoughtLevel: state.ai.agyAcp.thoughtLevel }),
             onModelsDiscovered: (models) => {
               if (models.length > 0) discoveredAgyModels = models;
             },
             skipAuthCheck: env['LIBERTY_AGY_SKIP_AUTH_CHECK'] === '1',
           });
+          warmAgy.set(geminiDir, backend);
         }
-        chain.push(warmAgyBackend);
-        const label = ai.agyAcp.model.trim() || 'default';
-        names.push(`agy acp · ${label} (${agy.agyAuthReady ? agy.geminiDir : 'login needed'})`);
-      }
+        return backend;
+      };
+      chain.push(
+        createSwitchingBackend({
+          order: () => {
+            const active = state.ai.agyAcp.geminiDir.trim() || DEFAULT_PROFILE;
+            if (!state.ai.agyAcp.autoSwitch) return [active];
+            return [active, ...listAgyAccounts(active).filter((a) => a.signedIn && a.geminiDir !== active).map((a) => a.geminiDir)];
+          },
+          backendFor,
+          onSwitch: (from, to) => {
+            state = { ...state, ai: { ...state.ai, agyAcp: { ...state.ai.agyAcp, geminiDir: to } } };
+            usageCache = null;
+            persist();
+            rebuildBackends();
+            const spent = warmAgy.get(from);
+            warmAgy.delete(from);
+            void spent?.dispose?.().catch(() => undefined);
+            process.stdout.write(`[liberty] agy account ${from} is out of quota; switched to ${to}\n`);
+          },
+        }),
+      );
+      const label = ai.agyAcp.model.trim() || 'default';
+      const who = agy.agyAuthReady ? (listAgyAccounts(agy.geminiDir).find((a) => a.geminiDir === agy.geminiDir)?.email ?? agy.geminiDir) : 'login needed';
+      names.push(`agy acp · ${label} (${who})`);
     };
     const pushAnthropic = () => {
       if (ai.anthropic.apiKey.trim() && ai.anthropic.model.trim()) {
@@ -523,6 +571,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         agyBin: agy.agyBin,
         agyAuthReady: agy.agyAuthReady,
         agyModels: discoveredAgyModels,
+        agyAccounts: listAgyAccounts(agy.geminiDir),
         activeBackends: cachedNames,
       },
     };
@@ -553,6 +602,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
               geminiDir: text(ai['agyAcp']['geminiDir'], nextAi.agyAcp.geminiDir).trim() || '.liberty-acp',
               model: text(ai['agyAcp']['model'], nextAi.agyAcp.model).trim() || nextAi.agyAcp.model,
               thoughtLevel: parseThoughtLevel(ai['agyAcp']['thoughtLevel'], nextAi.agyAcp.thoughtLevel),
+              autoSwitch: bool(ai['agyAcp']['autoSwitch'], nextAi.agyAcp.autoSwitch),
             }
           : nextAi.agyAcp;
 
@@ -860,6 +910,46 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
       }
       return lines.join('\n');
     },
+
+    agyAccounts() {
+      const active = agyInfo().geminiDir;
+      const all = listAgyAccounts(active);
+      return [...all.filter((a) => a.geminiDir === active), ...all.filter((a) => a.geminiDir !== active)];
+    },
+
+    useAgyAccount(geminiDir) {
+      const account = listAgyAccounts(agyInfo().geminiDir).find((a) => a.geminiDir === geminiDir);
+      if (!account?.signedIn) throw new TypeError(`no signed-in agy account at ${geminiDir}`);
+      state = { ...state, ai: { ...state.ai, agyAcp: { ...state.ai.agyAcp, geminiDir } } };
+      rebuildBackends();
+      persist();
+      return publicView();
+    },
+
+    removeAgyAccount(geminiDir) {
+      if (!isLibertyProfile(geminiDir)) throw new TypeError('not a Liberty agy profile');
+      if (geminiDir === agyInfo().geminiDir) throw new TypeError('switch to another account before removing this one');
+      const backend = warmAgy.get(geminiDir);
+      warmAgy.delete(geminiDir);
+      void backend?.dispose?.().catch(() => undefined);
+      rmSync(resolveAgyGeminiDir(geminiDir), { recursive: true, force: true });
+      usageCache = null;
+      return publicView();
+    },
+
+    async agyUsage(force = false) {
+      if (!force && usageCache && Date.now() - usageCache.at < 120_000) return usageCache.usage;
+      const agyBin = agyInfo().agyBin;
+      const accounts = listAgyAccounts(agyInfo().geminiDir);
+      const entries = await Promise.all(
+        accounts.map(async (a) => [a.geminiDir, agyBin && a.signedIn ? await fetchAgyUsage(agyBin, a.geminiDir) : null] as const),
+      );
+      const usage = Object.fromEntries(entries);
+      usageCache = { at: Date.now(), usage };
+      return usage;
+    },
+
+    agyBin: () => agyInfo().agyBin,
 
     async testBackend() {
       const started = Date.now();

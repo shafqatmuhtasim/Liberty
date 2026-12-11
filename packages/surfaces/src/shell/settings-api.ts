@@ -64,7 +64,14 @@ export const isThoughtLevel = (value: string): value is ThoughtLevel => THOUGHT_
 export interface PublicLibertySettings {
   readonly ai: {
     readonly provider: AiProviderMode;
-    readonly agyAcp: { readonly enabled: boolean; readonly geminiDir: string; readonly model: string; readonly thoughtLevel: ThoughtLevel };
+    readonly agyAcp: {
+      readonly enabled: boolean;
+      readonly geminiDir: string;
+      readonly model: string;
+      readonly thoughtLevel: ThoughtLevel;
+      /** Move to the next signed-in account when the active one runs out of quota. */
+      readonly autoSwitch?: boolean;
+    };
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
     readonly openaiCompatible: { readonly url: string; readonly model: string } & PublicSecretField;
@@ -75,6 +82,8 @@ export interface PublicLibertySettings {
     readonly agyBin: string | null;
     readonly agyAuthReady: boolean;
     readonly agyModels?: readonly AgyModelOption[];
+    /** Google accounts signed in to agy on the server, the active one included. */
+    readonly agyAccounts?: readonly AgyAccount[];
     readonly activeBackends: readonly string[];
   };
 }
@@ -82,7 +91,13 @@ export interface PublicLibertySettings {
 export interface SettingsUpdatePatch {
   readonly ai?: {
     readonly provider?: AiProviderMode;
-    readonly agyAcp?: { readonly enabled?: boolean; readonly geminiDir?: string; readonly model?: string; readonly thoughtLevel?: ThoughtLevel };
+    readonly agyAcp?: {
+      readonly enabled?: boolean;
+      readonly geminiDir?: string;
+      readonly model?: string;
+      readonly thoughtLevel?: ThoughtLevel;
+      readonly autoSwitch?: boolean;
+    };
     readonly anthropic?: { readonly model?: string; readonly apiKey?: string };
     readonly gemini?: { readonly model?: string; readonly apiKey?: string };
     readonly openaiCompatible?: { readonly url?: string; readonly model?: string; readonly apiKey?: string };
@@ -90,6 +105,25 @@ export interface SettingsUpdatePatch {
   readonly persona?: Partial<Omit<PersonaSettings, "roomInstructions">> & {
     readonly roomInstructions?: Partial<RoomInstructions>;
   };
+}
+
+/** One Google account agy is signed in with on the server, by its profile folder. */
+export interface AgyAccount {
+  readonly geminiDir: string;
+  readonly email: string | null;
+  readonly signedIn: boolean;
+}
+
+export interface AgyQuotaGroup {
+  readonly name: string;
+  readonly models: readonly string[];
+  readonly buckets: readonly { readonly id: string; readonly window: string; readonly remaining: number; readonly resetsAt: string | null }[];
+}
+
+export interface AgyLoginStart {
+  readonly id: string;
+  readonly geminiDir: string;
+  readonly url: string;
 }
 
 export interface BackendTestResult {
@@ -289,6 +323,58 @@ export async function testLiberBackend(): Promise<BackendTestResult> {
     });
   }
   return res;
+}
+
+/** The server's words for a failed request, out of its `{ error }` body when it sent one. */
+export function requestError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  try {
+    const parsed = JSON.parse(raw) as { error?: unknown };
+    if (typeof parsed.error === "string") return parsed.error;
+  } catch {
+    // Not JSON: the text is the message.
+  }
+  return raw;
+}
+
+async function refreshSettings(): Promise<void> {
+  publishSettings(await fetchSettings());
+  void refreshSystemStatus();
+}
+
+/** Quota left on each agy account, by profile folder. `fresh` skips the server's two-minute cache. */
+export async function fetchAgyUsage(fresh = false): Promise<Readonly<Record<string, readonly AgyQuotaGroup[] | null>>> {
+  const res = await jsonRequest<{ readonly usage: Readonly<Record<string, readonly AgyQuotaGroup[] | null>> }>(`/api/v1/agy/usage${fresh ? "?fresh=1" : ""}`);
+  return res.usage;
+}
+
+export async function switchAgyAccount(geminiDir: string): Promise<void> {
+  await jsonRequest("/api/v1/agy/accounts/use", { method: "POST", body: JSON.stringify({ geminiDir }) });
+  await refreshSettings();
+}
+
+export async function removeAgyAccount(geminiDir: string): Promise<void> {
+  await jsonRequest("/api/v1/agy/accounts/remove", { method: "POST", body: JSON.stringify({ geminiDir }) });
+  await refreshSettings();
+}
+
+/** Starts a Google sign-in for a new agy account on the server and returns the link to open. */
+export function startAgyLogin(): Promise<AgyLoginStart> {
+  return jsonRequest<AgyLoginStart>("/api/v1/agy/login", { method: "POST", body: "{}" });
+}
+
+/** Hands the server the code Google showed, finishing the sign-in. */
+export async function finishAgyLogin(id: string, code: string): Promise<AgyAccount> {
+  const res = await jsonRequest<{ readonly account: AgyAccount }>(`/api/v1/agy/login/${encodeURIComponent(id)}`, {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+  await refreshSettings();
+  return res.account;
+}
+
+export function cancelAgyLogin(id: string): Promise<unknown> {
+  return jsonRequest(`/api/v1/agy/login/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 export async function fetchInboxRules(): Promise<readonly InboxRuleEntry[]> {

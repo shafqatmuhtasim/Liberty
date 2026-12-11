@@ -30,6 +30,7 @@ import { clampRemoteTighten, METRICS, parseTighteningEdits } from '@liberty/doma
 import type { DeviceAuth, Engine, LibertyEngine, TurnTicket, UserPort } from '@liberty/engine';
 import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
+import { createAgyLoginManager, type AgyLoginManager } from './agy-accounts';
 import { buildDailyBrief } from './brief';
 import { isPushSubscription, type PushStore } from './push';
 import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFrame, type SystemStatus } from './desktop';
@@ -67,6 +68,8 @@ export interface ServerDeps {
   readonly backupDir?: string;
   /** Web Push to phones and browsers that turned notifications on. */
   readonly push?: PushStore;
+  /** Signs more Google accounts in to agy from Settings (defaults to one running this server's agy). */
+  readonly agyLogin?: AgyLoginManager;
   /** Optional shared desktop hub (defaults to an internal instance). */
   readonly desktopHub?: DesktopHub;
   /** Optional callback receiving the autonomous Lockdown scheduler so hosts can run periodic ticks. */
@@ -416,6 +419,42 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
 
   app.post('/api/v1/settings/test-backend', async (c) => {
     return c.json(await settings.testBackend());
+  });
+
+  const agyLogin = deps.agyLogin ?? createAgyLoginManager({ agyBin: () => settings.agyBin() });
+  const profileOf = (b: Obj): string => (typeof b['geminiDir'] === 'string' && b['geminiDir'].trim() ? b['geminiDir'].trim() : bad('geminiDir must be a string'));
+  const accountsView = () => ({ active: settings.publicView().ai.agyAcp.geminiDir, accounts: settings.agyAccounts() });
+
+  app.get('/api/v1/agy/accounts', (c) => c.json(accountsView()));
+  app.get('/api/v1/agy/usage', async (c) => c.json({ usage: await settings.agyUsage(c.req.query('fresh') === '1') }));
+  app.post('/api/v1/agy/accounts/use', async (c) => {
+    settings.useAgyAccount(profileOf(obj(await body(c), 'body')));
+    return c.json(accountsView());
+  });
+  app.post('/api/v1/agy/accounts/remove', async (c) => {
+    settings.removeAgyAccount(profileOf(obj(await body(c), 'body')));
+    return c.json(accountsView());
+  });
+  app.post('/api/v1/agy/login', async (c) => {
+    try {
+      return c.json(await agyLogin.start());
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 502);
+    }
+  });
+  app.post('/api/v1/agy/login/:id', async (c) => {
+    const b = obj(await body(c), 'body');
+    if (typeof b['code'] !== 'string') bad('code must be a string');
+    try {
+      const account = await agyLogin.finish(c.req.param('id'), b['code'] as string);
+      return c.json({ account, ...accountsView() });
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+    }
+  });
+  app.delete('/api/v1/agy/login/:id', (c) => {
+    agyLogin.cancel(c.req.param('id'));
+    return c.json({ ok: true });
   });
 
   /** Wipes all user items, chat history, mirror cards, proposals, and lock history so the user can start clean. */
