@@ -12,6 +12,7 @@ import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
 import { compileInboxRules } from './inbox-rules';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
+import { briefNotice, createPushStore, dueBriefs, localDay, type BriefSlot } from './push';
 import type { LockdownScheduler } from './scheduler';
 import { seedInitialData, seedRichWorkbenchData } from './seed';
 import { createSettingsStore } from './settings';
@@ -51,6 +52,7 @@ const settingsPath =
   env['LIBERTY_SETTINGS_PATH'] ??
   join(env['LOCALAPPDATA'] ?? join(homedir(), '.local', 'share'), 'liberty-dev-data', 'settings.json');
 const settings = createSettingsStore({ filePath: settingsPath, env });
+const push = createPushStore({ filePath: env['LIBERTY_PUSH_PATH'] ?? join(dirname(settingsPath), 'push.json') });
 log(`Liber backends: ${settings.backendNames().join(' → ')}`);
 
 const url = await database();
@@ -117,6 +119,7 @@ const app = createServerApp({
   },
   ...(authToken ? { authToken } : {}),
   ...(staticDir ? { staticDir } : {}),
+  push,
   ...(env['LIBERTY_BACKUP_DIR'] ? { backupDir: env['LIBERTY_BACKUP_DIR'] } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],
   lockdown: env['LIBERTY_LOCKDOWN'] === 'relay' ? 'relay' : 'simulate',
@@ -148,6 +151,32 @@ const pollTimer =
       }, mirrorPollMs)
     : null;
 
+// Morning and evening briefs, sent to every device that turned notifications on. Times are server-local HH:MM.
+const briefSlots: BriefSlot[] = [
+  { kind: 'morning', at: env['LIBERTY_PUSH_MORNING'] ?? '08:00' },
+  { kind: 'evening', at: env['LIBERTY_PUSH_EVENING'] ?? '21:00' },
+];
+let briefRunning = false;
+const sendDueBriefs = async () => {
+  if (briefRunning || push.count() === 0) return;
+  briefRunning = true;
+  try {
+    const now = new Date();
+    for (const slot of dueBriefs(now, briefSlots, push.sentOn)) {
+      const res = await app.request(`/api/v1/brief?kind=${slot.kind}`, { headers: { 'x-liberty-device': 'server-push', ...(authToken ? { authorization: `Bearer ${authToken}` } : {}) } });
+      if (!res.ok) throw new Error(`brief ${slot.kind}: HTTP ${res.status}`);
+      const sent = await push.send(briefNotice((await res.json()) as Parameters<typeof briefNotice>[0]));
+      push.markSent(slot.kind, localDay(now));
+      log(`push: ${slot.kind} brief sent to ${sent.sent} device(s)${sent.removed > 0 ? `, ${sent.removed} gone` : ''}`);
+    }
+  } catch (err) {
+    log(`push failed: ${err instanceof Error ? err.message : String(err)}`);
+  } finally {
+    briefRunning = false;
+  }
+};
+const briefTimer = setInterval(() => void sendDueBriefs(), 60_000);
+
 const port = Number(env['PORT'] ?? 4180);
 const hostname = env['HOST'] ?? '127.0.0.1';
 const server = serve({ fetch: app.fetch, port, hostname }, (info) => log(`listening on http://${hostname}:${info.port}/api/v1`));
@@ -155,6 +184,7 @@ const server = serve({ fetch: app.fetch, port, hostname }, (info) => log(`listen
 const shutdown = () => {
   if (schedulerTimer) clearInterval(schedulerTimer);
   if (pollTimer) clearInterval(pollTimer);
+  clearInterval(briefTimer);
   server.close();
   void engine.close().finally(() => process.exit(0));
 };

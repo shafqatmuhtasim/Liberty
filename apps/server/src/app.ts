@@ -31,6 +31,7 @@ import type { DeviceAuth, Engine, LibertyEngine, TurnTicket, UserPort } from '@l
 import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
 import { buildDailyBrief } from './brief';
+import { isPushSubscription, type PushStore } from './push';
 import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFrame, type SystemStatus } from './desktop';
 import { attachGauntletView, createLocalGauntlet, generatePersonalRoast, type LocalGauntletConfig } from './gauntlet';
 import { guardPipeReplaceRoastKit, guardPipeStartReleaseGauntlet, guardPipeStepGauntlet } from './guard-pipe';
@@ -64,6 +65,8 @@ export interface ServerDeps {
   readonly staticDir?: string;
   /** Directory of nightly encrypted backups (`liberty-YYYY-MM-DD.tar.age`) that devices may download a copy of. */
   readonly backupDir?: string;
+  /** Web Push to phones and browsers that turned notifications on. */
+  readonly push?: PushStore;
   /** Optional shared desktop hub (defaults to an internal instance). */
   readonly desktopHub?: DesktopHub;
   /** Optional callback receiving the autonomous Lockdown scheduler so hosts can run periodic ticks. */
@@ -380,6 +383,28 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     if (!deps.backupDir || !BACKUP_NAME.test(name) || !(await backupNames()).includes(name)) return c.json({ error: 'no such backup' }, 404);
     const data = await readFile(join(deps.backupDir, name));
     return c.body(data, 200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' });
+  });
+
+  // Notifications: a device subscribes once from Settings; the server sends briefs and tests to every device.
+  app.get('/api/v1/push', (c) => c.json(deps.push ? { available: true, publicKey: deps.push.publicKey(), devices: deps.push.count() } : { available: false, publicKey: null, devices: 0 }));
+  app.post('/api/v1/push/subscribe', async (c) => {
+    if (!deps.push) return c.json({ error: 'notifications are not set up on this server' }, 404);
+    const b = obj(await body(c), 'body');
+    if (!isPushSubscription(b['subscription'])) bad('subscription must be a PushSubscription with an https endpoint and keys');
+    deps.push.subscribe(b['subscription'] as Parameters<PushStore['subscribe']>[0], c.req.header('x-liberty-device') ?? 'web');
+    return c.json({ ok: true, devices: deps.push.count() });
+  });
+  app.post('/api/v1/push/unsubscribe', async (c) => {
+    if (!deps.push) return c.json({ ok: true, devices: 0 });
+    const b = obj(await body(c), 'body');
+    if (typeof b['endpoint'] !== 'string') bad('endpoint must be a string');
+    deps.push.unsubscribe(b['endpoint'] as string);
+    return c.json({ ok: true, devices: deps.push.count() });
+  });
+  app.post('/api/v1/push/test', async (c) => {
+    if (!deps.push) return c.json({ error: 'notifications are not set up on this server' }, 404);
+    const res = await deps.push.send({ title: 'Liberty', body: 'Notifications are on. Your briefs will arrive here.', url: '/?room=today', tag: 'test' });
+    return c.json(res);
   });
 
   app.get('/api/v1/settings', (c) => c.json(settings.publicView()));

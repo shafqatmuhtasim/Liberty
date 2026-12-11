@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { PICKER_GROUPS } from "../scenery/images";
 import { DEFAULT_DRAWER_WIDTH, ROOM_NAME, useShell } from "../shell/context";
 import type { RailRoom } from "../shell/context";
+import { usePushNotifications } from "../shell/push";
 import { resetWorkspace } from "../shell/settings-api";
 import { useSystemStatus } from "../shell/system";
 import { SettingRow, SettingsGroup, SettingsPage } from "./parts";
@@ -96,6 +97,51 @@ function DesktopRow() {
   );
 }
 
+const PUSH_LINE = {
+  checking: "Checking this device.",
+  on: "Your morning brief and evening review arrive here, even when Liberty is closed.",
+  off: "Get your morning brief and evening review here, even when Liberty is closed.",
+  denied: "Blocked for Liberty in this browser. Allow notifications in its site settings, then come back.",
+  unsupported: "This browser can’t receive them. On iPhone, add Liberty to your Home Screen and open it from there.",
+  insecure: "Open Liberty from its private https address to turn these on.",
+  unavailable: "Open the installed Liberty app from your server to turn these on.",
+} as const;
+
+/** Phone and browser notifications for this device: a switch, and a test once it's on. */
+function NotificationsRow() {
+  const { status, busy, enable, disable, test } = usePushNotifications();
+  const settable = status === "on" || status === "off";
+  const toggle = (next: boolean) => {
+    (next ? enable() : disable()).catch(() => {
+      toast("Couldn’t change notifications. Try again.");
+    });
+  };
+  return (
+    <SettingRow
+      title="Notifications on this device"
+      description={PUSH_LINE[status]}
+      control={
+        <>
+          {status === "on" ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                test()
+                  .then(() => toast("Test sent."))
+                  .catch(() => toast("Couldn’t reach the server."));
+              }}
+            >
+              Send a test
+            </Button>
+          ) : null}
+          <Switch label="Notifications on this device" checked={status === "on"} disabled={!settable || busy} onCheckedChange={toggle} />
+        </>
+      }
+    />
+  );
+}
+
 /** Start clean: wipes the workspace on the server after a second, deliberate press. */
 function ResetRow() {
   const [confirming, setConfirming] = useState(false);
@@ -157,7 +203,7 @@ export function WorkspaceTab() {
   const { sidebarCollapsed, setSidebarCollapsed, drawer, setDrawer, drawerWidth, setDrawerWidth } = useShell();
 
   return (
-    <SettingsPage title="Workspace" line="Scenery, layout, the desktop app and keyboard shortcuts.">
+    <SettingsPage title="Workspace" line="Scenery, layout, notifications, the desktop app and keyboard shortcuts.">
       <SettingsGroup title="Scenery">
         {SCENIC.map((each) => (
           <SceneryRow key={each.room} room={each.room} line={each.line} />
@@ -198,6 +244,10 @@ export function WorkspaceTab() {
             </>
           }
         />
+      </SettingsGroup>
+
+      <SettingsGroup title="Notifications">
+        <NotificationsRow />
       </SettingsGroup>
 
       <SettingsGroup title="Desktop app and OS lockdown">

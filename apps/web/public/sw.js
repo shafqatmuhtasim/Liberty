@@ -60,3 +60,35 @@ self.addEventListener("fetch", (event) => {
       }),
   );
 });
+
+// Notifications from your server: a brief or a test. Tapping one opens Liberty on that room.
+self.addEventListener("push", (event) => {
+  let notice = { title: "Liberty", body: "", url: "/", tag: undefined };
+  try {
+    notice = { ...notice, ...event.data?.json() };
+  } catch {
+    notice.body = event.data?.text() ?? "";
+  }
+  event.waitUntil(
+    self.registration.showNotification(notice.title, {
+      body: notice.body,
+      tag: notice.tag,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { url: notice.url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url ?? "/", self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) return open.focus().then((w) => w?.navigate(target.href));
+      return self.clients.openWindow(target.href);
+    }),
+  );
+});
