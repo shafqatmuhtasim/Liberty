@@ -92,6 +92,12 @@
     text-wrap: balance;
   }
 
+  /* Inline emphasis in prose stays at crisp medium rather than heavy browser bolder (700). */
+  strong,
+  b {
+    font-weight: var(--font-weight-medium);
+  }
+
   p {
     text-wrap: pretty;
   }

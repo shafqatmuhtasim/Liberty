@@ -31,7 +31,7 @@ const SHADOWS = [
 export function MaterialsPage() {
   return (
     <>
-      <DocSection title="Surfaces" description="A calm zinc ladder in four layers: rail, canvas, white, sunken. Shape comes from a 1px hairline and a 1px contact drop, never a soft cloud.">
+      <DocSection title="Surfaces" description="A calm zinc ladder in four layers: rail, canvas, white, sunken. Structure comes from a 1px border on a flat fill; only floating overlays cast a soft shadow.">
         <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
           {SURFACES.map((surface) => (
             <li key={surface.name} className="flex flex-col gap-3">

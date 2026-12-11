@@ -274,7 +274,7 @@ export function TypographyPage() {
       </DocSection>
 
       <DocSection title="In the room" description="The same sidebar, flat table, list rows and paragraph, in daylight and in Lockdown. Structure is a hairline, never a shadow.">
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="flex flex-col gap-8">
           <div className="flex min-w-0 flex-col gap-2">
             <h3 className="text-section text-ink">Daylight</h3>
             <Room mode="daylight" />
