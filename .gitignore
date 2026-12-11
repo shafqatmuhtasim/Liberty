@@ -8,3 +8,8 @@ desktop/bin/
 
 # Built by scripts/build-desktop.mjs
 /Liberty.exe
+
+# SSH keys and local secrets
+*.pem
+.env
+.env.*
