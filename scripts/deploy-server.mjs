@@ -2,7 +2,7 @@
 // Usage: node scripts/deploy-server.mjs ubuntu@<server>   (or set LIBERTY_DEPLOY_HOST)
 // The SSH key defaults to ~/.ssh/liberty.pem; override with LIBERTY_DEPLOY_KEY.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,8 +30,9 @@ run('pnpm', ['build:web']);
 const work = mkdtempSync(join(tmpdir(), 'liberty-deploy-'));
 const bundle = join(work, 'release.tar');
 run('git', ['archive', '--format=tar', '-o', bundle, 'HEAD']);
-// A relative archive name: GNU tar reads "C:\..." as a remote host.
-run('tar', ['-rf', 'release.tar', '-C', root, 'apps/web/dist'], { cwd: work });
+// Relative paths only: Git Bash's tar misreads "E:\..." as a remote host.
+cpSync(join(root, 'apps', 'web', 'dist'), join(work, 'apps', 'web', 'dist'), { recursive: true });
+run('tar', ['-rf', 'release.tar', 'apps/web/dist'], { cwd: work });
 
 const ssh = ['-i', key, '-o', 'StrictHostKeyChecking=accept-new', host];
 const release = `/home/liberty/app/releases/${sha}`;
