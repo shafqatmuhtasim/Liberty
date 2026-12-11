@@ -117,6 +117,7 @@ const app = createServerApp({
   },
   ...(authToken ? { authToken } : {}),
   ...(staticDir ? { staticDir } : {}),
+  ...(env['LIBERTY_BACKUP_DIR'] ? { backupDir: env['LIBERTY_BACKUP_DIR'] } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],
   lockdown: env['LIBERTY_LOCKDOWN'] === 'relay' ? 'relay' : 'simulate',
 });

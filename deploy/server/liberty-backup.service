@@ -1,0 +1,9 @@
+[Unit]
+Description=Liberty nightly encrypted backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=liberty
+Group=liberty
+ExecStart=/bin/bash /home/liberty/app/current/deploy/server/backup.sh

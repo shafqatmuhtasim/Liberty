@@ -1,4 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { AnyItem, BlockSpec, Delta, DeviceId, ForgetReport, LedgerMessage, LockdownStatus, Outcome, Proposal, TurnEvent } from '@liberty/domain';
 import { create, MAX_REMOTE_LOCK_MS } from '@liberty/domain';
@@ -20,6 +23,10 @@ const url = inject('databaseUrl');
 let engine: LibertyEngine;
 let app: ReturnType<typeof createServerApp>;
 const firstSeed: { result?: string } = {};
+const backupDir = mkdtempSync(join(tmpdir(), 'liberty-backups-'));
+writeFileSync(join(backupDir, 'liberty-2026-12-01.tar.age'), 'older');
+writeFileSync(join(backupDir, 'liberty-2026-12-02.tar.age'), 'newest');
+writeFileSync(join(backupDir, 'notes.txt'), 'not a backup');
 
 const REGISTERED_MODULES = [agentsContract, releasesContract] as const;
 const MODULE_BLOCKS: Readonly<Record<string, BlockSpec>> = Object.fromEntries(
@@ -49,6 +56,7 @@ beforeAll(async () => {
     },
     connectorStatuses: () => mirror.statuses(),
     backendNames: ['local companion'],
+    backupDir,
     pollMs: 50,
     keepaliveMs: 150,
   });
@@ -107,6 +115,17 @@ describe('boot', () => {
     expect(track?.fields).toMatchObject({ goal: 'Rust Ownership & Borrowing', phase: 'diagnosing' });
     expect((track!.fields as { graph: { subskills: unknown[] } }).graph.subskills).toHaveLength(4);
     expect((await items('learn_slots'))[0]?.fields).toMatchObject({ first: track?.id, second: null });
+  });
+});
+
+describe('backups', () => {
+  it('lists the newest encrypted backup and serves only real backup files', async () => {
+    expect(await (await request('/api/v1/backups')).json()).toEqual({ latest: 'liberty-2026-12-02.tar.age', count: 2 });
+    const file = await request('/api/v1/backups/liberty-2026-12-02.tar.age');
+    expect(file.status).toBe(200);
+    expect(await file.text()).toBe('newest');
+    expect((await request('/api/v1/backups/notes.txt')).status).toBe(404);
+    expect((await request('/api/v1/backups/liberty-2026-12-09.tar.age')).status).toBe(404);
   });
 });
 

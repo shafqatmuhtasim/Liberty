@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -62,6 +62,8 @@ export interface ServerDeps {
   readonly authToken?: string;
   /** Optional directory containing built `@liberty/web` assets (`apps/web/dist`) to serve in production. */
   readonly staticDir?: string;
+  /** Directory of nightly encrypted backups (`liberty-YYYY-MM-DD.tar.age`) that devices may download a copy of. */
+  readonly backupDir?: string;
   /** Optional shared desktop hub (defaults to an internal instance). */
   readonly desktopHub?: DesktopHub;
   /** Optional callback receiving the autonomous Lockdown scheduler so hosts can run periodic ticks. */
@@ -359,6 +361,25 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       agents: desktop.agents(nowDate().getTime()),
     };
     return c.json(status);
+  });
+
+  // Encrypted nightly backups: a PC keeps its own copy so losing the server never loses the data.
+  // The files are age-encrypted to a key that never lives on the server.
+  const BACKUP_NAME = /^liberty-\d{4}-\d{2}-\d{2}\.tar\.age$/;
+  const backupNames = async (): Promise<string[]> => {
+    if (!deps.backupDir) return [];
+    const names = await readdir(deps.backupDir).catch(() => [] as string[]);
+    return names.filter((n) => BACKUP_NAME.test(n)).sort();
+  };
+  app.get('/api/v1/backups', async (c) => {
+    const names = await backupNames();
+    return c.json({ latest: names.at(-1) ?? null, count: names.length });
+  });
+  app.get('/api/v1/backups/:name', async (c) => {
+    const name = c.req.param('name');
+    if (!deps.backupDir || !BACKUP_NAME.test(name) || !(await backupNames()).includes(name)) return c.json({ error: 'no such backup' }, 404);
+    const data = await readFile(join(deps.backupDir, name));
+    return c.body(data, 200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' });
   });
 
   app.get('/api/v1/settings', (c) => c.json(settings.publicView()));

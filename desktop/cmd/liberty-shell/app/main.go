@@ -185,6 +185,14 @@ func main() {
 		})
 	}()
 
+	if remote.URL != "" {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			keepBackupCopies(ctx, serverURL, token, logger.Printf)
+		}()
+	}
+
 	trayErr := winui.RunTray(ctx, winui.TrayConfig{
 		ServerURL: serverURL,
 		Device:    deviceID,

@@ -43,7 +43,14 @@ if ! grep -q "liber_ro" "$HBA"; then
   systemctl reload postgresql
 fi
 
+# Settings added after the first provision.
+grep -q '^LIBERTY_BACKUP_DIR=' "$ENV_FILE" || echo 'LIBERTY_BACKUP_DIR=/home/liberty/backups' >> "$ENV_FILE"
+
 install -m 644 "$HERE/liberty.service" /etc/systemd/system/liberty.service
+install -m 644 "$HERE/liberty-backup.service" /etc/systemd/system/liberty-backup.service
+install -m 644 "$HERE/liberty-backup.timer" /etc/systemd/system/liberty-backup.timer
 systemctl daemon-reload
 systemctl enable liberty >/dev/null
+# Backups need the public half of your backup key in /etc/liberty/backup-recipient.txt.
+if [ -s /etc/liberty/backup-recipient.txt ]; then systemctl enable --now liberty-backup.timer >/dev/null; fi
 echo "provisioned"
