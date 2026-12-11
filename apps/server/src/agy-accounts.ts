@@ -319,7 +319,8 @@ export function createAgyLoginManager(options: { readonly agyBin: () => string |
       if (!signedIn) {
         discard(id, true);
         const why = said.trim().split('\n').filter(Boolean).at(-1) ?? '';
-        throw new Error(why ? `Sign-in failed: ${why}` : 'Sign-in failed. Start again and paste the newest code.');
+        if (!why || /invalid_grant/i.test(why)) throw new Error("Google didn't accept that code. Start again and paste the newest one.");
+        throw new Error(`Sign-in failed: ${why}`);
       }
       discard(id, false);
       return accountOf(login.geminiDir, home);
