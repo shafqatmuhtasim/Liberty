@@ -9,6 +9,8 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-synthesis: none;
+    /* Inter's optical-size axis follows the rendered size: sturdier at 14px, finer at 32px. */
+    font-optical-sizing: auto;
     font-style: normal;
     letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
@@ -88,11 +90,6 @@
   h3,
   h4 {
     text-wrap: balance;
-  }
-
-  h3,
-  h4 {
-    font-weight: var(--font-weight-medium);
   }
 
   p {

@@ -22,10 +22,10 @@ const RADII = [
 ] as const;
 
 const SHADOWS = [
-  { name: "raised", className: "shadow-raised", use: "The one container that earns lift, the composer, a widget: a 1px ring and a 1px contact drop." },
+  { name: "raised", className: "shadow-raised", use: "The one container that earns lift, the composer, a widget: a flat fill in a 1px ring, no drop." },
   { name: "lifted", className: "shadow-lifted", use: "Hover on a pressable card: the ring firms up." },
-  { name: "floating", className: "shadow-floating", use: "Only what floats over the page: popovers, the command bar." },
-  { name: "frame", className: "shadow-frame", use: "The phone dock: a ring and a contact drop." },
+  { name: "floating", className: "shadow-floating", use: "Only what floats over the page (popovers, the command bar, the composer): a 1px ring and one large, very soft ambient shadow." },
+  { name: "frame", className: "shadow-frame", use: "The phone dock: a ring, nothing more." },
 ] as const;
 
 export function MaterialsPage() {
@@ -46,15 +46,15 @@ export function MaterialsPage() {
         </ul>
       </DocSection>
 
-      <DocSection title="Materials" description="Things that are made of something. A bevelled charcoal pill with a lit top edge, a quiet soft pill, a recessed well that a meter, a switch or a field sits in, and a knurled metal knob.">
+      <DocSection title="Materials" description="Things that are made of something. A flat charcoal pill in a crisp edge ring, a quiet soft pill, a recessed well that a meter, a switch or a field sits in, and a knurled metal knob.">
         <div className="grid gap-8 rounded-xl bg-canvas p-6 sm:grid-cols-2 sm:p-8">
           <figure className="flex flex-col items-start gap-3">
             <Button variant="primary">Start</Button>
-            <figcaption className="text-caption text-ink-3">Charcoal: bevel, lit edge, grain</figcaption>
+            <figcaption className="text-caption text-ink-3">Charcoal: a solid fill and an edge ring</figcaption>
           </figure>
           <figure className="flex flex-col items-start gap-3">
             <Button variant="secondary">Open draft</Button>
-            <figcaption className="text-caption text-ink-3">Soft: a faint top-lit gradient and a lip</figcaption>
+            <figcaption className="text-caption text-ink-3">Soft: a raised fill and a hairline</figcaption>
           </figure>
           <figure className="flex flex-col items-start gap-3">
             <Segmented label="Energy material" options={[{ value: "a", label: "Low" }, { value: "b", label: "Normal" }]} defaultValue="b" />
@@ -137,7 +137,7 @@ export function MaterialsPage() {
         </div>
       </DocSection>
 
-      <DocSection title="Elevation" description="Four shadows, each a hairline ring first and a short, crisp drop second. Nothing blurs wider than 30px, and in Lockdown a lift is an outline and a tight black drop, never a glow. With increased contrast the ring gets stronger.">
+      <DocSection title="Elevation" description="Four shadows. Every surface is flat: a fill and a 1px ring, no drop. Only what floats adds one large, very soft ambient shadow after its ring, and in Lockdown the same, in black, never a glow. With increased contrast the ring gets stronger.">
         <div className="flex flex-col gap-4">
           <Subhead>Shadows</Subhead>
           <ul className="grid gap-6 rounded-xl bg-surface p-6 sm:grid-cols-3 sm:p-8">

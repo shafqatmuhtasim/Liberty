@@ -1,7 +1,7 @@
 /*
  * Liberty tokens. The only file where raw colours, lengths and timings may live.
  * The look is Study 1 v2, the Instrument: a calm zinc ladder (rail, canvas, card), crisp 1px hairlines,
- * near-black charcoal pills with a bevel, one terracotta hardware accent, quiet emerald for "live", organic
+ * flat near-black charcoal pills, one terracotta hardware accent, quiet emerald for "live", organic
  * Space orbs, and Lockdown as the same ridgeline after dark ([data-mode="lockdown"]).
  *
  * Three tiers:
@@ -66,13 +66,13 @@
   --color-red-600: oklch(0.501 0.178 28.7);
   --color-red-700: oklch(0.428 0.149 28.7);
   /* Obsidian and ember: Lockdown's night and the one warm light in it. */
-  --color-obsidian-950: oklch(0.135 0.007 269);
-  --color-obsidian-900: oklch(0.155 0.009 274.3);
-  --color-obsidian-850: oklch(0.179 0.01 276.4);
-  --color-obsidian-800: oklch(0.211 0.012 277.9);
-  --color-obsidian-700: oklch(0.246 0.013 278.9);
-  --color-obsidian-600: oklch(0.279 0.015 279.8);
-  --color-obsidian-500: oklch(0.291 0.015 279.8);
+  --color-obsidian-950: oklch(0.169 0.002 286.2);
+  --color-obsidian-900: oklch(0.192 0.002 286.2);
+  --color-obsidian-850: oklch(0.205 0.004 286);
+  --color-obsidian-800: oklch(0.236 0.006 286);
+  --color-obsidian-700: oklch(0.274 0.005 286);
+  --color-obsidian-600: oklch(0.295 0.007 286);
+  --color-obsidian-500: oklch(0.351 0.01 285.9);
   --color-obsidian-300: oklch(0.65 0.016 285.9);
   --color-obsidian-150: oklch(0.786 0.014 286.1);
   --color-obsidian-100: oklch(0.86 0.01 286.2);
@@ -180,7 +180,7 @@
   --color-lock-veil-to: rgb(5 6 9 / 0.5);
 
   /* ── Tier 3 · component ──────────────────────────────────────────────────────────────────── */
-  /* The charcoal pill: bevel top to bottom, an edge ring, and a lit top line (see shadow-primary). */
+  /* The charcoal pill: a solid mid fill and an edge ring (see shadow-primary). The top and bottom stops stay for the contrast table. */
   --color-primary-top: var(--color-charcoal-top);
   --color-primary-mid: var(--color-charcoal-mid);
   --color-primary-bot: var(--color-charcoal-bot);
@@ -223,8 +223,8 @@
   /* A slide switch: the machined plate, the black slot, the knurled metal knob and the lamp. */
   --color-plate-top: oklch(0.945 0.003 286.3);
   --color-plate-bot: oklch(0.905 0.005 286.3);
-  --color-slot-top: oklch(0.2 0.007 269);
-  --color-slot-bot: oklch(0.235 0.009 274);
+  --color-slot-top: oklch(0.2 0.004 286);
+  --color-slot-bot: oklch(0.235 0.005 286);
   --color-knob-top: oklch(0.7 0.012 285.9);
   --color-knob-mid: oklch(0.62 0.012 285.9);
   --color-knob-bot: oklch(0.55 0.014 285.9);
@@ -253,11 +253,11 @@
   --color-lock-accent: var(--color-ember-500);
 
   /* ── Elevation ───────────────────────────────────────────────────────────────────────────── */
-  /* Crisp, never cloudy. Every level is a 1px ring and a 1px contact drop; only something that truly floats over
-     the page (a popover, the command bar, a toast) adds one short drop, and none spreads wider than 12px. */
-  --shadow-raised: inset 0 0 0 1px rgb(24 24 27 / 0.08), 0 1px 2px rgb(24 24 27 / 0.05);
-  --shadow-lifted: inset 0 0 0 1px rgb(24 24 27 / 0.13), 0 1px 2px rgb(24 24 27 / 0.07);
-  --shadow-floating: inset 0 0 0 1px rgb(24 24 27 / 0.09), 0 1px 2px rgb(24 24 27 / 0.06), 0 4px 12px -4px rgb(24 24 27 / 0.12);
+  /* Flat and crisp. A surface is a fill and one 1px ring: no drop, no bevel, no lit lip. Only what truly floats over
+     the page (a popover, the command bar, a toast, the composer) adds ONE large, very soft ambient shadow after its ring. */
+  --shadow-raised: inset 0 0 0 1px rgb(24 24 27 / 0.08);
+  --shadow-lifted: inset 0 0 0 1px rgb(24 24 27 / 0.13);
+  --shadow-floating: inset 0 0 0 1px rgb(24 24 27 / 0.08), 0 8px 30px rgb(24 24 27 / 0.08);
   --shadow-hairline: inset 0 0 0 1px rgb(24 24 27 / 0.075);
   --shadow-rule: inset 0 1px 0 rgb(24 24 27 / 0.075);
   /* The floor of a bar: a hairline along its foot, such as under a tab strip or a workbench header. */
@@ -267,45 +267,45 @@
   /* A panel that sits flush against what follows it: a hairline down its end edge. */
   --shadow-flush-end: inset -1px 0 0 rgb(24 24 27 / 0.075);
   /* A phone's floating dock: the one framed thing left, a ring and a contact drop. */
-  --shadow-frame: 0 0 0 1px rgb(24 24 27 / 0.08), 0 1px 2px rgb(24 24 27 / 0.05);
+  --shadow-frame: 0 0 0 1px rgb(24 24 27 / 0.08);
 
-  /* Control shapes. A check is a shallow cup; a field is a pale recess with a 3:1 outline. */
-  --shadow-check: inset 0 0 0 1.5px var(--color-control-line), inset 0 2px 3px rgb(24 24 27 / 0.1);
-  --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3), inset 0 2px 3px rgb(24 24 27 / 0.1);
-  --shadow-check-on: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px var(--color-charcoal-edge);
-  --shadow-field: inset 0 0 0 1px rgb(24 24 27 / 0.14), inset 0 1px 2px rgb(24 24 27 / 0.04);
-  --shadow-field-hover: inset 0 0 0 1px rgb(24 24 27 / 0.24), inset 0 1px 2px rgb(24 24 27 / 0.04);
+  /* Control shapes. A check is a flat cup in a 3:1 ring; a field is a flat fill in a hairline. */
+  --shadow-check: inset 0 0 0 1.5px var(--color-control-line);
+  --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3);
+  --shadow-check-on: 0 0 0 1px var(--color-charcoal-edge);
+  --shadow-field: inset 0 0 0 1px rgb(24 24 27 / 0.14);
+  --shadow-field-hover: inset 0 0 0 1px rgb(24 24 27 / 0.24);
   --shadow-field-focus: inset 0 0 0 1px rgb(24 24 27 / 0.42), 0 0 0 3px rgb(24 24 27 / 0.065);
-  --shadow-lock-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.34), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
-  --shadow-lock-field-focus: inset 0 0 0 1px var(--color-ember-400), 0 0 0 3px rgb(240 122 80 / 0.18), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
-  /* The charcoal pill: a lit top edge, a dark lower edge, the edge ring, and a tight contact drop. */
-  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -1px 0 rgb(0 0 0 / 0.4), 0 0 0 1px #111113, 0 1px 2px rgb(0 0 0 / 0.24);
-  --shadow-soft: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.09), 0 1px 2px rgb(24 24 27 / 0.05);
-  --shadow-danger: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.24);
-  --shadow-tile: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.075);
-  --shadow-key: inset 0 0 0 1px rgb(24 24 27 / 0.12), 0 1px 0 rgb(24 24 27 / 0.16);
-  --shadow-thumb: inset 0 1px 0 #fff, 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.12);
-  --shadow-well: inset 0 1px 2px rgb(24 24 27 / 0.12), inset 0 0 0 1px rgb(24 24 27 / 0.05), 0 1px 0 #fff;
-  --shadow-glass: 0 0 0 1px rgb(24 24 27 / 0.08), 0 1px 2px rgb(24 24 27 / 0.05), 0 4px 12px -4px rgb(24 24 27 / 0.1);
-  --shadow-avatar: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.075), 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-lock-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.34);
+  --shadow-lock-field-focus: inset 0 0 0 1px var(--color-ember-400), 0 0 0 3px rgb(240 122 80 / 0.18);
+  /* The charcoal pill: just its edge ring. */
+  --shadow-primary: 0 0 0 1px #111113;
+  --shadow-soft: inset 0 0 0 1px rgb(24 24 27 / 0.09);
+  --shadow-danger: 0 0 0 1px rgb(0 0 0 / 0.18);
+  --shadow-tile: inset 0 0 0 1px rgb(24 24 27 / 0.075);
+  --shadow-key: inset 0 0 0 1px rgb(24 24 27 / 0.12);
+  --shadow-thumb: inset 0 0 0 1px rgb(24 24 27 / 0.14);
+  --shadow-well: inset 0 0 0 1px rgb(24 24 27 / 0.06);
+  --shadow-glass: inset 0 0 0 1px rgb(24 24 27 / 0.08), 0 8px 30px rgb(24 24 27 / 0.08);
+  --shadow-avatar: inset 0 0 0 1px rgb(24 24 27 / 0.075);
   --shadow-orb: inset 0 0 0 0.5px var(--color-orb-edge), 0 1px 2px rgb(0 0 0 / 0.08);
   --shadow-halo: 0 0 0 3px var(--color-accent-soft);
   --shadow-ring-card: 0 0 0 2px var(--color-raised);
   --shadow-marker: 0 0 0 1.5px var(--color-ink-4);
-  --shadow-tooltip: 0 1px 2px rgb(24 24 27 / 0.2), 0 4px 8px -4px rgb(24 24 27 / 0.3);
-  --shadow-ok: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.15);
+  --shadow-tooltip: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 30px rgb(24 24 27 / 0.16);
+  --shadow-ok: inset 0 0 0 1px rgb(0 0 0 / 0.12);
   /* The hairline that outlines a picture, so its edge never melts into a surface of the same tone. */
   --shadow-edge: inset 0 0 0 1px rgb(24 24 27 / 0.1);
   /* A chosen thumbnail: a gap the colour of the surface, then a 2px charcoal ring around it. */
   --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink);
-  /* A selected card (a Tile): a crisp 1.5px graphite rim drawn on its own edge (3.9:1 on white) and its contact
-     drop. Quieter than a thumbnail's ring, unmistakable at a glance, no halo. */
-  --shadow-selected: inset 0 0 0 1.5px rgb(24 24 27 / 0.55), 0 1px 2px rgb(24 24 27 / 0.06);
-  /* The composer while you type: its hairline firms up and a 3px pale ring settles round it. No cloud. */
-  --shadow-composer-focus: inset 0 0 0 1px rgb(24 24 27 / 0.22), 0 0 0 3px rgb(24 24 27 / 0.05), 0 1px 2px rgb(24 24 27 / 0.05);
-  /* The slide switch: a deep slot, a machined plate, a knurled knob and a lamp. */
-  --shadow-slot: inset 0 2px 5px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 1px 0 rgb(255 255 255 / 0.6);
-  --shadow-plate: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(24 24 27 / 0.08), 0 0 0 1px rgb(24 24 27 / 0.1), 0 1px 2px rgb(24 24 27 / 0.08), 0 3px 4px -2px rgb(24 24 27 / 0.12);
+  /* A selected card (a Tile): a crisp 1.5px graphite rim drawn on its own edge (3.9:1 on white). Quieter than a
+     thumbnail's ring, unmistakable at a glance, no halo and no drop. */
+  --shadow-selected: inset 0 0 0 1.5px rgb(24 24 27 / 0.55);
+  /* The composer while you type: its hairline firms up and its one soft ambient shadow deepens a little. */
+  --shadow-composer-focus: inset 0 0 0 1px rgb(24 24 27 / 0.16), 0 8px 30px rgb(24 24 27 / 0.1);
+  /* The slide switch: a dark slot, a flat plate, a knurled knob and a lamp. */
+  --shadow-slot: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-plate: inset 0 0 0 1px rgb(24 24 27 / 0.1);
   --shadow-knob: inset 0 1px 0 rgb(255 255 255 / 0.38), inset 0 -1px 0 rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.45), 0 2px 4px -1px rgb(0 0 0 / 0.4);
   --shadow-led-off: inset 0 0 0 1px rgb(0 0 0 / 0.5);
   --shadow-led-on: 0 0 0 1px rgb(0 0 0 / 0.5), 0 0 8px 1px rgb(240 122 80 / 0.55), 0 0 18px 2px rgb(240 122 80 / 0.22);
@@ -762,11 +762,11 @@
 /* Increased contrast: a card and a button get a stronger outline. */
 @media (prefers-contrast: more) {
   :root {
-    --shadow-raised: inset 0 0 0 1px rgb(24 24 27 / 0.55), 0 1px 2px rgb(24 24 27 / 0.05);
-    --shadow-lifted: inset 0 0 0 1px rgb(24 24 27 / 0.65), 0 2px 4px rgb(24 24 27 / 0.06);
-    --shadow-glass: 0 0 0 1px rgb(24 24 27 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.7);
+    --shadow-raised: inset 0 0 0 1px rgb(24 24 27 / 0.55);
+    --shadow-lifted: inset 0 0 0 1px rgb(24 24 27 / 0.65);
+    --shadow-glass: inset 0 0 0 1px rgb(24 24 27 / 0.55);
     --shadow-edge: inset 0 0 0 1px rgb(24 24 27 / 0.55);
-    --shadow-selected: inset 0 0 0 2px var(--color-ink), 0 1px 2px rgb(24 24 27 / 0.06);
+    --shadow-selected: inset 0 0 0 2px var(--color-ink);
   }
 }
 
@@ -798,8 +798,8 @@
   --color-control-line: oklch(0.58 0.014 285.9);
   --color-focus: var(--color-obsidian-50);
 
-  --color-line: rgb(255 255 255 / 0.07);
-  --color-line-2: rgb(255 255 255 / 0.12);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-2: rgb(255 255 255 / 0.13);
   --color-wash: rgb(255 255 255 / 0.05);
   --color-wash-2: rgb(255 255 255 / 0.09);
   --color-track: rgb(255 255 255 / 0.1);
@@ -817,8 +817,8 @@
   --color-danger-hover: oklch(0.57 0.18 28.7);
   --color-danger-soft: oklch(0.3 0.06 28.7);
 
-  --color-glass: rgb(12 13 17 / 0.62);
-  --color-glass-strong: rgb(12 13 17 / 0.8);
+  --color-glass: rgb(20 20 21 / 0.7);
+  --color-glass-strong: rgb(23 23 25 / 0.86);
   --color-scrim: rgb(0 0 0 / 0.55);
   --color-toast: var(--color-obsidian-600);
   --color-toast-ink: var(--color-obsidian-50);
@@ -836,78 +836,78 @@
   --space-ink-l: 0.86;
   --space-ink-c: 0.08;
 
-  /* The charcoal pill turns to a pale one: lit metal on a dark room. */
+  /* The charcoal pill turns to a pale one on a dark room. */
   --color-primary-top: var(--color-white);
   --color-primary-mid: oklch(0.955 0.002 286.3);
   --color-primary-bot: oklch(0.915 0.004 286.3);
   --color-primary-edge: oklch(0 0 0 / 0.6);
   --color-primary-fg: var(--color-zinc-900);
   --color-primary-veil: rgb(0 0 0 / 0.05);
-  --color-soft-top: oklch(0.255 0.013 278.9);
-  --color-soft-bot: oklch(0.225 0.012 278);
-  --color-key-top: oklch(0.27 0.013 279);
-  --color-key-bot: oklch(0.235 0.012 278);
-  --color-well-top: oklch(0.135 0.007 269);
-  --color-well-bot: oklch(0.17 0.009 274);
+  --color-soft-top: oklch(0.236 0.006 286);
+  --color-soft-bot: oklch(0.223 0.004 286);
+  --color-key-top: oklch(0.3 0.007 286);
+  --color-key-bot: oklch(0.274 0.005 286);
+  --color-well-top: oklch(0.169 0.002 286.2);
+  --color-well-bot: oklch(0.192 0.002 286.2);
   --color-well-lip: rgb(255 255 255 / 0.07);
   --color-meter-hi: var(--color-ember-400);
   --color-meter-mid: var(--color-ember-500);
   --color-meter-lo: var(--color-ember-600);
-  --color-meter-off-top: oklch(0.255 0.012 278);
-  --color-meter-off-bot: oklch(0.235 0.012 278);
-  --color-meter-part-off: oklch(0.255 0.012 278);
+  --color-meter-off-top: oklch(0.325 0.007 286);
+  --color-meter-off-bot: oklch(0.305 0.007 286);
+  --color-meter-part-off: oklch(0.31 0.007 286);
   --color-meter-dot: rgb(60 14 0 / 0.28);
   --color-meter-edge: rgb(0 0 0 / 0);
   --color-meter-glow: rgb(240 122 80 / 0);
   --color-needle: oklch(0.93 0.04 46);
   --color-needle-glow: rgb(255 160 120 / 0);
-  --color-matrix-off: oklch(0.255 0.012 278);
+  --color-matrix-off: oklch(0.31 0.007 286);
   --color-matrix-on: var(--color-ember-500);
   --color-well-sheen: rgb(255 255 255 / 0.04);
   --color-check-done-top: var(--color-white);
   --color-check-done-bot: oklch(0.915 0.004 286.3);
-  --color-cup-top: oklch(0.2 0.01 276);
-  --color-cup-bot: oklch(0.235 0.012 278);
-  --color-plate-top: oklch(0.31 0.013 280);
-  --color-plate-bot: oklch(0.235 0.012 278);
-  --color-thumb-top: oklch(0.36 0.014 280);
-  --color-thumb-bot: oklch(0.31 0.013 280);
-  --color-led-off: oklch(0.32 0.012 280);
+  --color-cup-top: oklch(0.205 0.004 286);
+  --color-cup-bot: oklch(0.236 0.006 286);
+  --color-plate-top: oklch(0.32 0.007 286);
+  --color-plate-bot: oklch(0.295 0.007 286);
+  --color-thumb-top: oklch(0.36 0.008 286);
+  --color-thumb-bot: oklch(0.33 0.007 286);
+  --color-led-off: oklch(0.32 0.008 286);
 
-  --shadow-raised: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-lifted: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-floating: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 12px -4px rgb(0 0 0 / 0.6);
-  --shadow-hairline: inset 0 0 0 1px rgb(255 255 255 / 0.07);
-  --shadow-rule: inset 0 1px 0 rgb(255 255 255 / 0.07);
-  --shadow-rule-bottom: inset 0 -1px 0 rgb(255 255 255 / 0.07);
-  --shadow-flush: inset 1px 0 0 rgb(255 255 255 / 0.07);
-  --shadow-flush-end: inset -1px 0 0 rgb(255 255 255 / 0.07);
-  --shadow-frame: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-check: inset 0 0 0 1.5px var(--color-control-line), inset 0 2px 3px rgb(0 0 0 / 0.5);
-  --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3), inset 0 2px 3px rgb(0 0 0 / 0.5);
-  --shadow-check-on: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.6);
-  --shadow-field: inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
-  --shadow-field-hover: inset 0 0 0 1px rgb(255 255 255 / 0.36), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
-  --shadow-field-focus: inset 0 0 0 1px rgb(255 255 255 / 0.52), 0 0 0 3px rgb(255 255 255 / 0.08), inset 0 3px 4px -1px rgb(0 0 0 / 0.8);
-  --shadow-primary: inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.6), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-soft: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-raised: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-lifted: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+  --shadow-floating: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 30px rgb(0 0 0 / 0.45);
+  --shadow-hairline: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-rule: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --shadow-rule-bottom: inset 0 -1px 0 rgb(255 255 255 / 0.08);
+  --shadow-flush: inset 1px 0 0 rgb(255 255 255 / 0.08);
+  --shadow-flush-end: inset -1px 0 0 rgb(255 255 255 / 0.08);
+  --shadow-frame: 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-check: inset 0 0 0 1.5px var(--color-control-line);
+  --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3);
+  --shadow-check-on: 0 0 0 1px rgb(0 0 0 / 0.5);
+  --shadow-field: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+  --shadow-field-hover: inset 0 0 0 1px rgb(255 255 255 / 0.36);
+  --shadow-field-focus: inset 0 0 0 1px rgb(255 255 255 / 0.52), 0 0 0 3px rgb(255 255 255 / 0.08);
+  --shadow-primary: 0 0 0 1px rgb(0 0 0 / 0.6);
+  --shadow-soft: inset 0 0 0 1px rgb(255 255 255 / 0.1);
   --shadow-tile: inset 0 0 0 1px rgb(255 255 255 / 0.08);
   --shadow-key: inset 0 0 0 1px rgb(255 255 255 / 0.12);
-  --shadow-thumb: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-well: inset 0 2px 6px rgb(0 0 0 / 0.85), inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 0 rgb(255 255 255 / 0.07);
-  --shadow-glass: 0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 12px -4px rgb(0 0 0 / 0.6);
+  --shadow-thumb: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  --shadow-well: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-glass: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 30px rgb(0 0 0 / 0.45);
   --shadow-avatar: inset 0 0 0 1px rgb(255 255 255 / 0.08);
   --shadow-halo: 0 0 0 3px var(--color-accent-soft);
   --shadow-orb: inset 0 0 0 0.5px var(--color-orb-edge), 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-ring-card: 0 0 0 2px var(--color-raised);
   --shadow-marker: 0 0 0 1.5px var(--color-ink-4);
-  --shadow-tooltip: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 8px -4px rgb(0 0 0 / 0.6);
+  --shadow-tooltip: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 30px rgb(0 0 0 / 0.45);
   --shadow-edge: inset 0 0 0 1px rgb(255 255 255 / 0.12);
   --shadow-chosen: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink);
-  /* After dark a selected card keeps a solid pale rim on its own edge and a tight black drop. */
-  --shadow-selected: inset 0 0 0 1.5px var(--color-ink-2), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-composer-focus: inset 0 0 0 1px rgb(255 255 255 / 0.26), 0 0 0 3px rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-plate: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.6), 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 4px -2px rgb(0 0 0 / 0.5);
+  /* After dark a selected card keeps a solid pale rim on its own edge. */
+  --shadow-selected: inset 0 0 0 1.5px var(--color-ink-2);
+  --shadow-composer-focus: inset 0 0 0 1px rgb(255 255 255 / 0.2), 0 8px 30px rgb(0 0 0 / 0.5);
+  --shadow-plate: inset 0 0 0 1px rgb(255 255 255 / 0.1);
   --shadow-dot-soft: 0 0 0 3px var(--color-accent-soft);
-  --shadow-ok: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.4);
+  --shadow-ok: inset 0 0 0 1px rgb(0 0 0 / 0.3);
 }

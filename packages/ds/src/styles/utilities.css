@@ -1,7 +1,7 @@
 /*
  * Utilities too structural for a class list. Each one reads tokens only: no colour, length or
  * timing is written here. Four groups, after the four materials of the motion grammar:
- *   materials   the surfaces a thing is made of (charcoal pill, soft pill, well, thumb, key, cup)
+ *   materials   the flat surfaces a thing is made of (charcoal pill, soft pill, well, thumb, key, cup)
  *   1 detent    a press is a crisp, critically damped scale, 140ms at most, never a bounce
  *   2 hardware  meter cells, the hold fill, the knurled knob: things with weight
  *   3 spatial   panels that arrive from where they live: popover, drawer, toast, sheet, scrim
@@ -59,94 +59,86 @@
   }
 }
 
-/* The charcoal pill: bevelled top to bottom, a lit top edge, an edge ring and a little grain. In Lockdown it is lit metal. */
+/*
+ * Materials are flat: a solid fill and one crisp 1px edge, no gradient, no grain, no lit lip, no drop. The look is
+ * drawn by the hairline (see the --shadow-* tokens), so a surface reads the same in daylight and in Lockdown.
+ * Only what truly floats (a popover, the composer, a toast) carries a soft ambient shadow, and that is a token too.
+ */
+
+/* The charcoal pill: a solid charcoal fill with a crisp edge ring. In Lockdown it is the pale pill. */
 @utility material-charcoal {
   position: relative;
   isolation: isolate;
   color: var(--color-primary-fg);
-  background-image: linear-gradient(
-    180deg,
-    var(--color-primary-top) 0%,
-    var(--color-primary-mid) 52%,
-    var(--color-primary-bot) 100%
-  );
+  background-color: var(--color-primary-mid);
   box-shadow: var(--shadow-primary);
   --veil: var(--color-primary-veil);
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--texture-grain);
-    opacity: 0.22;
-    mix-blend-mode: soft-light;
-    z-index: -1;
-    pointer-events: none;
-  }
 }
 
-/* The quiet pill and the tile: a faint top-lit gradient, a hairline and a white lip. */
+/* The quiet pill: a raised fill and a hairline. */
 @utility material-soft {
   color: var(--color-ink);
-  background-image: linear-gradient(180deg, var(--color-soft-top), var(--color-soft-bot));
+  background-color: var(--color-raised);
   box-shadow: var(--shadow-soft);
 }
 
+/* The tile: a sunken fill and a hairline. */
 @utility material-tile {
   color: var(--color-ink);
-  background-image: linear-gradient(180deg, var(--color-soft-top), var(--color-soft-bot));
+  background-color: var(--color-sunken);
   box-shadow: var(--shadow-tile);
 }
 
-/* A recessed well: the cup a meter, a segmented track or a clock sits in. */
+/* A recessed well: the cup a meter, a segmented track or a clock sits in. It reads as a well by its tone and its hairline. */
 @utility material-well {
-  background-image: linear-gradient(180deg, var(--color-well-top), var(--color-well-bot));
+  background-color: var(--color-sunken);
   box-shadow: var(--shadow-well);
 }
 
-/* The thumb that slides in a segmented control. */
+/* The thumb that slides in a segmented control: a lit flat fill (white in daylight, a lifted charcoal in Lockdown)
+   inside a crisp ring, so it reads as the control against its track. */
 @utility material-thumb {
-  background-image: linear-gradient(180deg, var(--color-thumb-top), var(--color-thumb-bot));
+  background-color: var(--color-thumb-top);
   box-shadow: var(--shadow-thumb);
 }
 
 /* A key cap. */
 @utility material-key {
-  background-image: linear-gradient(180deg, var(--color-key-top), var(--color-key-bot));
+  background-color: var(--color-key-top);
   box-shadow: var(--shadow-key);
 }
 
-/* A shallow recessed cup (an empty check) and the same cup once it is done. */
+/* An empty check: a flat cup in a crisp ring, and the same cup once it is done: solid ink. */
 @utility material-cup {
-  background-image: linear-gradient(180deg, var(--color-cup-top), var(--color-cup-bot) 70%);
+  background-color: var(--color-cup-bot);
   box-shadow: var(--shadow-check);
 }
 
 @utility material-done {
-  background-image: linear-gradient(180deg, var(--color-check-done-top), var(--color-check-done-bot));
+  background-color: var(--color-check-done-bot);
   box-shadow: var(--shadow-check-on);
 }
 
-/* The machined plate a slide switch is mounted in, and the black slot cut into it. */
+/* The plate a slide switch is mounted in, and the dark slot cut into it. */
 @utility material-plate {
-  background-image: linear-gradient(180deg, var(--color-plate-top), var(--color-plate-bot));
+  background-color: var(--color-plate-bot);
   box-shadow: var(--shadow-plate);
 }
 
 @utility material-slot {
-  background-image: linear-gradient(180deg, var(--color-slot-top), var(--color-slot-bot));
+  background-color: var(--color-slot-top);
   box-shadow: var(--shadow-slot);
 }
 
-/* The needle of a meter: a thin bright line with a small glow in Lockdown. */
+/* The needle of a meter: a thin, solid line. */
 @utility meter-needle {
   background-color: var(--color-needle);
-  box-shadow: 0 0 8px var(--color-needle-glow);
+  box-shadow: none;
 }
 
-/* The emerald tick of a receipt: lit from above, with a hairline. */
+/* The emerald tick of a receipt: a solid fill. */
 @utility material-ok {
-  background-image: linear-gradient(180deg, var(--color-ok-top), var(--color-ok-bot));
+  background-color: var(--color-positive);
   box-shadow: var(--shadow-ok);
 }
 

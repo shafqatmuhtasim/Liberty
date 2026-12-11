@@ -1,10 +1,13 @@
 /* One face: Inter, upright only. No other family, no italics, no synthesised styles (see base.css).
-   Inter is the OFL-licensed variable face (latin, weights 100 to 900); its licence sits beside it in inter-OFL.txt.
-   Times, counters, durations and shortcuts are the same Inter with tabular figures. */
+   Inter is the OFL-licensed Inter 4 variable face (latin) with both of its axes: optical size (opsz 14 to 32) and
+   weight (wght 100 to 900). base.css turns on font-optical-sizing, so the browser draws small text sturdier and
+   looser and large text tighter and finer, with no extra file. Its licence sits beside it in inter-OFL.txt.
+   Times, counters, durations and shortcuts are the same Inter with tabular figures.
+   swap: text shows in the fallback at once and settles into Inter when it arrives, never invisible. */
 @font-face {
   font-family: "Inter";
   font-weight: 100 900;
   font-style: normal;
-  font-display: block;
+  font-display: swap;
   src: url("../assets/fonts/inter-variable.woff2") format("woff2");
 }
