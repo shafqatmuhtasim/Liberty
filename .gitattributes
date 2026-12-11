@@ -7,4 +7,5 @@ docs/design/** export-ignore
 backgrounds/** export-ignore
 prototypes/** export-ignore
 taste/** export-ignore
-apps/playground/** export-ignore
+apps/playground/src/** export-ignore
+apps/playground/public/** export-ignore
