@@ -34,6 +34,15 @@ EOF
   chmod 640 "$ENV_FILE"
 fi
 
+# Migrations create liber_ro, the read-only role behind Liber's sql tool.
+sudo -u postgres psql -qc "ALTER ROLE liberty CREATEROLE"
+# liber_ro logs in without a password, read-only, from this machine only (Postgres listens on localhost).
+HBA="$(sudo -u postgres psql -qtAc 'SHOW hba_file')"
+if ! grep -q "liber_ro" "$HBA"; then
+  sed -i "0,/^host/s//host    liberty         liber_ro        127.0.0.1\/32            trust\n&/" "$HBA"
+  systemctl reload postgresql
+fi
+
 install -m 644 "$HERE/liberty.service" /etc/systemd/system/liberty.service
 systemctl daemon-reload
 systemctl enable liberty >/dev/null
