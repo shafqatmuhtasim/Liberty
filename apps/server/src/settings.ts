@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import type { LockdownStatus, NonEmpty } from '@liberty/domain';
 import type { AgyModelOption, AgyThoughtLevel, ModelBackend } from '@liberty/liber';
 import {
@@ -8,6 +7,7 @@ import {
   createAnthropicBackend,
   createLocalCompanionBackend,
   createOpenAICompatibleBackend,
+  findAgyBin,
   probeAgyAcp,
   resolveAgyGeminiDir,
 } from '@liberty/liber';
@@ -273,16 +273,6 @@ const DEFAULT_LOCKDOWN: LockdownConfig = {
   history: [],
 };
 
-function detectAgyBin(env: Readonly<Record<string, string | undefined>>): string | null {
-  if (env['LIBERTY_AGY_BIN'] && existsSync(env['LIBERTY_AGY_BIN'])) return env['LIBERTY_AGY_BIN'];
-  if (process.platform === 'win32') {
-    const local = env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local');
-    const candidate = join(local, 'agy', 'bin', 'agy.exe');
-    if (existsSync(candidate)) return candidate;
-  }
-  return null;
-}
-
 function maskKey(key: string): PublicSecretField {
   const trimmed = key.trim();
   if (!trimmed) return { hasApiKey: false, apiKeyPreview: '' };
@@ -410,7 +400,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
   };
 
   const agyInfo = () => {
-    const agyBin = detectAgyBin(env);
+    const agyBin = findAgyBin(env);
     const geminiDir = state.ai.agyAcp.geminiDir.trim() || '.liberty-acp';
     const absGeminiDir = resolveAgyGeminiDir(geminiDir);
     const authReady = agyBin !== null && existsSync(absGeminiDir);
@@ -878,7 +868,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
       const agy = agyInfo();
       if (name.startsWith('agy acp')) {
         if (!agy.agyInstalled || !agy.agyBin) {
-          return { ok: false, provider: name, latencyMs: Date.now() - started, message: 'agy.exe was not found in %LOCALAPPDATA%\\agy\\bin.' };
+          return { ok: false, provider: name, latencyMs: Date.now() - started, message: 'agy was not found. Install it on PATH or set LIBERTY_AGY_BIN.' };
         }
         const probe = await probeAgyAcp({ agyBin: agy.agyBin, geminiDir: agy.geminiDir });
         if (probe.availableModels && probe.availableModels.length > 0) {

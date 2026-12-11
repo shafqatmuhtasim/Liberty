@@ -19,7 +19,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { createInterface, type Interface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import type { ModelBackend, ModelEvent, ModelRequest } from './liber';
@@ -123,11 +123,23 @@ function isAllowedAgyTool(name: string, args: Record<string, unknown> | undefine
   return false;
 }
 
-function defaultAgyBin(env: Readonly<Record<string, string | undefined>>): string | null {
-  if (env['LIBERTY_AGY_BIN']) return env['LIBERTY_AGY_BIN'];
-  if (process.platform === 'win32') {
-    const local = env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local');
-    const candidate = join(local, 'agy', 'bin', 'agy.exe');
+/**
+ * Finds the `agy` binary: `LIBERTY_AGY_BIN` first, then the Windows installer folder, then every
+ * directory on PATH (so a Linux server with `agy` installed anywhere on PATH works), then ~/.local/bin,
+ * which a systemd service's PATH often leaves out.
+ */
+export function findAgyBin(env: Readonly<Record<string, string | undefined>> = process.env): string | null {
+  const explicit = env['LIBERTY_AGY_BIN']?.trim();
+  if (explicit) return existsSync(explicit) ? explicit : null;
+  const windows = process.platform === 'win32';
+  const name = windows ? 'agy.exe' : 'agy';
+  const dirs: string[] = [];
+  if (windows) dirs.push(join(env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local'), 'agy', 'bin'));
+  const pathVar = env['PATH'] ?? env['Path'] ?? '';
+  dirs.push(...pathVar.split(delimiter).filter(Boolean));
+  if (!windows) dirs.push(join(homedir(), '.local', 'bin'));
+  for (const dir of dirs) {
+    const candidate = join(dir, name);
     if (existsSync(candidate)) return candidate;
   }
   return null;
@@ -139,7 +151,7 @@ function defaultAgyBin(env: Readonly<Record<string, string | undefined>>): strin
  */
 export function agyAcpOptionsFromEnv(env: Readonly<Record<string, string | undefined>> = process.env): AgyAcpOptions | null {
   if (env['LIBERTY_USE_AGY_ACP'] !== '1') return null;
-  const agyBin = defaultAgyBin(env);
+  const agyBin = findAgyBin(env);
   if (!agyBin) return null;
   const geminiDir = env['LIBERTY_AGY_GEMINI_DIR']?.trim() || '.liberty-acp';
   return {
@@ -176,7 +188,7 @@ export async function probeAgyAcp(options: AgyAcpOptions): Promise<AgyAcpProbeRe
   const timeoutMs = options.handshakeTimeoutMs ?? 12_000;
 
   if (!options.spawnOverride && !existsSync(options.agyBin)) {
-    return { ok: false, latencyMs: Date.now() - started, message: 'agy.exe was not found in %LOCALAPPDATA%\\agy\\bin.' };
+    return { ok: false, latencyMs: Date.now() - started, message: 'agy was not found. Install it on PATH or set LIBERTY_AGY_BIN.' };
   }
 
   const sandboxDir = mkdtempSync(join(tmpdir(), 'liberty-acp-probe-'));
