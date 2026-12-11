@@ -43,7 +43,7 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
               <Ring value={level * 20} size="sm" />
             )}</span>
           <span className="min-w-0 flex-1">
-            <span className={cn("block text-body-sm font-medium text-pretty", state === "locked" ? "text-ink-3" : "text-ink")}>{model.nameOf(id)}</span>
+            <span className={cn("block text-body-sm text-pretty", state === "locked" ? "text-ink-3" : "text-ink")}>{model.nameOf(id)}</span>
             <span className="mt-0.5 flex items-center gap-1.5 text-caption text-ink-3 tabular-nums">
               <span className={STATE_INK[state]}>{STATE_LOOK[state].label}</span>
               <span aria-hidden="true">·</span>
@@ -57,7 +57,7 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
             </span>
           </span>
           {refreshes > 0 ? (
-            <span className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-caption font-medium text-accent-text tabular-nums" title={plural(refreshes, "free refresh", "free refreshes")}>
+            <span className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-caption text-accent-text tabular-nums" title={plural(refreshes, "free refresh", "free refreshes")}>
               <ZapIcon size={13} filled />
               {refreshes}
               <span className="sr-only"> free refreshes</span>
@@ -87,11 +87,11 @@ function NextRep({ model, current, onPick }: { model: TrackModel; current: boole
   return (
     <Tile selected={current} aria-current={current ? "true" : undefined} onClick={onPick}>
       <span className="flex flex-col gap-2.5 p-0.5">
-        <span className="text-caption font-medium text-accent-text">Next best rep</span>
+        <span className="text-caption text-accent-text">Next best rep</span>
         <span className="flex items-start gap-3">
           <Ring value={level * 20} size="md" />
           <span className="min-w-0 flex-1">
-            <span className="block text-body font-medium tracking-tight text-pretty text-ink">{model.nameOf(id)}</span>
+            <span className="block text-subhead text-pretty text-ink">{model.nameOf(id)}</span>
             <span className="mt-0.5 block text-label text-pretty text-ink-3">{why}</span>
           </span>
         </span>
@@ -249,7 +249,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
           }}
         />
         <div>
-          <h3 className="text-title-sm font-medium tracking-tight text-pretty text-ink">{prompt.title}</h3>
+          <h3 className="text-title-sm text-pretty text-ink">{prompt.title}</h3>
           <p className="mt-2 max-w-prose text-body text-pretty text-ink-2">{prompt.body}</p>
           {prereqs.length > 0 ? (
             <p className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -288,7 +288,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
               setHelp(helpOptions.find((option) => option.value === value)?.value ?? help);
             }}
           />
-          <label className="flex items-center gap-2.5 text-label font-medium text-ink-2">
+          <label className="flex items-center gap-2.5 text-label text-ink-2">
             <Switch label="Edge case" size="sm" checked={edgeCase} onCheckedChange={setEdgeCase} />
             Edge case
           </label>
@@ -311,7 +311,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
 
         {receipt ? (
           <div aria-live="polite" className="arrive flex flex-col gap-2 border-t border-line pt-3.5">
-            <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
+            <p className="flex items-center gap-2 text-body-sm text-ink">
               <StatusMark state="done" />
               {GRADE_WORDS[receipt.grade]} logged
               <span className="font-regular text-ink-3 tabular-nums">
@@ -340,7 +340,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-5 py-3">
-        <span className="me-1.5 text-caption font-medium text-ink-3">Liber</span>
+        <span className="me-1.5 text-caption text-ink-3">Liber</span>
         <Button
           variant="ghost"
           size="xs"
@@ -413,7 +413,7 @@ function FlashRep({ model, subskill, onSelect }: RepProps) {
   return (
     <div className="flex flex-col gap-5 px-6 py-6 @max-room-narrow/horizon:px-4">
       <div>
-        <h3 className="text-title-sm font-medium tracking-tight text-pretty text-ink">Explain the core idea, and where it breaks</h3>
+        <h3 className="text-title-sm text-pretty text-ink">Explain the core idea, and where it breaks</h3>
         <p className="mt-2 text-body text-ink-3">A few lines from memory, then check against your note.</p>
       </div>
       <Textarea
@@ -479,7 +479,7 @@ function Studio({ model, subskill, onSelect, style, onStyle }: RepProps & { read
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line px-6 py-4.5 @max-room-narrow/horizon:px-4">
           <Ring value={level * 20} size="lg" label={`${name}: level ${String(level)} of 5`} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-body-lg font-medium tracking-tight text-pretty text-ink">{name}</h2>
+            <h2 className="text-lead text-pretty text-ink">{name}</h2>
             <p className="mt-0.5 text-label text-ink-3 tabular-nums">
               <span className={STATE_INK[state]}>{STATE_LOOK[state].label}</span> · Level {level} of 5 · Recall {percent(recall)}
             </p>

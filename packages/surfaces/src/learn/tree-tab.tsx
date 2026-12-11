@@ -275,7 +275,7 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
                 aria-hidden="true"
                 style={at}
                 className={cn(
-                  "pointer-events-none absolute -translate-1/2 rounded-full px-1.75 py-0.5 text-micro font-medium tabular-nums shadow-hairline transition-opacity duration-hover ease-out",
+                  "pointer-events-none absolute -translate-1/2 rounded-full px-1.75 py-0.5 text-micro tabular-nums border border-line transition-opacity duration-hover ease-out",
                   lit(edge.from, edge.to) ? "bg-accent-soft text-accent-text" : "bg-raised text-ink-2",
                   shown ? "opacity-100" : "opacity-0",
                 )}
@@ -317,7 +317,7 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
                   className="h-full"
                 >
                   {state === "frontier" || state === "progress" ? (
-                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border border-accent shadow-halo" />
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-accent" />
                   ) : null}
                   <span
                     aria-hidden="true"
@@ -327,21 +327,21 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
                     )}
                   />
                   <span className={cn("relative flex h-full flex-col", state === "locked" && refresh === undefined && !chosen && "opacity-55")}>
-                    <span className="flex shrink-0 items-center gap-1.5 text-caption font-medium text-ink-3">
+                    <span className="flex shrink-0 items-center gap-1.5 text-caption text-ink-3">
                       <StateMark state={state} />
                       <span className={cn(state === "frontier" || state === "progress" ? "text-accent-text" : state === "mastered" ? "text-positive-text" : state === "fading" ? "text-attention-text" : "")}>
                         {refresh === undefined ? STATE_LOOK[state].label : `Refresh ${weightWords(refresh)}`}
                       </span>
                       <span className="ms-auto tabular-nums">L{level}</span>
                     </span>
-                    <span title={subskill.name} className="mt-1.5 line-clamp-2 shrink-0 text-body-sm font-medium text-pretty text-ink">
+                    <span title={subskill.name} className="mt-1.5 line-clamp-2 shrink-0 text-body-sm text-pretty text-ink">
                       {subskill.name}
                     </span>
                     <span className="mt-auto flex shrink-0 flex-col gap-1.5 pt-2">
                       <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-track">
                         <span style={fill} className={cn("block h-full rounded-full transition-[width] duration-ring ease-out", BAR[state])} />
                       </span>
-                      <span className="flex items-center justify-between text-micro font-medium text-ink-3 tabular-nums">
+                      <span className="flex items-center justify-between text-micro text-ink-3 tabular-nums">
                         <span>Recall {percent(recall)}</span>
                         <span>{plural(reps, "rep")}</span>
                       </span>
@@ -354,9 +354,9 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
         </div>
       </div>
 
-      <div className="absolute start-4 top-4 flex items-center gap-0.5 rounded-full bg-raised p-1 shadow-raised">
-        <IconButton label="Zoom out" icon={<span className="text-body-lg leading-none font-medium">−</span>} disabled={view.k <= MIN_ZOOM} onClick={() => step(1 / STEP)} />
-        <span className="min-w-12 text-center text-label font-medium text-ink-2 tabular-nums" aria-live="polite">
+      <div className="absolute start-4 top-4 flex items-center gap-0.5 rounded-full bg-raised p-1 border border-line">
+        <IconButton label="Zoom out" icon={<span className="text-body-lg leading-none">−</span>} disabled={view.k <= MIN_ZOOM} onClick={() => step(1 / STEP)} />
+        <span className="min-w-12 text-center text-label text-ink-2 tabular-nums" aria-live="polite">
           {Math.round(view.k * 100)}%
         </span>
         <IconButton label="Zoom in" icon={<PlusIcon />} disabled={view.k >= MAX_ZOOM} onClick={() => step(STEP)} />
@@ -378,7 +378,7 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
         </Button>
       </div>
 
-      <ul aria-label="Legend" className="absolute start-4 bottom-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 rounded-full bg-raised px-3.5 py-2 text-caption text-ink-2 shadow-raised">
+      <ul aria-label="Legend" className="absolute start-4 bottom-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 rounded-full bg-raised px-3.5 py-2 text-caption text-ink-2 border border-line">
         {(["frontier", "progress", "fading", "mastered", "locked"] as const).map((state) => (
           <li key={state} className="flex items-center gap-1.5">
             <StateMark state={state} />
@@ -393,7 +393,7 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
 function InspectorSection({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex flex-col gap-2.5 border-t border-line px-5 py-4.5">
-      <h3 className="flex items-center gap-2 text-caption font-medium text-ink-3">
+      <h3 className="flex items-center gap-2 text-caption text-ink-3">
         {title}
         {count === undefined ? null : <Count>{count}</Count>}
       </h3>
@@ -419,7 +419,7 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
     return (
       <div className="flex flex-col">
         <div className="flex flex-col gap-2 px-5 pt-5 pb-4.5">
-          <h2 className="text-body font-medium text-ink">Select a node</h2>
+          <h2 className="text-subhead text-ink">Select a node</h2>
           <p className="text-label text-pretty text-ink-3">
             Click a node to inspect prerequisites and refresh credit. Double-click to practice.
           </p>
@@ -430,7 +430,7 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
               <li key={state} className="flex items-center gap-2.5 text-body-sm text-ink-2">
                 <StateMark state={state} />
                 <span className="flex-1">{STATE_LOOK[state].label}</span>
-                <span className="font-medium text-ink tabular-nums">{count}</span>
+                <span className="text-ink tabular-nums">{count}</span>
               </li>
             ))}
           </ul>
@@ -466,7 +466,7 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
         <div className="flex items-start gap-3.5">
           <Ring value={level * 20} size="lg" label={`${name}: level ${String(level)} of 5`} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-body font-medium text-pretty text-ink">{name}</h2>
+            <h2 className="text-subhead text-pretty text-ink">{name}</h2>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-label text-ink-2 tabular-nums">
               <Tag tone={STATE_LOOK[state].tone}>{STATE_LOOK[state].label}</Tag>
               <span>Level {level} of 5</span>
@@ -533,7 +533,7 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
                   <li key={id} className="flex flex-col gap-1">
                     <span className="flex items-center justify-between gap-3 text-label">
                       <span className="min-w-0 truncate text-ink-2">{model.nameOf(id)}</span>
-                      <span className="shrink-0 font-medium text-accent-text tabular-nums">{weightWords(weight)}</span>
+                      <span className="shrink-0 text-accent-text tabular-nums">{weightWords(weight)}</span>
                     </span>
                     <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-track">
                       <span style={fill} className="block h-full rounded-full bg-accent" />

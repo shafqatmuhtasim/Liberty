@@ -13,7 +13,7 @@ import { agentName, useSystemStatus, workingAgents } from "./system";
 
 /** The lamp that says Lockdown is thrown. */
 function Lamp({ className }: { className?: string }) {
-  return <span role="img" aria-label="On" className={cn("block size-1.75 rounded-full bg-led-on shadow-led-on", className)} />;
+  return <span role="img" aria-label="On" className={cn("block size-1.75 rounded-full bg-led-on", className)} />;
 }
 
 /** Everything both shapes of the sidebar read: where you are, what is waiting, and your spaces in order. */
@@ -61,7 +61,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
         <span aria-hidden="true" className="size-5">
           <Mark brand="liberty" />
         </span>
-        <span className="flex-1 text-body font-medium tracking-tight">Liberty</span>
+        <span className="flex-1 text-subhead">Liberty</span>
         <Tooltip label="Collapse sidebar" shortcut="Ctrl \" side="right">
           <IconButton label="Collapse sidebar" icon={<SidebarIcon />} aria-keyshortcuts="Control+Backslash" onClick={toggleSidebar} />
         </Tooltip>
@@ -82,8 +82,8 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
         {roomItem("inbox", locked ? { trailing: "Held", held: true } : { badge: urgent })}
         {roomItem("lockdown", { trailing: locked ? <Lamp /> : "Off" })}
       </nav>
-      <div className="mt-5.5 mb-1.5 flex items-center justify-between ps-2.5 text-caption font-medium text-ink-3">
-        <h2 className="font-medium">Spaces</h2>
+      <div className="mt-5.5 mb-1.5 flex items-center justify-between ps-2.5 text-caption text-ink-3">
+        <h2>Spaces</h2>
         <Tooltip label="New space with Liber" side="right">
           <IconButton
             label="Ask Liber for a new space"
@@ -115,7 +115,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
           );
         })}
       </nav>
-      <div className="flex flex-col gap-px pt-2 shadow-rule">
+      <div className="flex flex-col gap-px pt-2 border-t border-line">
         {/* Liber, docked: one press (or Ctrl L) from every room, and nothing floats over a room's own controls. */}
         <NavItem
           label="Liber"
@@ -242,7 +242,7 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
           );
         })}
       </nav>
-      <div className="flex flex-col items-center gap-1 pt-2 shadow-rule">
+      <div className="flex flex-col items-center gap-1 pt-2 border-t border-line">
         <RailItem
           label="Liber"
           shortcut="Ctrl L"

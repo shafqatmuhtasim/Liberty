@@ -32,7 +32,7 @@ function PresetCard({ preset, chosen, onChoose }: { preset: Preset; chosen: bool
     <Tile role="radio" selected={chosen} aria-checked={chosen} title={preset.line} onClick={onChoose} className="h-full">
       <span className="flex h-full flex-col gap-1.5">
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-body-sm font-medium text-ink">{preset.name}</span>
+          <span className="truncate text-body-sm text-ink">{preset.name}</span>
           <Lamp on={chosen} />
         </span>
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-caption text-ink-3 tabular-nums">
@@ -95,7 +95,7 @@ export function ArmingConsole({
       <p className="mt-2 max-w-prose text-body text-ink-2">
         {ready ? (
           <>
-            {preset.name} for {durationWords(minutes)}, until <b className="font-medium text-ink tabular-nums">{hhmm(now + minutes * 60_000)}</b>.
+            {preset.name} for {durationWords(minutes)}, until <span className="text-ink tabular-nums">{hhmm(now + minutes * 60_000)}</span>.
           </>
         ) : (
           "Pick a duration, then slide to lock."
@@ -105,7 +105,7 @@ export function ArmingConsole({
 
       <Panel label="Arming console" className="mt-5">
         <div className="px-5 pt-4 pb-4">
-          <h2 id={presetHead} className="mb-2.5 text-label font-medium text-ink">
+          <h2 id={presetHead} className="mb-2.5 text-section text-ink">
             Preset
           </h2>
           <div role="radiogroup" aria-labelledby={presetHead} className="-m-1.5 grid auto-cols-[minmax(9.5rem,1fr)] grid-flow-col gap-2.5 overflow-x-auto p-1.5 scrollbar-quiet">
@@ -124,7 +124,7 @@ export function ArmingConsole({
 
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6 gap-y-4 border-t border-line px-5 py-4 @max-room/horizon:grid-cols-1">
           <div className="flex flex-col gap-2">
-            <h2 className="text-label font-medium text-ink">Duration</h2>
+            <h2 className="text-section text-ink">Duration</h2>
             <div className="flex flex-wrap items-center gap-2">
               <Segmented
                 label="Duration"
@@ -158,7 +158,7 @@ export function ArmingConsole({
             ) : null}
           </div>
           <div className="flex min-w-0 flex-col gap-2">
-            <h2 className="text-label font-medium text-ink">Goal</h2>
+            <h2 className="text-section text-ink">Goal</h2>
             <Field
               variant="lock"
               label="Goal"
@@ -176,7 +176,7 @@ export function ArmingConsole({
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line bg-wash px-5 py-4">
           <SlideSwitch label="Lockdown" checked={thrown} disabled={busy} onCheckedChange={(next) => void arm(next)}>
-            <span className="text-body font-medium text-ink">{thrown ? "Locking…" : "Slide to lock"}</span>
+            <span className="text-body text-ink">{thrown ? "Locking…" : "Slide to lock"}</span>
             <span className="text-label text-ink-3 tabular-nums">{ready ? `${preset.name} · ${durationWords(minutes)}` : "Pick a duration"}</span>
           </SlideSwitch>
           <p className="min-w-0 flex-1 text-label text-ink-3 @max-room-narrow/horizon:basis-full">
@@ -194,7 +194,7 @@ const SHOWN = 8;
 function ScopeGroup({ icon, title, count, children }: { icon: ReactNode; title: string; count: number; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 border-t border-line px-5 py-3.5">
-      <h3 className="flex items-center gap-1.5 text-label font-medium text-ink">
+      <h3 className="flex items-center gap-1.5 text-section text-ink">
         <span aria-hidden="true" className="inline-grid text-ink-3">
           {icon}
         </span>

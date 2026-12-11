@@ -204,7 +204,7 @@ export function SignalCard({ card, inSpace = false }: { card: Signal; inSpace?: 
         <div className="flex flex-col gap-3 px-4.5 pt-4 pb-3.5">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-label text-ink-2">
             <Tag tone={urgency.tone}>{urgency.label}</Tag>
-            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+            <span className="inline-flex items-center gap-1.5 text-ink">
               <SourceIcon size={16} />
               {source.name}
             </span>
@@ -227,8 +227,8 @@ export function SignalCard({ card, inSpace = false }: { card: Signal; inSpace?: 
 
           {card.sender && card.subject ? (
             <div className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-5 gap-y-1 @max-room-narrow/horizon:grid-cols-1">
-              <InertText text={card.sender} source="From" className="bg-transparent px-0 py-0 shadow-none" />
-              <InertText text={card.subject} source="Subject" className="bg-transparent px-0 py-0 shadow-none" />
+              <InertText text={card.sender} source="From" variant="plain" />
+              <InertText text={card.subject} source="Subject" variant="plain" />
             </div>
           ) : (
             <p className="text-label text-ink-3">Not synced yet.</p>
@@ -238,7 +238,7 @@ export function SignalCard({ card, inSpace = false }: { card: Signal; inSpace?: 
           <p className="text-caption text-ink-3">
             {card.rule ? (
               <span>
-                Rule: <span className="font-medium text-ink-2">{card.rule}</span>
+                Rule: <span className="text-ink-2">{card.rule}</span>
               </span>
             ) : (
               <span>No matching rule</span>

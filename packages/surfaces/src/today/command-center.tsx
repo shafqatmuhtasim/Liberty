@@ -128,7 +128,7 @@ function Tasks() {
             if (rows.length === 0) return null;
             return (
               <div key={group.id} className="pt-4 first:pt-0">
-                <p className="flex items-center justify-between gap-3 px-2 pb-1.5 text-caption font-medium text-ink-3">
+                <p className="flex items-center justify-between gap-3 px-2 pb-1.5 text-caption text-ink-3">
                   <span>{group.title}</span>
                   <span className="tabular-nums">{rows.length}</span>
                 </p>
@@ -179,7 +179,7 @@ function WhileYouWait() {
           <span aria-hidden="true" className="inline-grid animate-breathe">
             <Dot variant="live" />
           </span>
-          <span className="shrink-0 font-medium text-ink">
+          <span className="shrink-0 text-ink">
             <TextShimmer speed="calm">{workingWords(working)}</TextShimmer>
           </span>
           {said ? <span className="min-w-0 truncate text-ink-3">{said}</span> : null}

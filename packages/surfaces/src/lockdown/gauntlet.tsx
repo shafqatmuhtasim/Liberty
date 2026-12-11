@@ -223,10 +223,10 @@ export function Gauntlet({ stage, send, title, note }: { stage: GauntletStage; s
       onKeyDown={(event) => {
         if (event.key === "Escape") send({ in: "never_mind" });
       }}
-      className="rounded-sm bg-glass-strong px-5 pt-4.5 pb-5 shadow-floating backdrop-blur-veil"
+      className="rounded-sm bg-glass-strong px-5 pt-4.5 pb-5 border border-line backdrop-blur-veil"
     >
       <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
-        <h2 className="text-label font-medium text-ink">{title}</h2>
+        <h2 className="text-section text-ink">{title}</h2>
         <span className="flex-1" />
         <span>{note}</span>
       </div>
@@ -235,9 +235,9 @@ export function Gauntlet({ stage, send, title, note }: { stage: GauntletStage; s
           <li
             key={station.stage}
             aria-current={index === at ? "step" : undefined}
-            className={cn("flex flex-col gap-1.5 text-caption", index === at ? "font-medium text-ink" : index < at ? "text-ink-2" : "text-ink-3")}
+            className={cn("flex flex-col gap-1.5 text-caption", index === at ? "text-ink" : index < at ? "text-ink-2" : "text-ink-3")}
           >
-            <i aria-hidden="true" className={cn("block h-1 rounded-xs", index === at ? "bg-accent shadow-led-on" : index < at ? "bg-ink-3" : "bg-track")} />
+            <i aria-hidden="true" className={cn("block h-1 rounded-xs", index === at ? "bg-accent" : index < at ? "bg-ink-3" : "bg-track")} />
             <span>{station.label}</span>
           </li>
         ))}

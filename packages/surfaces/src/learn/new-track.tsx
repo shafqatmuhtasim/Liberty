@@ -114,7 +114,7 @@ export function NewTrack({ slots, variant = "secondary", align = "end", onCreate
           className="w-full"
         />
         <div className="flex flex-col gap-2 border-t border-line pt-3">
-          <p className="text-caption font-medium text-ink-2">Starter subskills</p>
+          <p className="text-caption text-ink-2">Starter subskills</p>
           <div className="grid grid-cols-2 gap-2 max-sheet:grid-cols-1">
             {STARTER.map((slot, index) => (
               <Field

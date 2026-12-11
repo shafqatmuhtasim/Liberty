@@ -18,7 +18,7 @@ export function Kbd({ variant = "default", className, ...props }: KbdProps) {
   return (
     <kbd
       className={cn(
-        "inline-flex h-5 min-w-5 items-center justify-center rounded-2xs px-1.5 font-sans text-micro font-medium tabular-nums",
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-2xs px-1.5 font-sans text-micro tabular-nums",
         VARIANT[variant],
         className,
       )}

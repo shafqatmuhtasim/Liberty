@@ -151,8 +151,8 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
   }
 
   return (
-    <div className="arrive max-w-xl rounded-sm bg-glass-strong px-5 py-4.5 shadow-floating backdrop-blur-veil">
-      <h2 className="text-label font-medium text-ink">Unlock from your PC</h2>
+    <div className="arrive max-w-xl rounded-sm bg-glass-strong px-5 py-4.5 border border-line backdrop-blur-veil">
+      <h2 className="text-section text-ink">Unlock from your PC</h2>
       <p className="mt-2 text-body-sm text-ink-2">
         This device can only extend locks. Early unlock requires your PC keyboard (cooldown, phrase, prompt, and 10-second hold).
       </p>
@@ -180,7 +180,7 @@ export function FocusCurtain({ lock, now, gauntlet, presets }: { lock: Locked; n
   const minutesIn = Math.max(0, Math.floor((now - since) / 60_000));
   return (
     <>
-      <p className="mt-9 flex items-center gap-2 text-body-sm font-medium text-ink">
+      <p className="mt-9 flex items-center gap-2 text-body-sm text-ink">
         <Lamp on />
         Locked in
         <Sep />
@@ -190,7 +190,7 @@ export function FocusCurtain({ lock, now, gauntlet, presets }: { lock: Locked; n
       <BigClock seconds={(until - now) / 1000} label="Time left locked in" tone="live" />
       {lock.why ? <p className="mt-3 max-w-prose text-body-lg text-ink-2">“{lock.why}”</p> : null}
       <p className="mt-2 text-label text-ink-3">
-        Ends at <span className="font-medium text-ink-2 tabular-nums">{hhmm(until)}</span>
+        Ends at <span className="text-ink-2 tabular-nums">{hhmm(until)}</span>
         <span className="tabular-nums"> · {minutesIn} min in</span>
       </p>
       <Meter

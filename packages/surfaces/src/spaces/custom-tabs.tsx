@@ -113,7 +113,7 @@ function ChecklistCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (do
   return (
     <Card padding="none" clip>
       <div className="flex items-center gap-3 border-b border-line px-4.5 py-3">
-        <p className="text-body-sm font-medium text-ink tabular-nums">
+        <p className="text-body-sm text-ink tabular-nums">
           {done} of {items.length} done
         </p>
         <div aria-hidden="true" className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-track">
@@ -206,7 +206,7 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
                   <LinkIcon size={16} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-body-sm font-medium text-ink">{domainOf(link.url) ?? link.url}</p>
+                  <p className="truncate text-body-sm text-ink">{domainOf(link.url) ?? link.url}</p>
                   {link.note ? <p className="mt-0.5 line-clamp-2 text-label text-ink-2">{link.note}</p> : <p className="mt-0.5 truncate text-caption text-ink-3">{link.url}</p>}
                 </div>
                 {open ? (
@@ -332,7 +332,7 @@ export function CustomTabView({ tab, body, onRemoved }: CustomTabViewProps) {
           <span aria-hidden="true" className="inline-grid shrink-0 text-ink-3">
             {customTabIcon(tab.kind)}
           </span>
-          <h2 className="truncate text-body-lg font-medium tracking-tight text-ink">{tab.label}</h2>
+          <h2 className="truncate text-lead text-ink">{tab.label}</h2>
           <Button
             variant="ghost"
             size="xs"

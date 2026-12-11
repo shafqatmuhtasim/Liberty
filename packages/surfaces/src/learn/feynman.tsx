@@ -100,7 +100,7 @@ function Editor({ model, subskill, note }: EditorProps) {
           }}
         />
       ) : (
-        <div className="min-h-20 rounded-xs bg-raised px-4.5 py-4 shadow-hairline">
+        <div className="min-h-20 rounded-xs bg-raised px-4.5 py-4 border border-line">
           <Prose text={draft} empty={<p className="text-body-sm text-ink-3">Nothing written yet.</p>} compact />
         </div>
       )}
@@ -155,7 +155,7 @@ export function FeynmanDrawer({ model, subskill, defaultOpen = false }: FeynmanD
   return (
     <section aria-label="My Feynman note" className="flex flex-col">
       <div className="flex min-h-10 items-center gap-2.5">
-        <h3 className="text-body-sm font-medium text-ink">My Feynman note</h3>
+        <h3 className="text-section text-ink">My Feynman note</h3>
         <span className="text-label text-ink-3 tabular-nums">{note ? plural(words, "word") : "Not written"}</span>
         <span className="flex-1" />
         <IconButton

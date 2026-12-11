@@ -54,11 +54,11 @@ function LedgerRow({ entry, presets, now }: { entry: LockdownHistoryEntry; prese
   return (
     <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1.5 border-t border-line px-5 py-3.5 first:border-t-0 @max-room-narrow/horizon:grid-cols-[minmax(0,1fr)_auto]">
       <div className="text-caption text-ink-3 tabular-nums @max-room-narrow/horizon:col-span-2">
-        <p className="font-medium text-ink-2">{Number.isNaN(start) ? "Unknown" : dayWords(start, now)}</p>
+        <p className="text-ink-2">{Number.isNaN(start) ? "Unknown" : dayWords(start, now)}</p>
         <p>{Number.isNaN(start) || Number.isNaN(end) ? "—" : `${hhmm(start)}–${hhmm(end)}`}</p>
       </div>
       <div className="min-w-0">
-        <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
+        <p className="flex items-center gap-2 text-body-sm text-ink">
           <span className="truncate">{presetName(entry.preset, presets)}</span>
           <span className="shrink-0 text-label font-regular text-ink-3 tabular-nums">{durationShort(entry.minutes)}</span>
           {entry.source === "schedule" ? (
@@ -118,15 +118,15 @@ export function HistoryTab({
       {sessions.length > 0 ? (
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label text-ink-3 tabular-nums">
           <span>
-            <b className="font-medium text-ink">{sessions.length}</b> {sessions.length === 1 ? "session" : "sessions"}
+            <span className="text-ink">{sessions.length}</span> {sessions.length === 1 ? "session" : "sessions"}
           </span>
           <Sep />
           <span>
-            <b className="font-medium text-ink">{durationShort(lockedMinutes)}</b> locked
+            <span className="text-ink">{durationShort(lockedMinutes)}</span> locked
           </span>
           <Sep />
           <span>
-            <b className="font-medium text-ink">{finished.length}</b> of {sessions.length} finished
+            <span className="text-ink">{finished.length}</span> of {sessions.length} finished
           </span>
           {brokenOut > 0 ? (
             <>
@@ -180,7 +180,7 @@ export function HistoryTab({
                         <Lamp on={enforcer.healthy} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
+                        <p className="flex items-center gap-2 text-body-sm text-ink">
                           {known.name}
                           <span className={enforcer.healthy ? "text-caption font-regular text-ink-3" : "text-caption font-regular text-attention-text"}>
                             {enforcer.healthy ? "Healthy" : "Check"}

@@ -31,7 +31,7 @@ export function Pill({ variant = "solid", leading, trailing, as = "span", asChil
     <Comp
       {...(as === "button" && !asChild ? { type: "button" } : {})}
       className={cn(
-        "inline-flex h-8 items-center gap-2 rounded-full text-label font-medium whitespace-nowrap",
+        "inline-flex h-8 items-center gap-2 rounded-full text-label whitespace-nowrap",
         "[&:is(button,a)]:detent",
         leading ? "ps-1.5" : "ps-3.5",
         trailing ? "pe-1" : "pe-3.5",

@@ -72,7 +72,7 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable
         }}
       />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-label font-medium wrap-break-word", done ? "text-ink-3" : "text-ink")}>{title}</p>
+        <p className={cn("text-label wrap-break-word", done ? "text-ink-3" : "text-ink")}>{title}</p>
         {meta.length > 0 || outside ? (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.75 gap-y-0.5 text-caption text-ink-3">
             {meta.flatMap((piece, index) => (index === 0 ? [piece] : [<Sep key={`sep-${String(index)}`} />, piece]))}

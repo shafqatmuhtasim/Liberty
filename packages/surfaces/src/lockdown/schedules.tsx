@@ -87,7 +87,7 @@ function DayPills({ days }: { days: readonly string[] }) {
         return (
           <li
             key={day}
-            className={cn("grid size-6 place-items-center rounded-full text-micro font-medium", on ? "bg-ink text-ink-inverse" : "bg-wash text-ink-3 shadow-hairline")}
+            className={cn("grid size-6 place-items-center rounded-full text-micro", on ? "bg-ink text-ink-inverse" : "bg-wash text-ink-3 border border-line")}
           >
             <span aria-hidden="true">{day.slice(0, 1)}</span>
             <span className="sr-only">
@@ -132,7 +132,7 @@ function ScheduleRow({
     <li className={cn("arrive flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line px-5 py-4 first:border-t-0", !schedule.enabled && "opacity-70")}>
       <Switch label={`${schedule.name} is on`} size="sm" checked={schedule.enabled} onCheckedChange={onToggle} />
       <div className="min-w-0 flex-1 basis-56">
-        <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
+        <p className="flex items-center gap-2 text-body-sm text-ink">
           <span className="truncate">{schedule.name}</span>
           {live ? (
             <span className="inline-flex shrink-0 items-center gap-1.5 text-caption font-regular text-accent-text">
@@ -143,7 +143,7 @@ function ScheduleRow({
         </p>
         <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-ink-3 tabular-nums">
           <Chip>{presetName(schedule.presetId, presets)}</Chip>
-          <span className="text-label font-medium text-ink-2">
+          <span className="text-label text-ink-2">
             {schedule.startTime}–{schedule.endTime}
           </span>
           {span !== null ? <span>{durationShort(span)}</span> : null}
@@ -169,7 +169,7 @@ function ScheduleRow({
 function Labelled({ id, label, children, className }: { id: string; label: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-caption font-medium text-ink-3">
+      <label htmlFor={id} className="text-caption text-ink-3">
         {label}
       </label>
       {children}
@@ -235,7 +235,7 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
         </div>
 
         <div className="flex flex-col gap-2 px-5 pt-4">
-          <span className="text-caption font-medium text-ink-3">Days</span>
+          <span className="text-caption text-ink-3">Days</span>
           <div role="group" aria-label="Days" className="flex flex-wrap items-center gap-1.5">
             {DAYS.map((day) => {
               const on = days.includes(day);

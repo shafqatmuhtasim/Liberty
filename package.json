@@ -22,6 +22,7 @@
     "test:modules": "pnpm --filter \"@liberty/module-*\" test",
     "test:server": "pnpm --filter @liberty/server test",
     "check:dag": "node scripts/check-dag.mjs",
+    "check:style": "node scripts/check-style-budget.mjs",
     "contrast": "node packages/ds/scripts/contrast.mjs"
   },
   "devDependencies": {

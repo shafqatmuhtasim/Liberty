@@ -146,7 +146,7 @@ export function SceneryTitle({ title, subtitle, as: Heading = "h1", className, .
     <div className={cn("min-w-0", className)} {...props}>
       <Heading
         className={cn(
-          "text-title-lg font-medium text-ink @max-scenery-narrow:text-title",
+          "text-title-lg text-ink @max-scenery-narrow:text-title",
           "group-data-[ink=light]/scenery:text-ink-photo group-data-[ink=light]/scenery:glow-title",
         )}
       >

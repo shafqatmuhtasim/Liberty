@@ -45,13 +45,13 @@ function renderInline(rawText: string, streaming: boolean): ReactNode[] {
     const id = key++;
     if (token.startsWith("**") && token.endsWith("**")) {
       nodes.push(
-        <strong key={String(id)} className="font-semibold text-ink">
+        <strong key={String(id)} className="text-ink">
           {renderAnimatedRun(token.slice(2, -2), `b${String(id)}`, streaming)}
         </strong>,
       );
     } else if (token.startsWith("`") && token.endsWith("`")) {
       nodes.push(
-        <span key={String(id)} className={cn("rounded-xs bg-sunken px-1.5 py-0.5 text-[0.92em] font-medium text-ink shadow-hairline", streaming && "stream-chunk")}>
+        <span key={String(id)} className={cn("rounded-xs bg-sunken px-1.5 py-0.5 text-[0.92em] text-ink border border-line", streaming && "stream-chunk")}>
           {token.slice(1, -1)}
         </span>,
       );
@@ -62,7 +62,7 @@ function renderInline(rawText: string, streaming: boolean): ReactNode[] {
           href={match[3]}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn("font-medium text-accent-text underline decoration-accent/40 underline-offset-2 hover:decoration-accent", streaming && "stream-chunk")}
+          className={cn("text-accent-text underline decoration-accent/40 underline-offset-2 hover:decoration-accent", streaming && "stream-chunk")}
         >
           {match[2]}
         </a>,
@@ -177,7 +177,7 @@ export function FormattedReply({ text, streaming = false }: { readonly text: str
         switch (block.type) {
           case "heading":
             return (
-              <p key={String(index)} className={cn("pt-0.5 text-body-sm font-semibold tracking-tight text-ink", blockClass)}>
+              <p key={String(index)} className={cn("pt-0.5 text-section text-ink", blockClass)}>
                 {renderInline(block.text, streaming)}
               </p>
             );
@@ -208,7 +208,7 @@ export function FormattedReply({ text, streaming = false }: { readonly text: str
               <ol key={String(index)} className="flex flex-col gap-1.5 ps-0.5">
                 {block.items.map((item, itemIdx) => (
                   <li key={String(itemIdx)} className={cn("flex items-start gap-2.5 text-body-sm leading-relaxed", blockClass)}>
-                    <span className="mt-px min-w-4 shrink-0 text-label font-medium text-ink-3 tabular-nums">{item.num}.</span>
+                    <span className="mt-px min-w-4 shrink-0 text-label text-ink-3 tabular-nums">{item.num}.</span>
                     <span className="min-w-0 flex-1">{renderInline(item.text, streaming)}</span>
                   </li>
                 ))}

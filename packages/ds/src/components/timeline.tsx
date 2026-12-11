@@ -55,7 +55,7 @@ export function TimelineItem({ time, title, note, leading, state = "future", cla
       <span
         className={cn(
           "w-10.5 shrink-0 pt-0.5 text-caption tabular-nums",
-          now ? "font-medium text-accent-text" : "text-ink-3",
+          now ? "text-accent-text" : "text-ink-3",
         )}
       >
         {time}
@@ -73,7 +73,7 @@ export function TimelineItem({ time, title, note, leading, state = "future", cla
         <span
           className={cn(
             "flex items-center gap-1.75",
-            now ? "text-caption font-medium text-accent-text" : "text-body-sm",
+            now ? "text-caption text-accent-text" : "text-body-sm",
             state === "past" && "text-ink-3",
           )}
         >

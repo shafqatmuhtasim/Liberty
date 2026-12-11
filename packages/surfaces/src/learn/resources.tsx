@@ -40,12 +40,12 @@ function ResourceRow({ link, filed, trackId }: { link: Curiosity; filed: boolean
             href={href}
             target="_blank"
             rel="noreferrer noopener"
-            className="block truncate text-body-sm font-medium text-ink underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-hover ease-out hover-fine:decoration-line-2-more"
+            className="block truncate text-body-sm text-ink underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-hover ease-out hover-fine:decoration-line-2-more"
           >
             {link.fields.title}
           </a>
         ) : (
-          <p className="truncate text-body-sm font-medium text-ink">{link.fields.title}</p>
+          <p className="truncate text-body-sm text-ink">{link.fields.title}</p>
         )}
         <p className="truncate text-caption text-ink-3">{domain ?? "No link"}</p>
       </div>

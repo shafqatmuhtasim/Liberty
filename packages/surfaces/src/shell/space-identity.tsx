@@ -34,14 +34,14 @@ export function SpaceLookPicker({
   const letter = spaceInitial(name) || "A";
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5">
-      <p className="text-caption font-medium text-ink-3">Mark</p>
+      <p className="text-caption text-ink-3">Mark</p>
       <div role="radiogroup" aria-label="Mark" className="-ms-1 flex flex-wrap items-center gap-0.5">
         <IconButton
           role="radio"
           aria-checked={icon === null}
           pressed={icon === null}
           label="First letter"
-          icon={<span className="text-label leading-none font-strong">{letter}</span>}
+          icon={<span className="text-label leading-none">{letter}</span>}
           onClick={() => {
             onIconChange(null);
           }}
@@ -60,7 +60,7 @@ export function SpaceLookPicker({
           />
         ))}
       </div>
-      <p className="text-caption font-medium text-ink-3">Colour</p>
+      <p className="text-caption text-ink-3">Colour</p>
       <div role="radiogroup" aria-label="Colour" className="-ms-1 flex flex-wrap items-center gap-0.5">
         {SPACE_HUES.map((each) => (
           <IconButton

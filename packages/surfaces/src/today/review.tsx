@@ -100,7 +100,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 px-5 py-4 max-sheet:px-3.5">
-          <span className="text-label font-medium text-ink">Energy</span>
+          <span className="text-label text-ink">Energy</span>
           <Segmented
             label="Energy today"
             value={shown.energy ?? ""}
@@ -112,7 +112,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 border-t border-line px-5 py-4 max-sheet:px-3.5">
-          <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
+          <span className="inline-flex items-center gap-1.5 text-label text-ink">
             Mood
             <span className="font-regular text-ink-3">{shown.mood === null ? "· optional" : `· ${moodWord(shown.mood)}`}</span>
           </span>
@@ -209,7 +209,7 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
       >
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 px-5 pt-4.5 max-sheet:px-3.5 @max-room-narrow/horizon:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor={`${id}-bed`} className="text-caption font-medium text-ink-3">
+            <label htmlFor={`${id}-bed`} className="text-caption text-ink-3">
               Bedtime
             </label>
             <Field
@@ -226,7 +226,7 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor={`${id}-wake`} className="text-caption font-medium text-ink-3">
+            <label htmlFor={`${id}-wake`} className="text-caption text-ink-3">
               Woke
             </label>
             <Field
@@ -243,7 +243,7 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
             />
           </div>
           <p className="pb-2 text-end @max-room-narrow/horizon:col-span-2 @max-room-narrow/horizon:text-start">
-            <span className="block text-title-sm font-medium tracking-tight text-ink tabular-nums">{ready ? minutesWords(slept) : "—"}</span>
+            <span className="block text-title-sm text-ink tabular-nums">{ready ? minutesWords(slept) : "—"}</span>
             <span className="block text-caption text-ink-3">{ready ? "slept" : "Use HH:MM"}</span>
           </p>
         </div>
@@ -360,9 +360,9 @@ function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSerie
   return (
     <li className="flex items-center gap-5 border-t border-line px-2 py-3.5 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <p className="text-caption font-medium text-ink-3">{spec.title}</p>
+        <p className="text-caption text-ink-3">{spec.title}</p>
         <p className="mt-1 flex items-baseline gap-1">
-          <span className="text-title-sm font-medium tracking-tight text-ink tabular-nums">{readout ? readout.value : loading ? "…" : "—"}</span>
+          <span className="text-title-sm text-ink tabular-nums">{readout ? readout.value : loading ? "…" : "—"}</span>
           {readout ? <span className="text-caption text-ink-3">{readout.unit}</span> : null}
         </p>
         <p className="mt-0.5 truncate text-caption text-ink-3 tabular-nums">{gauge?.words ?? (loading ? "Loading" : "No data yet")}</p>
@@ -382,7 +382,7 @@ function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSerie
                   />
                 )}
               </span>
-              <span aria-hidden="true" className={cn("text-micro", index === lastIndex ? "font-medium text-ink" : "text-ink-3")}>
+              <span aria-hidden="true" className={cn("text-micro", index === lastIndex ? "text-ink" : "text-ink-3")}>
                 {weekday(point.day)}
               </span>
               <span className="sr-only">
@@ -409,7 +409,7 @@ const isBriefSide = (value: string): value is BriefSide => value === "morning" |
 function Figure({ value, words }: { value: string; words: string }) {
   return (
     <span>
-      <b className="font-medium text-ink">{value}</b> {words}
+      <span className="text-ink">{value}</span> {words}
     </span>
   );
 }

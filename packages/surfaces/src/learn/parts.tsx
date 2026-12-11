@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 /** A quiet tabular count in a pill, beside a heading. */
 export function Count({ children }: { children: ReactNode }) {
-  return <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-wash-2 px-1.5 text-micro font-medium text-ink-3 tabular-nums">{children}</span>;
+  return <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-wash-2 px-1.5 text-micro text-ink-3 tabular-nums">{children}</span>;
 }
 
 export interface PanelProps {
@@ -32,7 +32,7 @@ export function Panel({ title, count, actions, note, bare = false, children, cla
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col gap-2.5", className)}>
       <div className="flex min-h-8 items-center gap-2 ps-0.5">
-        <h2 className="shrink-0 text-body-sm font-medium text-ink">{title}</h2>
+        <h2 className="shrink-0 text-section text-ink">{title}</h2>
         {count === undefined ? null : <span className="text-label text-ink-3 tabular-nums">{count}</span>}
         {note ? <span className="min-w-0 truncate text-label text-ink-3 tabular-nums">· {note}</span> : null}
         <span className="flex-1" />

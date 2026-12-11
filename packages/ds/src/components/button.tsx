@@ -85,7 +85,7 @@ export function Button({
       aria-disabled={loading || undefined}
       onClick={guard}
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center gap-1.75 font-medium whitespace-nowrap select-none",
+        "relative inline-flex shrink-0 items-center justify-center gap-1.75 whitespace-nowrap select-none",
         "disabled:opacity-50",
         dimensions.box,
         icon ? dimensions.withIcon : dimensions.plain,

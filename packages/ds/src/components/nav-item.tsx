@@ -61,7 +61,7 @@ export function NavItem({
       <button
         type={type}
         aria-current={current ? "page" : undefined}
-        className={cn("relative flex min-h-11 min-w-15 flex-col items-center gap-0.75 text-micro font-medium detent-small", current ? "text-ink" : "text-ink-3", className)}
+        className={cn("relative flex min-h-11 min-w-15 flex-col items-center gap-0.75 text-micro detent-small", current ? "text-ink" : "text-ink-3", className)}
         {...props}
       >
         <span aria-hidden="true" className="grid">
@@ -77,7 +77,7 @@ export function NavItem({
   const menu = surface === "raised";
   const look = raised
     ? menu
-      ? "bg-sunken font-medium text-ink"
+      ? "bg-sunken text-ink"
       : "bg-raised text-ink shadow-hairline"
     : held
       ? "text-ink-3 hover-fine:bg-rail-hover"

@@ -127,7 +127,7 @@ function WidgetCard({ title, lead, meta, action, children }: WidgetCardProps) {
           <div className="flex min-h-8 items-center gap-3">
             {lead ? <span className="inline-grid shrink-0 place-items-center">{lead}</span> : null}
             <div className="min-w-0 flex-1">
-              <h3 className="text-label font-medium text-pretty wrap-break-word text-ink">{title}</h3>
+              <h3 className="text-section text-pretty wrap-break-word text-ink">{title}</h3>
               {meta ? <p className="mt-0.5 text-caption text-pretty text-ink-3 tabular-nums">{meta}</p> : null}
             </div>
             {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}
@@ -419,7 +419,7 @@ function Decision({ block }: { block: BlockOf<"decision"> }) {
         {choice ? (
           <>
             <dt className="text-ink-3">Chose</dt>
-            <dd className="font-medium text-pretty text-ink">{choice}</dd>
+            <dd className="text-pretty text-ink">{choice}</dd>
           </>
         ) : null}
         {rejected.length > 0 ? (
@@ -445,7 +445,7 @@ function PeopleNotes({ block }: { block: BlockOf<"people_notes"> }) {
         <ul aria-label="People" className="flex flex-col gap-1.5">
           {people.slice(0, 6).map((person) => (
             <li key={person.id} className="flex items-baseline gap-2 text-label">
-              <span className="font-medium text-ink">{person.fields.name}</span>
+              <span className="text-ink">{person.fields.name}</span>
               {person.fields.role ? <span className="truncate text-caption text-ink-3">{person.fields.role}</span> : null}
             </li>
           ))}
@@ -488,7 +488,7 @@ function DayTimeline({ block }: { block: BlockOf<"day_timeline"> }) {
         <ol aria-label="Schedule" className="-my-2 flex flex-col">
           {events.map((event) => (
             <li key={event.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-2 text-label first:border-t-0">
-              <time className="font-medium text-ink-2 tabular-nums">{hhmm(instantMs(event.fields.start))}</time>
+              <time className="text-ink-2 tabular-nums">{hhmm(instantMs(event.fields.start))}</time>
               <span className="min-w-0 text-pretty text-ink">{event.fields.title}</span>
               <span className="flex items-center gap-1.5">
                 <Tag>
@@ -536,7 +536,7 @@ function DayBrief({ block }: { block: BlockOf<"day_brief"> }) {
   return (
     <WidgetCard title={block.params.on === localDay() ? BLOCK_NAME.day_brief : `The day of ${block.params.on}`} meta={energy ? `Energy: ${energy}` : "No check-in yet"}>
       <p className="flex items-baseline gap-2">
-        <span className="text-heading font-medium text-ink tabular-nums">{`${String(prioritiesDone)}/${String(priorities.length || MAX_PRIORITIES)}`}</span>
+        <span className="text-heading text-ink tabular-nums">{`${String(prioritiesDone)}/${String(priorities.length || MAX_PRIORITIES)}`}</span>
         <span className="text-label text-ink-3">priorities done</span>
       </p>
       <dl className="flex flex-col text-label">
@@ -547,7 +547,7 @@ function DayBrief({ block }: { block: BlockOf<"day_brief"> }) {
         ].map((row) => (
           <div key={row.term} className="flex items-center justify-between gap-3 border-t border-line py-2">
             <dt className="text-ink-3">{row.term}</dt>
-            <dd className="font-medium text-ink tabular-nums">{row.value}</dd>
+            <dd className="text-ink tabular-nums">{row.value}</dd>
           </div>
         ))}
       </dl>
@@ -587,11 +587,11 @@ function CheckInCard({ block }: { block: BlockOf<"check_in_card"> }) {
   return (
     <WidgetCard title={on === localDay() ? "How are you today?" : `Check-in for ${on}`} meta={checkIn ? "Saved. Change it any time today." : "Two taps. Liber plans around it."}>
       <div className="flex flex-col gap-1.5">
-        <p className="text-caption font-medium text-ink-3">Energy</p>
+        <p className="text-caption text-ink-3">Energy</p>
         <Segmented label="Energy" value={energy ?? ""} options={ENERGY} onValueChange={setEnergy} className="w-full" />
       </div>
       <div className="flex flex-col gap-1.5">
-        <p className="text-caption font-medium text-ink-3">Mood</p>
+        <p className="text-caption text-ink-3">Mood</p>
         <div role="group" aria-label="Mood, 1 to 5" className="flex flex-wrap gap-1.5">
           {MOODS.map((value) => (
             <ChipButton
@@ -644,7 +644,7 @@ function HabitRhythm({ block }: { block: BlockOf<"habit_rhythm"> }) {
                   aria-hidden="true"
                   className={cn(
                     "block size-3 rounded-full",
-                    result === "done" ? "bg-positive" : result === "slipped" ? "bg-ink-4" : "shadow-check",
+                    result === "done" ? "bg-positive" : result === "slipped" ? "bg-ink-4" : "border border-control-line",
                     day === today && "ring-1 ring-line-2 ring-offset-1 ring-offset-raised",
                   )}
                 />
@@ -653,7 +653,7 @@ function HabitRhythm({ block }: { block: BlockOf<"habit_rhythm"> }) {
           })}
         </ol>
         {doneToday ? (
-          <p className="flex items-center gap-1.5 text-label font-medium text-positive-text">
+          <p className="flex items-center gap-1.5 text-label text-positive-text">
             <CheckCircleIcon size={16} filled />
             {verb}
           </p>
@@ -726,7 +726,7 @@ function SkillGraph({ block }: { block: BlockOf<"skill_graph"> }) {
     >
       {ready.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <p className="text-caption font-medium text-ink-3">Ready to drill</p>
+          <p className="text-caption text-ink-3">Ready to drill</p>
           <div className="flex flex-wrap gap-1.5">
             {ready.slice(0, 6).map((id) => {
               const name = names.get(id) ?? id;
@@ -771,7 +771,7 @@ function SocraticDrill({ block }: { block: BlockOf<"socratic_drill"> }) {
               <Tag tone="accent">{name}</Tag>
               {attempts > 0 ? <span className="text-caption text-ink-3 tabular-nums">{`${plural(attempts, "attempt")} so far`}</span> : null}
             </div>
-            <h3 className="text-body-sm font-medium text-pretty wrap-break-word text-ink">{question}</h3>
+            <h3 className="text-section text-pretty wrap-break-word text-ink">{question}</h3>
           </div>
           {sent ? (
             <p className="flex items-center gap-1.5 text-label text-ink-3">
@@ -997,7 +997,7 @@ function Comparison({ block }: { block: BlockOf<"comparison"> }) {
       <ul aria-label="Options" className="grid grid-cols-2 gap-x-5 @max-popover-md:grid-cols-1">
         {block.params.options.map((option) => (
           <li key={option.name} className="flex min-w-0 flex-col gap-2 border-t border-line pt-3 pb-1">
-            <p className="flex items-center gap-1.5 text-label font-medium text-pretty text-ink">
+            <p className="flex items-center gap-1.5 text-label text-pretty text-ink">
               {option.name}
               {picked === option.name ? <CheckIcon size={13} label="Picked" /> : null}
             </p>
@@ -1139,7 +1139,7 @@ function ConceptDiagram({ block }: { block: BlockOf<"concept_diagram"> }) {
           {rows.map((row) => (
             <div key={row.join("|")} className="relative flex flex-wrap justify-center gap-x-3 gap-y-2">
               {row.map((id) => (
-                <span key={id} data-node={id} className="max-w-48 rounded-2xs bg-raised px-2.5 py-1.5 text-center text-label font-medium text-pretty text-ink shadow-hairline">
+                <span key={id} data-node={id} className="max-w-48 rounded-2xs bg-raised px-2.5 py-1.5 text-center text-label text-pretty text-ink border border-line">
                   {labels.get(id) ?? id}
                 </span>
               ))}
@@ -1203,7 +1203,7 @@ function MetricChart({ block }: { block: BlockOf<"metric_chart"> }) {
     <WidgetCard
       title={`${BLOCK_NAME.metric_chart}: ${valueWords(metric)}`}
       meta={series ? `Last ${String(days)} days · ${String(series.missingDays)} missing` : "Reading the numbers"}
-      action={latest !== null ? <span className="text-subtitle font-medium tracking-tight text-ink tabular-nums">{valueWords(latest)}</span> : null}
+      action={latest !== null ? <span className="text-subtitle text-ink tabular-nums">{valueWords(latest)}</span> : null}
     >
       <DotMatrix label={`${valueWords(metric)}, last ${String(days)} days`} values={values.map((value) => (value / top) * 7)} rows={7} />
     </WidgetCard>

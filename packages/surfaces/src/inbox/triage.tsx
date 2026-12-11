@@ -40,7 +40,7 @@ function spanWords(event: NonNullable<CardMeta["event"]>): string {
 }
 
 function FilterHead({ children }: { children: ReactNode }) {
-  return <p className="px-2.5 pt-3 pb-1 text-caption font-medium text-ink-3 first:pt-0.5">{children}</p>;
+  return <p className="px-2.5 pt-3 pb-1 text-caption text-ink-3 first:pt-0.5">{children}</p>;
 }
 
 /** Connector and Space, behind one quiet button: each a row with its live count; a second press lets it go. */
@@ -153,11 +153,11 @@ function SignalRow({
       <span className="flex min-w-0 items-center gap-2 text-caption text-ink-3">
         <Dot variant={urgency.dot} />
         <SourceIcon size={14} className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate font-medium text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}</span>
+        <span className="min-w-0 flex-1 truncate text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}</span>
         {signal.event ? <CalendarIcon size={14} label="Has a calendar time" /> : null}
         <span className="shrink-0">{urgency.label}</span>
       </span>
-      <span className={cn("min-w-0 truncate text-body-sm", selected ? "font-medium text-ink" : "text-ink")}>
+      <span className="min-w-0 truncate text-body-sm text-ink">
         {signal.subject ? <InertText text={signal.subject} variant="line" source="Subject" /> : <span className="text-ink-3">Not synced yet</span>}
       </span>
       {signal.rule || space ? (
@@ -180,9 +180,9 @@ function SignalRow({
 
 /** The subject as a headline: sealed words opened only to be shown, as plain text with nothing that can run or link. */
 function SealedHeadline({ signal }: { signal: Signal }) {
-  if (!signal.subject) return <h2 className="text-title-sm font-medium tracking-tight text-ink-3">Content not synced</h2>;
+  if (!signal.subject) return <h2 className="text-title-sm text-ink-3">Content not synced</h2>;
   return (
-    <h2 translate="no" className="text-title-sm font-medium tracking-tight text-pretty wrap-break-word text-ink">
+    <h2 translate="no" className="text-title-sm text-pretty wrap-break-word text-ink">
       {unsealExternalText(signal.subject).replace(/\s+/g, " ").trim()}
     </h2>
   );
@@ -197,11 +197,11 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
   const space = signal.spaceId ? spaceOf(signal.spaceId) : undefined;
   return (
     <article key={signal.id} aria-label={`${urgency.label}: ${source.name}`} className="arrive flex min-h-full flex-col">
-      <div className="sticky top-0 z-10 flex min-h-13 flex-wrap items-center gap-2 bg-glass px-8 py-2.5 shadow-rule-bottom backdrop-blur-glass @max-room/horizon:px-5">
+      <div className="sticky top-0 z-10 flex min-h-13 flex-wrap items-center gap-2 bg-glass px-8 py-2.5 border-b border-line backdrop-blur-glass @max-room/horizon:px-5">
         <Button variant="ghost" size="xs" icon={<ArrowLeftIcon />} onClick={onBack} className="-ms-2 @min-split/horizon:hidden">
           Queue
         </Button>
-        <span className="inline-flex items-center gap-1.5 text-label font-medium text-ink">
+        <span className="inline-flex items-center gap-1.5 text-label text-ink">
           <SourceIcon size={16} />
           {source.name}
         </span>
@@ -242,7 +242,7 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-xs bg-raised shadow-raised">
+        <div className="overflow-hidden rounded-xs bg-raised border border-line">
           <p className="flex items-center gap-2 border-b border-line px-5 py-2 text-caption text-ink-3">
             <span className="inline-grid shrink-0">
               <ShieldAlertIcon size={14} />
@@ -364,7 +364,7 @@ export function Triage({ signals, onFocus, footer }: { signals: readonly Signal[
         aria-label="Signal queue"
         className={cn("flex min-h-0 flex-col overflow-y-auto border-e border-line bg-rail scrollbar-quiet @max-split/horizon:border-e-0", opened && "@max-split/horizon:hidden")}
       >
-        <div className="sticky top-0 z-10 flex flex-col gap-2.5 bg-glass px-4 pt-3.5 pb-3 shadow-rule-bottom backdrop-blur-glass">
+        <div className="sticky top-0 z-10 flex flex-col gap-2.5 bg-glass px-4 pt-3.5 pb-3 border-b border-line backdrop-blur-glass">
           <div className="flex items-center gap-1.5">
             <Field
               type="search"

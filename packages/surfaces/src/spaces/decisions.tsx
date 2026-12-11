@@ -92,9 +92,9 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
   return (
     <li className="arrive border-t border-line first:border-t-0">
       <div className="flex items-start gap-3 py-3.5 ps-4.5 pe-2.5">
-        <span className="mt-0.5 w-14 shrink-0 text-caption font-medium whitespace-nowrap text-ink-3 tabular-nums">ADR-{String(number).padStart(2, "0")}</span>
+        <span className="mt-0.5 w-14 shrink-0 text-caption whitespace-nowrap text-ink-3 tabular-nums">ADR-{String(number).padStart(2, "0")}</span>
         <div className="min-w-0 flex-1">
-          <p className="text-body-sm font-medium text-pretty text-ink">{title}</p>
+          <p className="text-body-sm text-pretty text-ink">{title}</p>
           <p className="mt-0.5 line-clamp-1 text-label text-ink-3">
             {choice ? (
               <>
@@ -147,7 +147,7 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
           ) : null}
 
           <div>
-            <p className="text-caption font-medium text-ink-3">Ruled out</p>
+            <p className="text-caption text-ink-3">Ruled out</p>
             {rejected.length > 0 ? (
               <ul className="mt-1.5 flex flex-col gap-1">
                 {rejected.map((option) => (
@@ -188,7 +188,7 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
 
           <div>
             <div className="flex min-h-7 items-center justify-between gap-2">
-              <p className="text-caption font-medium text-ink-3">Rationale</p>
+              <p className="text-caption text-ink-3">Rationale</p>
               {rationale === null ? (
                 <Button
                   variant="ghost"

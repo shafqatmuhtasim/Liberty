@@ -78,7 +78,7 @@ function BoardCard({ task }: { task: Task }) {
     <li className="arrive">
       <Card padding="none">
         <div className="flex flex-col gap-2.5 px-3.5 pt-3 pb-2.5">
-          <p className={cn("text-body-sm font-medium text-pretty wrap-break-word", state === "done" ? "text-ink-3 line-through decoration-line-2" : "text-ink")}>{title}</p>
+          <p className={cn("text-body-sm text-pretty wrap-break-word", state === "done" ? "text-ink-3 line-through decoration-line-2" : "text-ink")}>{title}</p>
           {due || size === "micro" || task.labels.title === "external" ? (
             <p className="flex flex-wrap items-center gap-1.5">
               {due ? <Tag tone={due.carried ? "attention" : "plain"}>{due.words}</Tag> : null}
@@ -170,7 +170,7 @@ function Board({ space, tasks }: { space: Space; tasks: readonly Task[] }) {
                   <span aria-hidden="true" className={cn("inline-grid", state === "doing" ? "text-accent" : state === "done" ? "text-positive" : "text-ink-3")}>
                     {lane.icon}
                   </span>
-                  <h2 className="text-body-sm font-medium text-ink">{lane.title}</h2>
+                  <h2 className="text-section text-ink">{lane.title}</h2>
                   <Count>{cards.length}</Count>
                 </div>
                 {cards.length > 0 ? (

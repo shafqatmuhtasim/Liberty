@@ -40,7 +40,7 @@ export function Tooltip({ label, shortcut, side = "top", open, children }: Toolt
           sideOffset={8}
           collisionPadding={8}
           className={cn(
-            "z-(--z-tooltip) flex items-center gap-2 rounded-xs bg-toast px-2.25 py-1.25 text-caption font-medium text-toast-ink shadow-tooltip select-none tooltip-motion",
+            "z-(--z-tooltip) flex items-center gap-2 rounded-xs bg-toast px-2.25 py-1.25 text-caption text-toast-ink shadow-tooltip select-none tooltip-motion",
           )}
         >
           {label}

@@ -17,7 +17,7 @@ import { excerpt, isOpenTask, plural, topTask } from "./model";
 function NewSpaceRow({ onDone }: { onDone: () => void }) {
   return (
     <div className="arrive flex flex-col gap-3 px-4 py-4">
-      <p className="text-label font-medium text-ink">New space</p>
+      <p className="text-label text-ink">New space</p>
       <SpaceCreator focus onCreated={onDone} onCancel={onDone} />
     </div>
   );
@@ -35,7 +35,7 @@ function SpaceRow({ space, onOpen }: { space: Space; onOpen: () => void }) {
       <span className="flex min-w-0 items-center gap-3">
         <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="sm" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-label font-medium text-ink">{space.fields.name}</span>
+          <span className="truncate text-label text-ink">{space.fields.name}</span>
           <span className={cn("truncate text-caption", brief ? "text-ink-2" : "text-ink-3")}>{brief || (top ? `Next: ${top.fields.title}` : "No brief yet.")}</span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-caption text-ink-3 tabular-nums">
@@ -122,7 +122,7 @@ export function SpacesDirectory({ spaces, onOpen }: { spaces: readonly Space[]; 
         {empty ? (
           <FirstSpace onCreated={onOpen} />
         ) : (
-          <ul aria-label="Spaces" className="flex max-w-list flex-col overflow-hidden rounded-xs bg-raised shadow-raised">
+          <ul aria-label="Spaces" className="flex max-w-list flex-col overflow-hidden rounded-xs bg-raised border border-line">
             {spaces.map((space) => (
               <li key={space.id} className="arrive min-w-0 border-t border-line first:border-t-0">
                 <SpaceRow

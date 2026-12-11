@@ -130,7 +130,7 @@ export function ModelPicker() {
           />
         </div>
       ) : null}
-      <div role="group" aria-label="Providers" className="mt-1.5 flex flex-col gap-0.5 pt-1.5 shadow-rule">
+      <div role="group" aria-label="Providers" className="mt-1.5 flex flex-col gap-0.5 pt-1.5 border-t border-line">
         {providerChoices(ai).map((choice) => {
           // Under Auto both read as on: Auto routes, and the agy model above answers first.
           const current = ai.provider === choice.value;
@@ -150,7 +150,7 @@ export function ModelPicker() {
           );
         })}
       </div>
-      <div className="mt-1.5 flex flex-col pt-1.5 shadow-rule">
+      <div className="mt-1.5 flex flex-col pt-1.5 border-t border-line">
         <NavItem
           label="Manage providers and keys"
           surface="raised"

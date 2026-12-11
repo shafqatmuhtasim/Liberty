@@ -59,11 +59,11 @@ function AccountRow({ account, active, usage, loadingUsage, onChanged }: { accou
   };
   return (
     <div className="flex min-h-16 items-center gap-3.5 px-5 py-3">
-      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xs bg-raised text-ink-2 shadow-hairline">
+      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xs bg-raised text-ink-2 border border-line">
         <GoogleLogo size={16} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body-sm font-medium text-ink" translate="no">
+        <p className="truncate text-body-sm text-ink" translate="no">
           {name}
         </p>
         <p className="text-caption text-pretty text-ink-3 tabular-nums">
@@ -156,7 +156,7 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
   return (
     <div className="arrive flex flex-col gap-3.5 bg-wash px-5 py-4">
       <div className="flex flex-col gap-1.5">
-        <p className="text-body-sm font-medium text-ink">1. Sign in with Google</p>
+        <p className="text-body-sm text-ink">1. Sign in with Google</p>
         <p className="text-label text-pretty text-ink-3">Use the account you want to add. When it's done, Google shows a code.</p>
         <div>
           <Button variant="secondary" size="sm" icon={<ExternalIcon />} onClick={() => window.open(login.url, "_blank", "noopener")}>
@@ -165,7 +165,7 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`agy-code-${login.id}`} className="text-body-sm font-medium text-ink">
+        <label htmlFor={`agy-code-${login.id}`} className="text-body-sm text-ink">
           2. Paste the code
         </label>
         <div className="flex items-center gap-2 @max-room-narrow/horizon:flex-col @max-room-narrow/horizon:items-stretch">

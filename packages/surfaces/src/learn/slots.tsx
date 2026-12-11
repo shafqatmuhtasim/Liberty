@@ -49,7 +49,7 @@ export function SlotStrip({ model, tracks, slots, attempts, onFocus }: SlotStrip
             if (!track) {
               return (
                 <div key={name} className="flex min-h-13 items-center gap-3 rounded-xs px-3.5">
-                  <span className="text-caption font-medium text-ink-3">{label}</span>
+                  <span className="text-caption text-ink-3">{label}</span>
                   <span className="min-w-0 flex-1 truncate text-label text-ink-3">Open</span>
                   {model.slot === null ? (
                     <Button variant="secondary" size="xs" onClick={activate}>
@@ -62,10 +62,10 @@ export function SlotStrip({ model, tracks, slots, attempts, onFocus }: SlotStrip
             const here = track.id === active.id;
             const pct = averagePercent(track, attempts, model.now);
             return (
-              <div key={name} className="flex min-h-13 items-center gap-3 rounded-xs bg-raised px-3.5 py-2 shadow-raised">
+              <div key={name} className="flex min-h-13 items-center gap-3 rounded-xs bg-raised px-3.5 py-2 border border-line">
                 <Ring value={pct} size="md" label={`${track.fields.goal}: ${String(pct)}% mastered`} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-body-sm font-medium text-ink">{track.fields.goal}</p>
+                  <p className="truncate text-body-sm text-ink">{track.fields.goal}</p>
                   <p className="truncate text-caption text-ink-3 tabular-nums">
                     {label} · {pct}% · {PHASE_WORDS[track.fields.phase]}
                   </p>

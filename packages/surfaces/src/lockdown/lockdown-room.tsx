@@ -107,7 +107,7 @@ export function LockdownRoom() {
     <section aria-label="Lockdown" className="relative mx-auto flex min-h-full w-full max-w-room flex-col px-12 pb-9 @max-room-narrow/horizon:px-5 max-sheet:pb-56">
       <div className="flex h-14 shrink-0 items-center gap-2.5">
         <Pill variant="glass" leading={<LockdownIcon size={15} filled={locked !== null} />}>
-          <h1 className="font-medium text-ink">Lockdown</h1>
+          <h1 className="text-section text-ink">Lockdown</h1>
         </Pill>
         <span className="flex min-w-0 items-center gap-2 ps-1.5 text-caption text-ink-3 @max-room-narrow/horizon:hidden">
           <Lamp on={locked !== null} />
@@ -186,7 +186,7 @@ export function LockdownRoom() {
               Back to Lockdown
             </Button>
             <Sep />
-            <span className="text-label font-medium text-ink">{VIEW_NAME[view]}</span>
+            <span className="text-section text-ink">{VIEW_NAME[view]}</span>
           </p>
           {view === "presets" ? (
             <PresetsTab config={config} loading={loading} save={save} />

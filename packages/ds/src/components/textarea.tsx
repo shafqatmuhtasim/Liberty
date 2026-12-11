@@ -85,7 +85,7 @@ export function Textarea({
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.75", fill && "min-h-0 flex-1", className)}>
-      <label htmlFor={fieldId} className={cn("text-label font-medium", ink.name, hideLabel && "sr-only")}>
+      <label htmlFor={fieldId} className={cn("text-label", ink.name, hideLabel && "sr-only")}>
         {label}
       </label>
       <textarea

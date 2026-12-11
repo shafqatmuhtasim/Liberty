@@ -227,7 +227,7 @@ export function WorkspaceTab() {
           control={
             <>
               <span className="inline-flex items-baseline gap-1 text-label">
-                <span className="font-medium text-ink tabular-nums">{drawerWidth}</span>
+                <span className="text-ink tabular-nums">{drawerWidth}</span>
                 <span className="text-ink-3">px</span>
               </span>
               <Button

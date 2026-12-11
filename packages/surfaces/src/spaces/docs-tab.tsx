@@ -97,7 +97,7 @@ function NewItem({ body, onDoc, onPage }: { body: SpaceBody; onDoc: (title: stri
 }
 
 function GroupHead({ children }: { children: string }) {
-  return <p className="px-2.5 pt-3 pb-1 text-caption font-medium text-ink-3">{children}</p>;
+  return <p className="px-2.5 pt-3 pb-1 text-caption text-ink-3">{children}</p>;
 }
 
 /** The library: pages first, then every doc, newest first, searchable. */
@@ -124,7 +124,7 @@ function Library({
     <aside aria-label="Docs library" className="flex min-h-0 flex-col border-e border-line bg-sunken @max-split/horizon:max-h-72 @max-split/horizon:border-e-0 @max-split/horizon:border-b">
       <div className="flex flex-col gap-3 px-3.5 pt-4 pb-2">
         <div className="flex min-h-8.5 items-center gap-2 ps-1">
-          <h2 className="text-body-sm font-medium text-ink">Library</h2>
+          <h2 className="text-section text-ink">Library</h2>
           <span className="text-label text-ink-3 tabular-nums">{notes.length + pages.length}</span>
           <span className="flex-1" />
           <NewItem body={body} onDoc={onDoc} onPage={onSelect} />
@@ -301,7 +301,7 @@ function Studio({ space, note }: { space: Space; note: Note }) {
         {mode === "write" ? null : (
           <div className="min-h-0 overflow-y-auto px-8 py-7 scrollbar-quiet @max-room-narrow/horizon:px-4">
             <header className="mb-7 border-b border-line pb-4.5">
-              <h2 className="text-title font-medium tracking-tight text-pretty text-ink">{called}</h2>
+              <h2 className="text-title text-pretty text-ink">{called}</h2>
               <p className="mt-2.5 flex flex-wrap items-center gap-x-2 text-caption text-ink-3 tabular-nums">
                 <span>{plural(words, "word")}</span>
                 <span aria-hidden="true">·</span>

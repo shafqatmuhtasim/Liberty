@@ -47,7 +47,7 @@ function ConnectorBadge({ connector }: { connector: string }) {
 function Labelled({ id, label, children, className }: { id: string; label: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-caption font-medium text-ink-3">
+      <label htmlFor={id} className="text-caption text-ink-3">
         {label}
       </label>
       {children}
@@ -147,7 +147,7 @@ function NewRule({ onAdd, onCancel }: { onAdd: (rule: InboxRuleEntry) => void; o
             <p className="min-w-0 flex-1 text-label text-ink-3">
               {name.trim() ? (
                 <>
-                  <span className="font-medium text-ink-2">{name.trim()}</span> · {MATCH[matchType].words(value)} → {URGENCY[urgency].label}
+                  <span className="text-ink-2">{name.trim()}</span> · {MATCH[matchType].words(value)} → {URGENCY[urgency].label}
                 </>
               ) : (
                 "Enter a name and match condition."
@@ -173,9 +173,9 @@ function RuleRow({ rule, onToggle, onRemove }: { rule: InboxRuleEntry; onToggle:
     <li className={cn("arrive flex min-h-16 items-center gap-4 border-t border-line py-3 ps-5 pe-3 first:border-t-0 max-sheet:gap-3 max-sheet:ps-3.5", !rule.enabled && "bg-wash")}>
       <Switch label={`${rule.name} is on`} size="sm" checked={rule.enabled} onCheckedChange={onToggle} />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-body-sm font-medium", rule.enabled ? "text-ink" : "text-ink-3")}>{rule.name}</p>
+        <p className={cn("truncate text-body-sm", rule.enabled ? "text-ink" : "text-ink-3")}>{rule.name}</p>
         <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex h-5.5 min-w-0 items-center gap-1.25 rounded-full bg-sunken px-2 text-caption text-ink-2 shadow-hairline">
+          <span className="inline-flex h-5.5 min-w-0 items-center gap-1.25 rounded-full bg-sunken px-2 text-caption text-ink-2 border border-line">
             <span className="truncate">{MATCH[rule.matchType].words(rule.value)}</span>
           </span>
           <ConnectorBadge connector={rule.connector} />

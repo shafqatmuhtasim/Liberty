@@ -77,7 +77,7 @@ export function Segmented({ label, options, value, defaultValue, onValueChange, 
           {...(ariaLabel ? { "aria-label": ariaLabel } : {})}
           {...data}
           className={cn(
-            "relative h-8 rounded-full px-3.5 text-label font-medium whitespace-nowrap text-ink-2",
+            "relative h-8 rounded-full px-3.5 text-label whitespace-nowrap text-ink-2",
             "transition-[color] duration-press ease-out",
             "hover-fine:text-ink data-[state=on]:text-ink",
           )}

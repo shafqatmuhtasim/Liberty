@@ -29,13 +29,13 @@ function Condition({ condition }: { condition: GateCondition }) {
     <li className="flex items-center gap-3.5 border-t border-line py-3 ps-4.5 pe-5 first:border-t-0">
       <StatusMark state={met ? "done" : "off"} size={18} />
       <div className="min-w-0 flex-1">
-        <p className="text-body-sm font-medium text-ink">{condition.label}</p>
+        <p className="text-body-sm text-ink">{condition.label}</p>
         <p className="text-caption text-pretty text-ink-3">{condition.line}</p>
       </div>
       <span aria-hidden="true" className="block h-1 w-24 shrink-0 overflow-hidden rounded-full bg-track @max-room-narrow/horizon:hidden">
         <span style={fill} className={cn("block h-full rounded-full transition-[width] duration-ring ease-out", met ? "bg-positive" : "bg-accent")} />
       </span>
-      <span className="w-12 shrink-0 text-end text-label font-medium text-ink tabular-nums">
+      <span className="w-12 shrink-0 text-end text-label text-ink tabular-nums">
         {condition.have}
         <span className="text-ink-3">/{condition.need}</span>
       </span>
@@ -72,7 +72,7 @@ function Gate({ model }: { model: TrackModel }) {
           <Condition key={condition.id} condition={condition} />
         ))}
       </ul>
-      <p className="border-t border-line bg-sunken px-4.5 py-2 text-caption font-medium text-ink-3">Honours · optional</p>
+      <p className="border-t border-line bg-sunken px-4.5 py-2 text-caption text-ink-3">Honours · optional</p>
       <ul aria-label="Honours" className="flex flex-col border-t border-line">
         {honours.map((condition) => (
           <Condition key={condition.id} condition={condition} />
@@ -120,7 +120,7 @@ function DefenseLogger({ model, challenge, onDone }: { model: TrackModel; challe
     <div className="arrive flex flex-col gap-4 pt-1">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-body-sm font-medium text-ink">Log a defense{challenge ? `: ${challenge.fields.title.slice(proofPrefix(model.track.fields.goal).length)}` : ""}</p>
+          <p className="text-body-sm text-ink">Log a defense{challenge ? `: ${challenge.fields.title.slice(proofPrefix(model.track.fields.goal).length)}` : ""}</p>
           <p className="mt-0.5 text-caption text-ink-3">An unaided pass on the final opens the gate.</p>
         </div>
         <IconButton label="Close" icon={<XIcon />} onClick={onDone} />
@@ -155,7 +155,7 @@ function DefenseLogger({ model, challenge, onDone }: { model: TrackModel; challe
             setHelp(value === "hinted" ? "hinted" : "unaided");
           }}
         />
-        <label className="flex items-center gap-2.5 text-label font-medium text-ink-2">
+        <label className="flex items-center gap-2.5 text-label text-ink-2">
           <Switch label="Edge case" size="sm" checked={edgeCase} onCheckedChange={setEdgeCase} />
           Edge case
         </label>
@@ -180,7 +180,7 @@ function ChallengeRow({ model, task, defending, onDefend }: { model: TrackModel;
           <StatusMark state={STATE_MARK[state]} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={cn("text-body font-medium text-pretty", state === "done" ? "text-ink-3 line-through decoration-line-2" : "text-ink")}>{title}</p>
+          <p className={cn("text-body text-pretty", state === "done" ? "text-ink-3 line-through decoration-line-2" : "text-ink")}>{title}</p>
           {task.body ? <p className="mt-1 text-label text-pretty whitespace-pre-line text-ink-2">{task.body}</p> : null}
         </div>
         <IconButton label={`Archive ${title}`} icon={<ArchiveIcon />} onClick={() => void commit(`Archived ${title}`, archive(task))} />

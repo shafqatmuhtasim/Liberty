@@ -23,7 +23,7 @@ export function SyncPill({ variant = "plain" }: { variant?: "plain" | "glass" })
   return (
     <span role="status" aria-live="polite" className="inline-flex">
       <Pill variant={variant} leading={<Dot variant={look.dot} />}>
-        <span className="font-medium text-ink">{look.words}</span>
+        <span className="text-ink">{look.words}</span>
         {sync.unsent > 0 ? <span className="text-ink-3 tabular-nums">{sync.unsent} unsent</span> : null}
       </Pill>
     </span>
@@ -84,7 +84,7 @@ export function TopBar({ room, title }: { room: RailRoom; title?: string }) {
       ) : null}
       <div className={cn(phone && "sr-only")}>
         <Pill variant="glass" leading={<RoomIcon room={room} size={15} />}>
-          <span className="font-medium text-ink">{title ?? ROOM_NAME[room]}</span>
+          <span className="text-section text-ink">{title ?? ROOM_NAME[room]}</span>
         </Pill>
       </div>
       <div className="ms-auto flex items-center gap-2">

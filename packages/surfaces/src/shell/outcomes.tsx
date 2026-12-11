@@ -55,7 +55,7 @@ function ChangedThing({ change }: { change: ItemChange }) {
             },
           }}
         >
-          <span className="font-medium">{item.fields.name}</span>
+          <span className="">{item.fields.name}</span>
         </Row>
       );
     case "task": {
@@ -103,7 +103,7 @@ function ChangedThing({ change }: { change: ItemChange }) {
             },
           }}
         >
-          <span className="font-medium">{item.fields.goal}</span>
+          <span className="">{item.fields.goal}</span>
         </Row>
       );
     case "habit":

@@ -90,7 +90,7 @@ export function Meter({ label, value, segments = 24, now, size = "md", valueText
         >
           <span className="absolute start-0">{labels.start}</span>
           {labels.now !== undefined && marker !== null ? (
-            <span className="absolute -translate-x-1/2 font-medium text-ink start-[max(var(--meter-now-min),calc(var(--size-well-pad)+(100%-2*var(--size-well-pad))*var(--now)))]">
+            <span className="absolute -translate-x-1/2 text-ink start-[max(var(--meter-now-min),calc(var(--size-well-pad)+(100%-2*var(--size-well-pad))*var(--now)))]">
               {labels.now}
             </span>
           ) : null}

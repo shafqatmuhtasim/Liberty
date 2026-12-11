@@ -29,7 +29,7 @@ function PersonRow({ person }: { person: Person }) {
     <li className="arrive flex items-start gap-3 border-t border-line py-3 ps-4 pe-2.5 first:border-t-0">
       <Monogram size="sm">{initials(name)}</Monogram>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body-sm font-medium text-ink">
+        <p className="truncate text-body-sm text-ink">
           {name}
           {role ? <span className="font-regular text-ink-3"> · {role}</span> : null}
         </p>
@@ -136,12 +136,12 @@ function LinkRow({ link }: { link: Curiosity }) {
             href={href}
             target="_blank"
             rel="noreferrer noopener"
-            className="block truncate text-body-sm font-medium text-ink underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-hover ease-out hover-fine:decoration-line-2-more"
+            className="block truncate text-body-sm text-ink underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-hover ease-out hover-fine:decoration-line-2-more"
           >
             {title}
           </a>
         ) : (
-          <p className="truncate text-body-sm font-medium text-ink">{title}</p>
+          <p className="truncate text-body-sm text-ink">{title}</p>
         )}
         <p className="truncate text-caption text-ink-3">{domain ?? "No link"}</p>
       </div>

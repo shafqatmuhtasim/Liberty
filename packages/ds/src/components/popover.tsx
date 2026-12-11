@@ -39,7 +39,7 @@ export interface PopoverHeaderProps extends Omit<ComponentProps<"div">, "title">
 function PopoverHeader({ title, meta, className, ...props }: PopoverHeaderProps) {
   return (
     <div className={cn("flex items-baseline justify-between gap-3 px-2.5 pt-2 pb-2.5 text-label", className)} {...props}>
-      <span className="font-strong">{title}</span>
+      <span className="text-section">{title}</span>
       {meta ? <span className="text-ink-3">{meta}</span> : null}
     </div>
   );

@@ -135,14 +135,14 @@ function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; on
     <>
       <div className="flex items-center gap-5 px-5 py-4">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2.5 text-body-sm font-medium text-ink">
+          <p className="flex items-center gap-2.5 text-body-sm text-ink">
             <Dot variant={lamp} label={state} />
             {state}
           </p>
           {thinking ? (
             <ol aria-label="Fallback order" className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 ps-4.25 text-label">
               {chain.map((name, index) => (
-                <li key={name} className={cn("flex min-w-0 items-center gap-1.5", index === 0 ? "font-medium text-ink-2" : "text-ink-3")}>
+                <li key={name} className={cn("flex min-w-0 items-center gap-1.5", index === 0 ? "text-ink-2" : "text-ink-3")}>
                   {index > 0 ? (
                     <span aria-hidden="true" className="inline-grid shrink-0 text-ink-4">
                       <ArrowRightIcon size={13} />
@@ -157,7 +157,7 @@ function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; on
           )}
         </div>
         <p aria-live="polite" className="flex shrink-0 items-baseline gap-1">
-          <span className="text-body-lg font-medium tracking-tight text-ink tabular-nums">{latency}</span>
+          <span className="text-body-lg tracking-tight text-ink tabular-nums">{latency}</span>
           <span className="text-caption text-ink-3">ms</span>
         </p>
         <Button variant="secondary" size="sm" icon={<ZapIcon />} loading={testing} onClick={test}>
@@ -170,7 +170,7 @@ function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; on
             <Dot variant={result.ok ? "positive" : "attention"} />
           </span>
           <span className="min-w-0">
-            <span className={cn("font-medium", result.ok ? "text-positive-text" : "text-attention-text")}>{backendWords(result.provider)}</span>
+            <span className={result.ok ? "text-positive-text" : "text-attention-text"}>{backendWords(result.provider)}</span>
             <span className="text-ink-2"> · {result.message}</span>
           </span>
         </p>
@@ -220,11 +220,11 @@ function ProviderRow({
         onClick={pressRow}
         className="flex min-h-16 cursor-pointer items-center gap-3.5 px-5 py-3 transition-[background-color] duration-hover ease-out hover-fine:bg-wash"
       >
-        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xs bg-raised text-ink-2 shadow-hairline">
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xs bg-raised text-ink-2 border border-line">
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-body-sm font-medium text-ink">
+          <p className="flex items-center gap-2 text-body-sm text-ink">
             {name}
             {live ? <Dot variant="positive" label="In the chain" /> : null}
           </p>

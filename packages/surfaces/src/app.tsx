@@ -78,7 +78,7 @@ function Screen() {
       {/* Flush, edge to edge: the rail (zinc-50) and the room (zinc-25) meet at one hairline. Nothing floats. */}
       <div className="flex h-dvh">
         <Sidebar presence={presence} />
-        <main className={cn("relative flex min-w-0 flex-1 overflow-hidden shadow-flush max-sheet:shadow-none", dark ? "bg-transparent" : "bg-canvas")}>
+        <main className={cn("relative flex min-w-0 flex-1 overflow-hidden border-s border-line max-sheet:border-s-0", dark ? "bg-transparent" : "bg-canvas")}>
           {/* The room: every pixel the frame can spare, scrolling on its own. A workbench can fill it exactly instead. */}
           <div key={`${room}:${spaceId ?? ""}`} className="scenery-in @container/horizon flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet">
             <RoomScreen />

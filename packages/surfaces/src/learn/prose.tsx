@@ -118,13 +118,13 @@ function inline(text: string): ReactNode[] {
     const key = `${String(start)}:${token}`;
     if (match[1]) {
       out.push(
-        <code key={key} className="rounded-2xs bg-sunken px-1.25 py-px text-body-sm font-medium text-ink shadow-hairline">
+        <code key={key} className="rounded-2xs bg-sunken px-1.25 py-px text-body-sm text-ink border border-line">
           {token.slice(1, -1)}
         </code>,
       );
     } else if (match[2]) {
       out.push(
-        <strong key={key} className="font-strong text-ink">
+        <strong key={key} className="text-ink">
           {inline(token.slice(2, -2))}
         </strong>,
       );
@@ -139,7 +139,7 @@ function inline(text: string): ReactNode[] {
             href={href}
             target="_blank"
             rel="noreferrer noopener"
-            className="font-medium text-ink underline decoration-line-2-more underline-offset-3 transition-[text-decoration-color] duration-hover ease-out hover-fine:decoration-ink"
+            className="text-ink underline decoration-line-2-more underline-offset-3 transition-[text-decoration-color] duration-hover ease-out hover-fine:decoration-ink"
           >
             {words}
           </a>
@@ -157,9 +157,9 @@ function inline(text: string): ReactNode[] {
 }
 
 const HEADING_LOOK: Readonly<Record<1 | 2 | 3, string>> = {
-  1: "text-title-sm font-medium tracking-tight text-ink not-first:mt-8",
-  2: "text-body-lg font-medium tracking-tight text-ink not-first:mt-7",
-  3: "text-body font-medium text-ink not-first:mt-5",
+  1: "text-title-sm text-ink not-first:mt-8",
+  2: "text-lead text-ink not-first:mt-7",
+  3: "text-subhead text-ink not-first:mt-5",
 };
 
 function BlockView({ block }: { block: Block }) {
@@ -173,7 +173,7 @@ function BlockView({ block }: { block: Block }) {
     case "quote":
       return <blockquote className="border-s-2 border-line-2 ps-4 text-body text-pretty text-ink-3">{inline(block.text)}</blockquote>;
     case "code":
-      return <pre className="overflow-x-auto rounded-sm bg-sunken px-4 py-3 text-body-sm whitespace-pre-wrap text-ink-2 shadow-hairline scrollbar-quiet">{block.text}</pre>;
+      return <pre className="overflow-x-auto rounded-sm bg-sunken px-4 py-3 text-body-sm whitespace-pre-wrap text-ink-2 border border-line scrollbar-quiet">{block.text}</pre>;
     case "rule":
       return <hr className="my-2 border-line" />;
     case "list": {
@@ -184,7 +184,7 @@ function BlockView({ block }: { block: Block }) {
             {block.items.map((item, index) => (
               <li key={`${String(index)}:${item.text}`} className="flex items-start gap-2.5 text-body">
                 <span aria-hidden="true" className={cn("mt-0.75 inline-grid shrink-0", item.check ? "text-ink" : "text-ink-4")}>
-                  {item.check ? <CheckCircleIcon size={18} filled /> : <span className="m-0.5 block size-3.5 rounded-full shadow-check" />}
+                  {item.check ? <CheckCircleIcon size={18} filled /> : <span className="m-0.5 block size-3.5 rounded-full border border-control-line" />}
                 </span>
                 <span className="sr-only">{item.check ? "Done: " : "To do: "}</span>
                 <span className={cn("min-w-0 text-pretty", item.check ? "text-ink-3 line-through decoration-line-2" : "text-ink-2")}>{inline(item.text)}</span>
@@ -198,7 +198,7 @@ function BlockView({ block }: { block: Block }) {
         <List className={cn("flex flex-col gap-1.25 ps-5.5 text-body text-ink-2 marker:text-ink-4", block.ordered ? "list-decimal marker:tabular-nums" : "list-disc")}>
           {block.items.map((item, index) => (
             <li key={`${String(index)}:${item.text}`} className="ps-1 text-pretty">
-              {item.check === null ? null : <span className="font-medium text-ink-3">{item.check ? "Done · " : "To do · "}</span>}
+              {item.check === null ? null : <span className="text-ink-3">{item.check ? "Done · " : "To do · "}</span>}
               {inline(item.text)}
             </li>
           ))}

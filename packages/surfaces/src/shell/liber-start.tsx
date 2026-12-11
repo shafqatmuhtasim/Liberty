@@ -38,7 +38,7 @@ export function LiberStart({ title, line, label, placeholder, frame, starters }:
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col">
-      <h2 id={headingId} className="text-heading font-medium text-balance text-ink">
+      <h2 id={headingId} className="text-heading text-balance text-ink">
         {title}
       </h2>
       <p className="mt-2 max-w-150 text-body text-pretty text-ink-2">{line}</p>
@@ -84,9 +84,9 @@ export function StartCard({ title, plain = false, children }: { title: string; p
   return (
     <section
       aria-labelledby={id}
-      className={cn("flex min-w-0 flex-col gap-3", plain ? "pt-5 shadow-rule" : "rounded-xs bg-raised p-4 shadow-hairline")}
+      className={cn("flex min-w-0 flex-col gap-3", plain ? "pt-5 border-t border-line" : "rounded-xs bg-raised p-4 border border-line")}
     >
-      <h3 id={id} className="text-body-sm font-medium text-ink">
+      <h3 id={id} className="text-section text-ink">
         {title}
       </h3>
       {children}

@@ -96,7 +96,7 @@ function AddBlock({ blocks, now, onDone }: { blocks: readonly Block[]; now: numb
 function NowLine({ now }: { now: number }) {
   return (
     <li aria-hidden="true" className="relative z-10 -my-px flex h-0 items-center ps-1 pe-2">
-      <span className="rounded-full bg-accent px-1.5 text-micro font-medium text-white tabular-nums">{hhmm(now)}</span>
+      <span className="rounded-full bg-accent px-1.5 text-micro text-white tabular-nums">{hhmm(now)}</span>
       <span className="h-px flex-1 bg-accent" />
     </li>
   );
@@ -120,10 +120,10 @@ function BlockRow({ block, now }: { block: Block; now: number }) {
         current ? "bg-accent-soft" : "hover-fine:bg-sunken",
       )}
     >
-      <span className={cn("w-10 shrink-0 text-label font-medium tabular-nums", past ? "text-ink-3" : "text-ink")}>{hhmm(start)}</span>
+      <span className={cn("w-10 shrink-0 text-label tabular-nums", past ? "text-ink-3" : "text-ink")}>{hhmm(start)}</span>
       <span aria-hidden="true" className={cn("h-7 w-0.75 shrink-0 rounded-full", current ? "bg-accent" : fixed ? "bg-ink" : "bg-line-2")} />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-label font-medium", past ? "text-ink-3" : "text-ink")}>{title}</p>
+        <p className={cn("truncate text-label", past ? "text-ink-3" : "text-ink")}>{title}</p>
         <p className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3 tabular-nums">
           <span>
             {hhmm(end)} · {minutesWords(block.fields.minutes)}

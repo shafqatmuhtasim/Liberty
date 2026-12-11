@@ -64,11 +64,11 @@ export function WorkbenchHeader({ title, icon, mark, back, chip = false, menu, m
           {icon}
         </span>
       ) : null}
-      <h1 className="min-w-0 truncate text-label font-medium text-ink">{title}</h1>
+      <h1 className="min-w-0 truncate text-section text-ink">{title}</h1>
     </>
   );
   return (
-    <header className={cn("sticky top-0 z-10 shrink-0 bg-glass shadow-rule-bottom backdrop-blur-glass", className)}>
+    <header className={cn("sticky top-0 z-10 shrink-0 bg-glass border-b border-line backdrop-blur-glass", className)}>
       <div className="mx-auto w-full max-w-workbench px-8 @max-room-narrow/horizon:px-4">
         <div className="flex h-14 items-center gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -136,7 +136,7 @@ export function WorkbenchSection({ title, description, actions, children, classN
     <section aria-label={title} className={cn("flex min-w-0 flex-col gap-4", className)}>
       <div className="flex min-h-8 items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-body-lg font-medium tracking-tight text-ink">{title}</h2>
+          <h2 className="text-lead text-ink">{title}</h2>
           {description ? <p className="mt-0.5 max-w-150 text-label text-pretty text-ink-3">{description}</p> : null}
         </div>
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
@@ -181,7 +181,7 @@ export function MetricTile({ label, value, unit, caption, tone = "plain", icon, 
   return (
     <Card padding="none" {...(className ? { className } : {})}>
       <div className="flex min-w-0 flex-col gap-2.5 px-4.5 pt-4 pb-4.5">
-        <p className="flex min-w-0 items-center gap-1.5 text-caption font-medium text-ink-3">
+        <p className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3">
           {icon ? (
             <span aria-hidden="true" className="inline-grid shrink-0">
               {icon}
@@ -191,7 +191,7 @@ export function MetricTile({ label, value, unit, caption, tone = "plain", icon, 
           {dot ? <span aria-hidden="true" className={cn("ms-auto size-1.5 shrink-0 rounded-full", dot)} /> : null}
         </p>
         <p className="flex min-w-0 items-baseline gap-1.5">
-          <span className="truncate text-title font-medium tracking-tight text-ink tabular-nums">{value}</span>
+          <span className="truncate text-title text-ink tabular-nums">{value}</span>
           {unit ? <span className="shrink-0 text-label text-ink-3 tabular-nums">{unit}</span> : null}
         </p>
         {caption ? <p className="truncate text-caption text-ink-3 tabular-nums">{caption}</p> : null}

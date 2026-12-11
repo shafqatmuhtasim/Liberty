@@ -24,7 +24,7 @@ export function Badge({ count, max = 99, surface = "canvas", className, ...props
   return (
     <span
       className={cn(
-        "inline-grid h-4.25 min-w-4.25 place-items-center rounded-full bg-ink px-1 text-micro font-medium tabular-nums text-ink-inverse ring-2",
+        "inline-grid h-4.25 min-w-4.25 place-items-center rounded-full bg-ink px-1 text-micro tabular-nums text-ink-inverse ring-2",
         SURFACE[surface],
         className,
       )}

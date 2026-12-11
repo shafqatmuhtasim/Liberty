@@ -16,7 +16,7 @@ function BlockCard({ title, children }: { title: string; children: ReactNode }) 
   return (
     <div className="arrive">
       <Card padding="md">
-        <h3 className="mb-2.5 text-label font-medium">{title}</h3>
+        <h3 className="mb-2.5 text-section">{title}</h3>
         {children}
       </Card>
     </div>
@@ -51,7 +51,7 @@ function ModuleBlockPart({ block }: { block: { readonly type: string; readonly p
         live
         fallback={
           <Card padding="md">
-            <h3 className="mb-2.5 text-label font-medium">From {moduleId || "a module"}</h3>
+            <h3 className="mb-2.5 text-section">From {moduleId || "a module"}</h3>
             <p className="text-label text-ink-3">This block opens in its module.</p>
           </Card>
         }

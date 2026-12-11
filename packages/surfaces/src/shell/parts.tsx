@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 export function SectionHead({ title, children, className }: { title: string; children?: ReactNode; className?: string }) {
   return (
     <div className={cn("mx-0.5 mb-2.5 flex min-h-7 items-center justify-between gap-3", className)}>
-      <h2 className="text-body font-medium tracking-tight">{title}</h2>
+      <h2 className="text-subhead">{title}</h2>
       {children}
     </div>
   );
@@ -14,7 +14,7 @@ export function SectionHead({ title, children, className }: { title: string; chi
 
 /** The count at the end of a section head, in the ink that reads over a picture. */
 export function Tally({ children }: { children: ReactNode }) {
-  return <span className="text-label font-medium text-ink-art tabular-nums">{children}</span>;
+  return <span className="text-label text-ink-art tabular-nums">{children}</span>;
 }
 
 export type TagTone = "plain" | "accent" | "attention";
@@ -28,7 +28,7 @@ const TAG_TONE: Readonly<Record<TagTone, string>> = {
 /** A small tag on a line of meta. */
 export function Tag({ icon, tone = "plain", children }: { icon?: ReactNode; tone?: TagTone; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex h-5.5 shrink-0 items-center gap-1.25 rounded-full px-2 text-caption font-medium shadow-hairline", TAG_TONE[tone])}>
+    <span className={cn("inline-flex h-5.5 shrink-0 items-center gap-1.25 rounded-full px-2 text-caption border border-line", TAG_TONE[tone])}>
       {icon ? (
         <span aria-hidden="true" className="inline-grid">
           {icon}
@@ -60,7 +60,7 @@ export function StatusMark({ state, size = 16 }: { state: StatusState; size?: 16
       ) : state === "doing" ? (
         <PlayIcon size={size} filled />
       ) : (
-        <span className={cn("block rounded-full shadow-check", size === 18 ? "size-3.5" : "size-3", state === "off" && "opacity-60")} />
+        <span className={cn("block rounded-full border border-control-line", size === 18 ? "size-3.5" : "size-3", state === "off" && "opacity-60")} />
       )}
     </span>
   );
@@ -76,7 +76,7 @@ export function Empty({ icon, title, line, children }: { icon?: ReactNode; title
   return (
     <div className="arrive flex flex-col items-center gap-2 px-4 py-12 text-center">
       {icon ? <Monogram size="md">{icon}</Monogram> : null}
-      <p className="text-body font-medium">{title}</p>
+      <p className="text-subhead">{title}</p>
       <p className="max-w-80 text-label text-ink-3">{line}</p>
       {children ? <div className="mt-2">{children}</div> : null}
     </div>
@@ -91,7 +91,7 @@ export function RoomEmpty({ title, line, children }: { title: string; line: stri
   const id = useId();
   return (
     <section aria-labelledby={id} className="arrive flex w-full max-w-room-narrow flex-col pt-2 pb-12">
-      <h2 id={id} className="text-heading font-medium text-ink">
+      <h2 id={id} className="text-heading text-ink">
         {title}
       </h2>
       <p className="mt-2 text-body text-pretty text-ink-2">{line}</p>

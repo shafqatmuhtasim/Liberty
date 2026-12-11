@@ -191,7 +191,7 @@ export function Tabs({ label, items, value, onValueChange, trailing, variant = "
                   if (!open) onValueChange(item.id);
                 }}
                 className={cn(
-                  "group/tab relative inline-flex shrink-0 items-center gap-2 font-medium whitespace-nowrap focus-visible:-outline-offset-2",
+                  "group/tab relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap focus-visible:-outline-offset-2",
                   underline
                     ? "h-full rounded-2xs px-2.5 text-label text-ink-3 transition-[color] duration-hover ease-out hover-fine:text-ink data-[state=active]:text-ink"
                     : "h-7.5 rounded-full px-3 text-label text-ink-2 detent hover-fine:bg-wash hover-fine:text-ink data-[state=active]:bg-raised data-[state=active]:text-ink data-[state=active]:shadow-hairline data-[state=active]:hover-fine:bg-raised",
@@ -206,7 +206,7 @@ export function Tabs({ label, items, value, onValueChange, trailing, variant = "
                 {item.count === undefined ? null : (
                   <span
                     className={cn(
-                      "inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.25 text-micro font-medium tabular-nums",
+                      "inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.25 text-micro tabular-nums",
                       "transition-[color,background-color] duration-hover ease-out",
                       "bg-wash text-ink-3 group-data-[state=active]/tab:bg-wash-2 group-data-[state=active]/tab:text-ink-2",
                     )}

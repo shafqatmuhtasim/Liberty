@@ -269,7 +269,7 @@ function ContextIndicator() {
     <div className="px-4.5 pb-3">
       <p
         title={`Liber sees ${trail.join(" · ")}`}
-        className="inline-flex h-6.5 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-sunken ps-2 pe-2.5 text-caption text-ink-2 shadow-hairline"
+        className="inline-flex h-6.5 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-sunken ps-2 pe-2.5 text-caption text-ink-2 border border-line"
       >
         <span className="inline-grid text-ink-3">
           <EyeIcon size={14} />
@@ -278,7 +278,7 @@ function ContextIndicator() {
         {trail.map((crumb, index) => (
           <Fragment key={`${String(index)}-${crumb}`}>
             {index > 0 ? <span aria-hidden="true" className="size-0.75 shrink-0 rounded-full bg-ink-4" /> : null}
-            <span className={cn("min-w-0 truncate", index === trail.length - 1 ? "font-medium text-ink" : "max-w-32")}>{crumb}</span>
+            <span className={cn("min-w-0 truncate", index === trail.length - 1 ? "text-ink" : "max-w-32")}>{crumb}</span>
           </Fragment>
         ))}
       </p>
@@ -305,7 +305,7 @@ const OPENERS: readonly { readonly label: string; readonly ask: string }[] = [
 function EmptyChat({ onAsk }: { onAsk: (text: string) => void }) {
   return (
     <div className="arrive flex flex-col gap-3 pb-2">
-      <p className="text-body font-medium text-ink">What should we work on?</p>
+      <p className="text-subhead text-ink">What should we work on?</p>
       <div className="flex flex-col gap-1.5">
         {OPENERS.map((opener) => (
           <ChipButton
@@ -524,7 +524,7 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
             <div className="flex h-14 items-center gap-2.5 ps-4.5 pe-2.5">
               <LiberAvatar presence={presence} size="md" />
               <div className="min-w-0 flex-1">
-                <p className="text-body-sm leading-tight font-medium">Liber</p>
+                <p className="text-section">Liber</p>
                 <p className="truncate text-caption text-ink-2">{PRESENCE_LOOK[presence].line}</p>
               </div>
               {taint === "tainted" ? (
@@ -644,9 +644,9 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
             </Message>
           ) : null}
           {turns.failure && !activeTurn.running ? (
-            <div role="alert" className="arrive flex flex-col gap-2.5 rounded-xs bg-raised px-3.5 py-3 shadow-raised">
+            <div role="alert" className="arrive flex flex-col gap-2.5 rounded-xs bg-raised px-3.5 py-3 border border-line">
               <p className="text-label text-ink">
-                <span className="font-medium">That turn didn’t go through.</span> <span className="text-ink-2">{turns.failure.line}</span>
+                <span className="">That turn didn’t go through.</span> <span className="text-ink-2">{turns.failure.line}</span>
               </p>
               <div className="-ms-1 flex flex-wrap items-center gap-1.5">
                 <Button

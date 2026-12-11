@@ -30,7 +30,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   return (
     <section aria-label={title} className="border-t border-line px-2.5 pt-2.5 pb-3 first-of-type:border-t-0">
       <div className="mb-1.5 flex min-h-6 items-center justify-between gap-2">
-        <h3 className="text-caption font-medium text-ink-3">{title}</h3>
+        <h3 className="text-caption text-ink-3">{title}</h3>
         {action}
       </div>
       {children}

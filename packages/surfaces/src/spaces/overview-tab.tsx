@@ -103,7 +103,7 @@ function SignalLine({ signal }: { signal: Signal }) {
       </span>
       <span className="min-w-0 flex-1">
         {signal.subject ? (
-          <InertText variant="line" text={signal.subject} source={`Subject, from ${source.name}`} className="text-body-sm font-medium text-ink" />
+          <InertText variant="line" text={signal.subject} source={`Subject, from ${source.name}`} className="text-body-sm text-ink" />
         ) : (
           <span className="block text-body-sm text-ink-3">Words not on this device yet</span>
         )}
@@ -176,7 +176,7 @@ export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: 
                 return (
                   <li key={decision.id} className="flex items-start gap-3 border-t border-line px-4.5 py-3 first:border-t-0">
                     <span className="min-w-0 flex-1">
-                      <span className="block text-body-sm font-medium text-pretty text-ink">{decision.fields.title}</span>
+                      <span className="block text-body-sm text-pretty text-ink">{decision.fields.title}</span>
                       <span className="mt-0.5 line-clamp-1 text-label text-ink-3">{decision.fields.choice ? `Chose ${decision.fields.choice}` : "No direction yet"}</span>
                     </span>
                     <Tag tone={look.tone}>{look.label}</Tag>

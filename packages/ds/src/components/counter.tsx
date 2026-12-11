@@ -7,9 +7,9 @@ export type CounterTone = "default" | "quiet";
 
 /** md is a 13px figure in a row. lg is a 20px figure on its own line. xl is Lockdown's clock: 136px, set light, tight, in the same Inter. */
 const SIZE: Readonly<Record<CounterSize, string>> = {
-  md: "text-counter font-medium",
-  lg: "text-subtitle font-medium",
-  xl: "text-counter-xl font-extralight max-sheet:text-counter-phone",
+  md: "text-counter",
+  lg: "text-subtitle",
+  xl: "text-counter-xl max-sheet:text-counter-phone",
 };
 
 export interface CounterProps extends Omit<ComponentProps<"span">, "children" | "role" | "aria-label"> {

@@ -83,7 +83,7 @@ function CredentialField({ field, save }: { field: PublicConnectorField; save: S
       }}
     >
       <span className="flex items-baseline justify-between gap-3 text-caption">
-        <label htmlFor={id} className="truncate font-medium text-ink-3">
+        <label htmlFor={id} className="truncate text-ink-3">
           {field.label}
         </label>
         <span className={cn("shrink-0 tabular-nums", field.hasValue ? "text-ink-3" : field.requiredForLive ? "text-attention-text" : "text-ink-3")}>{fieldAside(field)}</span>
@@ -166,7 +166,7 @@ function Credentials({ name, config, live, save }: { name: string; config: Publi
         onClick={pressRow}
         className="flex min-h-11 cursor-pointer items-center gap-2 py-1.5 ps-5 pe-2.5 text-caption transition-[background-color] duration-hover ease-out hover-fine:bg-wash max-sheet:ps-3.5"
       >
-        <span className={cn("min-w-0 flex-1 truncate font-medium", ready || live ? "text-ink-2" : "text-ink-3")}>{ready || live ? "Credentials set" : "Configure credentials"}</span>
+        <span className={cn("min-w-0 flex-1 truncate", ready || live ? "text-ink-2" : "text-ink-3")}>{ready || live ? "Credentials set" : "Configure credentials"}</span>
         {required.length > 0 ? (
           <span className="shrink-0 text-ink-3 tabular-nums">
             {set} of {required.length} required
@@ -197,7 +197,7 @@ function Credentials({ name, config, live, save }: { name: string; config: Publi
                 {result ? (
                   <>
                     <Dot variant={result.ok ? "positive" : "attention"} label={result.ok ? "Passed" : "Failed"} />
-                    <span className={cn("shrink-0 font-medium tabular-nums", result.ok ? "text-positive-text" : "text-attention-text")}>
+                    <span className={cn("shrink-0 tabular-nums", result.ok ? "text-positive-text" : "text-attention-text")}>
                       {result.latencyMs > 0 ? `${result.latencyMs.toLocaleString()} ms` : result.ok ? "OK" : "Failed"}
                     </span>
                     <span className="min-w-0 truncate text-ink-2" title={result.message}>
@@ -266,7 +266,7 @@ function ConnectorCard({
             <Icon />
           </Monogram>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-body font-medium text-ink">{name}</h3>
+            <h3 className="truncate text-subhead text-ink">{name}</h3>
             <p className="mt-0.5 text-caption text-ink-3 tabular-nums">
               {mine.length === 0 ? "No cards" : URGENCIES.map((urgency) => `${String(mine.filter((signal) => signal.urgency === urgency).length)} ${URGENCY[urgency].label}`).join(" · ")}
             </p>
@@ -290,7 +290,7 @@ function ConnectorCard({
           </Row>
           <Row term="Webhook">
             <span className="flex min-w-0 items-center gap-1">
-              <span className="min-w-0 truncate rounded-xs bg-sunken px-2 py-0.5 text-caption text-ink shadow-hairline tabular-nums">POST {path}</span>
+              <span className="min-w-0 truncate rounded-xs bg-sunken px-2 py-0.5 text-caption text-ink border border-line tabular-nums">POST {path}</span>
               <IconButton label={`Copy the ${name} webhook URL`} icon={<CopyIcon />} onClick={copy} />
             </span>
           </Row>

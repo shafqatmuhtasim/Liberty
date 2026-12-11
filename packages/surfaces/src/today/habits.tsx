@@ -58,7 +58,7 @@ function HabitRow({ habit, logs }: { habit: Habit; logs: readonly HabitLog[] }) 
   return (
     <li className="arrive flex min-h-12 items-center gap-3 border-t border-line py-2 ps-2 pe-1 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-label font-medium text-ink">{habit.fields.title}</p>
+        <p className="truncate text-label text-ink">{habit.fields.title}</p>
         <div className="mt-1 flex items-center gap-2">
           <ol aria-label={`${habit.fields.title}, the last 7 days`} className="flex items-center gap-0.75">
             {week.map(({ day, result }) => (
@@ -78,7 +78,7 @@ function HabitRow({ habit, logs }: { habit: Habit; logs: readonly HabitLog[] }) 
           </span>
         </div>
       </div>
-      <div role="group" aria-label={`Today, ${habit.fields.title}`} className="flex shrink-0 items-center gap-0.5 rounded-full bg-sunken p-0.5 shadow-hairline">
+      <div role="group" aria-label={`Today, ${habit.fields.title}`} className="flex shrink-0 items-center gap-0.5 rounded-full bg-sunken p-0.5 border border-line">
         {ANSWERS.map((each) => (
           <IconButton
             key={each.result}

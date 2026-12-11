@@ -80,7 +80,7 @@ export function ProposalCard({
                 </span>
                 {source}
               </p>
-              <p className="mt-2 mb-2.5 text-body font-medium text-ink">{title}</p>
+              <p className="mt-2 mb-2.5 text-subhead text-ink">{title}</p>
               {detail ? (
                 <p className="mb-3 flex items-center gap-2 rounded-2xs bg-rail px-2.5 py-2 text-label text-ink-2 shadow-hairline">
                   <span aria-hidden="true" className="inline-grid size-4 shrink-0 place-items-center rounded-2xs bg-accent-soft text-accent-text">

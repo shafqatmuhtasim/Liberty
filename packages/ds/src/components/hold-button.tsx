@@ -75,7 +75,7 @@ export function HoldButton({ children, onConfirm, holdMs = HOLD_MS, size = "md",
         setHolding(false);
       }}
       className={cn(
-        "relative grid touch-none place-items-center overflow-hidden rounded-full bg-sunken font-medium text-ink-2 shadow-hairline select-none",
+        "relative grid touch-none place-items-center overflow-hidden rounded-full bg-sunken text-ink-2 shadow-hairline select-none",
         SIZE[size],
         "transition-[scale] duration-press ease-detent data-holding:scale-(--hold-press-scale)",
         "disabled:opacity-50",
