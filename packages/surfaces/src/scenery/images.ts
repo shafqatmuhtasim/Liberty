@@ -80,17 +80,36 @@ export const PICKER_GROUPS: readonly PickerGroup[] = SETS.map((title) => ({
   })),
 }));
 
-/** Decode every picture once the screen is idle, so choosing a scene never decodes one mid-fade. */
+/** A data-saver or 2G/3G connection, where megabytes of pictures nobody asked for would crowd out the app. */
+function onSlowLink(): boolean {
+  const link = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return link?.saveData === true || /(?:^|-)(?:2g|3g)$/.test(link?.effectiveType ?? "");
+}
+
+/**
+ * Decode every picture once the app has settled, so choosing a scene never decodes one mid-fade. One at a time
+ * and at low priority: the pictures add up to megabytes, and on a slow link (a phone reaching the server through
+ * Tailscale) fetching them all at once held back every API call behind them.
+ */
 export function warmScenery(): () => void {
-  const handle = window.setTimeout(() => {
-    for (const image of SCENERY) {
-      if (!image.src) continue;
-      const picture = new Image();
-      picture.src = image.src;
-      void picture.decode().catch(() => undefined);
-    }
-  }, 600);
+  let stopped = false;
+  let handle = 0;
+  const warmFrom = (index: number) => {
+    const image = SCENERY.slice(index).find((each) => each.src);
+    if (stopped || !image) return;
+    const picture = new Image();
+    picture.fetchPriority = "low";
+    picture.src = image.src;
+    void picture
+      .decode()
+      .catch(() => undefined)
+      .then(() => {
+        handle = window.setTimeout(() => warmFrom(SCENERY.indexOf(image) + 1), 250);
+      });
+  };
+  if (!onSlowLink()) handle = window.setTimeout(() => warmFrom(0), 4000);
   return () => {
+    stopped = true;
     window.clearTimeout(handle);
   };
 }
