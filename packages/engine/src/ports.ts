@@ -52,6 +52,9 @@ import type {
   UserInput,
 } from '@liberty/domain';
 import type { ConnectorDef, ExternalDelta } from '@liberty/module-sdk';
+import type { SkillsPort } from './skills/types';
+
+export type * from './skills/types';
 
 declare const authTag: unique symbol;
 /** Minted by the auth middleware through `mintDeviceAuth`. */
@@ -174,6 +177,8 @@ export interface Engine {
   liber(ticket: TurnTicket): LiberPort;
   connector(def: ConnectorDef): ConnectorPort;
   device(auth: DeviceAuth): DevicePort;
+  /** The owner's skills and their suggestions: owner-only, like `user`. */
+  skills(auth: DeviceAuth): SkillsPort;
 }
 
 export type * from './job-ports';

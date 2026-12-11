@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { ForgetReport, ForgetTarget, ItemId, LedgerId, SessionId } from '@liberty/domain';
 import type { Tx } from './db/pool';
+import { holdForgottenSources } from './skills';
 
 /** HMAC, not a hash: without the key a suppression row cannot confirm which message was forgotten. */
 export const suppressionKey = (tx: Tx, source: string, externalId: string): string =>
@@ -102,6 +103,8 @@ export async function forgetTx(tx: Tx, target: ForgetTarget): Promise<ForgetRepo
     [closure],
   );
   await tx.rows('DELETE FROM thread_decisions WHERE id IN (SELECT decision_id FROM thread_decision_sources WHERE ledger_id = ANY($1::uuid[]))', [closure]);
+  // A skill built from an erased message is held out of context for review.
+  await holdForgottenSources(tx, closure);
   await tx.rows('DELETE FROM session_reads WHERE ledger_id = ANY($1::uuid[])', [closure]);
   await tx.rows(
     "DELETE FROM derives WHERE root_ledger_id = ANY($1::uuid[]) OR root_card_id = ANY($2::uuid[]) OR (child_kind = 'ledger' AND child_id = ANY($1::uuid[]))",

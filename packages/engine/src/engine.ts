@@ -43,6 +43,7 @@ import { fitHistory } from './history-window';
 import type { JobOutputStore } from './job-ports';
 import type { JobsService } from './jobs';
 import { createJobs } from './jobs';
+import { skillBrief, skillsPort, wipeSkills } from './skills';
 import { createVfs } from './vfs';
 
 const SIGNAL_NAMESPACE = '6f1c2a52-4f0e-4e8b-9a43-3f0d2b7c9e11';
@@ -103,10 +104,13 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
         if (!turn) throw new Error('session_cut');
         const rows = await tx.rows<LedgerRow & { content: string }>(`SELECT ${LEDGER_COLUMNS}, content FROM ledger_active WHERE session_id = $1 ORDER BY at, id`, [ticket.session]);
         await recordRead(tx, ticket.session, rows);
+        const recentUserText = rows.filter((r) => r.principal === 'user').slice(-3).map((r) => r.content).join('\n');
+        const skills = await skillBrief(tx, turn.stream, recentUserText);
+        const brief = await compileBrief(tx, turn.stream, tx.base, { topic: turn.userText, plan: ticket.mode === 'plan', session: ticket.session });
         return {
           session: ticket.session,
           at: tx.base,
-          brief: await compileBrief(tx, turn.stream, tx.base, { topic: turn.userText, plan: ticket.mode === 'plan', session: ticket.session }),
+          brief: skills === '' ? brief : modelText(`${brief}\n${skills}`),
           history: fitHistory(rows.map((r) => `${r.principal}${r.label === 'external' ? ' [external]' : ''}: ${r.content}`)).map(modelText),
         };
       }),
@@ -507,6 +511,10 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
       assertAuth(auth);
       return devicePort(store, auth);
     },
+    skills: (auth) => {
+      assertAuth(auth);
+      return skillsPort(store);
+    },
     rescoreCards: (rulesFor, at = now()) =>
       store.mutate(async (tx) => {
         const rows = await tx.rows<{
@@ -555,6 +563,7 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
                     threads, thread_reads, thread_devices, plan_starts, thread_decisions, thread_decision_sources,
                     jobs, job_inputs, job_results, job_events CASCADE`,
         );
+        await wipeSkills(tx);
         await tx.rows('UPDATE state_clock SET version = $1, feed_floor = $1', [tx.next]);
         await tx.rows("SELECT pg_notify('liberty_changes', $1)", [String(tx.next)]);
         return { version: tx.next };
