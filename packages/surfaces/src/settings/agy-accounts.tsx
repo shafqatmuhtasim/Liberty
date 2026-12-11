@@ -66,7 +66,7 @@ function AccountRow({ account, active, usage, loadingUsage, onChanged }: { accou
         <p className="truncate text-body-sm font-medium text-ink" translate="no">
           {name}
         </p>
-        <p className="truncate text-caption text-ink-3 tabular-nums">
+        <p className="text-caption text-pretty text-ink-3 tabular-nums">
           {!account.signedIn ? "Not signed in" : quota ?? (loadingUsage ? "Checking quota…" : account.email ? "Quota unknown" : account.geminiDir)}
         </p>
       </div>
@@ -182,7 +182,7 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
             onKeyDown={(event) => {
               if (event.key === "Enter" && code.trim()) finish();
             }}
-            className="flex-1"
+            className="min-w-0 flex-1 @max-room-narrow/horizon:flex-none"
           />
           <Button variant="primary" size="sm" loading={busy} disabled={!code.trim()} onClick={finish}>
             Finish
