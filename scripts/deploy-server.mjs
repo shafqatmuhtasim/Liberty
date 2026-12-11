@@ -46,8 +46,7 @@ sudo install -d -o liberty -g liberty ${release}
 sudo -u liberty tar -xf /tmp/liberty-release.tar -C ${release}
 rm -f /tmp/liberty-release.tar
 sudo bash ${release}/deploy/server/provision.sh
-cd ${release}
-sudo -u liberty -H env COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile --filter @liberty/server... --reporter=append-only 2>&1 | tail -3
+sudo -u liberty -H bash -c "cd ${release} && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile --filter @liberty/server... --reporter=append-only 2>&1 | tail -3"
 sudo -u liberty ln -sfn ${release} /home/liberty/app/current
 sudo systemctl restart liberty
 for i in $(seq 1 60); do
