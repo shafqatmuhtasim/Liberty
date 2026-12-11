@@ -3,6 +3,7 @@ import { MEMORY_MAX_CHARS } from '@liberty/domain';
 import type { ItemRow } from './codec';
 import { ITEM_COLUMNS, modelText, toItem, WITHHELD } from './codec';
 import type { Sql } from './db/pool';
+import { decisionsFor, topicWords } from './recall';
 import type { ModelText } from './ports';
 
 /** A field as a model may see it inside the brief: external text never reaches it unpulled. */
@@ -36,7 +37,16 @@ function topTask(tasks: readonly AnyItem[]): AnyItem | undefined {
  * Spaces with exact IDs, latest Day Plan priorities, Habits, Schedule, Learn tracks, Long-Term Memories,
  * and open stream tasks) so it never wastes tool calls discovering basic workspace structure.
  */
-export async function compileBrief(sql: Sql, stream: StreamRef, at: number): Promise<ModelText> {
+export interface BriefOptions {
+  /** The words of the turn, to recall decisions the owner saved earlier on the same subject. */
+  readonly topic?: string;
+  /** This turn is Plan mode: talk, read, propose. Change nothing. */
+  readonly plan?: boolean;
+  /** The session reading this brief. Decisions it shows are recorded as read, so forgetting their source cuts the session. */
+  readonly session?: string;
+}
+
+export async function compileBrief(sql: Sql, stream: StreamRef, at: number, options: BriefOptions = {}): Promise<ModelText> {
   const checkIns = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'check_in' AND lifecycle = 'live' ORDER BY fields ->> 'on' DESC, id DESC LIMIT 3`)).map(toItem);
   const [sleep] = await sql.rows<{ hours: number | null }>(
     `SELECT round(avg(extract(epoch FROM ((fields ->> 'to')::timestamptz - (fields ->> 'from')::timestamptz)) / 3600)::numeric, 1)::float8 AS hours
@@ -78,7 +88,14 @@ export async function compileBrief(sql: Sql, stream: StreamRef, at: number): Pro
   ];
   while (pulse.length < 5) pulse.push('—');
 
-  const lines: string[] = [`# Brief @ v${at}`, '## Life Pulse', ...pulse.map((l, i) => `${i + 1}. ${l}`)];
+  const lines: string[] = [`# Brief @ v${at}`];
+  if (options.plan) {
+    lines.push(
+      '## Mode: Plan',
+      '- The owner asked to talk this through first. Read what you need and lay out a short, editable plan. Make no changes, draft nothing and start nothing: every change is refused until they press Start. Say what you would do and end by asking for Start.',
+    );
+  }
+  lines.push('## Life Pulse', ...pulse.map((l, i) => `${i + 1}. ${l}`));
 
   if (spaces.length === 0 && tasks.length === 0 && tracks.length === 0) {
     lines.push(
@@ -152,6 +169,18 @@ export async function compileBrief(sql: Sql, stream: StreamRef, at: number): Pro
         // Written longer than a memory holds, by hand or before the limit: Liber sees the start and is asked to rewrite it.
         lines.push(`- [${topic}] (note ${m.id}) [too long: ${String(full.length)} characters, rewrite it under ${String(MEMORY_MAX_CHARS)}; cat the note for all of it]: ${clipLine(full, MEMORY_MAX_CHARS)}`);
       }
+    }
+  }
+
+  const recalled = await decisionsFor(sql, stream, topicWords(options.topic ?? ''), 4);
+  if (recalled.length > 0) {
+    lines.push('## Decisions you saved earlier on this subject (the owner’s own words, from past conversations)');
+    for (const d of recalled) lines.push(`- [${clipLine(d.title, 80)}] (${d.at.slice(0, 10)}, in ${d.streamKey}): ${clipLine(d.body, 400)}`);
+    if (options.session) {
+      await sql.rows(
+        'INSERT INTO session_reads (session_id, ledger_id) SELECT $1, ledger_id FROM thread_decision_sources WHERE decision_id = ANY($2::uuid[]) ON CONFLICT DO NOTHING',
+        [options.session, recalled.map((d) => d.id)],
+      );
     }
   }
 

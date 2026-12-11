@@ -4,7 +4,9 @@ import pg from 'pg';
 
 const sqlFile = (name: string) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
 
-const MIGRATIONS: readonly string[] = ['001_core.sql', '002_card_facts.sql'];
+const MIGRATIONS: readonly string[] = [
+  '001_core.sql', '002_card_facts.sql', '003_threads.sql', '004_jobs.sql', '005_responsibilities.sql',
+];
 
 /** Role creation is cluster-wide, so concurrent migrations of sibling databases may race on it. */
 const CREATE_READ_ONLY_ROLE = `

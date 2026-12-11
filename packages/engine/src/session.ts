@@ -2,11 +2,12 @@ import type { Label, LedgerId, ProactiveSignal, ReplyPart, SessionId, StreamRef,
 import { partsText, storeParts, streamKey } from './codec';
 import type { Sql, Tx } from './db/pool';
 import type { TurnTicket } from './ports';
+import { ensureThread } from './threads';
 
 const minted = new WeakSet<object>();
 
-export function mintTicket(turn: TurnId, session: SessionId, cause: 'user' | ProactiveSignal): TurnTicket {
-  const ticket = Object.freeze({ turn, session, cause }) as TurnTicket;
+export function mintTicket(turn: TurnId, session: SessionId, cause: 'user' | ProactiveSignal, mode: 'chat' | 'plan' = 'chat'): TurnTicket {
+  const ticket = Object.freeze({ turn, session, cause, mode }) as TurnTicket;
   minted.add(ticket);
   return ticket;
 }
@@ -25,6 +26,7 @@ export async function openSession(tx: Tx, stream: StreamRef): Promise<SessionId>
   );
   if (open) return open.id;
   const [created] = await tx.rows<{ id: SessionId }>('INSERT INTO sessions (stream_key, stream) VALUES ($1, $2) RETURNING id', [key, stream]);
+  await ensureThread(tx, stream);
   return created!.id;
 }
 
@@ -57,6 +59,8 @@ export async function appendLedger(
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, at`,
     [session, streamKey(stream), row.principal, row.label, JSON.stringify(storeParts(row.parts)), JSON.stringify(row.evidence ?? []), row.interrupted ?? false, partsText(row.parts)],
   );
+  // The thread list shows unread marks, so every device hears that this conversation moved.
+  tx.feed('thread', streamKey(stream), 'upsert');
   return out!;
 }
 

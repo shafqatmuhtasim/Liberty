@@ -95,7 +95,13 @@ export async function forgetTx(tx: Tx, target: ForgetTarget): Promise<ForgetRepo
     for (const id of kept) tx.feed('item', id, 'upsert');
   }
 
-  // 5. Unlink, delete, tombstone.
+  // 5. Unlink, delete, tombstone. Decisions saved from these messages and the link a split kept back to them go first.
+  const moved = await tx.rows<{ stream_key: string }>(
+    `SELECT stream_key FROM ledger_active WHERE id = ANY($1::uuid[])
+     UNION SELECT stream_key FROM threads WHERE origin_ledger_id = ANY($1::uuid[])`,
+    [closure],
+  );
+  await tx.rows('DELETE FROM thread_decisions WHERE id IN (SELECT decision_id FROM thread_decision_sources WHERE ledger_id = ANY($1::uuid[]))', [closure]);
   await tx.rows('DELETE FROM session_reads WHERE ledger_id = ANY($1::uuid[])', [closure]);
   await tx.rows(
     "DELETE FROM derives WHERE root_ledger_id = ANY($1::uuid[]) OR root_card_id = ANY($2::uuid[]) OR (child_kind = 'ledger' AND child_id = ANY($1::uuid[]))",
@@ -104,6 +110,7 @@ export async function forgetTx(tx: Tx, target: ForgetTarget): Promise<ForgetRepo
   await tx.rows('DELETE FROM ledger_active WHERE id = ANY($1::uuid[])', [closure]);
   await tx.rows('INSERT INTO ledger_tombstone (id, reason) SELECT unnest($1::uuid[]), $2 ON CONFLICT DO NOTHING', [closure, target.kind === 'card' ? 'card_forget' : 'forget']);
   for (const id of closure) tx.feed('ledger', id, 'purge');
+  for (const m of moved) tx.feed('thread', m.stream_key, 'upsert');
 
   // 6. The card itself.
   if (cards.length > 0) {

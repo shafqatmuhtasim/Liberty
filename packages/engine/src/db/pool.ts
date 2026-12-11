@@ -1,7 +1,7 @@
 import pg from 'pg';
 import type { StateVersion } from '@liberty/domain';
 
-export type FeedEntity = 'item' | 'card' | 'proposal' | 'receipt' | 'ledger';
+export type FeedEntity = 'item' | 'card' | 'proposal' | 'receipt' | 'ledger' | 'thread';
 export type FeedOp = 'upsert' | 'purge';
 
 export interface Sql {

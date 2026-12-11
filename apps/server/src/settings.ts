@@ -231,6 +231,11 @@ export const CONNECTOR_FIELD_SPECS: Readonly<Record<string, readonly ConnectorFi
   github: [
     { key: 'GITHUB_TOKEN', label: 'Personal access token', placeholder: 'ghp_… or github_pat_…', secret: true, requiredForLive: true },
     { key: 'GITHUB_WEBHOOK_SECRET', label: 'Webhook secret', placeholder: 'Shared HMAC-SHA256 secret', secret: true, requiredForLive: false },
+    { key: 'GITHUB_WRITE_REPOS', label: 'Repositories Liberty may write to', placeholder: 'owner/name, owner/other', secret: false, requiredForLive: false },
+  ],
+  'zitemaker-crm': [
+    { key: 'ZITEMAKER_MCP_URL', label: 'Dashboard MCP URL', placeholder: 'https://dashboard.example.com/mcp', secret: false, requiredForLive: true },
+    { key: 'ZITEMAKER_AGENT_KEY', label: 'Agent key', placeholder: 'zk_key_…', secret: true, requiredForLive: true },
   ],
   zitemaker: [
     { key: 'ZITEMAKER_API_URL', label: 'API base URL', placeholder: 'https://api.zitemaker.com', secret: false, requiredForLive: true },
@@ -241,12 +246,19 @@ export const CONNECTOR_FIELD_SPECS: Readonly<Record<string, readonly ConnectorFi
     { key: 'DISCORD_BOT_TOKEN', label: 'Bot token', placeholder: 'MTIz…', secret: true, requiredForLive: true },
     { key: 'DISCORD_CHANNEL_IDS', label: 'Channel IDs', placeholder: '1234567890, 9876543210', secret: false, requiredForLive: false },
     { key: 'DISCORD_USER_ID', label: 'Your Discord user ID', placeholder: 'For @mention detection', secret: false, requiredForLive: false },
+    { key: 'DISCORD_WRITE_CHANNEL_IDS', label: 'Channels Liberty may post to', placeholder: '1234567890', secret: false, requiredForLive: false },
   ],
   gmail: [
     { key: 'GMAIL_ACCESS_TOKEN', label: 'OAuth access token', placeholder: 'ya29.…', secret: true, requiredForLive: true },
+    { key: 'GMAIL_SEND_TO', label: 'Allowed recipients', placeholder: 'me@example.com, @example.com', secret: false, requiredForLive: false },
   ],
   gcal: [
     { key: 'GCAL_ACCESS_TOKEN', label: 'OAuth access token', placeholder: 'ya29.…', secret: true, requiredForLive: true },
+  ],
+  mcp: [
+    { key: 'MCP_SERVER_URL', label: 'MCP server URL', placeholder: 'https://example.com/mcp', secret: false, requiredForLive: true },
+    { key: 'MCP_SERVER_TOKEN', label: 'Bearer token', placeholder: 'Optional', secret: true, requiredForLive: false },
+    { key: 'MCP_ALLOWED_TOOLS', label: 'Allowed tools', placeholder: 'create_note, send_update', secret: false, requiredForLive: false },
   ],
 };
 

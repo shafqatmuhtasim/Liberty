@@ -1,0 +1,266 @@
+import type { Category } from './request';
+
+/** One business or page a discovery source returned. Names and addresses are the source's claims, not verified facts. */
+export interface Discovered {
+  readonly name: string;
+  readonly website: string | null;
+  readonly address: string | null;
+  /** Chain or brand the source attaches to this entry, if any. */
+  readonly brand: string | null;
+  /** A page where the owner can see this entry for themselves. */
+  readonly sourceUrl: string;
+}
+
+export interface DiscoveryQuery {
+  readonly query: string;
+  readonly category: Category | null;
+  readonly place: string | null;
+  readonly limit: number;
+}
+
+export interface DiscoveryResult {
+  readonly providerId: string;
+  readonly providerLabel: string;
+  readonly sourceLabel: string;
+  readonly attribution: string;
+  /** When the query was answered, ISO 8601 UTC. */
+  readonly observedAt: string;
+  /** Age of the source's own data when it says so. */
+  readonly dataAsOf: string | null;
+  readonly resolvedPlace: string | null;
+  readonly hits: readonly Discovered[];
+  readonly truncated: boolean;
+}
+
+export type DiscoveryFailure = 'unsupported' | 'unavailable' | 'capacity';
+
+export class DiscoveryError extends Error {
+  constructor(
+    readonly kind: DiscoveryFailure,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'DiscoveryError';
+  }
+}
+
+export interface SearchProvider {
+  readonly id: string;
+  readonly label: string;
+  /** Null when the provider can answer this query, otherwise why it cannot. */
+  supports(query: DiscoveryQuery): string | null;
+  discover(query: DiscoveryQuery, signal: AbortSignal): Promise<DiscoveryResult>;
+}
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export interface ProviderOptions {
+  readonly fetchImpl?: FetchLike;
+  readonly now?: () => Date;
+  readonly timeoutMs?: number;
+}
+
+const USER_AGENT = 'LiberResearch/1.0 (personal research assistant)';
+const CAPACITY_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+
+async function request(fetchImpl: FetchLike, url: string, init: RequestInit, signal: AbortSignal, timeoutMs: number, what: string): Promise<Response> {
+  const merged = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
+  let res: Response;
+  try {
+    res = await fetchImpl(url, { ...init, signal: merged, headers: { 'user-agent': USER_AGENT, ...init.headers } });
+  } catch (err) {
+    if (signal.aborted) throw err;
+    throw new DiscoveryError('capacity', `${what} did not answer in time or could not be reached`);
+  }
+  if (CAPACITY_STATUSES.has(res.status)) throw new DiscoveryError('capacity', `${what} is busy (HTTP ${String(res.status)})`);
+  if (!res.ok) throw new DiscoveryError('unavailable', `${what} refused the request (HTTP ${String(res.status)})`);
+  return res;
+}
+
+async function jsonOf(res: Response, what: string): Promise<unknown> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new DiscoveryError('capacity', `${what} returned an error page instead of data`);
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function str(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
+/** Normalises a website tag to an http(s) URL or null. Tags often omit the scheme. */
+export function normalizeWebsite(raw: string | null): string | null {
+  if (!raw) return null;
+  const first = raw.split(/[;,\s]/)[0] ?? '';
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(first) ? first : `https://${first}`);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+// ── OpenStreetMap: Nominatim (place) + Overpass (businesses). Free, no account, ODbL licensed. ──
+
+const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
+const OVERPASS = 'https://overpass-api.de/api/interpreter';
+const OSM_ATTRIBUTION = '© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)';
+const MAX_PLACE_SPAN_DEGREES = 1.0;
+
+interface Place {
+  readonly label: string;
+  readonly area: string;
+}
+
+/** Nominatim bounding boxes are [south, north, west, east]. Null unless all four are finite numbers. */
+function boxOf(value: unknown): [number, number, number, number] | null {
+  const box = Array.isArray(value) ? value.map((n) => Number.parseFloat(String(n))) : [];
+  const [south, north, west, east] = box;
+  if (box.length !== 4 || south === undefined || north === undefined || west === undefined || east === undefined) return null;
+  return [south, north, west, east].every(Number.isFinite) ? [south, north, west, east] : null;
+}
+
+function areaClause(result: Record<string, unknown>, [south, north, west, east]: [number, number, number, number]): string {
+  const bases: Record<string, number> = { relation: 3_600_000_000, way: 2_400_000_000 };
+  const base = bases[String(result.osm_type)];
+  const id = Number(result.osm_id);
+  if (base !== undefined && Number.isFinite(id)) return `area(id:${String(base + id)})->.a;`;
+  return `(${String(south)},${String(west)},${String(north)},${String(east)})`;
+}
+
+function placeFrom(result: unknown): Place | null {
+  if (!isRecord(result)) return null;
+  const box = boxOf(result.boundingbox);
+  const label = str(result.display_name);
+  if (!box || !label) return null;
+  const [south, north, west, east] = box;
+  if (north - south > MAX_PLACE_SPAN_DEGREES || east - west > MAX_PLACE_SPAN_DEGREES) {
+    throw new DiscoveryError('unsupported', `“${label}” is too large to search at once; name a city or town`);
+  }
+  return { label, area: areaClause(result, box) };
+}
+
+function overpassQuery(place: Place, tag: string, limit: number): string {
+  const [key, value] = tag.split('=') as [string, string];
+  const scope = place.area.startsWith('area') ? '(area.a)' : place.area;
+  const head = place.area.startsWith('area') ? place.area : '';
+  return `[out:json][timeout:25];${head}nwr["${key}"="${value}"]${scope};out tags center ${String(limit)};`;
+}
+
+function elementToHit(element: unknown): Discovered | null {
+  if (!isRecord(element) || !isRecord(element.tags)) return null;
+  const tags = element.tags;
+  const name = str(tags.name);
+  if (!name || (element.type !== 'node' && element.type !== 'way' && element.type !== 'relation')) return null;
+  const address = [str(tags['addr:housenumber']), str(tags['addr:street']), str(tags['addr:city']), str(tags['addr:postcode'])].filter(Boolean).join(' ');
+  return {
+    name,
+    website: normalizeWebsite(str(tags.website) ?? str(tags['contact:website'])),
+    address: address || null,
+    brand: str(tags.brand),
+    sourceUrl: `https://www.openstreetmap.org/${element.type}/${String(element.id)}`,
+  };
+}
+
+export function openStreetMapProvider(options: ProviderOptions = {}): SearchProvider {
+  const fetchImpl: FetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
+  const now = options.now ?? (() => new Date());
+  const timeoutMs = options.timeoutMs ?? 20_000;
+
+  async function geocode(placeName: string, signal: AbortSignal): Promise<Place> {
+    const url = `${NOMINATIM}?q=${encodeURIComponent(placeName)}&format=jsonv2&limit=1`;
+    const res = await request(fetchImpl, url, { headers: { accept: 'application/json' } }, signal, timeoutMs, 'OpenStreetMap place search');
+    const body = await jsonOf(res, 'OpenStreetMap place search');
+    const place = Array.isArray(body) ? placeFrom(body[0]) : null;
+    if (!place) throw new DiscoveryError('unsupported', `OpenStreetMap does not know a place called “${placeName}”`);
+    return place;
+  }
+
+  return {
+    id: 'openstreetmap',
+    label: 'OpenStreetMap (Nominatim and Overpass)',
+    supports(query) {
+      if (!query.category) return 'OpenStreetMap discovery needs a known type of business, such as dentists, opticians or solicitors';
+      return query.place ? null : 'OpenStreetMap discovery needs a place, such as “in Manchester”';
+    },
+    async discover(query, signal) {
+      const place = await geocode(query.place ?? '', signal);
+      const data = overpassQuery(place, query.category?.osm ?? '', 200);
+      const res = await request(
+        fetchImpl,
+        OVERPASS,
+        { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: `data=${encodeURIComponent(data)}` },
+        signal,
+        timeoutMs,
+        'Overpass API',
+      );
+      const body = await jsonOf(res, 'Overpass API');
+      if (!isRecord(body) || !Array.isArray(body.elements)) throw new DiscoveryError('capacity', 'Overpass API returned no result set');
+      if (typeof body.remark === 'string' && /runtime error|timed out|out of memory/i.test(body.remark)) throw new DiscoveryError('capacity', 'Overpass API ran out of time on this query');
+      const hits = body.elements.map(elementToHit).filter((h): h is Discovered => h !== null);
+      const asOf = isRecord(body.osm3s) ? str(body.osm3s.timestamp_osm_base) : null;
+      return {
+        providerId: 'openstreetmap',
+        providerLabel: 'OpenStreetMap',
+        sourceLabel: 'OpenStreetMap listing',
+        attribution: OSM_ATTRIBUTION,
+        observedAt: now().toISOString(),
+        dataAsOf: asOf,
+        resolvedPlace: place.label,
+        hits: hits.slice(0, query.limit),
+        truncated: hits.length > query.limit,
+      };
+    },
+  };
+}
+
+// ── Brave Search API: general web search for requests with no known business category. Needs the owner's own API key. ──
+
+const BRAVE = 'https://api.search.brave.com/res/v1/web/search';
+
+export interface BraveOptions extends ProviderOptions {
+  readonly apiKey: string;
+}
+
+function braveHit(row: unknown): Discovered | null {
+  if (!isRecord(row)) return null;
+  const url = normalizeWebsite(str(row.url));
+  const name = str(row.title);
+  if (!url || !name) return null;
+  return { name, website: new URL(url).origin + '/', address: null, brand: null, sourceUrl: url };
+}
+
+export function braveSearchProvider(options: BraveOptions): SearchProvider {
+  const fetchImpl: FetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
+  const now = options.now ?? (() => new Date());
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  return {
+    id: 'brave',
+    label: 'Brave Search API',
+    supports: (query) => (query.query.trim() === '' && !query.category ? 'Brave Search needs a query' : null),
+    async discover(query, signal) {
+      const text = query.category && query.place ? `${query.category.label}s in ${query.place}` : query.query;
+      const url = `${BRAVE}?q=${encodeURIComponent(text)}&count=${String(Math.min(20, Math.max(1, query.limit)))}&safesearch=moderate`;
+      const res = await request(fetchImpl, url, { headers: { accept: 'application/json', 'x-subscription-token': options.apiKey } }, signal, timeoutMs, 'Brave Search');
+      const body = await jsonOf(res, 'Brave Search');
+      const rows = isRecord(body) && isRecord(body.web) && Array.isArray(body.web.results) ? body.web.results : [];
+      return {
+        providerId: 'brave',
+        providerLabel: 'Brave Search',
+        sourceLabel: 'Brave Search result',
+        attribution: 'Results from Brave Search API',
+        observedAt: now().toISOString(),
+        dataAsOf: null,
+        resolvedPlace: query.place,
+        hits: rows.map(braveHit).filter((h): h is Discovered => h !== null).slice(0, query.limit),
+        truncated: false,
+      };
+    },
+  };
+}

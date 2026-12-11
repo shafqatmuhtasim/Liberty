@@ -31,12 +31,18 @@ import { commit, decideProposal, undo } from './commit';
 import { Db } from './db/pool';
 import type { Sql, Tx } from './db/pool';
 import { forgetTx, purgeItems, suppressionKey } from './forget';
+import { deleteDecision, recall, saveDecision } from './recall';
+import { deleteThread, saveSelection, splitThread, startPlan } from './thread-ops';
+import { createThread, listThreads, markRead, noteDevice, patchThread } from './threads';
 import type { RootSources } from './lineage';
 import { cardRoots, resolveRoots, writeDerives } from './lineage';
 import type { ConnectorPort, DeviceAuth, DevicePort, Engine, LiberPort, LiberReply, TurnTicket, UserPort } from './ports';
 import { appendLedger, assertTicket, liveTurn, mintTicket, openSession, recordRead, sessionTaint, taintSession } from './session';
 import { changesSince, metricSeries } from './sync';
 import { fitHistory } from './history-window';
+import type { JobOutputStore } from './job-ports';
+import type { JobsService } from './jobs';
+import { createJobs } from './jobs';
 import { createVfs } from './vfs';
 
 const SIGNAL_NAMESPACE = '6f1c2a52-4f0e-4e8b-9a43-3f0d2b7c9e11';
@@ -80,6 +86,8 @@ async function finishTurn(tx: Tx, ticket: TurnTicket, reply: LiberReply): Promis
   return { id: row.id, principal: 'assistant', label, at: row.at as Instant, parts: reply.parts, evidence, interrupted: reply.interrupted };
 }
 
+const PLAN_REFUSAL = 'Plan mode: nothing changes until the owner presses Start. Say what you would do instead.';
+
 const DRAFTABLE: ReadonlySet<string> = new Set(['trigger.put', 'trigger.remove', 'outbox.send', 'policy.put', 'lock.tighten'] satisfies LiberDraftable['do'][]);
 
 function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
@@ -98,7 +106,7 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
         return {
           session: ticket.session,
           at: tx.base,
-          brief: await compileBrief(tx, turn.stream, tx.base),
+          brief: await compileBrief(tx, turn.stream, tx.base, { topic: turn.userText, plan: ticket.mode === 'plan', session: ticket.session }),
           history: fitHistory(rows.map((r) => `${r.principal}${r.label === 'external' ? ' [external]' : ''}: ${r.content}`)).map(modelText),
         };
       }),
@@ -112,13 +120,16 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
       }),
 
     submit: (write) =>
-      db.mutate((tx) =>
-        commit(tx, kinds, { commandId: uuidv5(ticket.turn, write.toolCallId) as CommandId, ops: write.ops }, { by: 'liber', ticket, stance: write.stance, cites: write.cites }),
-      ),
+      ticket.mode === 'plan'
+        ? Promise.resolve({ kind: 'rejected', rejection: { why: 'invalid', issues: [PLAN_REFUSAL] } } as const)
+        : db.mutate((tx) =>
+            commit(tx, kinds, { commandId: uuidv5(ticket.turn, write.toolCallId) as CommandId, ops: write.ops }, { by: 'liber', ticket, stance: write.stance, cites: write.cites }),
+          ),
 
     draft: (intent, cites) =>
       db.mutate(async (tx) => {
         if (!(await liveTurn(tx, ticket))) return { why: 'session_cut' } as const;
+        if (ticket.mode === 'plan') return { why: 'invalid', issues: [PLAN_REFUSAL] } as const;
         if ((await sessionTaint(tx, ticket.session)) === 'tainted') return { why: 'needs_ui_confirmation' } as const;
         if (!DRAFTABLE.has(intent.do)) return { why: 'invalid', issues: [`${intent.do} cannot be drafted`] } as const;
         if (intent.do === 'lock.tighten') {
@@ -134,19 +145,36 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
   };
 }
 
-function userPort(db: Db, kinds: KindRegistry): UserPort {
+function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
   return {
     say: (stream, input) =>
       db.mutate(async (tx) => {
         const turnId = input.clientMessageId as unknown as TurnId;
-        const [replay] = await tx.rows<{ session_id: SessionId }>('SELECT session_id FROM turns WHERE id = $1', [turnId]);
-        if (replay) return mintTicket(turnId, replay.session_id, 'user');
+        const [replay] = await tx.rows<{ session_id: SessionId; mode: 'chat' | 'plan' }>('SELECT session_id, mode FROM turns WHERE id = $1', [turnId]);
+        if (replay) return mintTicket(turnId, replay.session_id, 'user', replay.mode);
+        const mode = input.mode === 'plan' ? 'plan' : 'chat';
         const session = await openSession(tx, stream);
         const row = await appendLedger(tx, session, stream, { principal: 'user', label: 'user', parts: [{ part: 'text', text: input.text }] });
-        await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause) VALUES ($1, $2, $3, $4)', [turnId, session, row.id, JSON.stringify('user')]);
+        await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause, mode) VALUES ($1, $2, $3, $4, $5)', [turnId, session, row.id, JSON.stringify('user'), mode]);
         tx.feed('ledger', row.id, 'upsert');
-        return mintTicket(turnId, session, 'user');
+        return mintTicket(turnId, session, 'user', mode);
       }),
+
+    threads: () =>
+      db.mutate(async (tx) => {
+        await noteDevice(tx, device);
+        return listThreads(tx, device);
+      }),
+    createThread: (thread) => db.mutate((tx) => createThread(tx, thread, device)),
+    patchThread: (key, patch) => db.mutate((tx) => patchThread(tx, key, patch, device)),
+    deleteThread: (key) => db.mutate((tx) => deleteThread(tx, key)),
+    markRead: (key, through) => db.mutate((tx) => markRead(tx, key, device, through)),
+    splitThread: (request) => db.mutate((tx) => splitThread(tx, request, device)),
+    saveDecision: (draft) => db.mutate((tx) => saveDecision(tx, draft)),
+    deleteDecision: (id) => db.mutate((tx) => deleteDecision(tx, id)),
+    recall: (query, scope) => db.read((sql) => recall(sql, query, scope)),
+    startPlan: (stream, plan) => db.mutate((tx) => startPlan(tx, stream, plan)),
+    saveSelection: (stream, lines) => db.mutate((tx) => saveSelection(tx, stream, lines)),
 
     submit: (set) => db.mutate((tx) => commit(tx, kinds, set, { by: 'user' })),
     undo: (target, undoId, only) => db.mutate((tx) => undo(tx, kinds, target, undoId, only)),
@@ -271,7 +299,7 @@ function userPort(db: Db, kinds: KindRegistry): UserPort {
         }));
       }),
 
-    changes: (since) => db.read((sql) => changesSince(sql, kinds, since)),
+    changes: (since) => db.read((sql) => changesSince(sql, kinds, since, device)),
     metric: (metric, days) => db.read((sql) => metricSeries(sql, metric, days)),
   };
 }
@@ -412,6 +440,8 @@ export interface DbConfig {
   readonly readOnlyUrl?: string;
   /** Optional dynamic urgency-rule resolver so saved Inbox triage rules score incoming cards live. */
   readonly resolveUrgencyRules?: (connector: ConnectorId, fallback: readonly UrgencyRule[]) => readonly UrgencyRule[];
+  /** Saves a job's published result as a durable output inside the publishing transaction. */
+  readonly jobOutputs?: JobOutputStore;
 }
 export interface LibertyEngine extends Engine {
   /** Deterministically re-scores all live mirror_cards using current rules and emits card deltas for changed rows. */
@@ -421,6 +451,8 @@ export interface LibertyEngine extends Engine {
   ): Promise<{ readonly checked: number; readonly updated: number }>;
   /** Wipes all user items, chat history, mirror cards, proposals, and aggregates and forces connected clients to reset. */
   resetWorkspace(): Promise<{ readonly version: StateVersion }>;
+  /** Durable background jobs: acceptance per device, and the fenced worker port for the server's runner. */
+  readonly jobs: JobsService;
   close(): Promise<void>;
 }
 
@@ -466,10 +498,11 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
   return {
     user: (auth) => {
       assertAuth(auth);
-      return userPort(store, kinds);
+      return userPort(store, kinds, auth.device);
     },
     liber: (ticket) => liberPort(store, kinds, ticket),
     connector: (def) => connectorPort(store, def, db.resolveUrgencyRules),
+    jobs: createJobs(store, assertAuth, db.jobOutputs),
     device: (auth) => {
       assertAuth(auth);
       return devicePort(store, auth);
@@ -518,7 +551,9 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
         await tx.rows(
           `TRUNCATE derives, session_reads, turns, proposals, command_log, ledger_active, ledger_tombstone,
                     sessions, mirror_raw, mirror_cards, mirror_suppressions, connector_state, items,
-                    change_feed, trigger_fire, outbox, lockdown_relay, day_aggregates, lockdown_replica CASCADE`,
+                    change_feed, trigger_fire, outbox, lockdown_relay, day_aggregates, lockdown_replica,
+                    threads, thread_reads, thread_devices, plan_starts, thread_decisions, thread_decision_sources,
+                    jobs, job_inputs, job_results, job_events CASCADE`,
         );
         await tx.rows('UPDATE state_clock SET version = $1, feed_floor = $1', [tx.next]);
         await tx.rows("SELECT pg_notify('liberty_changes', $1)", [String(tx.next)]);

@@ -10,3 +10,4 @@ export * from './learn';
 export * from './policy';
 export * from './memory';
 export * from './delegation';
+export * from './threads';

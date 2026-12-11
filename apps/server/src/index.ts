@@ -10,6 +10,7 @@ import { contract as agentsContract } from '@liberty/module-agents';
 import { contract as releasesContract } from '@liberty/module-releases';
 import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
 import { compileInboxRules } from './inbox-rules';
+import { createJobNotifier, createJobRunner, JobHub, type JobSteps } from './jobs';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { briefNotice, createPushStore, dueBriefs, localDay, type BriefSlot } from './push';
@@ -91,6 +92,22 @@ if (staticDir) log(`serving built web app from ${staticDir}`);
 const authToken = env['LIBERTY_AUTH_TOKEN']?.trim() || undefined;
 if (authToken) log('bearer auth enabled (LIBERTY_AUTH_TOKEN)');
 
+// Background jobs. Steps are supplied per kind; a kind with no step cannot be submitted, so this build accepts none
+// until research or artifact steps are registered here. Admission, the runner and delivery switch off separately.
+const jobSteps: JobSteps = {};
+const jobsOn = (name: string) => env[name] !== '0';
+const jobHub = new JobHub();
+const jobNotifier = createJobNotifier({ worker: engine.jobs.worker(), push, enabled: () => jobsOn('LIBERTY_JOBS_PUSH'), log });
+const jobRunner = createJobRunner({
+  worker: engine.jobs.worker(),
+  steps: jobSteps,
+  onChange: () => jobHub.poke(),
+  onCompleted: () => {
+    jobNotifier.drain().catch((err: unknown) => log(`job notifications failed: ${err instanceof Error ? err.message : String(err)}`));
+  },
+  log,
+});
+
 let lockdownScheduler: LockdownScheduler | null = null;
 const extraOrigins = (env['LIBERTY_CORS_ORIGINS'] ?? '').split(',').map((o) => o.trim()).filter((o) => o !== '');
 const app = createServerApp({
@@ -121,6 +138,7 @@ const app = createServerApp({
   ...(authToken ? { authToken } : {}),
   ...(staticDir ? { staticDir } : {}),
   push,
+  jobs: { service: engine.jobs, kinds: () => Object.keys(jobSteps), admit: () => jobsOn('LIBERTY_JOBS_ADMIT'), runner: jobRunner, hub: jobHub },
   ...(env['LIBERTY_BACKUP_DIR'] ? { backupDir: env['LIBERTY_BACKUP_DIR'] } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],
   lockdown: env['LIBERTY_LOCKDOWN'] === 'relay' ? 'relay' : 'simulate',
@@ -178,6 +196,11 @@ const sendDueBriefs = async () => {
 };
 const briefTimer = setInterval(() => void sendDueBriefs(), 60_000);
 
+// A completion that committed just before a restart is announced now; one already announced is not.
+void jobNotifier.drain().catch((err) => log(`job notifications failed: ${err instanceof Error ? err.message : String(err)}`));
+if (jobsOn('LIBERTY_JOBS_RUN')) jobRunner.start();
+else log('jobs: runner disabled (LIBERTY_JOBS_RUN=0); accepted jobs stay parked');
+
 const port = Number(env['PORT'] ?? 4180);
 const hostname = env['HOST'] ?? '127.0.0.1';
 const server = serve({ fetch: app.fetch, port, hostname }, (info) => log(`listening on http://${hostname}:${info.port}/api/v1`));
@@ -187,7 +210,11 @@ const shutdown = () => {
   if (pollTimer) clearInterval(pollTimer);
   clearInterval(briefTimer);
   server.close();
-  void engine.close().finally(() => process.exit(0));
+  void jobRunner
+    .stop()
+    .catch(() => undefined)
+    .then(() => engine.close())
+    .finally(() => process.exit(0));
 };
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);

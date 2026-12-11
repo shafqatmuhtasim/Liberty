@@ -1,0 +1,193 @@
+import type { StreamRef } from '@liberty/domain';
+import { createPublicFetcher } from './net';
+import type { FetchLimits, PageFetcher } from './net';
+import { renderReport } from './report';
+import { parseRequest } from './request';
+import type { Plan } from './request';
+import { openStreetMapProvider } from './search';
+import type { SearchProvider } from './search';
+import { buildMaterial, buildInstruction } from './synth';
+import { candidatesFrom, discoveryFrom, lookupItem, readItem, requireFallback, runDiscovery } from './work';
+import type { CrmLookup } from './work';
+import type { Item, State, Verdict } from './state';
+import { countVerdicts, freshDiscovery, isState, normalizeCrm, ResearchError, targetOf, textKeyOf, urlItem, verdictOf } from './state';
+
+export interface ResearchStepInput {
+  readonly id: string;
+  readonly text: string;
+  readonly stream: StreamRef;
+  readonly spaceId: string | null;
+  readonly revision: number;
+  readonly checkpoint: unknown;
+  readonly signal: AbortSignal;
+}
+
+export type ResearchStepResult =
+  | { readonly state: 'progress'; readonly progress: string; readonly checkpoint: unknown }
+  | { readonly state: 'done'; readonly title: string; readonly body: string }
+  | { readonly state: 'waiting_capacity'; readonly progress: string };
+
+export interface ResearchDeps {
+  /** Read-only duplicate check against the CRM, supplied by the parent. Absent means duplicate checking is reported incomplete. */
+  readonly lookup?: CrmLookup;
+  /** Optional tool-free analysis of untrusted text, supplied by the parent. Throw an error with `code: 'capacity'` to ask for a later retry. */
+  readonly synthesize?: (instruction: string, material: string, signal: AbortSignal) => Promise<string>;
+  readonly providers?: readonly SearchProvider[];
+  readonly fetcher?: PageFetcher;
+  readonly limits?: Partial<FetchLimits>;
+  readonly now?: () => Date;
+}
+
+const MAX_NOTES = 10;
+
+function freshState(input: ResearchStepInput, plan: Plan, now: Date): State {
+  if (plan.urls.length === 0 && !plan.discover) {
+    throw new ResearchError('no_work', 'There is nothing to research yet. Send public page URLs to read, or say what kind of business to find and where.');
+  }
+  return {
+    v: 1,
+    revision: input.revision,
+    textKey: textKeyOf(input.text),
+    startedAt: now.toISOString(),
+    plan,
+    discovery: freshDiscovery(plan),
+    items: plan.urls.map(urlItem),
+    notes: [],
+    synthesis: { status: 'pending', text: null, note: null },
+  };
+}
+
+function sameSearch(a: Plan, b: Plan): boolean {
+  return a.discover === b.discover && a.category?.id === b.category?.id && a.place === b.place && a.query === b.query;
+}
+
+function statusMap(state: State): Map<string, Verdict['status']> {
+  return new Map(state.items.map((item) => [item.key, verdictOf(item, state.plan).status]));
+}
+
+function describeChanges(before: Map<string, Verdict['status']>, after: State, revision: number): string[] {
+  const notes: string[] = [];
+  for (const item of after.items) {
+    const was = before.get(item.key);
+    const is = verdictOf(item, after.plan).status;
+    if (was && was !== is) notes.push(`Revision ${String(revision)}: “${item.name}” changed from ${was} to ${is}.`);
+  }
+  return notes;
+}
+
+function replan(state: State, input: ResearchStepInput, plan: Plan): State {
+  const before = statusMap(state);
+  const keepSearch = sameSearch(state.plan, plan);
+  const keptUrls = state.items.filter((i) => i.kind === 'url' && plan.urls.includes(i.url));
+  const newUrls = plan.urls.filter((u) => !keptUrls.some((i) => i.url === u)).map(urlItem);
+  const kept = keepSearch ? state.items.filter((i) => i.kind === 'candidate') : [];
+  const items = [...keptUrls, ...newUrls, ...kept].map((item) => {
+    const reset = item.crm === 'unknown' ? { ...item, crm: 'n/a' as const, crmNote: null } : item;
+    return normalizeCrm(reset, plan);
+  });
+  const next: State = { ...state, revision: input.revision, textKey: textKeyOf(input.text), plan, items, discovery: keepSearch ? state.discovery : freshDiscovery(plan) };
+  const dropped = keepSearch ? [] : [`Revision ${String(input.revision)}: the search changed, so earlier discovered candidates were set aside and discovery will run again.`];
+  const changes = describeChanges(before, next, input.revision);
+  const note = changes.length + dropped.length === 0 ? [`Revision ${String(input.revision)} received; earlier results are unchanged.`] : [...dropped, ...changes];
+  return { ...next, notes: [...state.notes, ...note].slice(-MAX_NOTES), synthesis: { status: 'pending', text: null, note: null } };
+}
+
+function restore(input: ResearchStepInput, now: Date): State {
+  const plan = parseRequest(input.text);
+  if (!isState(input.checkpoint)) return freshState(input, plan, now);
+  const saved = input.checkpoint;
+  if (saved.revision === input.revision && saved.textKey === textKeyOf(input.text)) return saved;
+  return replan(saved, input, plan);
+}
+
+function progress(state: State, text: string): ResearchStepResult {
+  return { state: 'progress', progress: text, checkpoint: state };
+}
+
+function label(name: string): string {
+  return name.replace(/\s+/g, ' ').slice(0, 60);
+}
+
+function replaceItem(state: State, updated: Item): State {
+  return { ...state, items: state.items.map((i) => (i.key === updated.key ? updated : i)) };
+}
+
+async function discoverStep(state: State, deps: Required<Pick<ResearchDeps, 'providers'>>, signal: AbortSignal): Promise<ResearchStepResult> {
+  const outcome = await runDiscovery(state.plan, deps.providers, signal);
+  if (outcome.kind === 'capacity') return { state: 'waiting_capacity', progress: `${outcome.note}. Waiting for it to recover; nothing was lost.` };
+  if (outcome.kind === 'unavailable') {
+    requireFallback(state.plan, outcome.note);
+    return progress({ ...state, discovery: { ...freshDiscovery(state.plan), status: 'unavailable', note: outcome.note } }, 'Discovery is unavailable; continuing with the supplied pages.');
+  }
+  const found = candidatesFrom(outcome.result);
+  const known = new Set(state.items.map((i) => i.url));
+  const added = found.filter((i) => i.kind === 'candidate' && !known.has(i.url));
+  return progress({ ...state, items: [...state.items, ...added], discovery: discoveryFrom(outcome.result, added.length) }, `Found ${String(added.length)} entries via ${outcome.result.providerLabel}.`);
+}
+
+type Action = { kind: 'lookup' | 'read'; item: Item } | { kind: 'synthesize' } | { kind: 'finish' };
+
+function skipSurplus(state: State): State {
+  if (!state.items.some((i) => i.kind === 'candidate') || countVerdicts(state).qualified < targetOf(state.plan)) return state;
+  return { ...state, items: state.items.map((i) => (i.kind === 'candidate' && i.read === 'queued' ? { ...i, read: 'skipped' as const } : i)) };
+}
+
+function nextAction(state: State, canSynthesize: boolean): Action {
+  const lookup = state.items.find((i) => i.crm === 'pending');
+  if (lookup) return { kind: 'lookup', item: lookup };
+  const read = state.items.find((i) => i.read === 'queued');
+  if (read) return { kind: 'read', item: read };
+  const hasEvidence = state.items.some((i) => i.page !== null);
+  if (canSynthesize && hasEvidence && state.synthesis.status === 'pending') return { kind: 'synthesize' };
+  return { kind: 'finish' };
+}
+
+function finish(state: State): ResearchStepResult {
+  const { title, body } = renderReport(state);
+  return { state: 'done', title, body };
+}
+
+async function synthesizeStep(state: State, synthesize: NonNullable<ResearchDeps['synthesize']>, text: string, signal: AbortSignal): Promise<ResearchStepResult> {
+  try {
+    const answer = await synthesize(buildInstruction(text), buildMaterial(state), signal);
+    return progress({ ...state, synthesis: { status: 'done', text: answer, note: null } }, 'Model reading of the evidence is ready.');
+  } catch (err) {
+    if (signal.aborted) throw err;
+    if ((err as { code?: unknown }).code === 'capacity') return { state: 'waiting_capacity', progress: 'The model has no capacity right now. Progress is saved.' };
+    return progress({ ...state, synthesis: { status: 'failed', text: null, note: 'the analysis step failed' } }, 'Model reading was unavailable; finishing without it.');
+  }
+}
+
+function readProgress(state: State, item: Item): string {
+  const total = state.items.filter((i) => i.read !== 'skipped').length;
+  const done = state.items.filter((i) => i.read === 'done' || i.read === 'failed').length;
+  const verb = item.read === 'done' ? 'Read' : 'Could not read';
+  return `${verb} ${label(item.name)} (${String(done)} of ${String(total)} pages).`;
+}
+
+/**
+ * Builds the research step runner. Each call does one bounded unit of work (one search, one page, one duplicate check,
+ * one model reading, or the final report) and returns a checkpoint the parent stores and passes back. The module has no
+ * tools, no memory access and no write path; everything it learns comes from public pages and the injected read-only checks.
+ */
+export function createResearchStep(deps: ResearchDeps = {}): (input: ResearchStepInput) => Promise<ResearchStepResult> {
+  const now = deps.now ?? (() => new Date());
+  const fetcher = deps.fetcher ?? createPublicFetcher({ limits: deps.limits, now });
+  const providers = deps.providers ?? [openStreetMapProvider({ now })];
+
+  return async (input) => {
+    input.signal.throwIfAborted();
+    let state = restore(input, now());
+    if (state.discovery.status === 'pending') return discoverStep(state, { providers }, input.signal);
+    state = skipSurplus(state);
+    const action = nextAction(state, deps.synthesize !== undefined);
+    if (action.kind === 'finish') return finish(state);
+    if (action.kind === 'synthesize') return synthesizeStep(state, deps.synthesize!, input.text, input.signal);
+    if (action.kind === 'lookup') {
+      const checked = await lookupItem(action.item, deps.lookup, input.signal, now);
+      return progress(replaceItem(state, checked), `Checked Zitemaker for ${label(checked.name)}: ${checked.crm}.`);
+    }
+    const read = await readItem(action.item, fetcher, state.plan, input.signal, now);
+    return progress(replaceItem(state, read), readProgress(state, read));
+  };
+}

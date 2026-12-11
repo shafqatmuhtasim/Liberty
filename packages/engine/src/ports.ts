@@ -11,6 +11,8 @@ import type {
   CommandId,
   DayAggregate,
   Decision,
+  DecisionDraft,
+  DecisionRecord,
   Delta,
   DeviceId,
   EvidenceRef,
@@ -27,19 +29,24 @@ import type {
   LockdownStatus,
   MetricName,
   MetricSeries,
+  NewThread,
   NonEmpty,
   Outcome,
   PrivilegedIntent,
   ProactiveSignal,
   ProposalId,
+  RecallHit,
   Rejection,
   ReplyPart,
   SessionId,
   SourceRef,
   SpaceId,
+  SplitRequest,
   Stance,
   StateVersion,
   StreamRef,
+  ThreadPatch,
+  ThreadSummary,
   TighteningEdit,
   TurnId,
   UserInput,
@@ -56,6 +63,8 @@ export type TurnTicket = {
   readonly turn: TurnId;
   readonly session: SessionId;
   readonly cause: 'user' | ProactiveSignal;
+  /** `plan`: Liber may read and talk, and nothing it does changes anything. Set when the turn opens, never by the model. */
+  readonly mode: 'chat' | 'plan';
   readonly [ticketTag]: true;
 };
 
@@ -84,6 +93,25 @@ export interface UserPort {
   relayTighten(edits: NonEmpty<TighteningEdit>): Promise<'applied' | 'queued_for_pc'>;
   history(stream: StreamRef, before: LedgerId | null): Promise<readonly LedgerMessage[]>;
   cards(spaceId?: SpaceId): Promise<readonly CardView[]>;
+  /** Every conversation, with this device's unread marks. The first call also tells the registry this device exists. */
+  threads(): Promise<readonly ThreadSummary[]>;
+  /** A retried request with the same id returns the same thread. */
+  createThread(thread: NewThread): Promise<ThreadSummary>;
+  patchThread(key: string, patch: ThreadPatch): Promise<ThreadSummary>;
+  /** Forgets every message in a thread and everything derived from them, then the thread. Main chat and Space chats stay. */
+  deleteThread(key: string): Promise<void>;
+  /** Moves this device's read cursor forward. It never moves back. */
+  markRead(key: string, through: LedgerId): Promise<void>;
+  /** A new thread from chosen messages (or up to one), with a link back. The copies are forgotten with their sources. */
+  splitThread(request: SplitRequest): Promise<ThreadSummary>;
+  saveDecision(draft: DecisionDraft): Promise<DecisionRecord>;
+  deleteDecision(id: string): Promise<void>;
+  /** Decisions, messages and thread names matching a topic. `scope` decides which decisions may appear. */
+  recall(query: string, scope: StreamRef | null): Promise<readonly RecallHit[]>;
+  /** Runs a plan's Start once. Null when it has already started, from any device. */
+  startPlan(stream: StreamRef, plan: LedgerId): Promise<TurnTicket | null>;
+  /** Keeps exactly these lines from a temporary chat, as one note in a conversation the owner chose. */
+  saveSelection(stream: StreamRef, lines: readonly string[]): Promise<LedgerId>;
   changes(since: StateVersion): Promise<Delta>;
   metric(metric: MetricName, days: number): Promise<MetricSeries>;
 }
@@ -147,3 +175,5 @@ export interface Engine {
   connector(def: ConnectorDef): ConnectorPort;
   device(auth: DeviceAuth): DevicePort;
 }
+
+export type * from './job-ports';

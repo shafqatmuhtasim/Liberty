@@ -41,6 +41,7 @@ import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFram
 import { attachGauntletView, createLocalGauntlet, generatePersonalRoast, type LocalGauntletConfig } from './gauntlet';
 import { guardPipeReplaceRoastKit, guardPipeStartReleaseGauntlet, guardPipeStepGauntlet } from './guard-pipe';
 import { compileInboxRules } from './inbox-rules';
+import { mountJobRoutes, type JobRoutesDeps } from './jobs/routes';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
 import { createMemoryExtractor, type MemoryExtractor } from './memory-extractor';
 import { OperatorCapacity } from './operator/capacity';
@@ -89,6 +90,8 @@ export interface ServerDeps {
   /** Optional preconfigured background memory extractor (primarily for tests). */
   readonly memoryExtractor?: MemoryExtractor;
   readonly capacity?: OperatorCapacity;
+  /** Durable background jobs: `/api/v1/jobs`. Absent, the routes are not mounted. */
+  readonly jobs?: JobRoutesDeps;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
@@ -144,7 +147,7 @@ function version(raw: string | undefined): StateVersion {
   return Number.isSafeInteger(n) && n >= 0 ? (n as StateVersion) : bad('since must be a non-negative integer');
 }
 
-function streamOf(raw: unknown): StreamRef {
+export function streamOf(raw: unknown): StreamRef {
   const s = obj(raw, 'stream');
   switch (s['stream']) {
     case 'companion':
@@ -218,7 +221,7 @@ class ChangeHub {
   }
 }
 
-type Env = { Variables: { user: UserPort; auth: DeviceAuth; deviceId: string } };
+export type Env = { Variables: { user: UserPort; auth: DeviceAuth; deviceId: string } };
 
 export function createServerApp(deps: ServerDeps): Hono<Env> {
   const { engine, liber } = deps;
@@ -625,6 +628,8 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         await sse.writeSSE({ event: 'turn', data: JSON.stringify({ ev: 'interrupted', why: 'backend_lost' }) });
       },
     );
+
+  if (deps.jobs) mountJobRoutes(app, deps.jobs, { pollMs, keepaliveMs, onChange: () => hub.poke() });
 
   app.get('/api/v1/changes', async (c) => c.json(await c.var.user.changes(version(c.req.query('since')))));
 

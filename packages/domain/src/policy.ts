@@ -7,6 +7,7 @@ import type { Outcome, Proposal, Receipt } from './commands';
 import type { LedgerMessage, ReplyPart } from './blocks';
 import type { LockdownStatus } from './lockdown';
 import type { DrillPlan } from './learn';
+import type { ThreadSummary } from './threads';
 
 export interface EpochStats {
   readonly tokens: number;
@@ -188,6 +189,8 @@ export const ROOMS = {
   track: { path: '/learn/$trackId', rail: false },
   inbox: { path: '/inbox', rail: true },
   lockdown: { path: '/lockdown', rail: true },
+  /** Main chat, threads and the operator pages. Reached from the Liber control, not the five-room rail. */
+  liber: { path: '/liber', rail: false },
   gauntlet: { path: '/lockdown/gauntlet', rail: false },
   settings: { path: '/settings/$section', rail: false },
   module_page: { path: '/m/$moduleId/$page', rail: false },
@@ -200,6 +203,8 @@ export interface UserInput {
   readonly text: string;
   readonly via: 'typed' | 'voice' | 'spotlight';
   readonly clientMessageId: CommandId;
+  /** `plan` talks things through and changes nothing until the owner presses Start. Absent means a normal turn. */
+  readonly mode?: 'plan';
 }
 
 export type BackendId = 'pc_agy_acp' | 'vps_cloud';
@@ -241,7 +246,8 @@ export type SyncEntity =
   | { readonly e: 'item'; readonly v: AnyItem }
   | { readonly e: 'card'; readonly v: CardMeta }
   | { readonly e: 'proposal'; readonly v: Proposal }
-  | { readonly e: 'receipt'; readonly v: Receipt };
+  | { readonly e: 'receipt'; readonly v: Receipt }
+  | { readonly e: 'thread'; readonly v: ThreadSummary };
 /** Option B: only items and card metadata may reach IndexedDB. */
 export type Persistable = Extract<SyncEntity, { e: 'item' | 'card' }>;
 export const isPersistable = (s: SyncEntity): s is Persistable => s.e === 'item' || s.e === 'card';
@@ -251,6 +257,8 @@ export interface Delta {
   readonly upserts: readonly SyncEntity[];
   readonly purged: readonly { readonly e: SyncEntity['e'] | 'ledger'; readonly id: string }[];
   readonly reset: boolean;
+  /** Stream keys whose history moved. Chat rows never ride the feed, so a device reloads these streams itself. */
+  readonly refresh?: readonly string[];
 }
 export interface SyncStatus {
   readonly link: 'live' | 'catching_up' | 'offline';
