@@ -2,6 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
+import { promisify } from 'node:util';
+import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -119,6 +121,11 @@ const MIME: Readonly<Record<string, string>> = {
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
 };
+
+/** Text files worth compressing: the app's script alone is over a megabyte, and a phone may be on a slow link. */
+const COMPRESSIBLE: ReadonlySet<string> = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg']);
+const brotli = promisify(brotliCompress);
+const gzipped = promisify(gzip);
 
 type Obj = Readonly<Record<string, unknown>>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -929,13 +936,27 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   if (deps.staticDir && existsSync(deps.staticDir)) {
     const root = resolve(deps.staticDir);
     const rootPrefix = root.endsWith(sep) ? root : `${root}${sep}`;
+    // Compressed copies, made once per file version and kept: the built files never change while the server runs.
+    const packed = new Map<string, Promise<Buffer>>();
+    const pack = (target: string, mtimeMs: number, encoding: 'br' | 'gzip', bytes: Buffer): Promise<Buffer> => {
+      const key = `${encoding}:${String(mtimeMs)}:${target}`;
+      let done = packed.get(key);
+      if (!done) {
+        done = encoding === 'br' ? brotli(bytes, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 9 } }) : gzipped(bytes, { level: 9 });
+        packed.set(key, done);
+        done.catch(() => packed.delete(key));
+      }
+      return done;
+    };
     app.get('*', async (c) => {
       if (c.req.path.startsWith('/api/')) return c.json({ error: 'not found' }, 404);
       const cleanRel = decodeURIComponent(c.req.path).replace(/^\/+/, '');
       let target = cleanRel === '' ? resolve(root, 'index.html') : resolve(root, cleanRel);
       if (target !== root && !target.startsWith(rootPrefix)) return c.text('Forbidden', 403);
+      let mtimeMs = 0;
       try {
         const info = await stat(target);
+        mtimeMs = info.mtimeMs;
         if (info.isDirectory()) target = resolve(root, 'index.html');
       } catch {
         // SPA fallback for client-side routes; real missing assets still 404.
@@ -946,7 +967,14 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       const ext = extname(target).toLowerCase();
       const contentType = MIME[ext] ?? 'application/octet-stream';
       const cacheControl = target.endsWith('sw.js') || ext === '.html' ? 'no-store' : cleanRel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=300';
-      return new Response(bytes, { status: 200, headers: { 'content-type': contentType, 'cache-control': cacheControl } });
+      const headers: Record<string, string> = { 'content-type': contentType, 'cache-control': cacheControl };
+      if (!COMPRESSIBLE.has(ext) || bytes.length < 1024) return new Response(bytes, { status: 200, headers });
+      headers['vary'] = 'accept-encoding';
+      const accepts = c.req.header('accept-encoding') ?? '';
+      const encoding = /\bbr\b/.test(accepts) ? 'br' : /\bgzip\b/.test(accepts) ? 'gzip' : null;
+      if (!encoding) return new Response(bytes, { status: 200, headers });
+      const body = await pack(target, mtimeMs, encoding, bytes);
+      return new Response(new Uint8Array(body), { status: 200, headers: { ...headers, 'content-encoding': encoding } });
     });
   }
 

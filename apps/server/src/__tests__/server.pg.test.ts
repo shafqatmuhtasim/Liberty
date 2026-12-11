@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -27,6 +28,11 @@ const backupDir = mkdtempSync(join(tmpdir(), 'liberty-backups-'));
 writeFileSync(join(backupDir, 'liberty-2026-12-01.tar.age'), 'older');
 writeFileSync(join(backupDir, 'liberty-2026-12-02.tar.age'), 'newest');
 writeFileSync(join(backupDir, 'notes.txt'), 'not a backup');
+const staticDir = mkdtempSync(join(tmpdir(), 'liberty-web-'));
+const SCRIPT = `console.log(${JSON.stringify('liberty '.repeat(400))});`;
+writeFileSync(join(staticDir, 'index.html'), '<!doctype html><title>Liberty</title>');
+mkdirSync(join(staticDir, 'assets'));
+writeFileSync(join(staticDir, 'assets', 'app.js'), SCRIPT);
 
 const REGISTERED_MODULES = [agentsContract, releasesContract] as const;
 const MODULE_BLOCKS: Readonly<Record<string, BlockSpec>> = Object.fromEntries(
@@ -57,6 +63,7 @@ beforeAll(async () => {
     connectorStatuses: () => mirror.statuses(),
     backendNames: ['local companion'],
     backupDir,
+    staticDir,
     pollMs: 50,
     keepaliveMs: 150,
   });
@@ -126,6 +133,27 @@ describe('backups', () => {
     expect(await file.text()).toBe('newest');
     expect((await request('/api/v1/backups/notes.txt')).status).toBe(404);
     expect((await request('/api/v1/backups/liberty-2026-12-09.tar.age')).status).toBe(404);
+  });
+});
+
+describe('static web app', () => {
+  it('sends text files compressed to browsers that accept it, and as they are otherwise', async () => {
+    const br = await app.request('/assets/app.js', { headers: { 'accept-encoding': 'gzip, deflate, br' } });
+    expect(br.headers.get('content-encoding')).toBe('br');
+    expect(br.headers.get('vary')).toContain('accept-encoding');
+    const packed = Buffer.from(await br.arrayBuffer());
+    expect(packed.length).toBeLessThan(SCRIPT.length / 4);
+    expect(brotliDecompressSync(packed).toString()).toBe(SCRIPT);
+
+    const gz = await app.request('/assets/app.js', { headers: { 'accept-encoding': 'gzip' } });
+    expect(gz.headers.get('content-encoding')).toBe('gzip');
+    expect(gunzipSync(Buffer.from(await gz.arrayBuffer())).toString()).toBe(SCRIPT);
+
+    const plain = await app.request('/assets/app.js');
+    expect(plain.headers.get('content-encoding')).toBeNull();
+    expect(await plain.text()).toBe(SCRIPT);
+    // Too small to be worth it.
+    expect((await app.request('/', { headers: { 'accept-encoding': 'br' } })).headers.get('content-encoding')).toBeNull();
   });
 });
 
