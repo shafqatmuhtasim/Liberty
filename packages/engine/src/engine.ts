@@ -36,6 +36,7 @@ import { cardRoots, resolveRoots, writeDerives } from './lineage';
 import type { ConnectorPort, DeviceAuth, DevicePort, Engine, LiberPort, LiberReply, TurnTicket, UserPort } from './ports';
 import { appendLedger, assertTicket, liveTurn, mintTicket, openSession, recordRead, sessionTaint, taintSession } from './session';
 import { changesSince, metricSeries } from './sync';
+import { fitHistory } from './history-window';
 import { createVfs } from './vfs';
 
 const SIGNAL_NAMESPACE = '6f1c2a52-4f0e-4e8b-9a43-3f0d2b7c9e11';
@@ -98,7 +99,7 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
           session: ticket.session,
           at: tx.base,
           brief: await compileBrief(tx, turn.stream, tx.base),
-          history: rows.map((r) => modelText(`${r.principal}${r.label === 'external' ? ' [external]' : ''}: ${r.content}`)),
+          history: fitHistory(rows.map((r) => `${r.principal}${r.label === 'external' ? ' [external]' : ''}: ${r.content}`)).map(modelText),
         };
       }),
 
