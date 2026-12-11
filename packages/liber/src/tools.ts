@@ -1,5 +1,5 @@
 import type { AnyOp, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ReplyPart, SourceRef, Stance } from '@liberty/domain';
-import { archive, edit, isNonEmpty, newItemId, parseBlock } from '@liberty/domain';
+import { archive, edit, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
 import type { LiberPort, ModelText, VfsPath } from '@liberty/engine/ports';
 
 export const LIBER_TOOLS = Object.freeze(['cat', 'draft', 'learn_reveal', 'ls', 'record', 'rg', 'show', 'sql'] as const);
@@ -446,6 +446,17 @@ async function normalizeShowBlock(raw: unknown, port: LiberPort, refs: ReadonlyM
 }
 
 /** The model names what it wants; CAS evidence is captured here from the item as stored, never written by the model. */
+/** Liber writes each memory to fit, so every one reaches it whole. A longer one comes back to be tightened or split. */
+function checkMemorySize(title: unknown, body: string | undefined, where: string): void {
+  if (body === undefined || !isMemoryTitle(title)) return;
+  const size = body.trim().length;
+  if (size > MEMORY_MAX_CHARS) {
+    throw new ToolArgsError(
+      `${where}: this memory is ${String(size)} characters, over the ${String(MEMORY_MAX_CHARS)} limit. Rewrite it tighter (keep the facts, drop the wording), or split it into separate "Memory · <topic>" notes, then record again.`,
+    );
+  }
+}
+
 async function toOp(
   port: LiberPort,
   raw: unknown,
@@ -471,6 +482,7 @@ async function toOp(
         refs.set(rawRef.startsWith('$') ? rawRef : `$${rawRef}`, id);
       }
       const fields = normalizeCreateFields(kind, rawFields, id);
+      if (kind === 'note') checkMemorySize((fields as Obj)['title'], body, `ops[${String(i)}]`);
       return {
         op: 'create',
         kind,
@@ -485,6 +497,10 @@ async function toOp(
       const resolvedId = rawId.startsWith('$') && refs.has(rawId) ? refs.get(rawId)! : rawId;
       const item = await port.item(resolvedId as ItemId<MutableKind>);
       const set = substituteRefs(obj(op['set'], `ops[${i}].set`), refs) as never;
+      if (item.kind === 'note') {
+        const title = (set as Obj)['title'] ?? (item.fields as Obj)['title'];
+        checkMemorySize(title, body, `ops[${String(i)}]`);
+      }
       return edit(item, set, body);
     }
     case 'archive': {

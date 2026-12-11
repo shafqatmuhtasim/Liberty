@@ -1,4 +1,5 @@
 import type { AnyItem, LockdownStatus, StreamRef } from '@liberty/domain';
+import { MEMORY_MAX_CHARS } from '@liberty/domain';
 import type { ItemRow } from './codec';
 import { ITEM_COLUMNS, modelText, toItem, WITHHELD } from './codec';
 import type { Sql } from './db/pool';
@@ -144,8 +145,13 @@ export async function compileBrief(sql: Sql, stream: StreamRef, at: number): Pro
     lines.push('## Long-Term Memory (durable facts & patterns)');
     for (const m of memories) {
       const topic = titleOf(m).replace(/^Memory\s*[·:]\s*/i, '');
-      const body = clipLine(shown(m, 'body'), 200);
-      lines.push(`- [${topic}] (note ${m.id}): ${body || '(empty)'}`);
+      const full = shown(m, 'body').replace(/\s+/g, ' ').trim();
+      if (full.length <= MEMORY_MAX_CHARS) {
+        lines.push(`- [${topic}] (note ${m.id}): ${full || '(empty)'}`);
+      } else {
+        // Written longer than a memory holds, by hand or before the limit: Liber sees the start and is asked to rewrite it.
+        lines.push(`- [${topic}] (note ${m.id}) [too long: ${String(full.length)} characters, rewrite it under ${String(MEMORY_MAX_CHARS)}; cat the note for all of it]: ${clipLine(full, MEMORY_MAX_CHARS)}`);
+      }
     }
   }
 

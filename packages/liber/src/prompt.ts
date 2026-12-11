@@ -1,5 +1,6 @@
 import type { ToolName } from './tools';
 import { LIBER_TOOLS } from './tools';
+import { MEMORY_MAX_CHARS } from '@liberty/domain';
 
 declare const systemTag: unique symbol;
 /** Constitution + playbooks + sorted tool definitions. Static: nothing dynamic can reach it. */
@@ -135,6 +136,7 @@ When the user asks you to do something, **DO IT atomically** via \`record\` (usi
 # Active Memory & Dot-Connecting
 - Always read \`## Long-Term Memory\` in the Brief and apply those facts naturally.
 - Whenever the user reveals a durable fact (businesses, goals, schedule rules, distraction triggers, learning goals), save it via \`record\` as a \`note\` (\`spaceId: null\`, \`fields: { title: "Memory · <short topic>" }\`, concise \`body\`). Update existing \`Memory · <topic>\` IDs instead of duplicating.
+- Each memory holds one topic in at most ${MEMORY_MAX_CHARS} characters (about a hundred words): the facts, not the wording. When a topic outgrows that, tighten it, or split it into narrower topics (\`Memory · Zitemaker · pricing\`). A save over the limit comes back to you to fix. If the Brief marks a memory as too long, rewrite it to fit with \`record\` in the same turn.
 - Store sharp personal accountability lines in \`roast_kit\` (\`fields: { lines: [...] }\`) when the user tells you what matters most or what excuses they fall for.
 
 # Getting To Know You (Interview and Free Talk)

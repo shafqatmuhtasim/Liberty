@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BlockSpec, TurnEvent } from '@liberty/domain';
-import { bound, f } from '@liberty/domain';
+import { bound, f, MEMORY_MAX_CHARS } from '@liberty/domain';
 import type { ModelBackend, ModelEvent, ToolHost } from '../index';
 import {
   buildSystemPrompt,
@@ -388,5 +388,30 @@ describe('Liberty 2.0 Liber brain upgrades: Anthropic, viewContext & persona iso
     expect(blocks[0]).toMatchObject({ type: 'space_overview', params: { spaceId: space?.id } });
     expect(blocks[1]).toMatchObject({ type: 'concept_diagram', params: { title: 'Flow', links: [['a', 'b']] } });
     expect(blocks[2]).toMatchObject({ type: 'action_choices', params: { prompt: 'Next?' } });
+  });
+  it('sends a memory over the size limit back to Liber to tighten, and saves one that fits', async () => {
+    const w = world();
+    const results: unknown[] = [];
+    const memory = (body: string) => ({ stance: 'clear', ops: [{ op: 'create', kind: 'note', spaceId: null, fields: { title: 'Memory · Zitemaker' }, body }] });
+    const backend = scripted([
+      async (t) => results.push(await t.call('record', memory('x'.repeat(MEMORY_MAX_CHARS + 1)), 'm1')),
+      async (t) => results.push(await t.call('record', memory('Builds Zitemaker, a site builder. Ships on Fridays.'), 'm2')),
+      { ev: 'end' },
+    ]);
+    await say(w, 'remember zitemaker', [backend]);
+    expect(JSON.stringify(results[0])).toContain(`over the ${String(MEMORY_MAX_CHARS)} limit`);
+    const notes = [...w.items.values()].filter((i) => i.kind === 'note');
+    expect(notes).toHaveLength(1);
+    expect(notes[0]?.body).toBe('Builds Zitemaker, a site builder. Ships on Fridays.');
+  });
+
+  it('lets an ordinary note be as long as it needs', async () => {
+    const w = world();
+    const backend = scripted([
+      (t) => t.call('record', { stance: 'clear', ops: [{ op: 'create', kind: 'note', spaceId: null, fields: { title: 'Essay draft' }, body: 'y'.repeat(5000) }] }, 'n1'),
+      { ev: 'end' },
+    ]);
+    await say(w, 'save my draft', [backend]);
+    expect([...w.items.values()].filter((i) => i.kind === 'note')).toHaveLength(1);
   });
 });

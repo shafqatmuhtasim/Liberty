@@ -8,3 +8,4 @@ export * from './commands';
 export * from './lockdown';
 export * from './learn';
 export * from './policy';
+export * from './memory';
