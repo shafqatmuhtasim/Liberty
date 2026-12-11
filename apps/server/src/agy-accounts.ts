@@ -211,14 +211,21 @@ export function createAgyLoginManager(options: { readonly agyBin: () => string |
     if (!login) return;
     pending.delete(id);
     clearTimeout(login.expires);
-    if (!login.exited) login.proc.kill();
-    if (removeProfile && !existsSync(tokenPath(login.geminiDir, home)) && isLibertyProfile(login.geminiDir)) {
+    const removeFolder = () => {
+      if (!removeProfile || existsSync(tokenPath(login.geminiDir, home)) || !isLibertyProfile(login.geminiDir)) return;
       try {
         rmSync(join(home, login.geminiDir), { recursive: true, force: true });
       } catch {
         // Best effort.
       }
+    };
+    if (login.exited) {
+      removeFolder();
+      return;
     }
+    // agy writes its log as it shuts down, so the folder goes once it has exited.
+    login.proc.once('exit', removeFolder);
+    login.proc.kill();
   };
 
   const waitFor = (login: PendingLogin, done: () => boolean, timeoutMs: number) =>
