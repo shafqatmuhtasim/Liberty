@@ -13,3 +13,7 @@ func ElevateRun(exePath, args, workDir string) error                            
 func IsAutoStartEnabled() bool                                                  { return false }
 func SetAutoStart(enabled bool, exePath string) error                           { return errors.New("not supported on this OS") }
 func CreateShortcut(lnk, target, args, dir, icon, desc string) error            { return errors.New("not supported on this OS") }
+func RegisterApp(exePath, rootDir, iconPath string) error                       { return errors.New("not supported on this OS") }
+func UnregisterApp() error                                                      { return nil }
+func desktopFolder() string                                                     { return "" }
+func programsFolder() string                                                    { return "" }

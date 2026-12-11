@@ -32,7 +32,8 @@ func main() {
 	background := flag.Bool("background", false, "start silently in the system tray without opening the app window")
 	noOpen := flag.Bool("no-open", false, "do not open the app window on start")
 	install := flag.Bool("install", false, "install Desktop + Start Menu shortcuts, login auto-start, and coding agent hooks")
-	uninstall := flag.Bool("uninstall", false, "remove shortcuts and disable login auto-start")
+	uninstall := flag.Bool("uninstall", false, "remove shortcuts, login auto-start and the Settings > Apps entry (your data stays)")
+	quiet := flag.Bool("quiet", false, "with --uninstall: no dialog")
 	port := flag.Int("port", 4180, "Liberty local server port")
 	room := flag.String("room", "", "optional initial room to open")
 	flag.Parse()
@@ -42,6 +43,9 @@ func main() {
 
 	if *uninstall {
 		_ = winui.UninstallShortcuts()
+		if !*quiet {
+			winui.ShowInfoDialog("Liberty", "Liberty was removed from the Start menu, the desktop, Settings > Apps and login auto-start.\n\nYour data and backups are still here. Open Liberty.exe again to put it back.")
+		}
 		return
 	}
 
@@ -50,20 +54,22 @@ func main() {
 		winui.ShowErrorDialog("Liberty", fmt.Sprintf("Could not locate Liberty app files near:\n%s\n\n%v", exePath, err))
 		os.Exit(1)
 	}
-	_ = winui.SaveInstallMeta(winui.InstallMeta{RootDir: rootDir, ExePath: exePath})
 
 	if *install {
-		if _, _, err := winui.InstallShortcuts(exePath, rootDir); err != nil {
-			winui.ShowErrorDialog("Liberty Install", fmt.Sprintf("Could not create shortcuts:\n%v", err))
+		_ = winui.UninstallShortcuts() // start clean, so the next step is a full install
+		if _, err := winui.EnsureInstalled(exePath, rootDir); err != nil {
+			winui.ShowErrorDialog("Liberty Install", fmt.Sprintf("Could not install Liberty:\n%v", err))
 			os.Exit(1)
 		}
-		_ = winui.SetAutoStart(true, exePath)
 		if hookBin := findDesktopBin(rootDir, exePath, "liberty-hook.exe"); hookBin != "" {
 			_, _ = winui.InstallAgentHooks(hookBin)
 		}
-		winui.ShowInfoDialog("Liberty Installed", "Liberty shortcuts were added to your Desktop and Start Menu, and login auto-start is enabled.")
+		winui.ShowInfoDialog("Liberty Installed", "Liberty is in your Start menu, on your desktop and in Settings > Apps, and starts when you sign in to Windows.")
 		return
 	}
+
+	// A plain double-click installs Liberty the first time: Start menu, desktop, Settings > Apps and auto-start.
+	installStep, installErr := winui.EnsureInstalled(exePath, rootDir)
 
 	serverURL := fmt.Sprintf("http://127.0.0.1:%d", *port)
 	remote := loadRemoteServer()
@@ -91,6 +97,14 @@ func main() {
 	}
 	logger := log.New(logOut, "liberty: ", log.LstdFlags)
 	logger.Printf("starting Liberty.exe (root=%s, server=%s, background=%v)", rootDir, serverURL, *background)
+	switch {
+	case installErr != nil:
+		logger.Printf("install: %v", installErr)
+	case installStep == winui.InstallFull:
+		logger.Printf("installed: Start menu, desktop, Settings > Apps and login auto-start")
+	case installStep == winui.InstallRepoint:
+		logger.Printf("Liberty.exe moved: pointed the Start menu, auto-start and Settings > Apps at %s", exePath)
+	}
 
 	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

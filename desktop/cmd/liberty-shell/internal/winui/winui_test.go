@@ -112,3 +112,23 @@ func TestCreateShortcutNativeCOM(t *testing.T) {
 		t.Fatalf("invalid .lnk header: len=%d magic=%x", len(raw), raw[:min(4, len(raw))])
 	}
 }
+
+func TestPlanInstall(t *testing.T) {
+	exe := `E:\Liberty\Liberty.exe`
+	cases := []struct {
+		name string
+		meta InstallMeta
+		want InstallStep
+	}{
+		{"first launch", InstallMeta{}, InstallFull},
+		{"launched before this change", InstallMeta{RootDir: `E:\Liberty`, ExePath: exe}, InstallFull},
+		{"installed from this file", InstallMeta{ExePath: exe, Installed: true}, InstallNothing},
+		{"same file, other case", InstallMeta{ExePath: `e:\liberty\LIBERTY.EXE`, Installed: true}, InstallNothing},
+		{"moved", InstallMeta{ExePath: `D:\Old\Liberty.exe`, Installed: true}, InstallRepoint},
+	}
+	for _, c := range cases {
+		if got := PlanInstall(c.meta, exe); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}

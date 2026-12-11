@@ -12,6 +12,99 @@ import (
 type InstallMeta struct {
 	RootDir string `json:"rootDir"`
 	ExePath string `json:"exePath"`
+	// Installed is set once the first launch has added the shortcuts, auto-start and the Settings > Apps entry.
+	Installed bool `json:"installed,omitempty"`
+}
+
+// InstallStep is what a launch has to do so Liberty shows up like an installed app.
+type InstallStep int
+
+const (
+	// InstallNothing: installed already, from this same Liberty.exe.
+	InstallNothing InstallStep = iota
+	// InstallFull: first launch. Desktop and Start Menu shortcuts, auto-start at login, and Settings > Apps.
+	InstallFull
+	// InstallRepoint: installed before, but Liberty.exe has moved. Point the Start Menu, auto-start and Settings > Apps at the new one.
+	InstallRepoint
+)
+
+// PlanInstall decides what this launch must do, from what the last launch recorded.
+func PlanInstall(meta InstallMeta, exePath string) InstallStep {
+	if !meta.Installed {
+		return InstallFull
+	}
+	if !strings.EqualFold(filepath.Clean(meta.ExePath), filepath.Clean(exePath)) {
+		return InstallRepoint
+	}
+	return InstallNothing
+}
+
+// EnsureInstalled makes a plain double-click on Liberty.exe install it: no separate installer, no flags.
+// It runs on every launch and does nothing once Liberty is installed from this same file.
+func EnsureInstalled(exePath, rootDir string) (InstallStep, error) {
+	meta, _ := LoadInstallMeta()
+	step := PlanInstall(meta, exePath)
+	switch step {
+	case InstallFull:
+		if _, _, err := InstallShortcuts(exePath, rootDir); err != nil {
+			return step, err
+		}
+		if err := SetAutoStart(true, exePath); err != nil {
+			return step, err
+		}
+	case InstallRepoint:
+		if err := createStartMenuShortcut(exePath, rootDir); err != nil {
+			return step, err
+		}
+		if IsAutoStartEnabled() {
+			if err := SetAutoStart(true, exePath); err != nil {
+				return step, err
+			}
+		}
+	}
+	if step != InstallNothing {
+		if err := RegisterApp(exePath, rootDir, iconFor(exePath, rootDir)); err != nil {
+			return step, err
+		}
+	}
+	return step, SaveInstallMeta(InstallMeta{RootDir: rootDir, ExePath: exePath, Installed: true})
+}
+
+func desktopDir() string {
+	if dir := desktopFolder(); dir != "" {
+		return dir
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, "Desktop")
+}
+
+func startMenuDir() string {
+	if dir := programsFolder(); dir != "" {
+		return dir
+	}
+	appData := os.Getenv("APPDATA")
+	if appData == "" {
+		home, _ := os.UserHomeDir()
+		appData = filepath.Join(home, "AppData", "Roaming")
+	}
+	return filepath.Join(appData, "Microsoft", "Windows", "Start Menu", "Programs")
+}
+
+// iconFor prefers the brand .ico beside the app files, else the icon inside Liberty.exe.
+func iconFor(exePath, rootDir string) string {
+	ico := filepath.Join(rootDir, "assets", "brand", "exports", "liberty.ico")
+	if _, err := os.Stat(ico); err == nil {
+		return ico
+	}
+	return exePath
+}
+
+func createStartMenuShortcut(exePath, rootDir string) error {
+	dir := startMenuDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return CreateShortcut(filepath.Join(dir, "Liberty.lnk"), exePath, "", rootDir, iconFor(exePath, rootDir), "Liberty Personal OS")
 }
 
 func InstallMetaPath() string {
@@ -57,28 +150,13 @@ func InstallShortcuts(exePath, rootDir string) (desktopLnk, startMenuLnk string,
 	if err != nil {
 		return "", "", err
 	}
-	_ = SaveInstallMeta(InstallMeta{RootDir: absRoot, ExePath: absExe})
 
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", "", err
-	}
-	appData := os.Getenv("APPDATA")
-	if appData == "" {
-		appData = filepath.Join(home, "AppData", "Roaming")
-	}
-	desktopDir := filepath.Join(home, "Desktop")
-	startDir := filepath.Join(appData, "Microsoft", "Windows", "Start Menu", "Programs")
+	desktop := desktopDir()
+	startDir := startMenuDir()
+	iconPath := iconFor(absExe, absRoot)
 
-	// Prefer the .ico asset if present, otherwise use the icon embedded directly in Liberty.exe.
-	iconPath := absExe
-	icoCandidate := filepath.Join(absRoot, "assets", "brand", "exports", "liberty.ico")
-	if _, statErr := os.Stat(icoCandidate); statErr == nil {
-		iconPath = icoCandidate
-	}
-
-	if info, statErr := os.Stat(desktopDir); statErr == nil && info.IsDir() {
-		desktopLnk = filepath.Join(desktopDir, "Liberty.lnk")
+	if info, statErr := os.Stat(desktop); statErr == nil && info.IsDir() {
+		desktopLnk = filepath.Join(desktop, "Liberty.lnk")
 		if err := CreateShortcut(desktopLnk, absExe, "", absRoot, iconPath, "Liberty Personal OS"); err != nil {
 			return "", "", fmt.Errorf("desktop shortcut: %w", err)
 		}
@@ -94,16 +172,17 @@ func InstallShortcuts(exePath, rootDir string) (desktopLnk, startMenuLnk string,
 	return desktopLnk, startMenuLnk, nil
 }
 
-// UninstallShortcuts removes the Desktop & Start Menu shortcuts and disables Windows Login auto-start.
+// UninstallShortcuts removes the Desktop & Start Menu shortcuts, login auto-start and the Settings > Apps entry.
+// Your data and backups stay. Opening Liberty.exe again installs it again.
 func UninstallShortcuts() error {
 	_ = SetAutoStart(false, "")
-	home, _ := os.UserHomeDir()
-	appData := os.Getenv("APPDATA")
-	if appData == "" {
-		appData = filepath.Join(home, "AppData", "Roaming")
+	_ = UnregisterApp()
+	_ = os.Remove(filepath.Join(desktopDir(), "Liberty.lnk"))
+	_ = os.Remove(filepath.Join(startMenuDir(), "Liberty.lnk"))
+	if meta, ok := LoadInstallMeta(); ok {
+		meta.Installed = false
+		_ = SaveInstallMeta(meta)
 	}
-	_ = os.Remove(filepath.Join(home, "Desktop", "Liberty.lnk"))
-	_ = os.Remove(filepath.Join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Liberty.lnk"))
 	return nil
 }
 
