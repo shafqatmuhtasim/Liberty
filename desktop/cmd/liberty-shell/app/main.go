@@ -66,6 +66,10 @@ func main() {
 	}
 
 	serverURL := fmt.Sprintf("http://127.0.0.1:%d", *port)
+	remote := loadRemoteServer()
+	if remote.URL != "" {
+		serverURL = remote.URL
+	}
 
 	// Single-instance lock: if Liberty is already running, just open/focus the app window immediately.
 	mutexHandle, alreadyRunning, _ := winui.AcquireSingleInstance(singleInstanceMutex)
@@ -93,9 +97,20 @@ func main() {
 	ctx, cancel := context.WithCancel(sigCtx)
 	defer cancel()
 
-	// 1. Ensure Liberty local Node server is running (silently, zero console windows).
+	// 1. Ensure Liberty local Node server is running (silently, zero console windows),
+	// unless server.json points at a Liberty server elsewhere.
 	var serverCmd *exec.Cmd
-	if !isServerHealthy(serverURL) {
+	if remote.URL != "" {
+		if err := waitForHealth(ctx, serverURL, 25*time.Second); err != nil {
+			logger.Printf("remote server unreachable: %v", err)
+			winui.ShowErrorDialog(
+				"Liberty can't reach your server",
+				fmt.Sprintf("Liberty is set to use your server at:\n%s\n\nIt didn't answer. Check that Tailscale is on and connected, then open Liberty again.\n\nTo run Liberty on this PC instead, delete:\n%s", serverURL, remoteServerPath()),
+			)
+			os.Exit(1)
+		}
+		logger.Printf("using remote server at %s", serverURL)
+	} else if !isServerHealthy(serverURL) {
 		var startErr error
 		serverCmd, startErr = startHiddenServer(rootDir, *port, filepath.Join(logDir, "server.log"), logger)
 		if startErr != nil {
@@ -148,6 +163,9 @@ func main() {
 	// 4. Run the desktop daemon (uplink + guard replica + coding agent spool) AND Windows System Tray + Alt+Space in-process.
 	deviceID := "pc-windows"
 	token := os.Getenv("LIBERTY_TOKEN")
+	if remote.Token != "" {
+		token = remote.Token
+	}
 	up := uplink.NewHTTPClient(serverURL, deviceID, token)
 	up.Logf = logger.Printf
 	defer up.Close()
