@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly backup: the database plus settings, encrypted with age to a key that lives only on your PC.
+# Nightly backup: the database plus settings and notification keys, encrypted with age to a key that lives only on your PC.
 # Keeps the newest 14 on the server; Liberty.exe downloads each one to the PC as well.
 set -euo pipefail
 set -a; . /etc/liberty/liberty.env; set +a
@@ -13,7 +13,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 pg_dump --format=custom --file="$work/liberty.dump" "$DATABASE_URL"
-cp "$LIBERTY_SETTINGS_PATH" "$work/settings.json" 2>/dev/null || true
+# settings.json, plus push.json (notification keys and devices) beside it.
+cp "$(dirname "$LIBERTY_SETTINGS_PATH")"/*.json "$work/" 2>/dev/null || true
 tar -C "$work" -cf - . | age -R "$recipient" > "$dir/.liberty-$stamp.part"
 mv "$dir/.liberty-$stamp.part" "$dir/liberty-$stamp.tar.age"
 
