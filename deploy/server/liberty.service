@@ -1,0 +1,21 @@
+[Unit]
+Description=Liberty server
+After=network-online.target postgresql.service tailscaled.service
+Wants=network-online.target postgresql.service
+
+[Service]
+User=liberty
+Group=liberty
+WorkingDirectory=/home/liberty/app/current
+EnvironmentFile=/etc/liberty/liberty.env
+ExecStart=/usr/bin/node apps/server/node_modules/tsx/dist/cli.mjs apps/server/src/index.ts
+Restart=always
+RestartSec=5
+# Node, Postgres and agy share 2 GB; keep Node from crowding the others out.
+Environment=NODE_OPTIONS=--max-old-space-size=640
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
