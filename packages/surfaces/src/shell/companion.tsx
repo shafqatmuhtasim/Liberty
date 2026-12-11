@@ -1,6 +1,6 @@
 import { useChat, useItem, useLiberty, useLockdownStatus } from "@liberty/client";
 import type { ActiveStep, ChatChannel, ViewContext } from "@liberty/client";
-import { Button, ChipButton, Composer, Drawer, EyeIcon, IconButton, Message, RefreshIcon, Segmented, ShieldAlertIcon, SidebarIcon, SlidersIcon, Thought, Tooltip, TrashIcon, cn, toast, trackPointer, useSheet } from "@liberty/ds";
+import { Button, ChipButton, Composer, Drawer, EyeIcon, EyeOffIcon, IconButton, Message, RefreshIcon, Segmented, ShieldAlertIcon, SidebarIcon, SlidersIcon, Thought, Tooltip, TrashIcon, cn, toast, trackPointer, useSheet } from "@liberty/ds";
 import type { ThoughtStep } from "@liberty/ds";
 import type { LedgerId, LedgerMessage, Outcome, SpaceId, StreamRef, TurnEvent } from "@liberty/domain";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -19,6 +19,40 @@ const streamKey = (stream: StreamRef): string =>
   stream.stream === "companion" ? "companion" : stream.stream === "space" ? `space:${stream.spaceId}` : `thread:${stream.threadId}`;
 
 const sameStream = (a: StreamRef | null, b: StreamRef): boolean => a !== null && streamKey(a) === streamKey(b);
+
+/** Where each stream's hide point is kept, on this device. */
+const HIDDEN_KEY = "liberty.chat.hiddenBefore";
+
+function readHidden(): Readonly<Record<string, string>> {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(HIDDEN_KEY) ?? "{}");
+    return raw !== null && typeof raw === "object" ? (raw as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Hiding the chat history only tidies this panel: messages up to the moment you hid them stay out of view,
+ * while Liber still reads the whole conversation. New messages show as usual. Kept per stream, on this device.
+ */
+function useHiddenHistory(key: string): readonly [string | null, (at: string | null) => void] {
+  const [hidden, setHidden] = useState(readHidden);
+  const set = (at: string | null) => {
+    setHidden((prev) => {
+      const next = { ...prev };
+      if (at === null) delete next[key];
+      else next[key] = at;
+      try {
+        window.localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+      } catch {
+        // Private mode or full storage: hiding still works until the page reloads.
+      }
+      return next;
+    });
+  };
+  return [hidden[key] ?? null, set];
+}
 
 /** Liber's own reasoning, streamed as one step that keeps its id while the latest line of thought replaces its detail. */
 const isReasoning = (step: Pick<ActiveStep, "id" | "source">): boolean => step.id === "reasoning" || step.id === "thinking" || step.source === "reasoning";
@@ -425,6 +459,16 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
 
   // Each stream's history loads once, the first time it is opened.
   const key = streamKey(stream);
+  const [hiddenBefore, setHiddenBefore] = useHiddenHistory(key);
+  // Instants are ISO strings, so they sort as text.
+  const visible = hiddenBefore === null ? messages : messages.filter((message) => message.at > hiddenBefore);
+  const hiddenCount = messages.length - visible.length;
+  const hideHistory = () => {
+    const latest = messages.at(-1);
+    if (!latest) return;
+    setHiddenBefore(latest.at);
+    toast("Chat history hidden. Liber still remembers it.");
+  };
   useEffect(() => {
     if (loaded.current.has(key)) return;
     loaded.current.add(key);
@@ -488,6 +532,18 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
                   Clean reset
                 </Button>
               ) : null}
+              {messages.length > 0 ? (
+                <Tooltip label={hiddenCount > 0 ? "Show chat history" : "Hide chat history"}>
+                  <IconButton
+                    label={hiddenCount > 0 ? "Show chat history" : "Hide chat history"}
+                    icon={hiddenCount > 0 ? <EyeIcon /> : <EyeOffIcon />}
+                    onClick={() => {
+                      if (hiddenCount > 0) setHiddenBefore(null);
+                      else hideHistory();
+                    }}
+                  />
+                </Tooltip>
+              ) : null}
               <Tooltip label="Liber settings" shortcut="Ctrl ,">
                 <IconButton label="Liber settings" icon={<SlidersIcon />}
                   onClick={() => {
@@ -541,14 +597,28 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
               External content is in this chat. Liber will ask before making changes.
             </p>
           ) : null}
-          {messages.length === 0 && !activeTurn.running ? (
+          {hiddenCount > 0 ? (
+            <div className="arrive flex items-center justify-between gap-3">
+              <p className="text-caption text-pretty text-ink-3">
+                {hiddenCount === 1 ? "1 earlier message hidden." : `${String(hiddenCount)} earlier messages hidden.`} Liber still remembers them.
+              </p>
+              <ChipButton
+                onClick={() => {
+                  setHiddenBefore(null);
+                }}
+              >
+                Show
+              </ChipButton>
+            </div>
+          ) : null}
+          {visible.length === 0 && !activeTurn.running ? (
             <EmptyChat
               onAsk={(text) => {
                 void turns.send(text, "typed");
               }}
             />
           ) : null}
-          {messages.map((message) => {
+          {visible.map((message) => {
             const attached = turns.messageOutcomes.get(message.id);
             return (
               <MessageRow
