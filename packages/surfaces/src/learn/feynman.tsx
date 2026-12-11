@@ -42,8 +42,8 @@ function Editor({ model, subskill, note }: EditorProps) {
   const save = () => {
     const last = latest.current;
     if (!last.dirty) return;
-    if (last.note) void last.commit(`Saved your note on ${name}`, edit(last.note, {}, last.draft));
-    else void last.commit(`Wrote a Feynman note on ${name}`, create("note", null, { title: feynmanTitle(trackId, subskill) }, last.draft));
+    if (last.note) void last.commit(`Saved note on ${name}`, edit(last.note, {}, last.draft));
+    else void last.commit(`Saved note on ${name}`, create("note", null, { title: feynmanTitle(trackId, subskill) }, last.draft));
     last.dirty = false;
     setSent(last.draft);
   };
@@ -54,8 +54,8 @@ function Editor({ model, subskill, note }: EditorProps) {
     return () => {
       const last = draftRef.current;
       if (!last.dirty) return;
-      if (last.note) void last.commit(`Saved your note on ${name}`, edit(last.note, {}, last.draft));
-      else void last.commit(`Wrote a Feynman note on ${name}`, create("note", null, { title: feynmanTitle(trackId, subskill) }, last.draft));
+      if (last.note) void last.commit(`Saved note on ${name}`, edit(last.note, {}, last.draft));
+      else void last.commit(`Saved note on ${name}`, create("note", null, { title: feynmanTitle(trackId, subskill) }, last.draft));
     };
   }, [name, trackId, subskill]);
 
@@ -124,14 +124,14 @@ function Editor({ model, subskill, note }: EditorProps) {
         <span className="flex-1" />
         {note ? (
           <IconButton
-            label={`Archive the note on ${name}`}
+            label={`Archive note on ${name}`}
             icon={<ArchiveIcon />}
             onClick={() => {
               latest.current.dirty = false;
               setDraft("");
               setSent(null);
               setView("write");
-              void commit(`Archived your note on ${name}`, archive(note));
+              void commit(`Archived note on ${name}`, archive(note));
             }}
           />
         ) : null}
@@ -153,13 +153,13 @@ export function FeynmanDrawer({ model, subskill, defaultOpen = false }: FeynmanD
   const [open, setOpen] = useState(defaultOpen);
   const words = note ? wordCount(note.body) : 0;
   return (
-    <section aria-label="My Feynman note" className="flex flex-col">
+    <section aria-label="Feynman note" className="flex flex-col">
       <div className="flex min-h-10 items-center gap-2.5">
-        <h3 className="text-section text-ink">My Feynman note</h3>
+        <h3 className="text-section text-ink">Feynman note</h3>
         <span className="text-label text-ink-3 tabular-nums">{note ? plural(words, "word") : "Not written"}</span>
         <span className="flex-1" />
         <IconButton
-          label={open ? "Close the note" : "Open the note"}
+          label={open ? "Hide note" : "Show note"}
           aria-expanded={open}
           icon={
             <span className={cn("inline-grid transition-[rotate] duration-hover ease-out", open && "rotate-180")}>

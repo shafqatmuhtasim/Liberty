@@ -106,7 +106,7 @@ function HabitAdd() {
         const title = text.trim();
         if (!title) return;
         setText("");
-        void commit(`New habit: ${title}`, create("habit", null, { title, direction: "build", perWeek: 7 }));
+        void commit(`Added “${title}”`, create("habit", null, { title, direction: "build", perWeek: 7 }));
       }}
     >
       <Field

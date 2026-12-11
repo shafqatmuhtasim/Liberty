@@ -51,7 +51,7 @@ function MoreFilters({ signals, spaces, lens, onLens }: { signals: readonly Sign
   const on = lens.source !== null || lens.space !== null;
   return (
     <Popover label="Filter by connector or Space" size="sm" align="end" trigger={<IconButton label="Filter by connector or Space" pressed={on} icon={<FilterIcon />} />}>
-      <Popover.Header title="Filter" meta={on ? "1 or more on" : "Everything"} />
+      <Popover.Header title="Filter" meta={on ? "Filtered" : "All"} />
       <div className="flex flex-col gap-0.5 px-1.5 pb-2">
         <FilterHead>Connectors</FilterHead>
         {sources.map((name) => {
@@ -154,7 +154,7 @@ function SignalRow({
         <Dot variant={urgency.dot} />
         <SourceIcon size={14} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}</span>
-        {signal.event ? <CalendarIcon size={14} label="Has a calendar time" /> : null}
+        {signal.event ? <CalendarIcon size={14} label="Has calendar time" /> : null}
         <span className="shrink-0">{urgency.label}</span>
       </span>
       <span className="min-w-0 truncate text-body-sm text-ink">
@@ -247,10 +247,10 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
             <span className="inline-grid shrink-0">
               <ShieldAlertIcon size={14} />
             </span>
-            External content · links off · private until you pull it in
+            External content · links disabled · private until pulled in
           </p>
           <div className="px-5.5 pt-4.5 pb-5.5 max-sheet:px-4">
-            {signal.summary ? <InertText text={signal.summary} source="Summary" variant="plain" /> : <p className="text-label text-ink-3">Sync to load the content.</p>}
+            {signal.summary ? <InertText text={signal.summary} source="Summary" variant="plain" /> : <p className="text-label text-ink-3">Sync to load content.</p>}
           </div>
         </div>
 
@@ -434,7 +434,7 @@ export function Triage({ signals, onFocus, footer }: { signals: readonly Signal[
             ))}
           </ul>
         ) : signals.length === 0 ? (
-          <Empty icon={<InboxIcon />} title="Inbox is clear" line="Nothing waiting on you." />
+          <Empty icon={<InboxIcon />} title="Inbox is clear" line="Nothing waiting." />
         ) : (
           <Empty icon={<FilterIcon />} title="No matches" line="Try another filter or search.">
             <Button
@@ -464,8 +464,8 @@ export function Triage({ signals, onFocus, footer }: { signals: readonly Signal[
           <div className="grid min-h-full place-items-center px-6">
             <Empty
               icon={<InboxIcon />}
-              title={signals.length === 0 ? "Inbox is clear" : "Pick a signal"}
-              line={signals.length === 0 ? "Nothing waiting on you." : "Choose one from the queue, or press J."}
+              title={signals.length === 0 ? "Inbox is clear" : "Select a signal"}
+              line={signals.length === 0 ? "Nothing waiting." : "Select one from the queue, or press J."}
             />
           </div>
         )}

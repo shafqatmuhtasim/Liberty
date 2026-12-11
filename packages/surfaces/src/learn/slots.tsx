@@ -53,7 +53,7 @@ export function SlotStrip({ model, tracks, slots, attempts, onFocus }: SlotStrip
                   <span className="min-w-0 flex-1 truncate text-label text-ink-3">Open</span>
                   {model.slot === null ? (
                     <Button variant="secondary" size="xs" onClick={activate}>
-                      Activate this track
+                      Activate track
                     </Button>
                   ) : null}
                 </div>

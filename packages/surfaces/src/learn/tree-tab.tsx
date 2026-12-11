@@ -374,7 +374,7 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
           Fit
         </Button>
         <Button variant="ghost" size="xs" onClick={actualSize}>
-          Reset 100%
+          100%
         </Button>
       </div>
 
@@ -421,7 +421,7 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
         <div className="flex flex-col gap-2 px-5 pt-5 pb-4.5">
           <h2 className="text-subhead text-ink">Select a node</h2>
           <p className="text-label text-pretty text-ink-3">
-            Click a node to inspect prerequisites and refresh credit. Double-click to practice.
+            Select a node to inspect prerequisites and refresh credit. Double-click to practice.
           </p>
         </div>
         <InspectorSection title="Summary" count={model.graph.subskills.length}>

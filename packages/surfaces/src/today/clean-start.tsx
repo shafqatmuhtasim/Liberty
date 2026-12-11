@@ -14,11 +14,11 @@ const STARTERS: readonly Starter[] = [
     ask: "I'm starting fresh in Liberty. Ask me what I'm building, then set up my first Spaces with their opening tasks and pin today's three priorities.",
   },
   {
-    label: "Build a learning track for something I want to master",
+    label: "Build a learning track for a new skill",
     ask: "Help me pick something I want to master, then architect a full skill graph for it, create the track, slot it, and start a diagnostic drill.",
   },
   {
-    label: "Brain-dump everything on my mind into tasks",
+    label: "Turn a brain-dump into tasks",
     ask: "I want to brain-dump everything on my mind. Let me ramble, then turn it into tasks sorted into Spaces, and suggest today's three priorities.",
   },
 ];
@@ -68,7 +68,7 @@ export function CleanStart() {
     <StartGrid>
       <LiberStart
         title="What are you building?"
-        line="Tell Liber in plain words. It sets up your Spaces, tasks, priorities and learning tracks with you."
+        line="Tell Liber what you’re working on to set up Spaces, tasks, priorities, and learning tracks."
         label="Tell Liber what you’re building"
         placeholder="A thesis, a startup, getting fit…"
         frame={frame}

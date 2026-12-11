@@ -54,7 +54,7 @@ const STARTERS: readonly Starter[] = [
     ask: "I want to turn a book or course I'm working through into a skill track. Ask me which one, then map its ideas into subskills with weighted prerequisites, create the track and slot it.",
   },
   {
-    label: "Get me ready for an exam or interview",
+    label: "Prepare for an exam or interview",
     ask: "I have an exam or interview coming up. Ask me what it covers and when, then build a skill track for it, slot it, and start a diagnostic drill to find my gaps.",
   },
 ];
@@ -79,14 +79,14 @@ function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreate
         <StartGrid>
           <LiberStart
             title="What do you want to master?"
-            line="Name a skill. Liber maps it into linked subskills, slots the track and starts a diagnostic drill to find where you stand."
+            line="Name a skill. Liber maps its subskills, activates the track, and starts a diagnostic drill."
             label="What you want to master"
             placeholder="Rust lifetimes, music theory, negotiation…"
             frame={masterPrompt}
             starters={STARTERS}
           />
           <StartAside label="Start by hand">
-            <StartCard title="Create a track yourself">
+            <StartCard title="Create a track">
               <div>
                 <NewTrack slots={slots} variant="secondary" align="start" onCreated={onCreated} />
               </div>

@@ -85,7 +85,7 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
         </div>
       ) : (
         <div className="px-6 py-5.5">
-          <Prose text={body.brief} empty={<p className="text-body text-pretty text-ink-3">No brief yet. What is {space.fields.name} for, and what does done look like?</p>} />
+          <Prose text={body.brief} empty={<p className="text-body text-pretty text-ink-3">No brief yet. Describe what {space.fields.name} is for and what done looks like.</p>} />
         </div>
       )}
     </Panel>
@@ -105,7 +105,7 @@ function SignalLine({ signal }: { signal: Signal }) {
         {signal.subject ? (
           <InertText variant="line" text={signal.subject} source={`Subject, from ${source.name}`} className="text-body-sm text-ink" />
         ) : (
-          <span className="block text-body-sm text-ink-3">Words not on this device yet</span>
+          <span className="block text-body-sm text-ink-3">Content not synced yet</span>
         )}
         <span className="mt-0.5 flex items-center gap-1.75 text-caption text-ink-3">
           <Dot variant={urgency.dot} />
@@ -177,7 +177,7 @@ export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: 
                   <li key={decision.id} className="flex items-start gap-3 border-t border-line px-4.5 py-3 first:border-t-0">
                     <span className="min-w-0 flex-1">
                       <span className="block text-body-sm text-pretty text-ink">{decision.fields.title}</span>
-                      <span className="mt-0.5 line-clamp-1 text-label text-ink-3">{decision.fields.choice ? `Chose ${decision.fields.choice}` : "No direction yet"}</span>
+                      <span className="mt-0.5 line-clamp-1 text-label text-ink-3">{decision.fields.choice ? `Chose ${decision.fields.choice}` : "Undecided"}</span>
                     </span>
                     <Tag tone={look.tone}>{look.label}</Tag>
                   </li>
@@ -197,7 +197,7 @@ export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: 
               ))}
             </ul>
           ) : (
-            <PanelEmpty>Nothing routed here.</PanelEmpty>
+            <PanelEmpty>No signals yet.</PanelEmpty>
           )}
         </Panel>
       </div>

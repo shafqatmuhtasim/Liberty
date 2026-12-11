@@ -26,8 +26,8 @@ function BlockCard({ title, children }: { title: string; children: ReactNode }) 
 function BlockView({ block }: { block: AnyBlock }) {
   if (block.type === "unverified") {
     return (
-      <BlockCard title="Something I couldn’t check">
-        <p className="text-caption text-ink-3">{block.reason}. It is shown as plain words and does nothing.</p>
+      <BlockCard title="Unverified block">
+        <p className="text-caption text-ink-3">{block.reason}. Shown as plain text.</p>
         <p className="mt-2 line-clamp-4 border-t border-line pt-2 text-caption wrap-break-word text-ink-2">{block.raw}</p>
       </BlockCard>
     );
@@ -73,7 +73,7 @@ function editWords(edit: TighteningEdit): string {
     case "schedule.add":
       return `Lock on a schedule, ${edit.schedule.from} to ${edit.schedule.to}`;
     case "gauntlet.tighten":
-      return "Make the way out harder";
+      return "Tighten exit gauntlet";
   }
 }
 
@@ -122,11 +122,11 @@ function ConfirmPart({ part }: { readonly part: Extract<ReplyPart, { part: "conf
       }
     } catch {
       setState("open");
-      toast("That didn’t reach the server. Try again.");
+      toast("Couldn’t reach the server. Try again.");
     }
   };
   return (
-    <BlockCard title="Liber drafted this for you">
+    <BlockCard title="Confirm action">
       <ul className="flex flex-col gap-1 text-body-sm">
         {intentWords(part.intent).map((line) => (
           <li key={line}>{line}</li>
@@ -135,7 +135,7 @@ function ConfirmPart({ part }: { readonly part: Extract<ReplyPart, { part: "conf
       {state === "done" || state === "declined" ? (
         <p className="mt-3 flex items-center gap-1.5 text-label text-ink-3">
           {state === "done" ? <CheckCircleIcon size={14} /> : null}
-          {state === "done" ? "Confirmed" : "Left alone"}
+          {state === "done" ? "Confirmed" : "Skipped"}
         </p>
       ) : (
         <div className="mt-3 flex items-center gap-2">

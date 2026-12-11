@@ -9,10 +9,10 @@ import { intoSlot } from "./model";
 
 /** The starter shape: two foundations feed the core idea, and the core feeds using it for real. */
 const STARTER: readonly { readonly role: string; readonly placeholder: string }[] = [
-  { role: "Foundation 1", placeholder: "e.g. Stack traces" },
-  { role: "Foundation 2", placeholder: "e.g. Ownership" },
-  { role: "Core idea", placeholder: "e.g. Lifetimes" },
-  { role: "Applied", placeholder: "e.g. Safe APIs" },
+  { role: "Foundation 1", placeholder: "Stack traces" },
+  { role: "Foundation 2", placeholder: "Ownership" },
+  { role: "Core idea", placeholder: "Lifetimes" },
+  { role: "Applied", placeholder: "Safe APIs" },
 ];
 
 const EDGES: readonly { readonly from: number; readonly to: number; readonly encompass: number }[] = [
@@ -96,7 +96,7 @@ export function NewTrack({ slots, variant = "secondary", align = "end", onCreate
           if (!isSkillGraph(graph)) return;
           const op = create("skill_track", null, { goal: aim, graph, phase: "diagnosing" });
           const claim = slots ? claimSlot(slots, op.id) : intoSlot(undefined, op.id, "first");
-          if (claim === "full") void commit(`Started ${aim}, parked until a slot frees`, op);
+          if (claim === "full") void commit(`Created ${aim} (parked)`, op);
           else void commit(`Started ${aim}`, op, claim);
           onCreated(op.id);
           close();
@@ -104,7 +104,7 @@ export function NewTrack({ slots, variant = "secondary", align = "end", onCreate
       >
         <Field
           label="Goal"
-          placeholder="e.g. Rust systems programming"
+          placeholder="Rust systems programming"
           autoComplete="off"
           maxLength={80}
           value={goal}
@@ -140,7 +140,7 @@ export function NewTrack({ slots, variant = "secondary", align = "end", onCreate
       </form>
       <div className="mt-1.5 border-t border-line px-1.5 pt-2.5 pb-1">
         <Button variant="ghost" size="sm" icon={<SparkIcon />} onClick={architect}>
-          {aim ? "Have Liber build the full graph" : "Ask Liber to suggest a track"}
+          {aim ? "Build full graph with Liber" : "Suggest a track with Liber"}
         </Button>
       </div>
     </Popover>

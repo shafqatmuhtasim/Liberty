@@ -160,7 +160,7 @@ export function Spotlight() {
       heading: "Actions",
       items: [
         {
-          label: "Let Liber get to know you",
+          label: "Get to know me",
           keywords: ["interview", "about me", "profile", "memory", "onboarding", "talk", "yap"],
           onSelect: () => {
             ask(GET_TO_KNOW_ME);
@@ -192,7 +192,7 @@ export function Spotlight() {
   return (
     <CommandBar
       label="Search Liberty"
-      placeholder="Jump to a room, space, or add a task"
+      placeholder="Search rooms, Spaces, or add a task…"
       emptyText="No matches."
       groups={groups}
       open={spotlight}

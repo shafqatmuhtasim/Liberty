@@ -72,8 +72,8 @@ function Gate({ model }: { model: TrackModel }) {
           <Condition key={condition.id} condition={condition} />
         ))}
       </ul>
-      <p className="border-t border-line bg-sunken px-4.5 py-2 text-caption text-ink-3">Honours · optional</p>
-      <ul aria-label="Honours" className="flex flex-col border-t border-line">
+      <p className="border-t border-line bg-sunken px-4.5 py-2 text-caption text-ink-3">Honors · optional</p>
+      <ul aria-label="Honors" className="flex flex-col border-t border-line">
         {honours.map((condition) => (
           <Condition key={condition.id} condition={condition} />
         ))}
@@ -121,7 +121,7 @@ function DefenseLogger({ model, challenge, onDone }: { model: TrackModel; challe
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-body-sm text-ink">Log a defense{challenge ? `: ${challenge.fields.title.slice(proofPrefix(model.track.fields.goal).length)}` : ""}</p>
-          <p className="mt-0.5 text-caption text-ink-3">An unaided pass on the final opens the gate.</p>
+          <p className="mt-0.5 text-caption text-ink-3">Pass the final unaided to open the gate.</p>
         </div>
         <IconButton label="Close" icon={<XIcon />} onClick={onDone} />
       </div>
@@ -235,7 +235,7 @@ function AddChallenge({ model }: { model: TrackModel }) {
         setTitle("");
         setBrief("");
         void commit(
-          `Capstone: ${called}`,
+          `Added “${called}”`,
           create("task", null, { title: `${proofPrefix(model.track.fields.goal)}${called}`, state: "todo", size: "normal", due: null, parent: null }, brief.trim()),
         );
       }}

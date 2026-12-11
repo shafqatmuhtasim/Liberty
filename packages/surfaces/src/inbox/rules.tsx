@@ -24,7 +24,7 @@ const MATCH: Readonly<Record<MatchType, { readonly label: string; readonly place
   sender_client: { label: "Client sender", placeholder: "client, @acme.com", words: (value) => `Client sender · ${list(value)}` },
   keyword: { label: "Keyword", placeholder: "bug, outage, refund", words: (value) => `Says ${list(value)}` },
   tag: { label: "Tag", placeholder: "digest, changelog", words: (value) => `Tagged ${list(value)}` },
-  awaiting_me: { label: "Awaiting me", placeholder: "reply needed", words: () => "Waiting on my reply" },
+  awaiting_me: { label: "Awaiting me", placeholder: "reply needed", words: () => "Awaiting reply" },
   deadline_hours: { label: "Deadline within hours", placeholder: "12", words: (value) => `Due within ${value.trim() || "?"}h` },
 };
 
@@ -147,7 +147,7 @@ function NewRule({ onAdd, onCancel }: { onAdd: (rule: InboxRuleEntry) => void; o
             <p className="min-w-0 flex-1 text-label text-ink-3">
               {name.trim() ? (
                 <>
-                  <span className="text-ink-2">{name.trim()}</span> · {MATCH[matchType].words(value)} → {URGENCY[urgency].label}
+                  <span className="text-ink-2">{name.trim()}</span> · {MATCH[matchType].words(value)} · {URGENCY[urgency].label}
                 </>
               ) : (
                 "Enter a name and match condition."
@@ -210,7 +210,7 @@ export function RulesTab({
         const updated = rescored?.updated ?? 0;
         if (updated > 0) void refreshSystemStatus();
         toast(
-          updated > 0 ? `${done} · re-scored ${String(updated)} ${updated === 1 ? "card" : "cards"}` : done,
+          updated > 0 ? `${done} · rescored ${String(updated)} ${updated === 1 ? "card" : "cards"}` : done,
           undo
             ? {
                 action: {
@@ -302,7 +302,7 @@ export function RulesTab({
         <span className="inline-grid shrink-0">
           <ShieldIcon size={14} />
         </span>
-        Rules re-score live and incoming cards deterministically on metadata only.
+        Rules sort cards using metadata only.
       </p>
     </div>
   );

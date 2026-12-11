@@ -114,7 +114,7 @@ export function PeoplePanel({ space, people }: { space: Space; people: readonly 
           ))}
         </ul>
       ) : (
-        <PanelEmpty>No one yet.</PanelEmpty>
+        <PanelEmpty>No people yet.</PanelEmpty>
       )}
     </Panel>
   );
@@ -156,7 +156,7 @@ function LinkRow({ link }: { link: Curiosity }) {
                 toast("Link copied");
               })
               .catch(() => {
-                toast("Couldn’t reach the clipboard.");
+                toast("Couldn’t copy link.");
               });
           }}
         />
@@ -217,7 +217,7 @@ function AddLink({ space }: { space: Space }) {
           Add
         </Button>
       </div>
-      {bad ? <p className="text-caption text-attention-text">Only web links open from here.</p> : null}
+      {bad ? <p className="text-caption text-attention-text">Enter a valid web URL.</p> : null}
     </form>
   );
 }

@@ -13,8 +13,8 @@ const RELOAD_AFTER_MS = 900;
 
 /** The two rooms that keep a picture across the top. The workbenches stay plain. */
 const SCENIC: readonly { readonly room: RailRoom; readonly line: string }[] = [
-  { room: "today", line: "The banner over your day." },
-  { room: "lockdown", line: "The night behind a focus session." },
+  { room: "today", line: "Header image for Today." },
+  { room: "lockdown", line: "Backdrop during focus sessions." },
 ];
 
 const SHORTCUTS: readonly { readonly keys: readonly string[]; readonly words: string; readonly where?: string }[] = [
@@ -77,12 +77,12 @@ function DesktopRow() {
   const enforcing = lockdown?.enforcing === true;
   const title = connected ? "Liberty.exe connected" : "Local timer mode";
   const line = !system
-    ? "Checking the desktop app."
+    ? "Checking desktop app…"
     : connected
       ? enforcing
-        ? "Real OS blocking is on. Apps and sites in a lock are blocked by Windows."
-        : "Locks are timed. Choose Enable Real OS Lockdown (Admin) in the tray for hard OS blocking."
-      : "Locks are timed only. Launch Liberty.exe and choose Enable Real OS Lockdown (Admin) in the tray for hard OS blocking.";
+        ? "OS blocking is on. Blocked apps and sites are enforced by Windows."
+        : "Locks are timed only. Select Enable Real OS Lockdown (Admin) in the system tray for OS-level blocking."
+      : "Locks are timed only. Open Liberty.exe and select Enable Real OS Lockdown (Admin) in the system tray for OS-level blocking.";
   return (
     <SettingRow
       title={title}
@@ -98,13 +98,13 @@ function DesktopRow() {
 }
 
 const PUSH_LINE = {
-  checking: "Checking this device.",
-  on: "Your morning brief and evening review arrive here, even when Liberty is closed.",
-  off: "Get your morning brief and evening review here, even when Liberty is closed.",
-  denied: "Blocked for Liberty in this browser. Allow notifications in its site settings, then come back.",
-  unsupported: "This browser can’t receive them. On iPhone, add Liberty to your Home Screen and open it from there.",
-  insecure: "Open Liberty from its private https address to turn these on.",
-  unavailable: "Open the installed Liberty app from your server to turn these on.",
+  checking: "Checking this device…",
+  on: "Morning briefs and evening reviews arrive here, even when Liberty is closed.",
+  off: "Receive morning briefs and evening reviews here, even when Liberty is closed.",
+  denied: "Blocked in this browser. Allow notifications in site settings, then reload.",
+  unsupported: "Not supported in this browser. On iPhone, add Liberty to your Home Screen first.",
+  insecure: "Open Liberty over HTTPS to enable notifications.",
+  unavailable: "Open the installed Liberty app from your server to enable notifications.",
 } as const;
 
 /** Phone and browser notifications for this device: a switch, and a test once it's on. */
@@ -132,7 +132,7 @@ function NotificationsRow() {
                   .catch(() => toast("Couldn’t reach the server."));
               }}
             >
-              Send a test
+              Send test
             </Button>
           ) : null}
           <Switch label="Notifications on this device" checked={status === "on"} disabled={!settable || busy} onCheckedChange={toggle} />
@@ -164,7 +164,7 @@ function ResetRow() {
   return (
     <SettingRow
       title="Reset workspace"
-      description="Deletes every Space, task, track, card, chat and lock record. This can’t be undone."
+      description="Deletes all Spaces, tasks, tracks, cards, chats, and lock records. This can’t be undone."
       control={
         confirming ? (
           <>
@@ -179,7 +179,7 @@ function ResetRow() {
               Cancel
             </Button>
             <Button variant="danger" size="sm" loading={busy} onClick={wipe}>
-              Confirm wipe
+              Reset workspace
             </Button>
           </>
         ) : (
@@ -203,7 +203,7 @@ export function WorkspaceTab() {
   const { sidebarCollapsed, setSidebarCollapsed, drawer, setDrawer, drawerWidth, setDrawerWidth } = useShell();
 
   return (
-    <SettingsPage title="Workspace" line="Scenery, layout, notifications, the desktop app and keyboard shortcuts.">
+    <SettingsPage title="Workspace" line="Scenery, layout, notifications, desktop app, and shortcuts.">
       <SettingsGroup title="Scenery">
         {SCENIC.map((each) => (
           <SceneryRow key={each.room} room={each.room} line={each.line} />
@@ -223,7 +223,7 @@ export function WorkspaceTab() {
         />
         <SettingRow
           title="Panel width"
-          description="Drag the panel's edge to resize. Double-click it to reset."
+          description="Drag the edge to resize, or double-click to reset."
           control={
             <>
               <span className="inline-flex items-baseline gap-1 text-label">

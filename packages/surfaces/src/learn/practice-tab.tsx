@@ -60,7 +60,7 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
             <span className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-caption text-accent-text tabular-nums" title={plural(refreshes, "free refresh", "free refreshes")}>
               <ZapIcon size={13} filled />
               {refreshes}
-              <span className="sr-only"> free refreshes</span>
+              <span className="sr-only">{refreshes === 1 ? " free refresh" : " free refreshes"}</span>
             </span>
           ) : null}
         </span>
@@ -82,8 +82,8 @@ function NextRep({ model, current, onPick }: { model: TrackModel; current: boole
     plan.why === "frontier"
       ? prereqs.length > 0
         ? `Ready after ${prereqs.map((each) => model.nameOf(each)).join(" and ")}.`
-        : "A root subskill. Start here."
-      : `Recall is down to ${percent(recall)}.`;
+        : "Root subskill. Start here."
+      : `Recall at ${percent(recall)}.`;
   return (
     <Tile selected={current} aria-current={current ? "true" : undefined} onClick={onPick}>
       <span className="flex flex-col gap-2.5 p-0.5">
@@ -230,7 +230,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
     phase.phase === "asking"
       ? phase.attempts === 0
         ? "Answer from memory, then grade your recall."
-        : "Start from the smallest case you are sure of."
+        : "Start from the smallest case you’re sure of."
       : phase.phase === "struggling"
         ? `${plural(phase.attempts, "miss", "misses")}. Narrow it down, or reveal (caps this rep at level 1).`
         : phase.phase === "passed"
@@ -315,7 +315,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
               <StatusMark state="done" />
               {GRADE_WORDS[receipt.grade]} logged
               <span className="font-regular text-ink-3 tabular-nums">
-                · Level {receipt.before} → {level} · recall {percent(recall)}
+                · Level {receipt.before} to {level} · recall {percent(recall)}
               </span>
             </p>
             {receipt.refreshed.length > 0 ? (
@@ -360,7 +360,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
             ask(`Critique my attempt at “${name}” specifically. Point out what is wrong, vague or missing and which edge cases I ignored, but don’t rewrite it for me.\n\nMy attempt:\n${text.trim()}`);
           }}
         >
-          Critique my answer
+          Critique answer
         </Button>
         {moves.includes("reveal") ? (
           <Button
@@ -441,7 +441,7 @@ function FlashRep({ model, subskill, onSelect }: RepProps) {
               setRevealed(!revealed);
             }}
           >
-            {revealed ? "Hide my note" : "Check my note"}
+            {revealed ? "Hide note" : "Show note"}
           </Button>
           {peeked ? <span className="text-caption text-attention-text">Opened before writing: logged as after reveal.</span> : null}
         </div>
@@ -519,7 +519,7 @@ export function PracticeTab({ model, subskill, onSelect }: PracticeTabProps) {
       {subskill ? (
         <Studio model={model} subskill={subskill} onSelect={onSelect} style={style} onStyle={setStyle} />
       ) : (
-        <p className="py-8 text-center text-label text-ink-3">Add subskills to this track to start practising.</p>
+        <p className="py-8 text-center text-label text-ink-3">Add subskills to this track to start practicing.</p>
       )}
     </div>
   );

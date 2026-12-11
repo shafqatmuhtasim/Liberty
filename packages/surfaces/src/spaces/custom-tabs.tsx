@@ -131,7 +131,7 @@ function ChecklistCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (do
                 checked={item.done}
                 onCheckedChange={(next) => {
                   setItems(
-                    next === true ? `Ticked “${item.text}”` : `Unticked “${item.text}”`,
+                    next === true ? `Checked “${item.text}”` : `Unchecked “${item.text}”`,
                     items.map((each) => (each.id === item.id ? { ...each, done: next === true } : each)),
                   );
                 }}
@@ -165,7 +165,7 @@ function ChecklistCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (do
       >
         <Field
           label={`Add to ${tab.label}`}
-          placeholder="Add a row"
+          placeholder="Add an item"
           autoComplete="off"
           value={text}
           onChange={(event) => {
@@ -221,7 +221,7 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
                             toast("Link copied");
                           })
                           .catch(() => {
-                            toast("Couldn’t reach the clipboard.");
+                            toast("Couldn’t copy link.");
                           });
                       }}
                     />
@@ -239,7 +239,7 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
                   icon={<TrashIcon />}
                   onClick={() => {
                     setItems(
-                      "Removed a link",
+                      "Removed link",
                       items.filter((each) => each.id !== item.id),
                     );
                   }}
@@ -258,7 +258,7 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
           if (!href) return;
           setUrl("");
           setNote("");
-          setItems(`Added ${domainOf(href) ?? "a link"}`, [...items, { id: localId(), text: note.trim() ? `${href}\n${note.trim()}` : href, done: false }]);
+          setItems(`Added ${domainOf(href) ?? "link"}`, [...items, { id: localId(), text: note.trim() ? `${href}\n${note.trim()}` : href, done: false }]);
         }}
       >
         <Field
@@ -274,7 +274,7 @@ function LinksCanvas({ tab, setItems }: { tab: CustomSpaceTab; setItems: (done: 
         />
         <Field
           label="Note"
-          placeholder="Why it matters"
+          placeholder="Note (optional)"
           autoComplete="off"
           value={note}
           onChange={(event) => {
@@ -322,7 +322,7 @@ export function CustomTabView({ tab, body, onRemoved }: CustomTabViewProps) {
     const called = naming?.trim();
     setNaming(null);
     if (!called || called === tab.label) return;
-    change(`Renamed the page to ${called}`, (current) => ({ ...current, label: called }));
+    change(`Renamed to ${called}`, (current) => ({ ...current, label: called }));
   };
 
   const bar = (tools: ReactNode = null) => (
@@ -366,7 +366,7 @@ export function CustomTabView({ tab, body, onRemoved }: CustomTabViewProps) {
             Rename
           </Button>
           <IconButton
-            label="Keep the name"
+            label="Cancel rename"
             icon={<XIcon />}
             onClick={() => {
               setNaming(null);
@@ -385,11 +385,11 @@ export function CustomTabView({ tab, body, onRemoved }: CustomTabViewProps) {
             return;
           }
           setConfirming(false);
-          body.write(`Removed the ${tab.label} page`, (current) => ({ ...current, customTabs: current.customTabs.filter((each) => each.id !== tab.id) }));
+          body.write(`Removed “${tab.label}”`, (current) => ({ ...current, customTabs: current.customTabs.filter((each) => each.id !== tab.id) }));
           onRemoved();
         }}
       >
-        {confirming ? "Remove for good" : "Remove"}
+        {confirming ? "Remove page" : "Remove"}
       </Button>
     </div>
   );

@@ -62,7 +62,7 @@ function ResourceRow({ link, filed, trackId }: { link: Curiosity; filed: boolean
                     toast("Link copied");
                   })
                   .catch(() => {
-                    toast("Couldn’t reach the clipboard.");
+                    toast("Couldn’t copy link.");
                   });
               }}
             />
@@ -115,7 +115,7 @@ function AddResource({ model }: { model: TrackModel }) {
       <div className="flex items-center gap-2">
         <Field
           label="Title"
-          placeholder="Paper, talk or chapter"
+          placeholder="Paper, talk, or chapter"
           autoComplete="off"
           value={title}
           onChange={(event) => {
@@ -127,7 +127,7 @@ function AddResource({ model }: { model: TrackModel }) {
           Add
         </Button>
       </div>
-      {bad ? <p className="text-caption text-attention-text">Only web links open from here.</p> : null}
+      {bad ? <p className="text-caption text-attention-text">Enter a valid web URL.</p> : null}
     </form>
   );
 }
@@ -166,7 +166,7 @@ export function Resources({ model }: { model: TrackModel }) {
             ))}
           </ul>
         ) : (
-          <PanelEmpty>Nothing filed yet. Reading alone never moves mastery; log a rep after you study.</PanelEmpty>
+          <PanelEmpty>No resources yet. Reading doesn’t update mastery—log a rep after studying.</PanelEmpty>
         )}
       </Panel>
       {loose.length > 0 ? (

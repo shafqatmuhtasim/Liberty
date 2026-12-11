@@ -34,13 +34,13 @@ export function SpaceLookPicker({
   const letter = spaceInitial(name) || "A";
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5">
-      <p className="text-caption text-ink-3">Mark</p>
-      <div role="radiogroup" aria-label="Mark" className="-ms-1 flex flex-wrap items-center gap-0.5">
+      <p className="text-caption text-ink-3">Icon</p>
+      <div role="radiogroup" aria-label="Icon" className="-ms-1 flex flex-wrap items-center gap-0.5">
         <IconButton
           role="radio"
           aria-checked={icon === null}
           pressed={icon === null}
-          label="First letter"
+          label="Initial"
           icon={<span className="text-label leading-none">{letter}</span>}
           onClick={() => {
             onIconChange(null);
@@ -60,8 +60,8 @@ export function SpaceLookPicker({
           />
         ))}
       </div>
-      <p className="text-caption text-ink-3">Colour</p>
-      <div role="radiogroup" aria-label="Colour" className="-ms-1 flex flex-wrap items-center gap-0.5">
+      <p className="text-caption text-ink-3">Color</p>
+      <div role="radiogroup" aria-label="Color" className="-ms-1 flex flex-wrap items-center gap-0.5">
         {SPACE_HUES.map((each) => (
           <IconButton
             key={each.hue}
@@ -118,7 +118,7 @@ export function SpaceCreator({
         event.preventDefault();
         if (!called) return;
         const op = create("space", null, { name: called, accentHue: hue, texture: "plain", icon, effect: null, layout: [] });
-        void commit(`Made ${called}`, op);
+        void commit(`Created ${called}`, op);
         setName("");
         setIcon(null);
         onCreated?.(op.id);
@@ -129,7 +129,7 @@ export function SpaceCreator({
         <Field
           ref={field}
           label="Space name"
-          placeholder="Name it, such as Thesis or Home"
+          placeholder="Thesis, Product, Home…"
           autoComplete="off"
           value={name}
           onChange={(event) => {

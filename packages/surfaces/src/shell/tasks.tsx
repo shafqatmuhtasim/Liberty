@@ -76,7 +76,7 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable
         {meta.length > 0 || outside ? (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.75 gap-y-0.5 text-caption text-ink-3">
             {meta.flatMap((piece, index) => (index === 0 ? [piece] : [<Sep key={`sep-${String(index)}`} />, piece]))}
-            {outside ? <Tag icon={<ShieldAlertIcon size={13} />}>From outside</Tag> : null}
+            {outside ? <Tag icon={<ShieldAlertIcon size={13} />}>External</Tag> : null}
           </p>
         ) : null}
       </div>
@@ -89,7 +89,7 @@ export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable
           pressed={micro}
           icon={<ClockIcon />}
           onClick={() => {
-            void commit(micro ? `“${title}” is a regular task again` : `“${title}” is in While you wait`, edit(task, { size: micro ? "normal" : "micro" }));
+            void commit(micro ? `Removed “${title}” from While you wait` : `Added “${title}” to While you wait`, edit(task, { size: micro ? "normal" : "micro" }));
           }}
         />
       ) : null}
@@ -132,7 +132,7 @@ export function TaskAdd({ spaceId, placeholder = "Add a task", sizable = false }
       />
       {sizable ? (
         <IconButton
-          label="Small task, for While you wait"
+          label="Small task (While you wait)"
           pressed={micro}
           icon={<ClockIcon />}
           onClick={() => {

@@ -12,7 +12,7 @@ const KNOWN_CONNECTORS = Object.keys(CONNECTOR_NAME);
 
 const AGENT_STATE: Readonly<Record<AgentPresence["state"], string>> = {
   working: "Working",
-  waiting: "Waiting on you",
+  waiting: "Needs input",
   idle: "Idle",
   done: "Done",
 };
@@ -103,7 +103,7 @@ function Connectors({ connectors }: { connectors: readonly ConnectorStatus[] }) 
           <Row
             key={id}
             name={CONNECTOR_NAME[id] ?? id}
-            note={synced ? `Synced ${synced}` : connector ? "Not synced yet" : "Not on this server"}
+            note={synced ? `Synced ${synced}` : connector ? "Not synced yet" : "Not installed"}
             end={
               connector ? (
                 connector.mode === "live" ? (
@@ -134,7 +134,7 @@ function Guard({ lockdown }: { lockdown: SystemStatus["lockdown"] }) {
     );
   }
   if (lockdown.mode === "simulate") return <Row lead={<Dot variant="accent" />} name="Simulated" note="Dev simulator. No local blocking." />;
-  return <Row lead={<Dot variant="attention" />} name="Guard offline" note={replica ? `Last seen ${replica}` : "Not connected yet."} />;
+  return <Row lead={<Dot variant="attention" />} name="Guard offline" note={replica ? `Last seen ${replica}` : "Not connected"} />;
 }
 
 function Shortcuts() {

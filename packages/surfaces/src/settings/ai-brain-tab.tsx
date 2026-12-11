@@ -17,7 +17,7 @@ const MODES: readonly (SelectOption & { readonly value: AiProviderMode; readonly
   { value: "agy_acp", label: "Antigravity ACP", line: "Local agy CLI bridge only." },
   { value: "anthropic", label: "Anthropic", line: "Claude API only." },
   { value: "gemini", label: "Google Gemini", line: "Google AI Studio only." },
-  { value: "openai_compatible", label: "OpenAI-compatible", line: "OpenAI, OpenRouter or local Ollama only." },
+  { value: "openai_compatible", label: "OpenAI-compatible", line: "OpenAI, OpenRouter, or Ollama only." },
   { value: "local", label: "Offline only", line: "Built-in rules. No external calls." },
 ];
 
@@ -153,7 +153,7 @@ function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; on
               ))}
             </ol>
           ) : (
-            <p className="mt-1 ps-4.25 text-label text-pretty text-ink-3">No model set up. Turn on Antigravity or add a key below.</p>
+            <p className="mt-1 ps-4.25 text-label text-pretty text-ink-3">No model configured. Enable Antigravity or add an API key below.</p>
           )}
         </div>
         <p aria-live="polite" className="flex shrink-0 items-baseline gap-1">
@@ -404,7 +404,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
   };
 
   return (
-    <SettingsPage title="Models" line="Where Liber thinks, in what order, and with which keys.">
+    <SettingsPage title="Models" line="Providers, fallback order, and API keys.">
       <SettingsGroup title="Status">
         <StatusRow
           settings={settings}
@@ -462,7 +462,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
             />
           }
         >
-          <FormField label="Model" hint="The models agy reports on this machine.">
+          <FormField label="Model" hint="Models reported by agy on this machine.">
             {({ id, describedBy }) => (
               <Select
                 id={id}
@@ -479,7 +479,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
               />
             )}
           </FormField>
-          <FormField label="Reasoning effort" hint="Higher thinks longer before answering, and costs more time.">
+          <FormField label="Reasoning effort" hint="Higher effort takes longer and thinks deeper.">
             {({ describedBy }) => (
               <div {...(describedBy ? { "aria-describedby": describedBy } : {})}>
                 <Segmented
@@ -494,9 +494,9 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
             )}
           </FormField>
           {!env.agyInstalled ? (
-            <p className="text-label text-pretty text-ink-2">agy isn't on the server. Install Antigravity there, then test again.</p>
+            <p className="text-label text-pretty text-ink-2">agy isn’t installed on the server. Install Antigravity, then test again.</p>
           ) : !env.agyAuthReady ? (
-            <p className="text-label text-pretty text-ink-2">Not signed in. Add a Google account under Google accounts below.</p>
+            <p className="text-label text-pretty text-ink-2">Not signed in. Add a Google account below.</p>
           ) : env.agyBin ? (
             <p className="truncate text-caption text-ink-3" title={env.agyBin}>
               {env.agyBin}
@@ -569,7 +569,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         <ProviderRow
           icon={<OpenAiLogo size={18} />}
           name="OpenAI-compatible"
-          summary={endpointHost ? `${endpointHost}${draft.openaiModel.trim() ? ` · ${draft.openaiModel.trim()}` : ""}` : "OpenAI, OpenRouter or Ollama"}
+          summary={endpointHost ? `${endpointHost}${draft.openaiModel.trim() ? ` · ${draft.openaiModel.trim()}` : ""}` : "OpenAI, OpenRouter, or Ollama"}
           status={draft.openaiUrl.trim() ? tag("plain", "Set") : tag("plain", "Not set")}
           live={inChain[3] === true}
           open={open === "openai"}

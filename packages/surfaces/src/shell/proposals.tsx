@@ -58,7 +58,7 @@ function LiveProposal({ proposal }: { proposal: Proposal }) {
     if (answer?.state === "dismissed") {
       const timer = dismissals.get(proposal.id);
       if (timer === undefined) {
-        toast("Already dismissed. Ask Liber again if you change your mind.");
+        toast("Already dismissed. Ask Liber again to recreate it.");
         return;
       }
       window.clearTimeout(timer);
@@ -68,7 +68,7 @@ function LiveProposal({ proposal }: { proposal: Proposal }) {
     }
     if (answer?.state === "added") {
       if (answer.commandId === null) {
-        toast("Still saving. Try Undo again in a moment.");
+        toast("Still saving. Try undoing in a moment.");
         return;
       }
       void undoCommand(store, answer.commandId).then((outcome) => {

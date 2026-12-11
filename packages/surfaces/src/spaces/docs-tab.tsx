@@ -79,7 +79,7 @@ function NewItem({ body, onDoc, onPage }: { body: SpaceBody; onDoc: (title: stri
         />
         <Field
           label="Name"
-          placeholder={kind === "doc" ? "Untitled doc" : kind === "checklist" ? "e.g. Launch checklist" : "e.g. References"}
+          placeholder={kind === "doc" ? "Untitled doc" : kind === "checklist" ? "Launch checklist" : "References"}
           autoComplete="off"
           maxLength={80}
           value={name}
@@ -179,7 +179,7 @@ function Library({
             ))}
           </>
         ) : null}
-        {docs.length === 0 && shownPages.length === 0 ? <p className="px-2.5 py-6 text-center text-label text-ink-3">{needle ? `Nothing mentions “${query.trim()}”.` : "No docs yet."}</p> : null}
+        {docs.length === 0 && shownPages.length === 0 ? <p className="px-2.5 py-6 text-center text-label text-ink-3">{needle ? `No results for “${query.trim()}”.` : "No docs yet."}</p> : null}
       </nav>
     </aside>
   );

@@ -101,7 +101,7 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
                 Chose <span className="text-ink-2">{choice}</span>
               </>
             ) : (
-              "No direction yet"
+              "Undecided"
             )}
           </p>
         </div>
@@ -172,7 +172,7 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
             >
               <Field
                 label={`Ruled out for ${title}`}
-                placeholder="Add options, comma-separated"
+                placeholder="Options ruled out, comma-separated"
                 autoComplete="off"
                 value={alternatives}
                 onChange={(event) => {
@@ -202,7 +202,7 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
               ) : null}
             </div>
             {rationale === null ? (
-              <Prose text={decision.body} empty={<p className="text-body-sm text-ink-3">None yet.</p>} compact />
+              <Prose text={decision.body} empty={<p className="text-body-sm text-ink-3">No rationale yet.</p>} compact />
             ) : (
               <div className="mt-1 flex flex-col gap-2">
                 <Textarea
@@ -276,7 +276,7 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
               label={`Archive ${title}`}
               icon={<ArchiveIcon />}
               onClick={() => {
-                void commit(`Archived ${title}`, archive(decision));
+                void commit(`Archived “${title}”`, archive(decision));
               }}
             />
           </div>

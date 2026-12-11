@@ -56,7 +56,7 @@ function Priorities() {
       ) : null}
       {free > 0 ? (
         <p className={cn("flex min-h-10 items-center gap-3 text-label text-ink-3", tasks.length > 0 && "mt-1 border-t border-line pt-1")}>
-          <span className="min-w-0 flex-1">{tasks.length === 0 ? "Nothing pinned yet. Pin up to three tasks from below." : `${String(free)} more ${free === 1 ? "slot" : "slots"} free.`}</span>
+          <span className="min-w-0 flex-1">{tasks.length === 0 ? "Pin up to three tasks from below." : `${String(free)} ${free === 1 ? "slot" : "slots"} open.`}</span>
           <Button
             variant="ghost"
             size="xs"

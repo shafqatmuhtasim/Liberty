@@ -83,7 +83,7 @@ function BoardCard({ task }: { task: Task }) {
             <p className="flex flex-wrap items-center gap-1.5">
               {due ? <Tag tone={due.carried ? "attention" : "plain"}>{due.words}</Tag> : null}
               {size === "micro" ? <Tag icon={<ClockIcon size={13} />}>Micro</Tag> : null}
-              {task.labels.title === "external" ? <Tag icon={<ShieldAlertIcon size={13} />}>From outside</Tag> : null}
+              {task.labels.title === "external" ? <Tag icon={<ShieldAlertIcon size={13} />}>External</Tag> : null}
             </p>
           ) : null}
           <div className="-mx-1 flex items-center gap-1 border-t border-line pt-2">
@@ -258,7 +258,7 @@ export function TasksTab({ space, tasks, release }: { space: Space; tasks: reado
 
   const clearDone = () => {
     const [first, ...rest] = done.map((task) => archive(task));
-    if (first) void commit(`Cleared ${plural(done.length, "done task")}`, first, ...rest);
+    if (first) void commit(`Cleared ${plural(done.length, "completed task")}`, first, ...rest);
   };
 
   return (

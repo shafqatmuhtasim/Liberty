@@ -129,7 +129,7 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
         <div className="border-t border-line px-5 py-4 max-sheet:px-3.5">
           <Textarea
             label="Notes"
-            placeholder="Optional reflection"
+            placeholder="Anything worth noting…"
             rows={2}
             autoGrow
             maxLength={600}
@@ -227,7 +227,7 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor={`${id}-wake`} className="text-caption text-ink-3">
-              Woke
+              Wake time
             </label>
             <Field
               id={`${id}-wake`}
@@ -365,7 +365,7 @@ function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSerie
           <span className="text-title-sm text-ink tabular-nums">{readout ? readout.value : loading ? "…" : "—"}</span>
           {readout ? <span className="text-caption text-ink-3">{readout.unit}</span> : null}
         </p>
-        <p className="mt-0.5 truncate text-caption text-ink-3 tabular-nums">{gauge?.words ?? (loading ? "Loading" : "No data yet")}</p>
+        <p className="mt-0.5 truncate text-caption text-ink-3 tabular-nums">{gauge?.words ?? (loading ? "Loading…" : "No data yet")}</p>
       </div>
       {points.length > 0 ? (
         <ol aria-label={`${spec.title}, last ${String(WEEK)} days`} className="grid h-14 w-36 shrink-0 grid-cols-7 items-end gap-1.25">
@@ -423,11 +423,11 @@ function BriefStrip({ brief }: { brief: DailyBrief }) {
       <Sep />
       <Figure value={String(brief.inbox.now)} words="in Now" />
       <Sep />
-      <Figure value={String(brief.learn.dueCount)} words="drill due" />
+      <Figure value={String(brief.learn.dueCount)} words={brief.learn.dueCount === 1 ? "drill due" : "drills due"} />
       <Sep />
       <Figure value={`${String(brief.habits.doneToday)}/${String(brief.habits.total)}`} words="habits" />
       <Sep />
-      <Figure value={String(lockdown.completed7d)} words="locks held this week" />
+      <Figure value={String(lockdown.completed7d)} words={lockdown.completed7d === 1 ? "lock held this week" : "locks held this week"} />
       {lockdown.brokenOut7d > 0 ? (
         <>
           <Sep />
@@ -456,7 +456,7 @@ function DailyBriefCard({ nonce }: { nonce: number }) {
       </SectionHead>
       <div className="flex flex-col gap-3">
         <p aria-live="polite" className={cn("max-w-180 text-body text-pretty", brief ? "text-ink" : "text-ink-3")}>
-          {brief ? brief.headline : loading ? "Loading brief…" : failed ? "Server offline. No brief right now." : "No brief yet."}
+          {brief ? brief.headline : loading ? "Loading brief…" : failed ? "Unable to load brief. Server is offline." : "No brief yet."}
         </p>
         {brief ? <BriefStrip brief={brief} /> : null}
       </div>

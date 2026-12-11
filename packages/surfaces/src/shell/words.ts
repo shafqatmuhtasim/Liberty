@@ -54,7 +54,7 @@ const fieldWords = (field: string) => field.replace(/_/g, " ");
 /** One short line for a field change: "state: todo → done". */
 export function changeWords(change: FieldChange, op: ItemChange["op"]): string {
   if (op === "create") return `${fieldWords(change.field)} ${valueWords(change.after)}`;
-  return `${fieldWords(change.field)}: ${valueWords(change.before)} → ${valueWords(change.after)}`;
+  return `${fieldWords(change.field)}: ${valueWords(change.before)} to ${valueWords(change.after)}`;
 }
 
 /** What a change does, as a person would say it: Add task “Ship the sign fix”. */

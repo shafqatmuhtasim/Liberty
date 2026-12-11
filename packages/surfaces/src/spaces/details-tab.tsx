@@ -24,10 +24,10 @@ function SignalsPanel({ space, signals }: { space: Space; signals: readonly Sign
     store
       .syncMirror()
       .then(({ synced }) => {
-        toast(synced === 0 ? "Connectors are up to date." : `${plural(synced, "new signal")} synced.`);
+        toast(synced === 0 ? "Up to date." : `${plural(synced, "new signal")} synced.`);
       })
       .catch(() => {
-        toast("The connectors didn’t answer. Try again in a moment.");
+        toast("Sync failed. Try again in a moment.");
       })
       .finally(() => {
         setSyncing(false);
@@ -55,7 +55,7 @@ function SignalsPanel({ space, signals }: { space: Space; signals: readonly Sign
           ))}
         </ul>
       ) : (
-        <p className="ps-0.5 text-label text-pretty text-ink-3">Nothing routed here. Signals stay read-only, and Liber reads only what you pull in.</p>
+        <p className="ps-0.5 text-label text-pretty text-ink-3">No signals routed here yet.</p>
       )}
     </Panel>
   );
@@ -104,10 +104,10 @@ function IdentityPanel({ space }: { space: Space }) {
           icon={icon}
           hue={space.fields.accentHue}
           onIconChange={(next: SpaceIconName | null) => {
-            if (next !== icon) void commit(next === null ? "Mark is the first letter" : "Mark changed", edit(space, { icon: next }));
+            if (next !== icon) void commit(next === null ? "Reset to initial" : "Icon updated", edit(space, { icon: next }));
           }}
           onHueChange={(hue) => {
-            if (hue !== space.fields.accentHue) void commit("Colour changed", edit(space, { accentHue: hue }));
+            if (hue !== space.fields.accentHue) void commit("Color updated", edit(space, { accentHue: hue }));
           }}
         />
       </div>

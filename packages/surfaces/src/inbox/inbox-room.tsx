@@ -134,9 +134,9 @@ export function InboxRoom() {
       {clear ? (
         <WorkbenchBody>
           {connected ? (
-            <RoomEmpty title="Inbox is clear" line="Nothing from your connected sources is waiting on you." />
+            <RoomEmpty title="Inbox is clear" line="Nothing waiting from connected sources." />
           ) : (
-            <RoomEmpty title="No external sources connected yet" line="Connect GitHub, Gmail, Calendar or Discord and their cards land here, sealed and read-only until you pull one in.">
+            <RoomEmpty title="No sources connected" line="Connect GitHub, Gmail, Calendar, or Discord. Cards arrive read-only until you pull them in.">
               <Button
                 variant="primary"
                 size="sm"

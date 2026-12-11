@@ -49,7 +49,7 @@ function SpaceWorkbench({ space, onBack }: { space: Space; onBack: () => void })
 
   const newDoc = (title: string) => {
     const op = newDocOp(space, title);
-    void commit("New doc", op);
+    void commit("Created doc", op);
     setDocKey(op.id);
     setMode("docs");
   };

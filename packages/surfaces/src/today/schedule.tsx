@@ -49,7 +49,7 @@ function AddBlock({ blocks, now, onDone }: { blocks: readonly Block[]; now: numb
     >
       <Field
         label="Block title"
-        placeholder="What's the block for?"
+        placeholder="Deep work, standup, review…"
         autoComplete="off"
         autoFocus
         value={title}
@@ -145,7 +145,7 @@ function BlockRow({ block, now }: { block: Block; now: number }) {
         }}
       />
       <IconButton
-        label={`Take “${title}” off the day`}
+        label={`Remove “${title}”`}
         icon={<XIcon />}
         onClick={() => {
           void commit(`Removed “${title}”`, archive(block));
@@ -202,7 +202,7 @@ export function Schedule() {
             ))}
           </ol>
         ) : (
-          <p className="px-2 py-1 text-label text-ink-3">Nothing blocked yet.</p>
+          <p className="px-2 py-1 text-label text-ink-3">No blocks scheduled.</p>
         )}
       </div>
     </section>

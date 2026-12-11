@@ -106,7 +106,7 @@ function spanWords(event: NonNullable<CardMeta["event"]>): string {
   const start = Date.parse(event.start);
   const end = Date.parse(event.end);
   const day = localDay(start) === localDay() ? "" : `${new Date(start).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, `;
-  return `${day}${hhmm(start)} to ${hhmm(end)}`;
+  return `${day}${hhmm(start)}–${hhmm(end)}`;
 }
 
 /** What you can do with a signal: pull it into Liber, make a task of it, or forget it everywhere (twice to be sure). */
@@ -148,7 +148,7 @@ export function useSignalActions(card: Signal) {
     // Opened here, on your press, as plain text: the title is a string you chose to keep, nothing more.
     const subject = card.subject ? unsealExternalText(card.subject).replace(/\s+/g, " ").trim() : "";
     const title = (subject || `Follow up on ${sourceLook(card.source).name}`).slice(0, TASK_TITLE_MAX);
-    void commit(`Task: ${title}`, create("task", card.spaceId, { title, state: "todo", size: "normal", due: null, parent: null }));
+    void commit(`Added “${title}”`, create("task", card.spaceId, { title, state: "todo", size: "normal", due: null, parent: null }));
   };
 
   const forget = () => {
@@ -183,7 +183,7 @@ export function SignalActions({ card, className }: { card: Signal; className?: s
       </Button>
       <span className="flex-1" />
       <Button variant={confirming ? "danger" : "ghost"} size="sm" icon={<TrashIcon />} onClick={forget}>
-        {confirming ? "Confirm forget" : "Forget"}
+        {confirming ? "Forget card" : "Forget"}
       </Button>
     </div>
   );
@@ -241,7 +241,7 @@ export function SignalCard({ card, inSpace = false }: { card: Signal; inSpace?: 
                 Rule: <span className="text-ink-2">{card.rule}</span>
               </span>
             ) : (
-              <span>No matching rule</span>
+              <span>No rule matched</span>
             )}
           </p>
         </div>

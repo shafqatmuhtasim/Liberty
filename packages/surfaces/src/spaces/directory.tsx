@@ -53,11 +53,11 @@ const STARTERS: readonly Starter[] = [
     ask: "Help me set up my Spaces. Ask me what areas of work and life I'm juggling, then create a Space for each with a one-line brief and its first few tasks.",
   },
   {
-    label: "Turn one project into a Space with its first tasks",
+    label: "Set up a Space for one project",
     ask: "I have a project I want to run in Liberty. Ask me about it, then create its Space with a brief, its first tasks and the open decisions.",
   },
   {
-    label: "Sort my current to-do list into Spaces",
+    label: "Sort my to-do list into Spaces",
     ask: "I'll paste or ramble my current to-do list. Sort it into Spaces, creating the ones it needs, and suggest today's three priorities.",
   },
 ];
@@ -70,7 +70,7 @@ function FirstSpace({ onCreated }: { onCreated: (id: SpaceId) => void }) {
     <StartGrid>
       <LiberStart
         title="What are you juggling?"
-        line="A Space holds one area of your work or life: its tasks, docs and decisions. Tell Liber what yours are and it sets them up."
+        line="Each Space holds one area of work or life—tasks, docs, and decisions. Tell Liber what you’re working on to set them up."
         label="Tell Liber what you’re juggling"
         placeholder="My thesis, a side project, the house move…"
         frame={frame}

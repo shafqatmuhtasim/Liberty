@@ -28,7 +28,7 @@ function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeo
   if (settings === null) {
     if (loading) return <SettingsSkeleton />;
     return (
-      <Empty title="Server unreachable" line={error ?? "Couldn't load settings. Local changes sync when it's back."}>
+      <Empty title="Server unreachable" line={error ?? "Couldn’t load settings. Local changes sync when the server is back."}>
         <Button
           variant="secondary"
           size="sm"

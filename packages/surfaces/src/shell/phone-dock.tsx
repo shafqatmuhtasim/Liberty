@@ -21,7 +21,7 @@ export function PhoneDock({ presence, locked }: { presence: Presence; locked: bo
           }}
           className="h-12 w-full justify-start"
         >
-          <span className="flex-1 text-start font-normal text-ink-3">{locked ? "Tell Liber what’s pulling you" : "Ramble to Liber"}</span>
+          <span className="flex-1 text-start font-normal text-ink-3">{locked ? "Tell Liber what’s distracting you" : "Ask Liber"}</span>
         </Button>
       </div>
       <nav aria-label="Rooms" className="flex h-18 justify-around pt-2 pb-[max(1.125rem,env(safe-area-inset-bottom))]">
@@ -33,7 +33,7 @@ export function PhoneDock({ presence, locked }: { presence: Presence; locked: bo
             current={room === id}
             icon={<RoomIcon room={id} size={22} />}
             activeIcon={<RoomIcon room={id} size={22} filled />}
-            {...(id === "inbox" && urgent > 0 && !locked ? { badge: urgent, badgeLabel: `${String(urgent)} need you now` } : {})}
+            {...(id === "inbox" && urgent > 0 && !locked ? { badge: urgent, badgeLabel: `${String(urgent)} urgent` } : {})}
             onClick={() => {
               go(id);
             }}

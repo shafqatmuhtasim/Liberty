@@ -19,7 +19,7 @@ function resetsIn(iso: string | null): string | null {
   if (!Number.isFinite(ms) || ms <= 0) return null;
   const hours = Math.round(ms / 3_600_000);
   if (hours < 1) return "resets within the hour";
-  if (hours < 36) return `resets in ${String(hours)} h`;
+  if (hours < 36) return `resets in ${String(hours)}h`;
   return `resets in ${String(Math.round(hours / 24))} days`;
 }
 
@@ -83,7 +83,7 @@ function AccountRow({ account, active, usage, loadingUsage, onChanged }: { accou
         </>
       ) : (
         <>
-          <Button variant="secondary" size="sm" loading={busy} disabled={!account.signedIn} onClick={() => run(() => switchAgyAccount(account.geminiDir), `Liber now uses ${name}.`)}>
+          <Button variant="secondary" size="sm" loading={busy} disabled={!account.signedIn} onClick={() => run(() => switchAgyAccount(account.geminiDir), `Switched to ${name}.`)}>
             Use
           </Button>
           <Tooltip label="Sign out of this account">
@@ -147,7 +147,7 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
     return (
       <div className="px-5 py-3.5">
         <Button variant="secondary" size="sm" icon={<PlusIcon />} loading={busy} onClick={start}>
-          Add a Google account
+          Add Google account
         </Button>
       </div>
     );
@@ -157,7 +157,7 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
     <div className="arrive flex flex-col gap-3.5 bg-wash px-5 py-4">
       <div className="flex flex-col gap-1.5">
         <p className="text-body-sm text-ink">1. Sign in with Google</p>
-        <p className="text-label text-pretty text-ink-3">Use the account you want to add. When it's done, Google shows a code.</p>
+        <p className="text-label text-pretty text-ink-3">Sign in with the account you want to add, then copy the code Google shows.</p>
         <div>
           <Button variant="secondary" size="sm" icon={<ExternalIcon />} onClick={() => window.open(login.url, "_blank", "noopener")}>
             Open Google sign-in
@@ -174,7 +174,7 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
             label="Code from Google"
             spellCheck={false}
             autoComplete="off"
-            placeholder="4/0A… or the page's full address"
+            placeholder="4/0A… or full redirect URL"
             value={code}
             onChange={(event) => {
               setCode(event.target.value);
@@ -231,8 +231,8 @@ export function AgyAccountsGroup({ settings, update }: { settings: PublicLiberty
       aside={
         <span className="flex items-center gap-1">
           {`${String(signedIn)} signed in`}
-          <Tooltip label="Check quota again">
-            <IconButton label="Check quota again" icon={<span className={cn("inline-grid", loading && "animate-spin")}><RefreshIcon size={14} /></span>} className="size-7" onClick={() => load(true)} />
+          <Tooltip label="Refresh quota">
+            <IconButton label="Refresh quota" icon={<span className={cn("inline-grid", loading && "animate-spin")}><RefreshIcon size={14} /></span>} className="size-7" onClick={() => load(true)} />
           </Tooltip>
         </span>
       }
@@ -249,11 +249,11 @@ export function AgyAccountsGroup({ settings, update }: { settings: PublicLiberty
       ))}
       <AddAccount onAdded={() => load(true)} />
       <SettingRow
-        title="Switch when one runs out"
-        description={signedIn > 1 ? "When the account in use runs out of quota, Liber moves to the next one and answers from there." : "Add a second account and Liber can keep going when this one runs out."}
+        title="Auto-switch on quota limit"
+        description={signedIn > 1 ? "Automatically switch to the next account when quota runs out." : "Add another account to switch automatically when quota runs out."}
         control={
           <Switch
-            label="Switch accounts when one runs out"
+            label="Auto-switch on quota limit"
             checked={autoSwitch}
             onCheckedChange={(on) => {
               update({ ai: { agyAcp: { autoSwitch: on } } }).catch(() => {

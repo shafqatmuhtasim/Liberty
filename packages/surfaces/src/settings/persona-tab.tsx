@@ -18,9 +18,9 @@ const PRESETS: readonly { readonly value: PersonaPreset; readonly label: string;
 const ROOMS: readonly RailRoom[] = ["today", "space", "learn", "inbox", "lockdown"];
 
 const ROOM_PROMPT: Readonly<Record<RailRoom, string>> = {
-  today: "Priority limits, daily planning and nudges.",
-  space: "Specs, decisions and roadmap feedback.",
-  learn: "Question depth, drill pace and mastery bar.",
+  today: "Priority limits, daily planning, and nudges.",
+  space: "Specs, decisions, and roadmap feedback.",
+  learn: "Question depth, drill pace, and mastery bar.",
   inbox: "Urgency thresholds and reply drafts.",
   lockdown: "Tone and firmness during focus sessions.",
 };
@@ -91,7 +91,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
   return (
     <SettingsPage
       title="Persona"
-      line="How Liber sounds, what it knows about you, and how it behaves in each room."
+      line="Liber’s voice, context about you, and per-room instructions."
       actions={
         <Button
           variant="secondary"
@@ -116,7 +116,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
         <div className="px-5 pt-4.5 pb-5">
           <Textarea
             label="About you"
-            hint="Current projects, goals and context. Or let Liber interview you and fill in the rest."
+            hint="Projects, goals, and context—or let Liber interview you."
             autoGrow
             rows={3}
             maxLength={LIMIT.profile}
@@ -173,7 +173,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
             <span className="inline-grid shrink-0">
               <ShieldIcon size={14} />
             </span>
-            Persona shapes tone and focus. Permissions, confirmations and injection isolation stay fixed.
+            Persona shapes tone and focus. Permissions, confirmations, and isolation rules stay fixed.
           </>
         }
       >

@@ -56,7 +56,7 @@ export function LiberStart({ title, line, label, placeholder, frame, starters }:
         }}
         className="mt-6"
       />
-      <ul aria-label="Ready-made asks" className="mt-5 flex flex-col gap-1.5">
+      <ul aria-label="Suggested prompts" className="mt-5 flex flex-col gap-1.5">
         {starters.map((starter) => (
           <li key={starter.label}>
             <ChipButton
