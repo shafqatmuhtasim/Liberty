@@ -6,7 +6,6 @@ import { InboxRoom } from "./inbox/inbox-room";
 import { LearnRoom } from "./learn/learn-room";
 import { LockdownRoom } from "./lockdown/lockdown-room";
 import { warmScenery } from "./scenery/images";
-import { Night } from "./scenery/night";
 import { SettingsRoom } from "./settings/settings-room";
 import { LiberCompanion } from "./shell/companion";
 import { MIN_DRAWER_WIDTH, ROOM_NAME, ShellProvider, useShell } from "./shell/context";
@@ -74,11 +73,10 @@ function Screen() {
 
   return (
     <div data-app="liberty" data-mode={dark ? "lockdown" : undefined} className="fixed inset-0 isolate overflow-hidden bg-rail text-ink">
-      {dark ? <Night /> : null}
-      {/* Flush, edge to edge: the rail (zinc-50) and the room (zinc-25) meet at one hairline. Nothing floats. */}
+      {/* Flush, edge to edge: the rail and the room meet at one hairline. Nothing floats, and after dark the room is the flat obsidian canvas, not a picture. */}
       <div className="flex h-dvh">
         <Sidebar presence={presence} />
-        <main className={cn("relative flex min-w-0 flex-1 overflow-hidden border-s border-line max-sheet:border-s-0", dark ? "bg-transparent" : "bg-canvas")}>
+        <main className="relative flex min-w-0 flex-1 overflow-hidden border-s border-line bg-canvas max-sheet:border-s-0">
           {/* The room: every pixel the frame can spare, scrolling on its own. A workbench can fill it exactly instead. */}
           <div key={`${room}:${spaceId ?? ""}`} className="scenery-in @container/horizon flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet">
             <RoomScreen />

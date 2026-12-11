@@ -1,4 +1,4 @@
-import { Button, ChevronDownIcon, Segmented, toast } from "@liberty/ds";
+import { ChevronDownIcon, Segmented, Tile, cn, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletStage } from "@liberty/domain";
 import { useState } from "react";
 import { useNow } from "../shell/time";
@@ -76,7 +76,6 @@ function Rehearsal() {
     <div className="flex flex-col gap-3">
       <Segmented
         label="Rehearse a step"
-        variant="glass"
         value={played.stage}
         options={ORDER.map((each) => ({ value: each, label: LABEL[each] }))}
         onValueChange={(value) => {
@@ -90,34 +89,31 @@ function Rehearsal() {
 }
 
 /**
- * The early-unlock flow, on demand: one quiet disclosure counts the four steps, and opening it runs a rehearsal with
+ * The early-unlock flow, on demand: one hairline row counts the four steps, and opening it runs a rehearsal with
  * short clocks right here, so the real thing is never a surprise.
  */
 export function GauntletPreview() {
   const [open, setOpen] = useState(false);
   return (
-    <section aria-label="Early unlock preview" className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <Button
-          variant="quiet"
-          size="sm"
+    <section aria-label="Early unlock preview" className="flex min-w-0 flex-col">
+      <div className="overflow-hidden rounded-sm bg-raised border border-line">
+        <Tile
+          variant="row"
           aria-expanded={open}
-          icon={
-            <span className={open ? "inline-grid rotate-180" : "inline-grid"}>
-              <ChevronDownIcon />
-            </span>
-          }
           onClick={() => {
             setOpen((last) => !last);
           }}
-          className="-ms-3"
+          className="flex items-center gap-3"
         >
-          {open ? "Close preview" : "Preview early unlock flow"}
-        </Button>
-        {open ? null : <span className="shrink-0 text-caption whitespace-nowrap text-ink-3 tabular-nums">{ORDER.length} steps</span>}
+          <span className="min-w-0 flex-1 text-body-sm text-ink-2">{open ? "Close preview" : "Preview early unlock flow"}</span>
+          {open ? null : <span className="shrink-0 text-caption whitespace-nowrap text-ink-3 tabular-nums">{ORDER.length} steps</span>}
+          <span aria-hidden="true" className={cn("inline-grid shrink-0 text-ink-3 transition-transform duration-hover ease-out", open && "rotate-180")}>
+            <ChevronDownIcon size={16} />
+          </span>
+        </Tile>
       </div>
       {open ? (
-        <div className="arrive">
+        <div className="arrive pt-5">
           <Rehearsal />
         </div>
       ) : null}

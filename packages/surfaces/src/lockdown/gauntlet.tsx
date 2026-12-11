@@ -33,7 +33,7 @@ function Stay({ send }: { send: (input: GauntletInput) => void }) {
 
 function Actions({ send, note, onward }: { send: (input: GauntletInput) => void; note: string; onward: ReactNode }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-3">
+    <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
       <Stay send={send} />
       <span className="flex-1" />
       <span className="text-caption text-ink-3 max-sheet:hidden">{note}</span>
@@ -46,7 +46,7 @@ function Cooldown({ view, send }: ViewProps<"cooldown">) {
   const waiting = view.secondsLeft > 0;
   return (
     <>
-      <p className="mt-4 text-label text-ink-2">
+      <p className="mt-5 text-label text-ink-2">
         {view.why}. <span className="tabular-nums">{view.minutesLasted}</span> min elapsed.
       </p>
       <Counter label="Cool-off time left" value={clock(view.secondsLeft)} size="lg" className="mt-2" />
@@ -75,10 +75,9 @@ function Confession({ view, send }: ViewProps<"confession">) {
   const done = view.accepted >= view.phrase.length;
   return (
     <>
-      <p className="mt-4 text-label text-ink-2">Type the exact phrase below. Paste is disabled.</p>
-      <p className="mt-2 text-body text-ink-3">{view.phrase}</p>
+      <p className="mt-5 text-label text-ink-2">Type the exact phrase below. Paste is disabled.</p>
+      <p className="mt-2 text-body text-ink">{view.phrase}</p>
       <Field
-        variant="lock"
         label="Type the sentence"
         placeholder="Start typing"
         autoComplete="off"
@@ -119,7 +118,7 @@ function Confession({ view, send }: ViewProps<"confession">) {
 function Roast({ view, send }: ViewProps<"roast">) {
   return (
     <>
-      <div className="mt-4 flex max-w-prose flex-col gap-2 text-body text-ink">
+      <div className="mt-5 flex max-w-prose flex-col gap-2 text-body text-ink">
         {view.lines.map((line) => (
           <p key={line}>{line}</p>
         ))}
@@ -151,7 +150,7 @@ function ShameHold({ view, send }: ViewProps<"shame_hold">) {
   const isKey = (key: string) => key === "Enter" || key === " ";
   return (
     <>
-      <p className="mt-4 text-label text-ink-2">
+      <p className="mt-5 text-label text-ink-2">
         Hold for <span className="tabular-nums">{Math.round(view.neededMs / 1000)}</span> seconds without releasing.
       </p>
       <Actions
@@ -223,14 +222,14 @@ export function Gauntlet({ stage, send, title, note }: { stage: GauntletStage; s
       onKeyDown={(event) => {
         if (event.key === "Escape") send({ in: "never_mind" });
       }}
-      className="rounded-sm bg-glass-strong px-5 pt-4.5 pb-5 border border-line backdrop-blur-veil"
+      className="rounded-sm bg-raised px-6 pt-5 pb-6 border border-line"
     >
       <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
         <h2 className="text-section text-ink">{title}</h2>
         <span className="flex-1" />
         <span>{note}</span>
       </div>
-      <ol aria-label="Steps" className="mt-3 grid grid-cols-4 gap-1.5 max-sheet:grid-cols-2 max-sheet:gap-y-3">
+      <ol aria-label="Steps" className="mt-4 grid grid-cols-4 gap-1.5 max-sheet:grid-cols-2 max-sheet:gap-y-3">
         {STATIONS.map((station, index) => (
           <li
             key={station.stage}

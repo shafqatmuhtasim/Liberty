@@ -248,10 +248,7 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
                     toggle(day);
                   }}
                 >
-                  <span className={cn("flex items-center gap-1.5", on ? "text-ink" : "text-ink-3")}>
-                    <Lamp on={on} />
-                    {day}
-                  </span>
+                  <span className={on ? "text-ink" : "text-ink-3"}>{day}</span>
                 </ChipButton>
               );
             })}

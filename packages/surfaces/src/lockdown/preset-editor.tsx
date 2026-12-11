@@ -231,10 +231,7 @@ function Editor({
                   onChange({ defaultMinutes: minutes });
                 }}
               >
-                <span className="flex items-center gap-1.5 tabular-nums">
-                  {preset.defaultMinutes === minutes ? <Lamp on /> : null}
-                  {durationShort(minutes)}
-                </span>
+                <span className="tabular-nums">{durationShort(minutes)}</span>
               </ChipButton>
             ))}
           </div>

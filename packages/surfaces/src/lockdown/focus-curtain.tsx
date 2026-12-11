@@ -14,7 +14,10 @@ import type { Preset } from "../shell/lock-presets";
 
 export type Locked = Extract<LockdownStatus["lock"], { state: "locked" }>;
 
+const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${String(n)} ${many}`);
+
 const EXTEND = [
+  { minutes: 15, label: "15m", words: "15 minutes" },
   { minutes: 30, label: "30m", words: "30 minutes" },
   { minutes: 60, label: "1h", words: "an hour" },
 ] as const;
@@ -42,7 +45,7 @@ function Extend({ lock }: { lock: Locked }) {
           {each.label}
         </Button>
       ))}
-      <span className="text-label text-ink-3">You can extend time, not shorten it.</span>
+      <span className="ms-1 text-label text-ink-3">You can extend time, not shorten it.</span>
     </div>
   );
 }
@@ -144,6 +147,7 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
               setStarting(false);
             });
         }}
+        className="-ms-3.5"
       >
         Unlock early
       </Button>
@@ -151,7 +155,7 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
   }
 
   return (
-    <div className="arrive max-w-xl rounded-sm bg-glass-strong px-5 py-4.5 border border-line backdrop-blur-veil">
+    <div className="arrive max-w-xl rounded-sm bg-raised px-6 py-5 border border-line">
       <h2 className="text-section text-ink">Unlock from your PC</h2>
       <p className="mt-2 text-body-sm text-ink-2">
         This device can only extend locks. Early unlock requires your PC keyboard (cooldown, phrase, prompt, and 10-second hold).
@@ -178,17 +182,20 @@ export function FocusCurtain({ lock, now, gauntlet, presets }: { lock: Locked; n
   const total = Math.max(1, until - since);
   const share = Math.min(100, Math.max(0, ((now - since) / total) * 100));
   const minutesIn = Math.max(0, Math.floor((now - since) / 60_000));
+  const apps = preset ? preset.processes.filter(isFullPath).length : 0;
   return (
-    <>
-      <p className="mt-9 flex items-center gap-2 text-body-sm text-ink">
+    <div className="flex flex-col">
+      <p className="flex items-center gap-2 text-body-sm text-ink-2">
         <Lamp on />
-        Locked in
+        <span className="text-ink">Locked in</span>
         <Sep />
-        <span className="text-ink-2">{presetName(lock.preset, presets)}</span>
+        <span>{presetName(lock.preset, presets)}</span>
         {preset?.strict ? <Chip>Strict</Chip> : null}
       </p>
-      <BigClock seconds={(until - now) / 1000} label="Time left locked in" tone="live" />
-      {lock.why ? <p className="mt-3 max-w-prose text-body-lg text-ink-2">“{lock.why}”</p> : null}
+      <div className="mt-6">
+        <BigClock seconds={(until - now) / 1000} label="Time left locked in" tone="live" />
+      </div>
+      {lock.why ? <p className="mt-4 max-w-prose text-body-lg text-ink">“{lock.why}”</p> : null}
       <p className="mt-2 text-label text-ink-3">
         Ends at <span className="text-ink-2 tabular-nums">{hhmm(until)}</span>
         <span className="tabular-nums"> · {minutesIn} min in</span>
@@ -200,24 +207,20 @@ export function FocusCurtain({ lock, now, gauntlet, presets }: { lock: Locked; n
         now={share}
         valueText={`${String(minutesIn)} minutes of ${String(Math.round(total / 60_000))}`}
         labels={{ start: hhmm(since), now: `Now ${hhmm(now)}`, end: hhmm(until) }}
-        className="mt-8"
+        className="mt-10"
       />
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-6">
         <Extend lock={lock} />
         {preset ? (
-          <p className="flex flex-wrap items-center gap-2 text-caption text-ink-3 tabular-nums">
-            <span>Holding</span>
-            <Chip>{preset.domains.length} sites</Chip>
-            {preset.processes.some(isFullPath) ? (
-              <Chip>{preset.processes.filter(isFullPath).length} apps</Chip>
-            ) : null}
-            <Chip>{durationShort(Math.round(total / 60_000))} session</Chip>
+          <p className="text-caption text-ink-3 tabular-nums">
+            Holding {count(preset.domains.length, "site", "sites")}
+            {apps > 0 ? `, ${count(apps, "app", "apps")}` : ""} · {durationShort(Math.round(total / 60_000))} session
           </p>
         ) : null}
       </div>
-      <div className="mt-auto pt-12">
+      <div className="mt-10 border-t border-line pt-6">
         <FoldEarly gauntlet={gauntlet} />
       </div>
-    </>
+    </div>
   );
 }
