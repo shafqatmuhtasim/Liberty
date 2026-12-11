@@ -30,7 +30,8 @@ run('pnpm', ['build:web']);
 const work = mkdtempSync(join(tmpdir(), 'liberty-deploy-'));
 const bundle = join(work, 'release.tar');
 run('git', ['archive', '--format=tar', '-o', bundle, 'HEAD']);
-run('tar', ['-rf', bundle, 'apps/web/dist']);
+// A relative archive name: GNU tar reads "C:\..." as a remote host.
+run('tar', ['-rf', 'release.tar', '-C', root, 'apps/web/dist'], { cwd: work });
 
 const ssh = ['-i', key, '-o', 'StrictHostKeyChecking=accept-new', host];
 const release = `/home/liberty/app/releases/${sha}`;
