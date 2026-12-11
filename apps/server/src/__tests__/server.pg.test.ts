@@ -4,16 +4,17 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import type { AnyItem, BlockSpec, Delta, DeviceId, ForgetReport, LedgerMessage, LockdownStatus, Outcome, Proposal, TurnEvent } from '@liberty/domain';
-import { create, MAX_REMOTE_LOCK_MS } from '@liberty/domain';
+import type { AnyItem, BackendId, BlockSpec, Delta, DeviceId, ForgetReport, LedgerMessage, LockdownStatus, Outcome, Proposal, TurnEvent } from '@liberty/domain';
+import { create, isMemoryTitle, MAX_REMOTE_LOCK_MS } from '@liberty/domain';
 import type { LibertyEngine } from '@liberty/engine';
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
-import { createLiber, createLocalCompanionBackend } from '@liberty/liber';
+import { createLiber, createLocalCompanionBackend, type ModelBackend, type ModelEvent } from '@liberty/liber';
 import { contract as agentsContract } from '@liberty/module-agents';
 import { contract as releasesContract, seedChecklist } from '@liberty/module-releases';
 import { createServerApp } from '../app';
 import { type SystemStatus } from '../desktop';
 import { compileInboxRules } from '../inbox-rules';
+import { createMemoryExtractor } from '../memory-extractor';
 import { buildManagedMirror, configureConnectorSpaces } from '../mirror';
 import { seedInitialData } from '../seed';
 import { createSettingsStore } from '../settings';
@@ -729,6 +730,86 @@ describe('desktop uplink, system status & bearer auth', () => {
     };
     expect(switched.ai.agyAcp.model).toBe('claude-opus-5-5');
     expect(switched.ai.agyAcp.thoughtLevel).toBe('medium');
+  });
+
+  it('auto-extracts durable memories after chat turns in PG18 and respects persona.autoMemory', async () => {
+    const aSettings = createSettingsStore();
+    let extractReply = JSON.stringify({
+      ops: [{ action: 'create', topic: 'Agency', body: 'Runs Zitemaker, an AI web dev agency.' }],
+    });
+    const fakeLlm: ModelBackend = {
+      id: 'fake-extractor' as BackendId,
+      trainingFree: true,
+      async available() {
+        return true;
+      },
+      async *run(): AsyncIterable<ModelEvent> {
+        yield { ev: 'text', delta: extractReply };
+        yield { ev: 'end' };
+      },
+    };
+    const extractor = createMemoryExtractor({
+      backends: () => [fakeLlm],
+      isEnabled: () => aSettings.get().persona.autoMemory,
+      delayMs: 0,
+    });
+    const aApp = createServerApp({
+      engine,
+      settings: aSettings,
+      liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })], moduleBlocks: MODULE_BLOCKS }),
+      memoryExtractor: extractor,
+    });
+    const req = (path: string, init: RequestInit = {}) =>
+      aApp.request(path, { ...init, headers: { ...HEADERS, ...(init.headers as Record<string, string>) } });
+
+    const initialSettings = (await (await req('/api/v1/settings')).json()) as { persona: { autoMemory: boolean } };
+    expect(initialSettings.persona.autoMemory).toBe(true);
+
+    // 1. User reveals a durable fact in chat; local companion does not save a memory -> background extractor saves it.
+    const sayRes = await req('/api/v1/chat/say', {
+      method: 'POST',
+      headers: { accept: 'text/event-stream' },
+      body: JSON.stringify({
+        stream: companion,
+        input: { text: 'I run an AI web dev agency called Zitemaker.', via: 'typed', clientMessageId: randomUUID() },
+      }),
+    });
+    expect(sayRes.status).toBe(200);
+    await sayRes.text();
+    await extractor.flush();
+
+    const delta1 = (await (await req('/api/v1/changes?since=0')).json()) as Delta;
+    const memories1 = delta1.upserts.flatMap((u) =>
+      u.e === 'item' && u.v.kind === 'note' && u.v.lifecycle === 'live' && isMemoryTitle(u.v.fields.title) ? [u.v] : [],
+    );
+    expect(memories1.some((m) => m.fields.title === 'Memory · Agency' && m.body.includes('Zitemaker'))).toBe(true);
+
+    // 2. Toggle autoMemory off -> subsequent turns do NOT create new memories.
+    const toggled = (await (
+      await req('/api/v1/settings', { method: 'PUT', body: JSON.stringify({ persona: { autoMemory: false } }) })
+    ).json()) as { persona: { autoMemory: boolean } };
+    expect(toggled.persona.autoMemory).toBe(false);
+
+    extractReply = JSON.stringify({
+      ops: [{ action: 'create', topic: 'ShouldNotSave', body: 'Must be ignored when autoMemory is off.' }],
+    });
+    const sayRes2 = await req('/api/v1/chat/say', {
+      method: 'POST',
+      headers: { accept: 'text/event-stream' },
+      body: JSON.stringify({
+        stream: companion,
+        input: { text: 'Remember I live in Dhaka and prefer working late at night.', via: 'typed', clientMessageId: randomUUID() },
+      }),
+    });
+    expect(sayRes2.status).toBe(200);
+    await sayRes2.text();
+    await extractor.flush();
+
+    const delta2 = (await (await req('/api/v1/changes?since=0')).json()) as Delta;
+    const memories2 = delta2.upserts.flatMap((u) =>
+      u.e === 'item' && u.v.kind === 'note' && u.v.lifecycle === 'live' && isMemoryTitle(u.v.fields.title) ? [u.v] : [],
+    );
+    expect(memories2.some((m) => m.fields.title === 'Memory · ShouldNotSave')).toBe(false);
   });
 });
 

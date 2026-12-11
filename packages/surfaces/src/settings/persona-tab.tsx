@@ -78,7 +78,15 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
   };
 
   const save = () => {
-    update({ persona: { ...draft } })
+    update({
+      persona: {
+        preset: draft.preset,
+        tone: draft.tone,
+        rules: draft.rules,
+        userProfile: draft.userProfile,
+        roomInstructions: draft.roomInstructions,
+      },
+    })
       .then((next) => {
         setDraft(next.persona);
         toast("Persona saved.");

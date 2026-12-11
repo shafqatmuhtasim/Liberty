@@ -19,6 +19,8 @@ export interface PersonaSettings {
   readonly rules: string;
   readonly userProfile: string;
   readonly roomInstructions: RoomInstructions;
+  /** Whether Liber saves durable facts on its own after chat turns. On when the server hasn't said. */
+  readonly autoMemory?: boolean;
 }
 
 export interface PublicSecretField {

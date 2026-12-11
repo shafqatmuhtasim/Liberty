@@ -1,4 +1,4 @@
-import { Button, LayersIcon, NavItem, RefreshIcon, Segmented, SlidersIcon, SparkIcon } from "@liberty/ds";
+import { Button, DocIcon, LayersIcon, NavItem, RefreshIcon, Segmented, SlidersIcon, SparkIcon } from "@liberty/ds";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { SyncPill } from "../shell/chrome";
@@ -9,6 +9,7 @@ import { Empty } from "../shell/parts";
 import { useLibertySettings } from "../shell/settings-api";
 import { Workbench, WorkbenchBody, WorkbenchHeader } from "../shell/workbench";
 import { AiBrainTab } from "./ai-brain-tab";
+import { MemoriesTab } from "./memories-tab";
 import { SettingsSkeleton } from "./parts";
 import { PersonaTab } from "./persona-tab";
 import { WorkspaceTab } from "./workspace-tab";
@@ -16,6 +17,7 @@ import { WorkspaceTab } from "./workspace-tab";
 const SECTIONS: readonly { readonly id: SettingsTab; readonly label: string; readonly icon: ReactNode }[] = [
   { id: "brain", label: "Models", icon: <SparkIcon size={18} /> },
   { id: "persona", label: "Persona", icon: <SlidersIcon size={18} /> },
+  { id: "memories", label: "Memories", icon: <DocIcon size={18} /> },
   { id: "workspace", label: "Workspace", icon: <LayersIcon size={18} /> },
 ];
 
@@ -25,6 +27,8 @@ const isSettingsTab = (id: string): id is SettingsTab => SECTIONS.some((section)
 function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeof useLibertySettings> }) {
   const { settings, loading, saving, error, reload, update } = state;
   if (tab === "workspace") return <WorkspaceTab />;
+  // The saved list is the live notes, so Memories opens at once; only its auto-save switch waits for the server.
+  if (tab === "memories") return <MemoriesTab settings={settings} saving={saving} update={update} />;
   if (settings === null) {
     if (loading) return <SettingsSkeleton />;
     return (
@@ -46,7 +50,7 @@ function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeo
 }
 
 /**
- * Settings as one sheet: a narrow column of three places on the start side, its icons on the header's leading edge,
+ * Settings as one sheet: a narrow column of four places on the start side, its icons on the header's leading edge,
  * and the open one on a calm reading measure beside it. Under the split width the column folds into a segmented switch over the page. Ctrl+, and Spotlight
  * open a place through the shell, so the choice here is the shell's own.
  */
@@ -82,7 +86,7 @@ export function SettingsRoom() {
               />
             ))}
           </nav>
-          <div className="hidden @max-split/horizon:block">
+          <div className="hidden overflow-x-auto pb-0.5 scrollbar-quiet @max-split/horizon:block">
             <Segmented
               label="Settings section"
               value={settingsTab}

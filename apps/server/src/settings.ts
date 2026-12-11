@@ -44,6 +44,7 @@ export interface PersonaSettings {
   readonly tone: string;
   readonly rules: string;
   readonly userProfile: string;
+  readonly autoMemory: boolean;
   readonly roomInstructions: RoomInstructions;
 }
 
@@ -324,6 +325,7 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
       tone: PERSONA_PRESETS.cofounder.tone,
       rules: PERSONA_PRESETS.cofounder.rules,
       userProfile: '',
+      autoMemory: true,
       roomInstructions: {
         today: 'Keep me locked onto at most 3 real needle-movers. Split brain-dumps cleanly into tasks and micro-tasks.',
         space: 'Think like a staff architect and product co-founder: crisp specs, explicit trade-offs in Decisions, and shippable milestones.',
@@ -652,6 +654,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
           tone: text(p['tone'], nextPersona.tone),
           rules: text(p['rules'], nextPersona.rules),
           userProfile: text(p['userProfile'], nextPersona.userProfile),
+          autoMemory: bool(p['autoMemory'], nextPersona.autoMemory),
           roomInstructions: {
             today: text(ri['today'], nextPersona.roomInstructions.today),
             space: text(ri['space'], nextPersona.roomInstructions.space),
@@ -995,6 +998,7 @@ function mergeStored(base: StoredLibertySettings, disk: Partial<StoredLibertySet
     persona: {
       ...base.persona,
       ...disk.persona,
+      autoMemory: typeof disk.persona?.autoMemory === 'boolean' ? disk.persona.autoMemory : base.persona.autoMemory,
       roomInstructions: {
         ...base.persona.roomInstructions,
         ...disk.persona?.roomInstructions,

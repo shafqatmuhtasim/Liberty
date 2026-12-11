@@ -19,16 +19,18 @@ import type {
   Instant,
   ItemId,
   LedgerId,
+  LedgerMessage,
   LockdownStatus,
   MetricName,
   NonEmpty,
   PrivilegedIntent,
+  ReplyPart,
   StateVersion,
   StreamRef,
   TighteningEdit,
   UserInput,
 } from '@liberty/domain';
-import { clampRemoteTighten, METRICS, parseTighteningEdits } from '@liberty/domain';
+import { clampRemoteTighten, isMemoryTitle, METRICS, parseTighteningEdits } from '@liberty/domain';
 import type { DeviceAuth, Engine, LibertyEngine, TurnTicket, UserPort } from '@liberty/engine';
 import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
@@ -40,6 +42,7 @@ import { attachGauntletView, createLocalGauntlet, generatePersonalRoast, type Lo
 import { guardPipeReplaceRoastKit, guardPipeStartReleaseGauntlet, guardPipeStepGauntlet } from './guard-pipe';
 import { compileInboxRules } from './inbox-rules';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
+import { createMemoryExtractor, type MemoryExtractor } from './memory-extractor';
 import type { ConnectorTestResult } from './mirror';
 import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
 import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
@@ -82,6 +85,8 @@ export interface ServerDeps {
   readonly lockdown?: 'simulate' | 'relay';
   /** Optional timing override for the PC-local Lockdown unlock gauntlet (primarily for tests). */
   readonly gauntletConfig?: LocalGauntletConfig;
+  /** Optional preconfigured background memory extractor (primarily for tests). */
+  readonly memoryExtractor?: MemoryExtractor;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
@@ -226,6 +231,14 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   const requiredToken = deps.authToken?.trim() ?? '';
   let lockdown: LockdownStatus = OPEN_STATUS;
   const localGauntlet = createLocalGauntlet(deps.gauntletConfig);
+  const memoryExtractor =
+    deps.memoryExtractor ??
+    createMemoryExtractor({
+      backends: () => settings.backends(),
+      isEnabled: () => settings.get().persona.autoMemory,
+      onSaved: () => hub.poke(),
+      onLog: (line) => process.stdout.write(`[liberty] ${line}\n`),
+    });
 
   const app = new Hono<Env>();
   app.use(
@@ -474,6 +487,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     }
     const res = await maybeEngine.resetWorkspace();
     localGauntlet.clear();
+    memoryExtractor.clear();
     lockdown = OPEN_STATUS;
     settings.clearLockHistory();
     hub.poke();
@@ -540,20 +554,62 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return c.json(brief);
   });
 
-  const turn = (c: Context<Env>, ticket: TurnTicket, turnContext?: TurnContext) =>
+  const turn = (c: Context<Env>, ticket: TurnTicket, turnContext?: TurnContext, userTextForMemory?: string) =>
     streamSSE(
       c,
       async (sse) => {
         const cancel = new AbortController();
         sse.onAbort(() => cancel.abort());
         let open = true;
-        // The turn runs to its end even if the client leaves, so the reply is finished and stored.
-        for await (const ev of liber.respond(ticket, cancel.signal, turnContext)) {
-          if (ev.ev === 'outcome' || ev.ev === 'done') hub.poke();
-          if (!open) continue;
-          await sse.writeSSE({ event: 'turn', data: JSON.stringify(ev) }).catch(() => (open = false));
+        let liberTouchedMemory = false;
+        const changedNoteIds = new Set<ItemId<'note'>>();
+        let doneMessage: LedgerMessage | null = null;
+        memoryExtractor.markLiveTurnActive(true);
+        try {
+          // The turn runs to its end even if the client leaves, so the reply is finished and stored.
+          for await (const ev of liber.respond(ticket, cancel.signal, turnContext)) {
+            if (ev.ev === 'outcome') {
+              hub.poke();
+              const changes =
+                ev.outcome.kind === 'committed'
+                  ? ev.outcome.receipt.changes
+                  : ev.outcome.kind === 'proposed'
+                    ? ev.outcome.proposal.preview
+                    : [];
+              for (const ch of changes) {
+                if (ch.kind === 'note') {
+                  changedNoteIds.add(ch.itemId as ItemId<'note'>);
+                  if (ch.changes.some((fc) => fc.field === 'title' && isMemoryTitle(fc.after))) {
+                    liberTouchedMemory = true;
+                  }
+                }
+              }
+            } else if (ev.ev === 'done') {
+              hub.poke();
+              doneMessage = ev.message;
+            }
+            if (!open) continue;
+            await sse.writeSSE({ event: 'turn', data: JSON.stringify(ev) }).catch(() => (open = false));
+          }
+          hub.poke();
+        } finally {
+          memoryExtractor.markLiveTurnActive(false);
         }
-        hub.poke();
+        if (userTextForMemory && doneMessage && !doneMessage.interrupted && doneMessage.label !== 'external') {
+          const assistantText = doneMessage.parts
+            .filter((p): p is Extract<ReplyPart, { readonly part: 'text' }> => p.part === 'text')
+            .map((p) => p.text)
+            .join('\n');
+          memoryExtractor.enqueue({
+            user: c.var.user,
+            userText: userTextForMemory,
+            assistantText,
+            label: doneMessage.label,
+            interrupted: doneMessage.interrupted,
+            liberTouchedMemory,
+            changedNoteIds,
+          });
+        }
       },
       async (error, sse) => {
         console.error('[liberty] turn failed', error);
@@ -746,7 +802,8 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
 
   app.post('/api/v1/chat/say', async (c) => {
     const b = obj(await body(c), 'body');
-    const ticket = await c.var.user.say(streamOf(b['stream']), inputOf(b['input']));
+    const parsedInput = inputOf(b['input']);
+    const ticket = await c.var.user.say(streamOf(b['stream']), parsedInput);
     hub.poke();
     const rawCtx = isObj(b['context']) ? b['context'] : null;
     const room = rawCtx && typeof rawCtx['room'] === 'string' ? rawCtx['room'] : undefined;
@@ -774,7 +831,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       ...(ctxLines.length > 0 ? { viewContext: ctxLines.join(' | ') } : {}),
       ...(personaContext ? { personaContext } : {}),
     };
-    return turn(c, ticket, turnContext);
+    return turn(c, ticket, turnContext, parsedInput.text);
   });
 
   app.post('/api/v1/chat/capture', async (c) => {

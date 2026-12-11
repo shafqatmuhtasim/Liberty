@@ -32,8 +32,8 @@ const DEFAULT_SCENERY: Readonly<Record<RailRoom, SceneryId>> = {
 
 export const COMPANION_STREAM: StreamRef = { stream: "companion" };
 
-/** The three tabs of Settings. */
-export type SettingsTab = "brain" | "persona" | "workspace";
+/** The four tabs of Settings. */
+export type SettingsTab = "brain" | "persona" | "memories" | "workspace";
 
 export const MIN_DRAWER_WIDTH = 340;
 export const MAX_DRAWER_WIDTH = 680;

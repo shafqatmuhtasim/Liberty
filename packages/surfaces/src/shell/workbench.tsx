@@ -1,6 +1,9 @@
-import { ArrowLeftIcon, Card, IconButton, Tabs, Tooltip, cn } from "@liberty/ds";
+import { ArrowLeftIcon, Card, IconButton, SearchIcon, Tabs, Tooltip, cn } from "@liberty/ds";
 import type { TabItem } from "@liberty/ds";
 import type { ReactNode } from "react";
+import { SyncPill } from "./chrome";
+import { useShell } from "./context";
+import { RoomIcon } from "./icons";
 
 /*
  * The workbench: the plain, full-bleed frame of the rooms you work in (Spaces, Learn, Inbox, Settings). No picture,
@@ -53,6 +56,7 @@ export interface WorkbenchHeaderProps {
  * and sticks to the top, so the modes are always one move away.
  */
 export function WorkbenchHeader({ title, icon, mark, back, chip = false, menu, meta, actions, tabs, className }: WorkbenchHeaderProps) {
+  const { room, go, setSpotlight } = useShell();
   const name = (
     <>
       {mark ? (
@@ -83,6 +87,25 @@ export function WorkbenchHeader({ title, icon, mark, back, chip = false, menu, m
             ) : null}
           </div>
           {actions ? <div className="flex shrink-0 items-center gap-1.5 max-sheet:hidden">{actions}</div> : null}
+          <div className="hidden shrink-0 items-center gap-1 max-sheet:flex">
+            <SyncPill />
+            <IconButton
+              label="Search or jump"
+              icon={<SearchIcon />}
+              onClick={() => {
+                setSpotlight(true);
+              }}
+            />
+            {room !== "settings" ? (
+              <IconButton
+                label="Settings"
+                icon={<RoomIcon room="settings" />}
+                onClick={() => {
+                  go("settings");
+                }}
+              />
+            ) : null}
+          </div>
         </div>
         {tabs ? (
           <Tabs

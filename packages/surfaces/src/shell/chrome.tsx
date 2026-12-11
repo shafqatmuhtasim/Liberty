@@ -1,5 +1,5 @@
 import { useSyncStatus } from "@liberty/client";
-import { Dot, ImageIcon, Mark, NavItem, Pill, Popover, RailItem, SceneryPicker, cn, useSheet } from "@liberty/ds";
+import { Dot, ImageIcon, Mark, NavItem, Pill, Popover, RailItem, SceneryPicker, SearchIcon, cn, useSheet } from "@liberty/ds";
 import type { DotVariant } from "@liberty/ds";
 import type { SyncStatus } from "@liberty/domain";
 import type { ReactElement } from "react";
@@ -75,6 +75,7 @@ export function SceneryChooser({
 /** The bar along the top of a room: where you are, plus a direct Scenery switcher right on the banner. */
 export function TopBar({ room, title }: { room: RailRoom; title?: string }) {
   const phone = useSheet();
+  const { go, setSpotlight } = useShell();
   return (
     <div className="flex h-10 w-full items-center gap-2.5 ps-2 pe-2 text-label">
       {phone ? (
@@ -89,6 +90,18 @@ export function TopBar({ room, title }: { room: RailRoom; title?: string }) {
       </div>
       <div className="ms-auto flex items-center gap-2">
         <SyncPill variant="glass" />
+        {phone ? (
+          <Pill
+            variant="glass"
+            as="button"
+            leading={<SearchIcon size={15} />}
+            onClick={() => {
+              setSpotlight(true);
+            }}
+          >
+            <span className="sr-only">Search</span>
+          </Pill>
+        ) : null}
         <SceneryChooser
           side="bottom"
           align="end"
@@ -98,6 +111,18 @@ export function TopBar({ room, title }: { room: RailRoom; title?: string }) {
             </Pill>
           }
         />
+        {phone ? (
+          <Pill
+            variant="glass"
+            as="button"
+            leading={<RoomIcon room="settings" size={15} />}
+            onClick={() => {
+              go("settings");
+            }}
+          >
+            <span className="sr-only">Settings</span>
+          </Pill>
+        ) : null}
       </div>
     </div>
   );

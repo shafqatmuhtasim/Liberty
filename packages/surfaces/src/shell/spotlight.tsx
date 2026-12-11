@@ -154,6 +154,13 @@ export function Spotlight() {
             openSettings("persona");
           },
         },
+        {
+          label: "Memories",
+          keywords: ["memory", "memories", "remember", "facts", "settings"],
+          onSelect: () => {
+            openSettings("memories");
+          },
+        },
       ],
     },
     {
