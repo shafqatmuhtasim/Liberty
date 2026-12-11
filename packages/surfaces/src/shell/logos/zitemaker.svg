@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 61.42 77.17 77.16" width="77.17" height="77.16" role="img" aria-label="Zitemaker">
+  <title>Zitemaker</title>
+  <linearGradient id="SVGID_1_" gradientUnits="userSpaceOnUse" x1="-561.7917" y1="-631.7512" x2="-597.2215" y2="-664.8803" gradientTransform="matrix(1 0 0 1 626.9405 782.5065)">
+  <stop  offset="0.5875" style="stop-color:#3F97F1"/>
+  <stop  offset="0.7257" style="stop-color:#3283EF"/>
+  <stop  offset="1" style="stop-color:#1A5EEA"/>
+  </linearGradient>
+  <polygon style="fill:url(#SVGID_1_);" points="43.48,113.34 27.1,138.58 77.17,138.58 		"/>
+  <linearGradient id="SVGID_00000113355457012413331460000004627384524022081972_" gradientUnits="userSpaceOnUse" x1="-1125.5479" y1="2295.2488" x2="-1161.0625" y2="2262.0403" gradientTransform="matrix(-1 0 0 -1 -1113.4772 2344.4392)">
+  <stop  offset="0.5875" style="stop-color:#3F97F1"/>
+  <stop  offset="0.7257" style="stop-color:#3283EF"/>
+  <stop  offset="1" style="stop-color:#1A5EEA"/>
+  </linearGradient>
+  <polygon style="fill:url(#SVGID_00000113355457012413331460000004627384524022081972_);" points="33.86,86.63 50.29,61.42
+  0,61.42 		"/>
+  <linearGradient id="SVGID_00000072244946155869583650000009415861978910139043_" gradientUnits="userSpaceOnUse" x1="43.5568" y1="130.6962" x2="27.4879" y2="121.4944">
+  <stop  offset="0" style="stop-color:#FFFFFF;stop-opacity:0"/>
+  <stop  offset="1" style="stop-color:#231F20"/>
+  </linearGradient>
+  <polygon style="mix-blend-mode:multiply;fill:url(#SVGID_00000072244946155869583650000009415861978910139043_);" points="43.48,113.34 27.1,138.58
+  77.17,138.58 		"/>
+  <linearGradient id="SVGID_00000105403243793977170430000005758250372691022509_" gradientUnits="userSpaceOnUse" x1="-520.3668" y1="3057.646" x2="-536.4356" y2="3048.4441" gradientTransform="matrix(-1 0 0 -1 -486.5367 3126.9458)">
+  <stop  offset="0" style="stop-color:#FFFFFF;stop-opacity:0"/>
+  <stop  offset="1" style="stop-color:#231F20"/>
+  </linearGradient>
+  <polygon style="mix-blend-mode:multiply;fill:url(#SVGID_00000105403243793977170430000005758250372691022509_);" points="33.86,86.63 50.29,61.42
+  0.22,61.42 		"/>
+  <linearGradient id="SVGID_00000093176226225393871130000011801906238420609666_" gradientUnits="userSpaceOnUse" x1="-55.676" y1="95.071" x2="-67.005" y2="10.3502" gradientTransform="matrix(0.7925 -0.1198 -0.1198 0.9308 93.3536 53.8977)">
+  <stop  offset="0.3831" style="stop-color:#3F97F1"/>
+  <stop  offset="0.3867" style="stop-color:#3F97F1"/>
+  <stop  offset="1" style="stop-color:#2E72EA"/>
+  </linearGradient>
+  <polygon style="fill:url(#SVGID_00000093176226225393871130000011801906238420609666_);" points="50.29,61.42 77.17,61.42
+  27.1,138.58 0,138.58 		"/>
+</svg>

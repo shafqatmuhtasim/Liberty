@@ -1,8 +1,8 @@
-import { ArrowRightIcon, Button, CheckIcon, ChevronDownIcon, ChipButton, Dot, Field, IconButton, LockdownIcon, PlugIcon, RocketIcon, Segmented, Select, Switch, ZapIcon, cn, toast } from "@liberty/ds";
+import { ArrowRightIcon, Button, CheckIcon, ChevronDownIcon, ChipButton, Dot, Field, IconButton, LockdownIcon, Segmented, Select, Switch, ZapIcon, cn, toast } from "@liberty/ds";
 import type { DotVariant, SelectOption } from "@liberty/ds";
-import { GoogleLogoIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
+import { AnthropicLogo, AntigravityLogo, GeminiLogo, OpenAiLogo } from "../shell/brand-logos";
 import { Tag } from "../shell/parts";
 import type { TagTone } from "../shell/parts";
 import { AGY_FALLBACK_MODELS, THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, testLiberBackend } from "../shell/settings-api";
@@ -444,7 +444,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         }
       >
         <ProviderRow
-          icon={<RocketIcon size={16} />}
+          icon={<AntigravityLogo size={18} />}
           name="Antigravity ACP"
           summary={draft.agyEnabled ? `${agyModels.find((each) => each.id === draft.agyModel)?.name ?? draft.agyModel} · ${inUse}` : "agy bridge · off"}
           status={agyTag}
@@ -505,7 +505,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         </ProviderRow>
 
         <ProviderRow
-          icon={<span className="text-label leading-none font-strong">A</span>}
+          icon={<AnthropicLogo size={16} />}
           name="Anthropic"
           summary={draft.anthropicModel.trim() || "No model"}
           status={keyTag(ai.anthropic.hasApiKey, draft.anthropicClear)}
@@ -536,7 +536,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         </ProviderRow>
 
         <ProviderRow
-          icon={<GoogleLogoIcon size={16} />}
+          icon={<GeminiLogo size={18} />}
           name="Google Gemini"
           summary={draft.geminiModel.trim() || "No model"}
           status={keyTag(ai.gemini.hasApiKey, draft.geminiClear)}
@@ -567,7 +567,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
         </ProviderRow>
 
         <ProviderRow
-          icon={<PlugIcon size={16} />}
+          icon={<OpenAiLogo size={18} />}
           name="OpenAI-compatible"
           summary={endpointHost ? `${endpointHost}${draft.openaiModel.trim() ? ` · ${draft.openaiModel.trim()}` : ""}` : "OpenAI, OpenRouter or Ollama"}
           status={draft.openaiUrl.trim() ? tag("plain", "Set") : tag("plain", "Not set")}

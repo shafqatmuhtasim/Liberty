@@ -1,5 +1,5 @@
 import { Button, ExternalIcon, Field, IconButton, PlusIcon, RefreshIcon, Switch, Tooltip, TrashIcon, cn, toast } from "@liberty/ds";
-import { GoogleLogoIcon } from "@phosphor-icons/react";
+import { GoogleLogo } from "../shell/brand-logos";
 import { useCallback, useEffect, useState } from "react";
 import { Tag } from "../shell/parts";
 import { cancelAgyLogin, fetchAgyUsage, finishAgyLogin, removeAgyAccount, requestError, startAgyLogin, switchAgyAccount } from "../shell/settings-api";
@@ -60,7 +60,7 @@ function AccountRow({ account, active, usage, loadingUsage, onChanged }: { accou
   return (
     <div className="flex min-h-16 items-center gap-3.5 px-5 py-3">
       <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xs bg-raised text-ink-2 shadow-hairline">
-        <GoogleLogoIcon size={16} />
+        <GoogleLogo size={16} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-body-sm font-medium text-ink" translate="no">

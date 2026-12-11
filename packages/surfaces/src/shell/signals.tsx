@@ -1,12 +1,12 @@
 import { useCardViews, useCards, useItem, useLiberty } from "@liberty/client";
-import { Button, CalendarIcon, Card, GlobeIcon, PlugIcon, PlusIcon, SpaceMark, SparkIcon, TrashIcon, cn, toast } from "@liberty/ds";
+import { Button, CalendarIcon, Card, PlugIcon, PlusIcon, SpaceMark, SparkIcon, TrashIcon, cn, toast } from "@liberty/ds";
 import type { DotVariant, IconProps } from "@liberty/ds";
 import type { CardMeta, CardView, SpaceId, Urgency } from "@liberty/domain";
 import { create, unsealExternalText } from "@liberty/domain";
-import { DiscordLogoIcon, GithubLogoIcon, GoogleLogoIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import { useCommit } from "./actions";
+import { DiscordLogo, GithubLogo, GmailLogo, GoogleCalendarLogo, ZitemakerLogo } from "./brand-logos";
 import { useShell } from "./context";
 import { InertText } from "./inert-text";
 import { Sep, Tag } from "./parts";
@@ -31,11 +31,11 @@ export interface SourceLook {
 
 /** The connectors the surfaces know by sight, by their canonical id. */
 export const SOURCE_META: Readonly<Record<"github" | "zitemaker" | "discord" | "gcal" | "gmail", SourceLook>> = {
-  github: { name: "GitHub", icon: GithubLogoIcon },
-  zitemaker: { name: "Zitemaker", icon: GlobeIcon },
-  discord: { name: "Discord", icon: DiscordLogoIcon },
-  gcal: { name: "Google Calendar", icon: GoogleLogoIcon },
-  gmail: { name: "Gmail", icon: GoogleLogoIcon },
+  github: { name: "GitHub", icon: GithubLogo },
+  zitemaker: { name: "Zitemaker", icon: ZitemakerLogo },
+  discord: { name: "Discord", icon: DiscordLogo },
+  gcal: { name: "Google Calendar", icon: GoogleCalendarLogo },
+  gmail: { name: "Gmail", icon: GmailLogo },
 };
 
 const MATCH: readonly { readonly match: RegExp; readonly id: keyof typeof SOURCE_META }[] = [
