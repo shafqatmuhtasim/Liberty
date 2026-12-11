@@ -1,9 +1,8 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, Card, ChevronDownIcon, CopyIcon, Dot, Field, IconButton, Monogram, RefreshIcon, ShieldIcon, SpaceMark, cn, toast } from "@liberty/ds";
+import { Button, CheckIcon, CopyIcon, Dot, Field, IconButton, PlusIcon, RefreshIcon, ShieldIcon, SpaceMark, Tile, XIcon, cn, toast } from "@liberty/ds";
 import type { Item } from "@liberty/domain";
-import { useId, useState } from "react";
-import type { MouseEvent, ReactNode } from "react";
-import { Tag } from "../shell/parts";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { testConnector, useConnectorConfigs } from "../shell/settings-api";
 import type { ConnectorTestResult, PublicConnectorConfig, PublicConnectorField } from "../shell/settings-api";
 import { URGENCIES, URGENCY, sourceLook } from "../shell/signals";
@@ -32,14 +31,24 @@ function syncWords(lastSyncAt: string | null, now: number): string {
   return `${day}${hhmm(at)} · ${ago(at, now)}`;
 }
 
+/** One hairline-divided line of an opened connector: a quiet term, then its value. */
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <>
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 border-t border-line px-5 py-3 text-label max-sheet:px-3.5">
       <dt className="pt-px text-ink-3">{term}</dt>
       <dd className="min-w-0 text-ink-2">{children}</dd>
-    </>
+    </div>
   );
 }
+
+/** What each connector brings into Liberty, in one line. */
+const BRINGS: Readonly<Record<string, string>> = {
+  github: "Issues, pull requests and review requests from your repos.",
+  zitemaker: "Work items and updates from your Zitemaker workspace.",
+  discord: "Messages and mentions from the servers you follow.",
+  gmail: "Email that needs you, read and sealed as cards.",
+  gcal: "Events and invites from your Google Calendar.",
+};
 
 type SaveValues = (values: Readonly<Record<string, string>>) => Promise<unknown>;
 
@@ -123,28 +132,96 @@ function CredentialField({ field, save }: { field: PublicConnectorField; save: S
   );
 }
 
-/** Presses on these inside the disclosure row work on their own. */
-const OWN_CONTROLS = "button, a";
+/** The connector's brand mark on a crisp square tile. */
+function LogoTile({ id }: { id: string }) {
+  const Icon = sourceLook(id).icon;
+  return (
+    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xs border border-line bg-raised">
+      <Icon size={22} />
+    </span>
+  );
+}
 
 /**
- * The card's foot: whether its credentials are in, and under it when opened, each field with its own Save and Clear
- * and a Test that times one round trip to the connector.
+ * One connector in the directory: its mark, its name, one muted line on what it brings in, and at the end a quiet
+ * tick when it is connected or a hairline plus when it is not. Nothing else shows until it is pressed.
  */
-function Credentials({ name, config, live, save }: { name: string; config: PublicConnectorConfig | null; live: boolean; save: SaveValues }) {
-  const bodyId = useId();
-  const [open, setOpen] = useState(false);
+function ConnectorRow({ id, name, live, open, panelId, onPress }: { id: string; name: string; live: boolean; open: boolean; panelId: string; onPress: () => void }) {
+  return (
+    <div
+      className={cn(
+        "overflow-clip rounded-sm transition-[background-color] duration-hover ease-out",
+        "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
+        open && "bg-sunken",
+      )}
+    >
+      <Tile variant="row" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={onPress}>
+        <span className="flex min-w-0 items-center gap-3.5">
+        <LogoTile id={id} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-body-sm text-ink">{name}</span>
+          <span className="block truncate text-caption text-ink-3">{BRINGS[id] ?? `Cards from ${name}.`}</span>
+        </span>
+        {live ? (
+          <span className="inline-grid shrink-0 place-items-center text-positive-text">
+            <CheckIcon size={18} label="Connected" />
+          </span>
+        ) : (
+          <span className="grid size-7.5 shrink-0 place-items-center rounded-2xs border border-line bg-raised text-ink-2">
+            <PlusIcon size={14} label="Not connected" />
+          </span>
+        )}
+        </span>
+      </Tile>
+    </div>
+  );
+}
+
+/**
+ * An opened connector: what it is, whether it is live, a Test that times one round trip and a Sync now, then the hairline
+ * rows of its detail (last pull, cursor, webhook, where its cards go) and each credential with its own Save and Clear.
+ */
+function ConnectorDetail({
+  id,
+  status,
+  config,
+  save,
+  signals,
+  spaces,
+  now,
+  onClose,
+}: {
+  id: string;
+  status: ConnectorStatus | null;
+  config: PublicConnectorConfig | null;
+  save: SaveValues;
+  signals: readonly Signal[];
+  spaces: readonly Item<"space">[];
+  now: number;
+  onClose: () => void;
+}) {
+  const store = useLiberty();
+  const look = sourceLook(id);
+  const name = CONNECTOR_NAME[id] ?? look.name;
+  const live = (config?.mode ?? status?.mode) === "live";
+  const mine = signals.filter((signal) => sourceLook(signal.source).name === look.name);
+  const routed = [...new Set(mine.map((signal) => signal.spaceId))];
+  const routes = routed.map((spaceId) => (spaceId ? spaces.find((space) => space.id === spaceId) : null));
+  const path = webhookPath(id);
   const [testing, setTesting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [result, setResult] = useState<ConnectorTestResult | null>(null);
-  const fields = config?.fields ?? [];
-  const required = fields.filter((field) => field.requiredForLive);
-  const set = required.filter((field) => field.hasValue).length;
-  const ready = required.length > 0 && set === required.length;
-  const toggle = () => {
-    setOpen((last) => !last);
-  };
-  const pressRow = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target instanceof Element && event.target.closest(OWN_CONTROLS)) return;
-    toggle();
+
+  const copy = () => {
+    const url = `${window.location.origin}${path}`;
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        toast("Webhook URL copied");
+      })
+      .catch(() => {
+        toast("Couldn’t reach the clipboard. Select the URL instead.");
+      });
   };
 
   const test = () => {
@@ -160,168 +237,109 @@ function Credentials({ name, config, live, save }: { name: string; config: Publi
       });
   };
 
-  return (
-    <div className={cn("mt-auto border-t border-line transition-[background-color] duration-hover ease-out", open ? "bg-wash" : "")}>
-      <div
-        onClick={pressRow}
-        className="flex min-h-11 cursor-pointer items-center gap-2 py-1.5 ps-5 pe-2.5 text-caption transition-[background-color] duration-hover ease-out hover-fine:bg-wash max-sheet:ps-3.5"
-      >
-        <span className={cn("min-w-0 flex-1 truncate", ready || live ? "text-ink-2" : "text-ink-3")}>{ready || live ? "Credentials set" : "Configure credentials"}</span>
-        {required.length > 0 ? (
-          <span className="shrink-0 text-ink-3 tabular-nums">
-            {set} of {required.length} required
-          </span>
-        ) : null}
-        <IconButton
-          label={open ? `Close ${name} credentials` : `Configure ${name} credentials`}
-          aria-expanded={open}
-          aria-controls={bodyId}
-          icon={
-            <span className={cn("inline-grid transition-[rotate] duration-hover ease-out", open && "rotate-180")}>
-              <ChevronDownIcon />
-            </span>
-          }
-          onClick={toggle}
-        />
-      </div>
-      {open ? (
-        <div id={bodyId} className="arrive flex flex-col gap-4 px-5 pt-1 pb-4.5 max-sheet:px-3.5">
-          {config ? (
-            fields.map((field) => <CredentialField key={field.key} field={field} save={save} />)
-          ) : (
-            <p className="text-caption text-ink-3">Server offline. Credentials can’t be edited right now.</p>
-          )}
-          {config ? (
-            <div className="flex min-w-0 items-center gap-3 border-t border-line pt-3.5">
-              <p role="status" aria-live="polite" className="flex min-w-0 flex-1 items-center gap-2 text-caption">
-                {result ? (
-                  <>
-                    <Dot variant={result.ok ? "positive" : "attention"} label={result.ok ? "Passed" : "Failed"} />
-                    <span className={cn("shrink-0 tabular-nums", result.ok ? "text-positive-text" : "text-attention-text")}>
-                      {result.latencyMs > 0 ? `${result.latencyMs.toLocaleString()} ms` : result.ok ? "OK" : "Failed"}
-                    </span>
-                    <span className="min-w-0 truncate text-ink-2" title={result.message}>
-                      {result.message}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-ink-3">Stored on your server. Secrets show masked.</span>
-                )}
-              </p>
-              <Button variant="secondary" size="sm" loading={testing} onClick={test}>
-                Test
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** One connector as an instrument card: what it is, live or not connected, when it last pulled, where its webhook lands and where its cards go. */
-function ConnectorCard({
-  id,
-  status,
-  config,
-  save,
-  signals,
-  spaces,
-  now,
-}: {
-  id: string;
-  status: ConnectorStatus | null;
-  config: PublicConnectorConfig | null;
-  save: SaveValues;
-  signals: readonly Signal[];
-  spaces: readonly Item<"space">[];
-  now: number;
-}) {
-  const look = sourceLook(id);
-  const Icon = look.icon;
-  const name = CONNECTOR_NAME[id] ?? look.name;
-  const live = (config?.mode ?? status?.mode) === "live";
-  const mine = signals.filter((signal) => sourceLook(signal.source).name === look.name);
-  const routed = [...new Set(mine.map((signal) => signal.spaceId))];
-  const routes = routed.map((spaceId) => (spaceId ? spaces.find((space) => space.id === spaceId) : null));
-  const path = webhookPath(id);
-
-  const copy = () => {
-    const url = `${window.location.origin}${path}`;
-    navigator.clipboard
-      .writeText(url)
-      .then(() => {
-        toast("Webhook URL copied");
-      })
-      .catch(() => {
-        toast("Couldn’t reach the clipboard. Select the URL instead.");
-      });
+  const sync = () => {
+    setSyncing(true);
+    void syncConnectors(store).finally(() => {
+      setSyncing(false);
+    });
   };
 
+  const fields = config?.fields ?? [];
+
   return (
-    <Card padding="none">
-      <article aria-label={name} className="flex h-full flex-col">
-        <div className="flex items-center gap-3.5 px-5 pt-4.5 pb-4 max-sheet:px-3.5">
-          <Monogram size="md">
-            <Icon />
-          </Monogram>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-subhead text-ink">{name}</h3>
-            <p className="mt-0.5 text-caption text-ink-3 tabular-nums">
-              {mine.length === 0 ? "No cards" : URGENCIES.map((urgency) => `${String(mine.filter((signal) => signal.urgency === urgency).length)} ${URGENCY[urgency].label}`).join(" · ")}
-            </p>
-          </div>
-          {live ? (
-            <Tag icon={<Dot variant="positive" />}>
-              <span className="text-positive-text">Live</span>
-            </Tag>
-          ) : (
-            <Tag>Not connected</Tag>
-          )}
+    <article aria-label={`${name} connector`} className="flex flex-col">
+      <div className="flex items-center gap-3.5 px-5 pt-4.5 pb-3 max-sheet:px-3.5">
+        <LogoTile id={id} />
+        <div className="min-w-0 flex-1">
+          <h3 className="flex items-center gap-2 text-subhead text-ink">
+            <span className="truncate">{name}</span>
+            {live ? <Dot variant="positive" label="Live" /> : null}
+          </h3>
+          <p className="mt-0.5 truncate text-caption text-ink-3">{BRINGS[id] ?? `Cards from ${name}.`}</p>
         </div>
-        <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line px-5 py-4 text-label max-sheet:px-3.5">
-          <Row term="Last sync">
-            <span className="tabular-nums">{status ? syncWords(status.lastSyncAt, now) : "Offline"}</span>
-          </Row>
-          <Row term="Cursor">
-            <span className="block truncate tabular-nums" title={status?.cursor ?? undefined}>
-              {status?.cursor ?? "None"}
-            </span>
-          </Row>
-          <Row term="Webhook">
-            <span className="flex min-w-0 items-center gap-1">
-              <span className="min-w-0 truncate rounded-xs bg-sunken px-2 py-0.5 text-caption text-ink border border-line tabular-nums">POST {path}</span>
-              <IconButton label={`Copy the ${name} webhook URL`} icon={<CopyIcon />} onClick={copy} />
-            </span>
-          </Row>
-          <Row term="Routes into">
-            {routes.length === 0 ? (
-              <span className="text-ink-3">None</span>
-            ) : (
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                {routes.map((space) =>
-                  space ? (
-                    <span key={space.id} className="inline-flex items-center gap-1.5">
-                      <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
-                      {space.fields.name}
-                    </span>
-                  ) : (
-                    <span key="unrouted" className="text-ink-3">
-                      Unrouted
-                    </span>
-                  ),
-                )}
+        <IconButton label={`Close ${name}`} icon={<XIcon />} onClick={onClose} className="-me-1.5 shrink-0" />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 px-5 pb-4 max-sheet:px-3.5">
+        {config ? (
+          <Button variant="secondary" size="sm" loading={testing} onClick={test}>
+            Test
+          </Button>
+        ) : null}
+        <Button variant="secondary" size="sm" icon={<RefreshIcon />} loading={syncing} onClick={sync}>
+          Sync now
+        </Button>
+        <p role="status" aria-live="polite" className="flex min-w-0 flex-1 items-center gap-2 ps-1 text-caption">
+          {result ? (
+            <>
+              <Dot variant={result.ok ? "positive" : "attention"} label={result.ok ? "Passed" : "Failed"} />
+              <span className={cn("shrink-0 tabular-nums", result.ok ? "text-positive-text" : "text-attention-text")}>
+                {result.latencyMs > 0 ? `${result.latencyMs.toLocaleString()} ms` : result.ok ? "OK" : "Failed"}
               </span>
-            )}
-          </Row>
-        </dl>
-        <Credentials name={name} config={config} live={live} save={save} />
-      </article>
-    </Card>
+              <span className="min-w-0 truncate text-ink-2" title={result.message}>
+                {result.message}
+              </span>
+            </>
+          ) : (
+            <span className="text-ink-3">{live ? "Connected" : "Not connected"}</span>
+          )}
+        </p>
+      </div>
+      <dl className="flex flex-col">
+        <Row term="Last sync">
+          <span className="tabular-nums">{status ? syncWords(status.lastSyncAt, now) : "Offline"}</span>
+        </Row>
+        <Row term="Cards">
+          <span className="tabular-nums">
+            {mine.length === 0 ? "No cards" : URGENCIES.map((urgency) => `${String(mine.filter((signal) => signal.urgency === urgency).length)} ${URGENCY[urgency].label}`).join(" · ")}
+          </span>
+        </Row>
+        <Row term="Cursor">
+          <span className="block truncate tabular-nums" title={status?.cursor ?? undefined}>
+            {status?.cursor ?? "None"}
+          </span>
+        </Row>
+        <Row term="Webhook">
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="min-w-0 truncate rounded-xs border border-line bg-sunken px-2 py-0.5 text-caption text-ink tabular-nums">POST {path}</span>
+            <IconButton label={`Copy the ${name} webhook URL`} icon={<CopyIcon />} onClick={copy} />
+          </span>
+        </Row>
+        <Row term="Routes into">
+          {routes.length === 0 ? (
+            <span className="text-ink-3">None</span>
+          ) : (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {routes.map((space) =>
+                space ? (
+                  <span key={space.id} className="inline-flex items-center gap-1.5">
+                    <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
+                    {space.fields.name}
+                  </span>
+                ) : (
+                  <span key="unrouted" className="text-ink-3">
+                    Unrouted
+                  </span>
+                ),
+              )}
+            </span>
+          )}
+        </Row>
+      </dl>
+      {config ? (
+        fields.map((field) => (
+          <div key={field.key} className="border-t border-line px-5 py-3.5 max-sheet:px-3.5">
+            <CredentialField field={field} save={save} />
+          </div>
+        ))
+      ) : (
+        <p className="border-t border-line px-5 py-3.5 text-caption text-ink-3 max-sheet:px-3.5">Server offline. Credentials can’t be edited right now.</p>
+      )}
+      <p className="border-t border-line px-5 py-3 text-caption text-ink-3 max-sheet:px-3.5">Stored on your server. Secrets show masked.</p>
+    </article>
   );
 }
 
-/** Connectors: every mirror as it stands, with one press to pull them all now. */
+/** Connectors: a quiet directory of every mirror, one press to open a connector's detail, one press to pull them all now. */
 export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
   const store = useLiberty();
   const status = useSystemStatus();
@@ -329,14 +347,23 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
   const spaces = useItems("space");
   const now = useNow(30_000);
   const [busy, setBusy] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const panelId = useId();
+  const panel = useRef<HTMLElement>(null);
   const known = Object.keys(CONNECTOR_NAME);
   const ids = [...new Set([...known, ...(status?.connectors ?? []).map((each) => each.id), ...configs.map((each) => each.id)])];
   const statusOf = (id: string) => status?.connectors.find((each) => each.id === id) ?? null;
   const configOf = (id: string) => configs.find((each) => each.id === id) ?? null;
-  const live = ids.filter((id) => (configOf(id)?.mode ?? statusOf(id)?.mode) === "live").length;
+  const isLive = (id: string) => (configOf(id)?.mode ?? statusOf(id)?.mode) === "live";
+  const live = ids.filter(isLive).length;
   const synced = (status?.connectors ?? []).map((each) => (each.lastSyncAt ? Date.parse(each.lastSyncAt) : 0)).filter((at) => at > 0);
   const last = synced.length > 0 ? Math.max(...synced) : null;
   const unrouted = signals.filter((signal) => signal.spaceId === null).length;
+  const opened = openId !== null && ids.includes(openId) ? openId : null;
+
+  useEffect(() => {
+    if (opened) panel.current?.scrollIntoView({ block: "nearest" });
+  }, [opened]);
 
   const syncAll = () => {
     setBusy(true);
@@ -345,22 +372,55 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
     });
   };
 
+  const escape = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    setOpenId(null);
+  };
+
   return (
     <div className="flex flex-col gap-9">
       <WorkbenchSection
         title="Connectors"
         description={`${String(live)} of ${String(ids.length)} live · ${last ? `last sync ${hhmm(last)}, ${ago(last, now)}` : "not synced yet"}${unrouted > 0 ? ` · ${String(unrouted)} unrouted` : ""}`}
         actions={
-          <Button variant="primary" size="sm" icon={<RefreshIcon />} loading={busy} onClick={syncAll}>
+          <Button variant="secondary" size="sm" icon={<RefreshIcon />} loading={busy} onClick={syncAll}>
             Sync all
           </Button>
         }
       >
-        <div className="grid grid-cols-2 items-start gap-4 @max-split/horizon:grid-cols-1">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-2 @max-split/horizon:grid-cols-1">
           {ids.map((id) => (
-            <ConnectorCard key={id} id={id} status={statusOf(id)} config={configOf(id)} save={save} signals={signals} spaces={spaces} now={now} />
+            <ConnectorRow
+              key={id}
+              id={id}
+              name={CONNECTOR_NAME[id] ?? sourceLook(id).name}
+              live={isLive(id)}
+              open={opened === id}
+              panelId={panelId}
+              onPress={() => {
+                setOpenId(opened === id ? null : id);
+              }}
+            />
           ))}
         </div>
+        {opened ? (
+          <section ref={panel} id={panelId} aria-label="Connector settings" onKeyDown={escape} className="arrive rounded-sm border border-line bg-raised">
+            <ConnectorDetail
+              key={opened}
+              id={opened}
+              status={statusOf(opened)}
+              config={configOf(opened)}
+              save={save}
+              signals={signals}
+              spaces={spaces}
+              now={now}
+              onClose={() => {
+                setOpenId(null);
+              }}
+            />
+          </section>
+        ) : null}
       </WorkbenchSection>
 
       <p className="-mt-4 flex items-start gap-1.5 px-1 text-caption text-ink-3">
@@ -372,4 +432,3 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
     </div>
   );
 }
-

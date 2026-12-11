@@ -1,5 +1,5 @@
 import { useItem, useLiberty, useSyncStatus } from "@liberty/client";
-import { Button, Card, Check, CheckCircleIcon, LearnIcon, Receipt, ShieldAlertIcon, SpaceMark, TodayIcon, UndoIcon, cn } from "@liberty/ds";
+import { Button, Check, CheckCircleIcon, LearnIcon, Receipt, ShieldAlertIcon, SpaceMark, TodayIcon, UndoIcon, cn } from "@liberty/ds";
 import type { AnyItem, ItemChange, ItemId, KindName, Outcome, Proposal, Receipt as ReceiptRecord, Rejection } from "@liberty/domain";
 import { edit } from "@liberty/domain";
 import { useState } from "react";
@@ -20,7 +20,7 @@ const ENERGY_WORDS: Readonly<Record<string, string>> = { low_battery: "Low batte
 /** A row of an action card: what it is, then a jump to where it lives. */
 function Row({ lead, children, jump }: { lead: ReactNode; children: ReactNode; jump?: { readonly label: string; readonly go: () => void } }) {
   return (
-    <li className="flex min-h-9 items-center gap-3">
+    <li className="flex min-h-11 items-center gap-3 border-t border-line py-2">
       <span className="inline-grid shrink-0 place-items-center">{lead}</span>
       <div className="min-w-0 flex-1 text-label text-pretty wrap-break-word text-ink">{children}</div>
       {jump ? (
@@ -187,9 +187,9 @@ function Committed({ receipt, compact = false }: { readonly kind: "committed"; r
 
   return (
     <div className="arrive">
-      <Card padding="none">
-        <div className="flex flex-col gap-1.5 px-4 pt-3 pb-3">
-          <div className="flex min-h-8 items-center gap-2.5">
+      <div className="rounded-sm border border-line bg-raised">
+        <div className="flex flex-col px-3.5 pt-3 pb-1.5">
+          <div className="flex min-h-8 items-center gap-2.5 pb-2.5">
             <p className="min-w-0 flex-1 text-label text-pretty text-ink-3">{line}</p>
             {canUndo ? (
               <Button variant="ghost" size="xs" icon={<UndoIcon />} onClick={undo} className="-me-1.5 shrink-0">
@@ -202,9 +202,9 @@ function Committed({ receipt, compact = false }: { readonly kind: "committed"; r
               <ChangedThing key={change.itemId} change={change} />
             ))}
           </ul>
-          {live.length > SHOWN ? <p className="text-caption text-ink-3 tabular-nums">{`${String(live.length - SHOWN)} more`}</p> : null}
+          {live.length > SHOWN ? <p className="border-t border-line py-2.5 text-caption text-ink-3 tabular-nums">{`${String(live.length - SHOWN)} more`}</p> : null}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

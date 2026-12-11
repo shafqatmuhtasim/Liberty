@@ -2,7 +2,6 @@ import { useItem, useItems, useLiberty, useLockdownStatus, useSyncStatus } from 
 import type { LibertyStore } from "@liberty/client";
 import {
   Button,
-  Card,
   Check,
   CheckCircleIcon,
   CheckIcon,
@@ -118,23 +117,24 @@ interface WidgetCardProps {
   readonly children?: ReactNode;
 }
 
-/** One white hairline container: its head (a mark, the title, a line of meta and a jump), then the instrument. Nothing nests a box. */
+/**
+ * One flat container: a 1px hairline on the raised ground and no shadow. Its head (a mark, the title, a quiet line of
+ * meta and a jump) sits on generous padding, and the instrument below it reads as hairline-divided rows. Nothing nests a box.
+ */
 function WidgetCard({ title, lead, meta, action, children }: WidgetCardProps) {
   return (
     <div className="arrive @container">
-      <Card padding="none">
-        <div className="flex flex-col gap-3 p-4">
-          <div className="flex min-h-8 items-center gap-3">
-            {lead ? <span className="inline-grid shrink-0 place-items-center">{lead}</span> : null}
-            <div className="min-w-0 flex-1">
-              <h3 className="text-section text-pretty wrap-break-word text-ink">{title}</h3>
-              {meta ? <p className="mt-0.5 text-caption text-pretty text-ink-3 tabular-nums">{meta}</p> : null}
-            </div>
-            {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}
+      <div className="rounded-sm border border-line bg-raised">
+        <div className={cn("flex min-h-8 items-center gap-3 px-3.5 pt-3", children ? "pb-2.5" : "pb-3")}>
+          {lead ? <span className="inline-grid shrink-0 place-items-center">{lead}</span> : null}
+          <div className="min-w-0 flex-1">
+            <h3 className="text-section text-pretty wrap-break-word text-ink">{title}</h3>
+            {meta ? <p className="mt-0.5 text-caption text-pretty text-ink-3 tabular-nums">{meta}</p> : null}
           </div>
-          {children}
+          {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}
         </div>
-      </Card>
+        {children ? <div className="flex flex-col gap-3 px-3.5 pb-3.5">{children}</div> : null}
+      </div>
     </div>
   );
 }
@@ -176,7 +176,7 @@ function TaskLine({ task, showSpace }: { task: Task; showSpace: boolean }) {
   if (due) meta.push(<span key="due" className="tabular-nums">{carried ? `Carried from ${due}` : `Due ${due}`}</span>);
   if (task.fields.state === "doing") meta.push(<span key="doing">In progress</span>);
   return (
-    <li className="flex min-h-11 items-center gap-3 border-t border-line py-1 first:border-t-0">
+    <li className="flex min-h-12 items-center gap-3 border-t border-line py-2.5">
       <Check
         label={`Mark done: ${title}`}
         checked={done}
@@ -205,7 +205,7 @@ function TaskLine({ task, showSpace }: { task: Task; showSpace: boolean }) {
 
 function TaskLines({ tasks, showSpace, label }: { tasks: readonly Task[]; showSpace: boolean; label: string }) {
   return (
-    <ul aria-label={label} className="-my-1 flex flex-col">
+    <ul aria-label={label} className="flex flex-col">
       {tasks.map((task) => (
         <TaskLine key={task.id} task={task} showSpace={showSpace} />
       ))}
@@ -485,9 +485,9 @@ function DayTimeline({ block }: { block: BlockOf<"day_timeline"> }) {
       }
     >
       {events.length > 0 ? (
-        <ol aria-label="Schedule" className="-my-2 flex flex-col">
+        <ol aria-label="Schedule" className="flex flex-col">
           {events.map((event) => (
-            <li key={event.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-2 text-label first:border-t-0">
+            <li key={event.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-2.5 text-label">
               <time className="text-ink-2 tabular-nums">{hhmm(instantMs(event.fields.start))}</time>
               <span className="min-w-0 text-pretty text-ink">{event.fields.title}</span>
               <span className="flex items-center gap-1.5">
@@ -545,7 +545,7 @@ function DayBrief({ block }: { block: BlockOf<"day_brief"> }) {
           { term: "Habits", value: `${String(habitsDone)}/${String(habits.length)}` },
           { term: "Tracks", value: String(tracks.length) },
         ].map((row) => (
-          <div key={row.term} className="flex items-center justify-between gap-3 border-t border-line py-2">
+          <div key={row.term} className="flex items-center justify-between gap-3 border-t border-line py-2.5">
             <dt className="text-ink-3">{row.term}</dt>
             <dd className="text-ink tabular-nums">{row.value}</dd>
           </div>
@@ -764,8 +764,8 @@ function SocraticDrill({ block }: { block: BlockOf<"socratic_drill"> }) {
   const attempt = answer.trim();
   return (
     <div className="arrive @container">
-      <Card padding="none">
-        <div className="flex flex-col gap-3.5 p-4">
+      <div className="rounded-sm border border-line bg-raised">
+        <div className="flex flex-col gap-3.5 px-3.5 py-3.5">
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Tag tone="accent">{name}</Tag>
@@ -817,7 +817,7 @@ function SocraticDrill({ block }: { block: BlockOf<"socratic_drill"> }) {
             </form>
           )}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
@@ -829,9 +829,9 @@ function Diagnostic({ block }: { block: BlockOf<"diagnostic"> }) {
   const questions = block.params.questions;
   return (
     <WidgetCard title={BLOCK_NAME.diagnostic} meta={`${plural(questions.length, "question")} · finds where you stand`}>
-      <ol aria-label="Questions" className="-my-1 flex flex-col">
+      <ol aria-label="Questions" className="flex flex-col">
         {questions.map((question, index) => (
-          <li key={question} className="flex items-start gap-3 border-t border-line py-2 first:border-t-0">
+          <li key={question} className="flex items-start gap-3 border-t border-line py-2.5">
             <span className="w-4 shrink-0 text-label text-ink-3 tabular-nums">{index + 1}</span>
             <span className="min-w-0 flex-1 text-label text-pretty text-ink">{question}</span>
             <Button

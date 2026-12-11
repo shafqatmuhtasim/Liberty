@@ -1,8 +1,8 @@
 import { MicIcon, SendIcon, StopIcon } from "../icons/glyphs";
 import { useState } from "react";
-import type { ComponentProps, CSSProperties } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { cn } from "../lib/cn";
-import { IconButton } from "./icon-button";
+import { IconScale } from "../icons/glyph";
 
 const BARS = Array.from({ length: 22 }, (_, k) => k);
 
@@ -41,14 +41,16 @@ export interface ComposerProps extends Omit<ComponentProps<"form">, "onSubmit" |
   /** The words beside the waveform. */
   listeningText?: string;
   sendLabel?: string;
+  /** Quiet controls in the bottom bar, beside the voice key: a model picker, say. Leave it out and the bar is just voice and send. */
+  controls?: ReactNode;
 }
 
 /**
- * A text field, a voice toggle and a send button in one white bar. Enter sends and clears. With
- * voice on, the field gives way to a 22-bar waveform that only scales, so it never touches layout.
- * The bar is a crisp 12px rectangle with a hairline and a 1px contact drop, round a 36px charcoal send key with
- * 6px corners and the 6px between (concentric). While its field has focus the hairline firms up and a pale 3px
- * ring settles round it, never a cloud. The waveform is the one place terracotta moves.
+ * A text field over a quiet toolbar, in one floating white card. The field gets the whole top row, with nothing crowding
+ * it; the bottom bar holds a hairline voice key and any `controls` on the start side and a round charcoal send key on
+ * the end. Enter sends and clears. With voice on, the field gives way to a 22-bar waveform that only scales, so it never
+ * touches layout. The card is the one thing with a large, very soft ambient shadow after its hairline ring; while its
+ * field has focus the ring firms up and the shadow deepens a little. The waveform is the one place terracotta moves.
  */
 export function Composer({
   label,
@@ -64,6 +66,7 @@ export function Composer({
   voiceLabel = "Talk instead",
   listeningText = "Listening",
   sendLabel = "Send",
+  controls,
   className,
   ...props
 }: ComposerProps) {
@@ -97,57 +100,69 @@ export function Composer({
         changeText("");
       }}
       className={cn(
-        "flex items-center gap-1.5 rounded-sm bg-raised p-1.5 shadow-raised",
+        "flex flex-col rounded-xl bg-raised shadow-floating",
         "transition-[box-shadow] duration-hover ease-out",
         "has-[input:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus data-[force=focus]:outline-none",
         className,
       )}
       {...props}
     >
-      <IconButton
-        label={voiceLabel}
-        icon={<VoiceIcon listening={isListening} />}
-        pressed={isListening}
-        shape="square"
-        disabled={disabled}
-        onClick={() => {
-          changeListening(!isListening);
-        }}
-      />
-      {isListening ? (
-        <div className="flex h-9 min-w-0 flex-1 items-center gap-2.5 text-label text-ink-3">
-          <span aria-hidden="true" className="flex h-6 min-w-30 flex-1 items-center gap-0.625 overflow-hidden">
-            {BARS.map((k) => (
-              <i key={k} style={{ "--k": k } as CSSProperties} className="wave-bar h-full w-0.75 shrink-0 rounded-full bg-accent-bright" />
-            ))}
-          </span>
-          <span>{listeningText}</span>
-        </div>
-      ) : (
-        <input
-          type="text"
-          aria-label={label}
-          autoComplete="off"
-          placeholder={placeholder}
-          value={draft}
-          disabled={disabled}
-          onChange={(event) => {
-            changeText(event.target.value);
-          }}
-          className="h-9 min-w-0 flex-1 bg-transparent px-2 text-body text-ink caret-accent outline-none focus-visible:outline-none disabled:opacity-50"
-        />
-      )}
-      <button
-        type="submit"
-        aria-label={sendLabel}
-        disabled={disabled || !canSend}
-        className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-2xs material-charcoal veil detent",
-          "disabled:opacity-50",
+      <div className="px-4 pt-3.5 pb-2">
+        {isListening ? (
+          <div className="flex h-7 min-w-0 items-center gap-2.5 text-label text-ink-3">
+            <span aria-hidden="true" className="flex h-6 min-w-30 flex-1 items-center gap-0.625 overflow-hidden">
+              {BARS.map((k) => (
+                <i key={k} style={{ "--k": k } as CSSProperties} className="wave-bar h-full w-0.75 shrink-0 rounded-full bg-accent-bright" />
+              ))}
+            </span>
+            <span>{listeningText}</span>
+          </div>
+        ) : (
+          <input
+            type="text"
+            aria-label={label}
+            autoComplete="off"
+            placeholder={placeholder}
+            value={draft}
+            disabled={disabled}
+            onChange={(event) => {
+              changeText(event.target.value);
+            }}
+            className="h-7 w-full min-w-0 bg-transparent text-body text-ink caret-accent outline-none focus-visible:outline-none disabled:opacity-50"
+          />
         )}
-      >
-        <SendIcon size={17} className="relative" />
-      </button>
+      </div>
+      <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-2.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={voiceLabel}
+            aria-pressed={isListening}
+            disabled={disabled}
+            onClick={() => {
+              changeListening(!isListening);
+            }}
+            className={cn(
+              "relative inline-grid size-8.5 shrink-0 place-items-center rounded-full border border-line text-ink-3 detent-small",
+              "after:absolute after:-inset-0.75 after:content-['']",
+              "hover-fine:bg-wash hover-fine:text-ink aria-pressed:bg-wash-2 aria-pressed:text-ink disabled:opacity-50",
+            )}
+          >
+            <IconScale size={18}>
+              <VoiceIcon listening={isListening} />
+            </IconScale>
+          </button>
+          {controls}
+        </div>
+        <button
+          type="submit"
+          aria-label={sendLabel}
+          disabled={disabled || !canSend}
+          className="grid size-8.5 shrink-0 place-items-center rounded-full material-charcoal veil detent disabled:opacity-40"
+        >
+          <SendIcon size={17} className="relative" />
+        </button>
+      </div>
     </form>
   );
 }

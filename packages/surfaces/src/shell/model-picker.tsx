@@ -1,4 +1,4 @@
-import { Button, ChevronDownIcon, NavItem, Popover, Segmented, SlidersIcon, toast } from "@liberty/ds";
+import { ChevronDownIcon, ChipButton, NavItem, Popover, Segmented, SlidersIcon, toast } from "@liberty/ds";
 import { useState } from "react";
 import { useShell } from "./context";
 import { THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, useLibertySettings } from "./settings-api";
@@ -55,7 +55,7 @@ function providerChoices(ai: Ai): readonly ProviderChoice[] {
 }
 
 /**
- * The model Liber answers with, one press from the composer: a quiet trigger naming the live model and its effort,
+ * The model Liber answers with, one press from the composer: a hairline pill that sits in the composer's bottom bar naming the live model and its effort,
  * and a popover that grows out of it listing agy's models, the reasoning effort, the other providers that are set up,
  * and the way to Settings. The chosen row is a sunken fill in full ink, never a tick; hairlines, not eyebrows,
  * separate the groups. Every choice saves at once through the shared settings store, so Settings shows it too and the warm
@@ -88,12 +88,12 @@ export function ModelPicker() {
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button variant="ghost" size="xs" aria-label={`Model: ${activeWords(settings)}`} className="max-w-full min-w-0">
+        <ChipButton variant="line" aria-label={`Model: ${activeWords(settings)}`} className="max-w-full min-w-0 gap-1.5">
           <span className="min-w-0 truncate tabular-nums">{activeWords(settings)}</span>
           <span aria-hidden="true" className="inline-grid shrink-0 text-ink-3">
             <ChevronDownIcon size={14} />
           </span>
-        </Button>
+        </ChipButton>
       }
     >
       <Popover.Header title="Model" meta={agyActive ? "Antigravity" : providerChoices(ai).find((each) => each.value === ai.provider)?.label} />

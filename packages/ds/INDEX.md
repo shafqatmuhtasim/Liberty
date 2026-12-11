@@ -23,7 +23,7 @@ src/icons (one SVG per icon, generated into React by scripts/icons.mjs). ICONS.m
 - Check: a cupped 22px check that fills with charcoal when done, whose tick materialises on a spring that never overshoots. `src/components/check.tsx`
 - ChipButton: a 32px pill for a quick reply (soft) or a bare hairline follow-up, starter or choice (line) that whitens on hover, inline or as a full-width row (block). Pressed shows an ink ring, never a tick. `src/components/chip-button.tsx`
 - CommandBar: cmdk in a dialog, opened by Ctrl K or Alt+Space at once, or by a click with a 40ms fade, with groups, an empty state and key hints. `src/components/command-bar.tsx`
-- Composer: a crisp 12px white rectangle on a hairline holding a text field, a square voice key and a square charcoal send key, with a live waveform while listening. `src/components/composer.tsx`
+- Composer: a floating 18px white card with one large soft ambient shadow, a calm text field on top and a bottom bar holding a hairline round voice key, an optional controls slot such as a model picker and a round charcoal send key, with a live waveform while listening. `src/components/composer.tsx`
 - Counter: a live number in Inter with tabular figures that tick without shifting layout, light and large for Lockdown's clock. `src/components/counter.tsx`
 - Dot: a small status dot for attention, accent, positive or live, the live one with a slow ping. `src/components/dot.tsx`
 - DotMatrix: a fine dot-matrix display of live activity in a recessed well, terracotta lit, paused under reduced motion. `src/components/dot-matrix.tsx`
@@ -36,7 +36,7 @@ src/icons (one SVG per icon, generated into React by scripts/icons.mjs). ICONS.m
 - Mark: Liberty's six-petal or Liber's three-petal B1 bloom, drawn inline in the colour of the text, with Liber's staggered bloom for while it works. `src/components/mark.tsx`
 - Meter: a recessed well of dot-screen terracotta cells for sleep, deep focus or a Lockdown session, with an optional needle for now. `src/components/meter.tsx`
 - Monogram: a tile that stands for a space, with its letter or an icon, charcoal when current, or the space's own luminous orb. `src/components/monogram.tsx`
-- NavItem: one place in the navigation as words, a 34px sidebar row with an icon or a space's orb and a count or quiet state (the current one white on a hairline, or pale in a menu on a raised surface; a toggle stays raised while on), or a tab with its icon over its name for a phone. `src/components/nav-item.tsx`
+- NavItem: one place in the navigation as words, a 34px sidebar row with an icon or a space's orb and a count or quiet state (the current one a calm soft grey fill with no border or shadow; a toggle stays filled while on), or a tab with its icon over its name for a phone. `src/components/nav-item.tsx`
 - Pill: a 32px glass, solid or plain pill for the banner top bar. `src/components/pill.tsx`
 - Popover: a 12px white panel that grows out of its trigger in 150–180ms and leaves in 110ms, with a header row, Escape and focus return. `src/components/popover.tsx`
 - Presence: Liber's avatar, the three-petal bloom, which blooms petal by petal while thinking, breathes, orbits or watches with you and never spins like a spinner. `src/components/presence.tsx`

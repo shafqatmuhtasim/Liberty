@@ -571,13 +571,11 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
           </>
         }
         footer={
-          <div className="px-3 pt-1 pb-3">
-            <div className="flex min-w-0 ps-1.5 pb-1.5">
-              <ModelPicker />
-            </div>
+          <div className="px-3 pt-2 pb-3">
             <Composer
               label="Message Liber"
               placeholder={locked ? "What’s pulling your focus?" : "Ask Liber…"}
+              controls={<ModelPicker />}
               disabled={activeTurn.running}
               listening={listening}
               onListeningChange={setListening}

@@ -34,7 +34,10 @@ function useSidebarState() {
   return { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic };
 }
 
-/** The open sidebar: the mark, search, the five rooms, every space, and at the foot Liber, Settings, System and Scenery. */
+/**
+ * The open sidebar: the mark, search, the five rooms, every space, and at the foot Liber, Settings, System and Scenery.
+ * Each group has room to breathe, and the room you are in is a soft grey fill, never a box.
+ */
 function ExpandedSidebar({ presence }: { presence: Presence }) {
   const { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic } = useSidebarState();
   const { room, go, spaceId, openSpace, openLiber, drawer, toggleDrawer, setSpotlight, toggleSidebar } = shell;
@@ -68,21 +71,21 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
       </div>
       <CommandBarField
         size="sm"
-        className="mt-3"
+        className="mt-4"
         onClick={() => {
           setSpotlight(true);
         }}
       >
         Search or jump
       </CommandBarField>
-      <nav aria-label="Rooms" className="mt-3 flex flex-col gap-px">
+      <nav aria-label="Rooms" className="mt-4 flex flex-col gap-0.5">
         {roomItem("today", working.length > 0 ? { trailing: <Dot variant="accent" label={workingWords} /> } : {})}
         {roomItem("space")}
         {roomItem("learn")}
         {roomItem("inbox", locked ? { trailing: "Held", held: true } : { badge: urgent })}
         {roomItem("lockdown", { trailing: locked ? <Lamp /> : "Off" })}
       </nav>
-      <div className="mt-5.5 mb-1.5 flex items-center justify-between ps-2.5 text-caption text-ink-3">
+      <div className="mt-7 mb-2 flex items-center justify-between ps-2.5 text-caption text-ink-3">
         <h2>Spaces</h2>
         <Tooltip label="New space with Liber" side="right">
           <IconButton
@@ -95,7 +98,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
           />
         </Tooltip>
       </div>
-      <nav aria-label="Spaces" className="-mx-1 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-1 pb-2 scrollbar-quiet">
+      <nav aria-label="Spaces" className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-3 scrollbar-quiet">
         {spaces.length === 0 ? <p className="px-2.5 py-1.5 text-caption text-ink-3">No spaces yet.</p> : null}
         {spaces.map((space) => {
           const current = room === "space" && spaceId === space.id;
@@ -115,7 +118,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
           );
         })}
       </nav>
-      <div className="flex flex-col gap-px pt-2 border-t border-line">
+      <div className="flex flex-col gap-0.5 pt-3 border-t border-line">
         {/* Liber, docked: one press (or Ctrl L) from every room, and nothing floats over a room's own controls. */}
         <NavItem
           label="Liber"
