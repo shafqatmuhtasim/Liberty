@@ -161,6 +161,11 @@ export function agyAcpOptionsFromEnv(env: Readonly<Record<string, string | undef
   };
 }
 
+function selectedModel(session: unknown): string | undefined {
+  const data = session as { configOptions?: { id: string; currentValue?: string }[]; models?: { currentModelId?: string } } | null;
+  return data?.configOptions?.find((option) => option.id === 'model')?.currentValue ?? data?.models?.currentModelId;
+}
+
 function parseAvailableModels(rawSession: unknown): readonly AgyModelOption[] {
   if (typeof rawSession !== 'object' || rawSession === null) return [];
   const s = rawSession as {
@@ -690,7 +695,8 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
 
   async function applySessionConfig(worker: WarmWorker, sessionId: string, model: string, thoughtLevel: string, force: boolean): Promise<void> {
     if (model && (force || worker.appliedModel !== model)) {
-      const res = await worker.requestRpc('session/set_config_option', { sessionId, configId: 'model', value: model }, 4_000).catch(() => null);
+      const res = await worker.requestRpc('session/set_config_option', { sessionId, configId: 'model', value: model }, 4_000);
+      if (selectedModel(res) !== model) throw new Error(`Antigravity did not confirm model ${model}. Check the active profile and model.`);
       worker.appliedModel = model;
       const models = parseAvailableModels(res);
       if (models.length > 0) options.onModelsDiscovered?.(models);
@@ -711,9 +717,9 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
   async function ensureSession(worker: WarmWorker, request: ModelRequest): Promise<{ readonly sessionId: string; readonly reused: boolean }> {
     const live = options.getConfig?.();
     const model = (live?.model ?? options.model)?.trim() || '';
-    const thoughtLevel = live?.thoughtLevel ?? options.thoughtLevel ?? '';
+    const thoughtLevel = request.background ? 'low' : live?.thoughtLevel ?? options.thoughtLevel ?? '';
     const key = String(request.session);
-    if (persistent && worker.cachedSessionKey === key && worker.cachedSessionId) {
+    if (!request.isolated && persistent && worker.cachedSessionKey === key && worker.cachedSessionId) {
       await applySessionConfig(worker, worker.cachedSessionId, model, thoughtLevel, false);
       return { sessionId: worker.cachedSessionId, reused: true };
     }
@@ -722,7 +728,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
       'session/new',
       {
         cwd: worker.sandboxDir,
-        mcpServers: [
+        mcpServers: request.isolated ? [] : [
           {
             name: 'liberty',
             command: process.execPath,
@@ -747,13 +753,18 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     if (!sessionId) throw new Error('agy acp session/new returned no sessionId');
 
     const models = parseAvailableModels(created);
+    if (model && models.length && !models.some((entry) => entry.id === model)) {
+      throw new Error(`Antigravity did not offer model ${model} on this profile.`);
+    }
     if (models.length > 0) options.onModelsDiscovered?.(models);
     const supported = parseThoughtOptions(created);
     if (supported) worker.supportedThoughtLevels = supported;
 
-    await applySessionConfig(worker, sessionId, model, thoughtLevel, true);
+    worker.appliedModel = selectedModel(created) ?? '';
+    worker.appliedThoughtLevel = '';
+    await applySessionConfig(worker, sessionId, model, thoughtLevel, false);
 
-    worker.cachedSessionKey = key;
+    worker.cachedSessionKey = request.isolated ? null : key;
     worker.cachedSessionId = sessionId;
     return { sessionId, reused: false };
   }
@@ -782,6 +793,10 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
         releaseLock = res;
       });
       await waitPrev;
+      if (signal.aborted) {
+        releaseLock();
+        return;
+      }
 
       const queue: ModelEvent[] = [];
       let wake: (() => void) | null = null;
@@ -818,6 +833,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
 
       try {
         worker = persistent && warmWorker?.alive ? warmWorker : await spawnWorker();
+        if (signal.aborted) return;
         if (persistent) warmWorker = worker;
 
         const w = worker;
@@ -835,6 +851,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
         void (async () => {
           try {
             let { sessionId, reused } = await ensureSession(w, request);
+            if (signal.aborted) return;
             activeSessionId = sessionId;
             try {
               await w.requestRpc('session/prompt', {
@@ -888,7 +905,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
         signal.removeEventListener('abort', onAbort);
         if (worker) {
           worker.setTurn(null);
-          if (!persistent || foreignDetected || !worker.alive) {
+          if (!persistent || foreignDetected || signal.aborted || !worker.alive) {
             await worker.dispose();
           }
         }

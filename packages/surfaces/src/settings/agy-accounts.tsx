@@ -249,6 +249,36 @@ export function AgyAccountsGroup({ settings, update }: { settings: PublicLiberty
       ))}
       <AddAccount onAdded={() => load(true)} />
       <SettingRow
+        title="Background reasoning"
+        description="Use Antigravity for background research when quota allows. Scheduled checks and reminders work independently."
+        control={
+          <Switch
+            label="Background reasoning"
+            checked={settings.ai.agyAcp.background ?? true}
+            onCheckedChange={(background) => {
+              void update({ ai: { agyAcp: { background } } }).catch(() => toast("Couldn’t save. Try again."));
+            }}
+          />
+        }
+      />
+      <SettingRow
+        title="Keep quota for chat and coding"
+        description="Pause optional model work at this level or when quota is unknown."
+        control={
+          <select
+            aria-label="Quota reserve"
+            className="rounded-md border border-line bg-raised px-3 py-2 text-label text-ink"
+            value={settings.ai.agyAcp.reservePercent ?? 25}
+            onChange={(event) => {
+              const reservePercent = Number(event.target.value);
+              void update({ ai: { agyAcp: { reservePercent } } }).catch(() => toast("Couldn’t save. Try again."));
+            }}
+          >
+            {[0, 10, 25, 50, 75, 100].map((value) => <option key={value} value={value}>{value}%</option>)}
+          </select>
+        }
+      />
+      <SettingRow
         title="Auto-switch on quota limit"
         description={signedIn > 1 ? "Automatically switch to the next account when quota runs out." : "Add another account to switch automatically when quota runs out."}
         control={

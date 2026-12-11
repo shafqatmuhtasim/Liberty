@@ -40,6 +40,7 @@ export interface ParsedMemoryPlan {
 }
 
 export interface MemoryExtractorDeps {
+  readonly mayRun?: () => Promise<boolean>;
   readonly backends: () => readonly ModelBackend[];
   readonly isEnabled: () => boolean;
   readonly onSaved?: () => void;
@@ -287,11 +288,12 @@ export function createMemoryExtractor(deps: MemoryExtractorDeps): MemoryExtracto
 
   async function runOne(entry: QueuedJob): Promise<void> {
     if (disposed || !deps.isEnabled()) return;
+    if (deps.mayRun && !(await deps.mayRun())) return;
     const backend = pickExtractorBackend(deps.backends());
     if (!backend) return;
 
     const delta = await entry.job.user.changes(0 as StateVersion).catch(() => null);
-    if (!delta || disposed) return;
+    if (!delta || disposed || activeLiveTurns > 0) return;
     const existing = extractLiveMemoryNotes(delta.upserts);
 
     // If Liber already created or patched one of the live Memory notes during this turn, stand down.
@@ -316,6 +318,8 @@ export function createMemoryExtractor(deps: MemoryExtractorDeps): MemoryExtracto
 
       for await (const ev of backend.run(
         {
+          isolated: true,
+          background: true,
           session: sessionId,
           gear: 'fast',
           system: buildSystemPrompt(),

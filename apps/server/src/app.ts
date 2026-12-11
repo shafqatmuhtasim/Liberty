@@ -43,6 +43,7 @@ import { guardPipeReplaceRoastKit, guardPipeStartReleaseGauntlet, guardPipeStepG
 import { compileInboxRules } from './inbox-rules';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
 import { createMemoryExtractor, type MemoryExtractor } from './memory-extractor';
+import { OperatorCapacity } from './operator/capacity';
 import type { ConnectorTestResult } from './mirror';
 import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
 import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
@@ -87,6 +88,7 @@ export interface ServerDeps {
   readonly gauntletConfig?: LocalGauntletConfig;
   /** Optional preconfigured background memory extractor (primarily for tests). */
   readonly memoryExtractor?: MemoryExtractor;
+  readonly capacity?: OperatorCapacity;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
@@ -231,10 +233,15 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   const requiredToken = deps.authToken?.trim() ?? '';
   let lockdown: LockdownStatus = OPEN_STATUS;
   const localGauntlet = createLocalGauntlet(deps.gauntletConfig);
+  const capacity = deps.capacity ?? new OperatorCapacity(settings);
   const memoryExtractor =
     deps.memoryExtractor ??
     createMemoryExtractor({
-      backends: () => settings.backends(),
+      backends: () => [settings.backends()[0]],
+      mayRun: async () => {
+        if (settings.backends()[0].id !== 'pc_agy_acp') return settings.get().ai.provider !== 'auto';
+        return capacity.check().then(() => true, () => false);
+      },
       isEnabled: () => settings.get().persona.autoMemory,
       onSaved: () => hub.poke(),
       onLog: (line) => process.stdout.write(`[liberty] ${line}\n`),
@@ -564,6 +571,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         let liberTouchedMemory = false;
         const changedNoteIds = new Set<ItemId<'note'>>();
         let doneMessage: LedgerMessage | null = null;
+        capacity.foreground(true);
         memoryExtractor.markLiveTurnActive(true);
         try {
           // The turn runs to its end even if the client leaves, so the reply is finished and stored.
@@ -593,6 +601,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
           }
           hub.poke();
         } finally {
+          capacity.foreground(false);
           memoryExtractor.markLiveTurnActive(false);
         }
         if (userTextForMemory && doneMessage && !doneMessage.interrupted && doneMessage.label !== 'external') {

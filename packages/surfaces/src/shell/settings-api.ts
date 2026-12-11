@@ -73,6 +73,8 @@ export interface PublicLibertySettings {
       readonly thoughtLevel: ThoughtLevel;
       /** Move to the next signed-in account when the active one runs out of quota. */
       readonly autoSwitch?: boolean;
+      readonly reservePercent?: number;
+      readonly background?: boolean;
     };
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
@@ -99,6 +101,8 @@ export interface SettingsUpdatePatch {
       readonly model?: string;
       readonly thoughtLevel?: ThoughtLevel;
       readonly autoSwitch?: boolean;
+      readonly reservePercent?: number;
+      readonly background?: boolean;
     };
     readonly anthropic?: { readonly model?: string; readonly apiKey?: string };
     readonly gemini?: { readonly model?: string; readonly apiKey?: string };

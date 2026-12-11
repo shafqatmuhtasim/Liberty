@@ -20,7 +20,7 @@ async function collect(events: AsyncIterable<TurnEvent>): Promise<TurnEvent[]> {
  *   calls `tools/list` and `tools/call` (`ls /spaces`), then streams `agent_message_chunk` updates
  * - In `mode === 'rogue'`, requests permission for a foreign tool (`run_shell`)
  */
-function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue'): string {
+function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue' | 'wrong-model' | 'isolated'): string {
   const scriptPath = join(dir, `mock-agy-${mode}.mjs`);
   const source = `
 import { spawn } from 'node:child_process';
@@ -86,7 +86,17 @@ rl.on('line', async (line) => {
     send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'sess-mock-1', models: { currentModelId: 'mock-model' } } });
     return;
   }
+  if (msg.method === 'session/set_config_option') {
+    const currentValue = mode === 'wrong-model' ? 'other-model' : msg.params.value;
+    send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: [{id: msg.params.configId, currentValue}] } });
+    return;
+  }
   if (msg.method === 'session/prompt') {
+    if (mode === 'isolated') {
+      send({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: mcpSpec ? 'tools' : 'isolated' } } } });
+      send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
+      return;
+    }
     if (mode === 'rogue') {
       send({
         jsonrpc: '2.0',
@@ -122,6 +132,29 @@ rl.on('line', async (line) => {
 }
 
 describe('contained agy acp backend', () => {
+  it.each(['wrong-model', 'isolated'] as const)('checks actual session configuration before analysis (%s)', async (mode) => {
+    const dir = mkdtempSync(join(tmpdir(), 'liberty-acp-config-'));
+    try {
+      const acp = createAgyAcpBackend({
+        agyBin: process.execPath, model: 'requested', spawnOverride: { command: process.execPath, args: [writeMockAgyScript(dir, mode)] },
+      });
+      const { buildSystemPrompt } = await import('../index');
+      const prefix = await fakePort(world(), ['user: summarize']).prefix();
+      const request = { session: prefix.session, prefix, gear: 'fast' as const, system: buildSystemPrompt(), isolated: true };
+      const run = async () => {
+        let text = '';
+        for await (const event of acp.run(request, { call: async () => { throw new Error('No tools'); } }, new AbortController().signal)) {
+          if (event.ev === 'text') text += event.delta;
+        }
+        return text;
+      };
+      if (mode === 'wrong-model') await expect(run()).rejects.toThrow('did not confirm model');
+      else await expect(run()).resolves.toBe('isolated');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('resolves geminiDir to an absolute path and reports unavailable when binary is missing', async () => {
     expect(resolveAgyGeminiDir('.liberty-acp')).toBe(resolve(homedir(), '.liberty-acp'));
     const abs = resolve(tmpdir(), 'custom-liberty-acp');

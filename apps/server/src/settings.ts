@@ -57,6 +57,8 @@ export interface StoredAiSettings {
     readonly thoughtLevel: AgyThoughtLevel;
     /** Move to the next signed-in account when the active one runs out of quota. */
     readonly autoSwitch: boolean;
+    readonly reservePercent: number;
+    readonly background: boolean;
   };
   readonly anthropic: { readonly model: string; readonly apiKey: string };
   readonly gemini: { readonly model: string; readonly apiKey: string };
@@ -154,6 +156,8 @@ export interface PublicLibertySettings {
       readonly model: string;
       readonly thoughtLevel: AgyThoughtLevel;
       readonly autoSwitch: boolean;
+      readonly reservePercent: number;
+      readonly background: boolean;
     };
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
@@ -305,6 +309,8 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
         model: env['LIBERTY_AGY_MODEL']?.trim() || 'gemini-4-neon',
         thoughtLevel: parseThoughtLevel(env['LIBERTY_AGY_THOUGHT_LEVEL'], 'high'),
         autoSwitch: true,
+        reservePercent: 25,
+        background: true,
       },
       anthropic: {
         model: env['LIBERTY_ANTHROPIC_MODEL']?.trim() || 'claude-sonnet-4-20250514',
@@ -392,6 +398,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 const text = (v: unknown, fallback: string) => (typeof v === 'string' ? v : fallback);
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+const percent = (v: unknown, fallback: number) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100 ? v : fallback;
 
 export function createSettingsStore(options: { readonly filePath?: string; readonly env?: Readonly<Record<string, string | undefined>> } = {}): SettingsStore {
   const env = options.env ?? process.env;
@@ -605,6 +612,8 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
               model: text(ai['agyAcp']['model'], nextAi.agyAcp.model).trim() || nextAi.agyAcp.model,
               thoughtLevel: parseThoughtLevel(ai['agyAcp']['thoughtLevel'], nextAi.agyAcp.thoughtLevel),
               autoSwitch: bool(ai['agyAcp']['autoSwitch'], nextAi.agyAcp.autoSwitch),
+              reservePercent: percent(ai['agyAcp']['reservePercent'], nextAi.agyAcp.reservePercent),
+              background: bool(ai['agyAcp']['background'], nextAi.agyAcp.background),
             }
           : nextAi.agyAcp;
 

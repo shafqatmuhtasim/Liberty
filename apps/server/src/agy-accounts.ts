@@ -361,7 +361,9 @@ export function createSwitchingBackend(options: {
     },
 
     async *run(request, tools, signal): AsyncIterable<ModelEvent> {
-      const order = options.order();
+      const profiles = options.order();
+      // Only the active profile's budget was checked for unattended work.
+      const order = request.background ? profiles.slice(0, 1) : profiles;
       let ran: string | null = null;
       // What the last account that ran out said, shown as it is when no other account can answer.
       let spent: { readonly held: readonly ModelEvent[] } | { readonly error: unknown } | null = null;

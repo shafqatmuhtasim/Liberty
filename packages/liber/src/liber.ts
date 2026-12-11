@@ -11,6 +11,9 @@ export interface TurnContext {
   readonly personaContext?: string;
 }
 export interface ModelRequest {
+  /** Isolated text transformations never inherit the owner's tools or session. */
+  readonly isolated?: boolean;
+  readonly background?: boolean;
   readonly system: SystemPrompt;
   readonly prefix: EpochPrefix;
   readonly gear: Gear;

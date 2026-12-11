@@ -121,7 +121,7 @@ export function createAnthropicBackend(options: AnthropicOptions): ModelBackend 
             max_tokens: options.maxTokens ?? (request.gear === 'deep' ? 4096 : 2048),
             system: request.system,
             messages,
-            tools: ANTHROPIC_TOOLS,
+            tools: request.isolated ? undefined : ANTHROPIC_TOOLS,
             stream: true,
           }),
         });

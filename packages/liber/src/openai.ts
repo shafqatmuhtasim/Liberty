@@ -103,7 +103,7 @@ export function createOpenAICompatibleBackend(options: OpenAICompatibleOptions):
           method: 'POST',
           headers,
           signal,
-          body: JSON.stringify({ model: options.model, messages, tools: WIRE_TOOLS, stream: true, temperature: request.gear === 'deep' ? 0.5 : 0.3 }),
+          body: JSON.stringify({ model: options.model, messages, tools: request.isolated ? undefined : WIRE_TOOLS, stream: true, temperature: request.gear === 'deep' ? 0.5 : 0.3 }),
         });
         if (!res.ok || !res.body) {
           const detail = await res.text().catch(() => '');
