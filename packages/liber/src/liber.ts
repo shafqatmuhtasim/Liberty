@@ -1,7 +1,7 @@
 import type { BackendId, BlockSpec, EvidenceRef, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, TurnEvent } from '@liberty/domain';
 import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { SystemPrompt } from './prompt';
-import { buildSystemPrompt } from './prompt';
+import { buildSystemPrompt, manualMemoryPrompt } from './prompt';
 import type { ToolHost, ToolName, TurnScope } from './tools';
 import { isToolName, TOOL_TABLE } from './tools';
 
@@ -47,6 +47,7 @@ export interface LiberDeps {
   readonly resolveBackends?: () => NonEmpty<ModelBackend>;
   /** Optional dynamic persona resolver injected cleanly into the user-context layer (never `system`). */
   readonly resolvePersona?: () => string | undefined;
+  readonly automaticMemory?: () => boolean;
   /** Module block schemas registered by the host (e.g. `agents/queue`, `releases/checklist`). */
   readonly moduleBlocks?: Readonly<Record<string, BlockSpec>>;
 }
@@ -139,6 +140,11 @@ function stepDetail(name: ToolName, result: string): { readonly status: 'done' |
 
 const causeOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+function requestsMemory(ticket: TurnTicket, prefix: EpochPrefix): boolean {
+  if (ticket.cause !== 'user') return false;
+  return /^(?:please\s+)?(?:remember (?!when\b|if\b|how\b)|(?:save|add|update|remove|delete) (?:this |that |my |the )?(?:to |as )?(?:a )?memor(?:y|ies)\b)/i.test(latestUserText(prefix).trim());
+}
+
 export function createLiber(deps: LiberDeps): Liber {
   const containedIds = new Set<BackendId>();
   const contained = new Set<ModelBackend>();
@@ -183,8 +189,9 @@ export function createLiber(deps: LiberDeps): Liber {
       const gear = chooseGear(ticket, prefix);
       yield { ev: 'step', id: 'context', label: 'Reading your brief', status: 'done', source: 'brief', detail: `v${prefix.at} · ${prefix.history.length} messages · ${gear}` };
       const personaContext = context?.personaContext ?? deps.resolvePersona?.();
+      const capture = deps.automaticMemory?.() ?? true;
       const request: ModelRequest = {
-        system,
+        system: capture ? system : manualMemoryPrompt,
         prefix,
         gear,
         session: prefix.session,
@@ -209,6 +216,7 @@ export function createLiber(deps: LiberDeps): Liber {
         const refs = new Map<string, string>();
         const scope: TurnScope = {
           port,
+          canWriteMemory: () => (capture && deps.automaticMemory?.() !== false) || requestsMemory(ticket, prefix),
           refs,
           ...(deps.moduleBlocks ? { moduleBlocks: deps.moduleBlocks } : {}),
           emitPart: (part) => {

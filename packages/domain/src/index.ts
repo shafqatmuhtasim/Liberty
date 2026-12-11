@@ -9,3 +9,4 @@ export * from './lockdown';
 export * from './learn';
 export * from './policy';
 export * from './memory';
+export * from './delegation';

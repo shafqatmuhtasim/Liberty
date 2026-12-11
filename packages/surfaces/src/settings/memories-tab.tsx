@@ -178,7 +178,7 @@ export function MemoriesTab({
       <SettingsGroup title="Capture">
         <SettingRow
           title="Auto-save memories"
-          description="Extract durable facts in the background after chat turns when Liber skips them."
+          description="Let Liber save lasting facts during and after chats. When off, you can still ask Liber to remember something."
           control={<Switch label="Auto-save memories" checked={autoMemory} disabled={settings === null || saving} onCheckedChange={toggleAuto} />}
         />
       </SettingsGroup>

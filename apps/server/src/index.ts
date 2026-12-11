@@ -100,6 +100,7 @@ const app = createServerApp({
     backends: settings.backends(),
     resolveBackends: () => settings.backends(),
     resolvePersona: () => settings.personaPrompt(),
+    automaticMemory: () => settings.get().persona.autoMemory,
     moduleBlocks: MODULE_BLOCKS,
   }),
   settings,

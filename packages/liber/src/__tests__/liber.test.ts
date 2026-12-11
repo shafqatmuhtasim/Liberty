@@ -405,6 +405,32 @@ describe('Liberty 2.0 Liber brain upgrades: Anthropic, viewContext & persona iso
     expect(notes[0]?.body).toBe('Builds Zitemaker, a site builder. Ships on Fridays.');
   });
 
+  it('checks the memory switch on each turn and prevents inferred saves, changes and archival', async () => {
+    const w = world();
+    let capture = false;
+    let input = 'We work on Fridays.';
+    const id = put(w, 'note', { title: 'Memory · Schedule' });
+    const create = { op: 'create', kind: 'note', fields: { title: 'Memory · Team' }, body: 'Works Fridays' };
+    const results: string[] = [];
+    const backend = scripted([
+      ...[create, { op: 'patch', id, set: { title: 'Calendar' } }, { op: 'archive', id }].map((op) =>
+        async (host: ToolHost) => results.push(await host.call('record', { stance: 'clear', ops: [op] }, op.op))),
+      { ev: 'end' },
+    ]);
+    const liber = createLiber({ open: () => fakePort(w, [`user: ${input}`]), backends: [backend], automaticMemory: () => capture });
+    const send = () => collect(liber.respond(ticket(), new AbortController().signal));
+    await send();
+    expect(w.writes).toHaveLength(0);
+    expect(results.filter((line) => line.includes('Auto-save is off'))).toHaveLength(3);
+    input = 'Remember that we work Fridays';
+    await send();
+    expect(w.writes[0]?.ops[0]?.op).toBe('create');
+    capture = true;
+    input = 'We changed our hours.';
+    await send();
+    expect(w.writes.filter((item) => item.ops[0]?.op === 'create')).toHaveLength(2);
+  });
+
   it('lets an ordinary note be as long as it needs', async () => {
     const w = world();
     const backend = scripted([

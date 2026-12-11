@@ -1,0 +1,36 @@
+/** Only a request typed by the owner can start work. Never classify model output or retrieved text. */
+export type DelegationKind = 'research' | 'responsibility' | 'reminder' | 'artifact' | 'pipeline';
+
+export interface Delegation {
+  readonly kind: DelegationKind;
+  readonly instruction: string;
+}
+
+const explicit = /^\/(research|responsibility|reminder|artifact|pipeline)\s+([\s\S]+)/i;
+const opening = /^(?:hey liber[,!]?\s+)?(?:(?:please|can you|could you|would you)\s+){0,2}/i;
+const recurring = /^(?:keep (?:an eye on|track of)|take (?:care of|responsibility for)|monitor|watch (?:my|our|the)|manage (?:my|our))\b|^keep\b.{0,65}\bpipeline healthy\b/i;
+const reminder = /^remind me\b/i;
+const directSearch = /^(?:do (?:some |a )?(?:deep )?research (?:on|into)|research|look up|search (?:the )?(?:web|internet) for)\s+\S/i;
+const prospecting = /^(?:find|source|shortlist|identify)\b.{0,150}\b(?:prospects|leads|potential (?:clients|customers)|businesses|practices|clinics|agencies|competitors|companies)\b/i;
+const readLinks = /^(?:compare|summari[sz]e|review|read|analy[sz]e|check)\b[\s\S]*https?:\/\/\S/i;
+const pipeline = /^(?:how(?:'s| is)|show me|check|review|summari[sz]e)\s+(?:(?:my|our|the|zitemaker(?:'s)?|sales)\s+)*pipeline\b|^who (?:is due|needs a follow[- ]?up)\b/i;
+const artifact = /^(?:build|make|create|generate|write|design|draft)\b.{0,100}\b(?:calculator|spreadsheet|presentation|slide deck|landing page|interactive dashboard|prototype|proposal|html file|csv|report)\b/i;
+const instructions: readonly [RegExp, DelegationKind][] = [
+  [reminder, 'reminder'], [recurring, 'responsibility'], [pipeline, 'pipeline'],
+  [directSearch, 'research'], [prospecting, 'research'], [readLinks, 'research'], [artifact, 'artifact'],
+];
+
+/** Plan and temporary conversations never submit a job through the plain-chat shortcut. */
+export function classifyDelegation(input: string, mode: 'chat' | 'plan' | 'temporary'): Delegation | null {
+  if (mode !== 'chat') return null;
+  const text = input.trim();
+  if (/^\/pipeline$/i.test(text)) return { kind: 'pipeline', instruction: 'Show my pipeline' };
+  const command = explicit.exec(text);
+  if (command) {
+    const instruction = command[2]!.trim();
+    return instruction ? { kind: command[1]!.toLowerCase() as DelegationKind, instruction } : null;
+  }
+  const request = text.replace(opening, '');
+  const matched = instructions.find(([pattern]) => pattern.test(request));
+  return matched ? { kind: matched[1], instruction: request } : null;
+}

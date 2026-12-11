@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { classifyDelegation } from '../delegation';
+
+describe('operator requests', () => {
+  it.each([
+    ['Find five independent dental practices in Manchester. Skip existing clients.', 'research'],
+    ['Can you please compare https://example.com with https://example.org?', 'research'],
+    ['Keep my Zitemaker sales pipeline healthy', 'responsibility'],
+    ['Remind me on Friday to review my pipeline', 'reminder'],
+    ["How's the Zitemaker pipeline looking?", 'pipeline'],
+    ['/pipeline', 'pipeline'],
+    ['Build me a pricing calculator', 'artifact'],
+    ['/research December sales opportunities', 'research'],
+  ])('routes %s to %s', (text, kind) => {
+    expect(classifyDelegation(text, 'chat')?.kind).toBe(kind);
+  });
+
+  it.each([
+    'I hate chasing leads', 'Should we research the market?', 'I need to remind myself about that report.',
+    'Do not research this company', 'Please find my tasks', 'Find the proposal in my notes',
+  ])('leaves ordinary conversation alone: %s', (text) => {
+    expect(classifyDelegation(text, 'chat')).toBeNull();
+  });
+
+  it('does not persist a request from a plan or temporary chat', () => {
+    for (const mode of ['plan', 'temporary'] as const) {
+      expect(classifyDelegation('/research UK agencies', mode)).toBeNull();
+      expect(classifyDelegation('Keep my sales pipeline healthy', mode)).toBeNull();
+    }
+  });
+});

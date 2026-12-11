@@ -13,6 +13,7 @@ export interface ToolHost {
 /** What one tool may touch during one turn: the port, symbolic $ref bindings, and the two channels back to the UI. */
 export interface TurnScope {
   readonly port: LiberPort;
+  readonly canWriteMemory?: () => boolean;
   /** Per-turn `$ref` -> generated UUID map so atomic `record` + `show` calls wire newly created items seamlessly. */
   readonly refs?: Map<string, string>;
   readonly moduleBlocks?: Readonly<Record<string, BlockSpec>>;
@@ -457,13 +458,20 @@ function checkMemorySize(title: unknown, body: string | undefined, where: string
   }
 }
 
+function checkNote(scope: TurnScope, title: unknown, previous?: unknown): void {
+  if ((isMemoryTitle(title) || isMemoryTitle(previous)) && scope.canWriteMemory?.() === false) {
+    throw new ToolArgsError('Auto-save is off. The owner can explicitly ask to save a memory or edit it in Settings.');
+  }
+}
+
 async function toOp(
-  port: LiberPort,
+  scope: TurnScope,
   raw: unknown,
   i: number,
   refs: Map<string, string>,
   spaceCache: { value: Map<string, string> | null },
 ): Promise<AnyOp> {
+  const port = scope.port;
   const op = obj(raw, `ops[${i}]`);
   const body = op['body'] === undefined ? undefined : typeof op['body'] === 'string' ? op['body'] : undefined;
   switch (op['op']) {
@@ -482,7 +490,10 @@ async function toOp(
         refs.set(rawRef.startsWith('$') ? rawRef : `$${rawRef}`, id);
       }
       const fields = normalizeCreateFields(kind, rawFields, id);
-      if (kind === 'note') checkMemorySize((fields as Obj)['title'], body, `ops[${String(i)}]`);
+      if (kind === 'note') {
+        checkNote(scope, (fields as Obj)['title']);
+        checkMemorySize((fields as Obj)['title'], body, `ops[${String(i)}]`);
+      }
       return {
         op: 'create',
         kind,
@@ -499,6 +510,7 @@ async function toOp(
       const set = substituteRefs(obj(op['set'], `ops[${i}].set`), refs) as never;
       if (item.kind === 'note') {
         const title = (set as Obj)['title'] ?? (item.fields as Obj)['title'];
+        checkNote(scope, title, (item.fields as Obj)['title']);
         checkMemorySize(title, body, `ops[${String(i)}]`);
       }
       return edit(item, set, body);
@@ -506,7 +518,9 @@ async function toOp(
     case 'archive': {
       const rawId = str(op['id'], `ops[${i}].id`);
       const resolvedId = rawId.startsWith('$') && refs.has(rawId) ? refs.get(rawId)! : rawId;
-      return archive(await port.item(resolvedId as ItemId<MutableKind>));
+      const item = await port.item(resolvedId as ItemId<MutableKind>);
+      if (item.kind === 'note') checkNote(scope, (item.fields as Obj)['title']);
+      return archive(item);
     }
     default:
       throw new ToolArgsError(`ops[${i}].op must be create, patch or archive`);
@@ -556,7 +570,7 @@ export const TOOL_TABLE: ToolTable = {
     const refs = s.refs ?? new Map<string, string>();
     const spaceCache = { value: null as Map<string, string> | null };
     const ops: AnyOp[] = [];
-    for (const [i, raw] of a['ops'].entries()) ops.push(await toOp(s.port, raw, i, refs, spaceCache));
+    for (const [i, raw] of a['ops'].entries()) ops.push(await toOp(s, raw, i, refs, spaceCache));
     if (!isNonEmpty(ops)) throw new ToolArgsError('ops must hold at least one op');
     const outcome = await s.port.submit({ toolCallId, stance: stance as Stance, cites: cites(a['cites']), ops });
     s.outcome(outcome);

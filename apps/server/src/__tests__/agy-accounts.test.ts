@@ -103,9 +103,9 @@ async function* says(text: string): AsyncIterable<ModelEvent> {
   yield { ev: 'end' };
 }
 
-async function collect(backend: ModelBackend): Promise<string> {
+async function collect(backend: ModelBackend, input = request): Promise<string> {
   let out = '';
-  for await (const ev of backend.run(request, noTools, new AbortController().signal)) {
+  for await (const ev of backend.run(input, noTools, new AbortController().signal)) {
     if (ev.ev === 'text') out += ev.delta;
   }
   return out;
@@ -118,6 +118,15 @@ describe('switching backend', () => {
       backendFor: (dir) => backends[dir]!,
       onSwitch: (from, to) => switches.push(`${from}->${to}`),
     });
+
+  it('does not consume a different profile for a budgeted job', async () => {
+    const a = fake(() => says('Quota exceeded'));
+    const b = fake(() => says('Second account'));
+    const switches: string[] = [];
+    expect(await collect(build({ a, b }, switches), { ...request, background: true })).toBe('Quota exceeded');
+    expect(b.runs).toBe(0);
+    expect(switches).toEqual([]);
+  });
 
   it('answers with the first account when it has quota', async () => {
     const a = fake(() => says('Hello from A, with a reply long enough to stream.'));

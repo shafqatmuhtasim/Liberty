@@ -718,7 +718,8 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     const live = options.getConfig?.();
     const model = (live?.model ?? options.model)?.trim() || '';
     const thoughtLevel = request.background ? 'low' : live?.thoughtLevel ?? options.thoughtLevel ?? '';
-    const key = String(request.session);
+    // ACP installs system instructions at session creation. A change in memory policy must take effect immediately.
+    const key = request.session + '\n' + request.system;
     if (!request.isolated && persistent && worker.cachedSessionKey === key && worker.cachedSessionId) {
       await applySessionConfig(worker, worker.cachedSessionId, model, thoughtLevel, false);
       return { sessionId: worker.cachedSessionId, reused: true };
