@@ -1,11 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
-import { Mark } from "./mark";
 
 export type MessageFrom = "liber" | "user";
 
 export interface MessageProps extends Omit<ComponentProps<"div">, "children"> {
-  /** liber: plain prose on the ground under its own small bloom. user: a pale hairline box. */
+  /** liber: plain 15px prose directly on the canvas with no bubble or stamped avatar. user: soft borderless filled bubble. */
   from: MessageFrom;
   children: ReactNode;
   /** A line under Liber's words that points back at what it is talking about, such as a chip that links to a Mirror Card. Ignored for the user's line. */
@@ -17,15 +16,14 @@ export interface MessageProps extends Omit<ComponentProps<"div">, "children"> {
 }
 
 /**
- * One line of the conversation, in Inter. Liber speaks plainly, in the open, under its own small bloom: no bubble
- * to sit inside, so a long answer reads like a page. You speak in a pale 8px box with a hairline, a shade below the
- * ground. New lines arrive 6px below their place and fade in.
+ * One line of the conversation, in Inter. Liber speaks plainly, in the open, with no bubble or repeated mark so long
+ * answers read like a clean document. You speak in a soft borderless filled well at the end edge (max 80% width).
  */
 export function Message({ from, children, cite, replies, repliesLabel = "Quick replies", className, ...props }: MessageProps) {
   if (from === "user") {
     return (
       <div
-        className={cn("arrive max-w-[88%] self-end rounded-xs bg-rail px-3.5 py-2.5 text-body-sm text-ink shadow-hairline", className)}
+        className={cn("arrive max-w-[80%] self-end rounded-2xl bg-sunken px-4 py-2.5 text-body-sm text-ink", className)}
         {...props}
       >
         <div className="whitespace-pre-wrap">{children}</div>
@@ -33,12 +31,9 @@ export function Message({ from, children, cite, replies, repliesLabel = "Quick r
     );
   }
   return (
-    <div className={cn("arrive max-w-[94%] text-ink", className)} {...props}>
-      <span role="img" aria-label="Liber" className="mb-1.5 block size-3 text-ink-2">
-        <Mark brand="liber" />
-      </span>
-      <div className="text-body-sm leading-relaxed">{children}</div>
-      {cite ? <div className="mt-2">{cite}</div> : null}
+    <div className={cn("arrive max-w-[96%] text-ink", className)} {...props}>
+      <div className="text-body leading-relaxed">{children}</div>
+      {cite ? <div className="mt-2.5">{cite}</div> : null}
       {replies ? (
         <div role="group" aria-label={repliesLabel} className="mt-3 flex flex-wrap gap-1.5">
           {replies}

@@ -308,7 +308,7 @@ test.describe("behaviour beyond the parity checks", () => {
     await page.setViewportSize(DESKTOP);
     await page.goto("/#/today");
     const drawer = page.getByRole("complementary", { name: "Liber", exact: true });
-    const seeded = drawer.getByRole("button", { name: "Thought for 4s · 3 steps" });
+    const seeded = drawer.getByRole("button", { name: "Worked for 4s · 3 steps" });
     await expect(seeded).toHaveAttribute("aria-expanded", "false");
     await seeded.click();
     await expect(drawer.getByText("Read GitHub test failure on main")).toBeVisible();
@@ -324,7 +324,7 @@ test.describe("behaviour beyond the parity checks", () => {
     await expect.poll(statuses).toEqual(["active", "pending", "pending"]);
     await expect.poll(statuses).toEqual(["done", "active", "pending"]);
     await expect.poll(statuses).toEqual(["done", "done", "active"]);
-    await expect(run.getByRole("button", { name: "Thought for 2s · 3 steps" })).toHaveAttribute("aria-expanded", "false", { timeout: 4000 });
+    await expect(run.getByRole("button", { name: "Worked for 2s · 3 steps" })).toHaveAttribute("aria-expanded", "false", { timeout: 4000 });
     await expect(drawer.getByText("Here’s the shape of it.")).toBeVisible();
   });
 

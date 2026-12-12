@@ -60,12 +60,12 @@ export function Segmented({ label, options, value, defaultValue, onValueChange, 
         if (next) choose(next);
       }}
       style={geometry}
-      className={cn("relative inline-grid w-max max-w-full auto-cols-fr grid-flow-col rounded-full p-1", VARIANT[variant], className)}
+      className={cn("relative inline-grid w-max max-w-full auto-cols-fr grid-flow-col rounded-control p-1", VARIANT[variant], className)}
     >
       <span
         aria-hidden="true"
         className={cn(
-          "absolute inset-y-1 start-1 w-[calc((100%-var(--spacing)*2)/var(--seg-count))] rounded-full material-thumb",
+          "absolute inset-y-1 start-1 w-[calc((100%-var(--spacing)*2)/var(--seg-count))] rounded-row material-thumb",
           "translate-x-[calc(var(--seg-index)*100%)] transition-[translate] duration-thumb ease-detent",
         )}
       />
@@ -77,7 +77,7 @@ export function Segmented({ label, options, value, defaultValue, onValueChange, 
           {...(ariaLabel ? { "aria-label": ariaLabel } : {})}
           {...data}
           className={cn(
-            "relative h-8 rounded-full px-3.5 text-label whitespace-nowrap text-ink-2",
+            "relative h-7.5 rounded-row px-3 text-label whitespace-nowrap text-ink-2",
             "transition-[color] duration-press ease-out",
             "hover-fine:text-ink data-[state=on]:text-ink",
           )}

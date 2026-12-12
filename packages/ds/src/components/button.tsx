@@ -22,15 +22,15 @@ const VARIANT: Readonly<Record<ButtonVariant, string>> = {
 };
 
 /**
- * Every button is a pill. Height and type step together: 28, 32, 38 (the default), 44 and 56px. The icon side
- * (`withIcon`) takes 2px less padding: a glyph has air inside its box, so the edge looks even.
+ * Rhea rounded-rectangle controls: crisp corners (8-14px) and compact 32px default sm / 36px md density.
+ * The icon side (`withIcon`) takes 2px less padding: a glyph has air inside its box, so the edge looks even.
  */
 const SIZE: Readonly<Record<ButtonSize, { box: string; plain: string; withIcon: string }>> = {
-  xs: { box: "h-7 rounded-full text-label", plain: "px-3", withIcon: "ps-2.5 pe-3" },
-  sm: { box: "h-8 rounded-full text-label", plain: "px-3.5", withIcon: "ps-3 pe-3.5" },
-  md: { box: "h-9.5 rounded-full text-body-sm", plain: "px-4", withIcon: "ps-3.5 pe-4" },
-  lg: { box: "h-11 rounded-full text-body", plain: "px-5", withIcon: "ps-4.5 pe-5" },
-  xl: { box: "h-14 rounded-full text-body-lg", plain: "px-7", withIcon: "ps-6 pe-7" },
+  xs: { box: "h-7 rounded-row text-label", plain: "px-2.5", withIcon: "ps-2 pe-2.5" },
+  sm: { box: "h-8 rounded-control text-label", plain: "px-3", withIcon: "ps-2.5 pe-3" },
+  md: { box: "h-9 rounded-control text-body-sm", plain: "px-3.5", withIcon: "ps-3 pe-3.5" },
+  lg: { box: "h-10.5 rounded-control text-body", plain: "px-4.5", withIcon: "ps-4 pe-4.5" },
+  xl: { box: "h-13 rounded-card text-body-lg", plain: "px-6", withIcon: "ps-5 pe-6" },
 };
 
 const ICON_PX: Readonly<Record<ButtonSize, number>> = { xs: 14, sm: 15, md: 16, lg: 17, xl: 20 };

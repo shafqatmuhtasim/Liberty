@@ -5,8 +5,8 @@ import { cn } from "../lib/cn";
 export type SelectSize = "sm" | "md";
 
 const SIZE: Readonly<Record<SelectSize, { readonly box: string; readonly caret: string; readonly px: number }>> = {
-  sm: { box: "h-8 rounded-2xs ps-3 pe-8 text-label", caret: "end-2.5", px: 14 },
-  md: { box: "h-9.5 rounded-xs ps-3.5 pe-9.5 text-body-sm", caret: "end-3", px: 16 },
+  sm: { box: "h-8 rounded-row ps-3 pe-8 text-label", caret: "end-2.5", px: 14 },
+  md: { box: "h-9 rounded-control ps-3 pe-9 text-body-sm", caret: "end-3", px: 16 },
 };
 
 export interface SelectOption {
@@ -45,9 +45,9 @@ export function Select({ label, value, defaultValue, onValueChange, options, siz
           onValueChange?.(event.target.value);
         }}
         className={cn(
-          "w-full min-w-0 cursor-pointer appearance-none truncate bg-raised font-sans text-ink shadow-field outline-none",
+          "w-full min-w-0 cursor-pointer appearance-none truncate bg-sunken font-sans text-ink shadow-field outline-none",
           "transition-[box-shadow,background-color] duration-hover ease-out",
-          "hover-fine:shadow-field-hover focus:shadow-field-focus focus-visible:outline-none data-[force=hover]:shadow-field-hover data-[force=focus]:shadow-field-focus data-[force=focus]:outline-none",
+          "hover-fine:shadow-field-hover focus:bg-raised focus:shadow-field-focus focus-visible:outline-none data-[force=hover]:shadow-field-hover data-[force=focus]:bg-raised data-[force=focus]:shadow-field-focus data-[force=focus]:outline-none",
           "disabled:cursor-default",
           look.box,
         )}

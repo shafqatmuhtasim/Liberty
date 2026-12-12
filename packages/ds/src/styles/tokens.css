@@ -28,6 +28,11 @@
   /* ── Tier 1 · primitives (OKLCH) ─────────────────────────────────────────────────────────── */
   /* Zinc: a neutral with the faintest cool lean. 25 (#FDFDFD) is the airy canvas, 50 (#FAFAFA) the rail, never yellow. */
   --color-white: oklch(1 0 0);
+  /* Warm chrome ladder: soft alabaster outer chrome framing a pure white inset pane and borderless wells. */
+  --color-chrome: oklch(0.962 0.003 85);
+  --color-chrome-hover: oklch(0.942 0.004 85);
+  --color-chrome-selected: oklch(0.925 0.004 85);
+  --color-well-bg: oklch(0.975 0.002 85);
   --color-zinc-25: oklch(0.994 0 0);
   --color-zinc-50: oklch(0.985 0 0);
   --color-zinc-75: oklch(0.976 0.001 286.4);
@@ -37,8 +42,8 @@
   --color-zinc-200: oklch(0.917 0.005 286.3);
   --color-zinc-300: oklch(0.871 0.005 286.3);
   --color-zinc-400: oklch(0.712 0.013 286.1);
-  --color-zinc-500: oklch(0.636 0.013 286);
-  --color-zinc-600: oklch(0.531 0.014 285.9);
+  --color-zinc-500: oklch(0.608 0.013 286);
+  --color-zinc-600: oklch(0.495 0.014 285.9);
   --color-zinc-700: oklch(0.442 0.015 285.8);
   --color-zinc-800: oklch(0.335 0.01 285.8);
   --color-zinc-900: oklch(0.21 0.006 285.9);
@@ -55,12 +60,12 @@
   --color-terra-600: oklch(0.639 0.134 39.4);
   --color-terra-700: oklch(0.589 0.148 37.8);
   --color-terra-800: oklch(0.564 0.135 39.4);
-  --color-terra-900: oklch(0.515 0.131 37.7);
+  --color-terra-900: oklch(0.488 0.131 37.7);
   /* Emerald: "live" and "done", never decoration. */
   --color-emerald-400: oklch(0.672 0.132 159.2);
   --color-emerald-500: oklch(0.624 0.127 158.5);
   --color-emerald-600: oklch(0.565 0.117 158.2);
-  --color-emerald-700: oklch(0.516 0.108 157.9);
+  --color-emerald-700: oklch(0.485 0.108 157.9);
   /* Red: one deep, calm red for the final destructive step only. */
   --color-red-100: oklch(0.948 0.02 25.2);
   --color-red-600: oklch(0.501 0.178 28.7);
@@ -96,17 +101,51 @@
   --color-orb-edge: rgb(0 0 0 / 0.12);
 
   /* ── Tier 2 · semantic (daylight) ────────────────────────────────────────────────────────── */
-  /* The surface ladder: rail (zinc-50, the sidebar), canvas (zinc-25, the room and Liber's column), raised (white, the
-     one container that earns lift, the composer, the place you are in), sunken (zinc-100, a selected or hovered row,
-     a well). The rail and the room meet at one hairline; nothing floats. Liber's column is the canvas too, so its
-     white widgets and composer stand off it by a hairline instead of melting into a white panel. */
-  --color-rail: var(--color-zinc-50);
-  --color-canvas: var(--color-zinc-25);
-  --color-surface: var(--color-canvas);
+  /* The surface ladder: warm chrome rail frames an inset pure-white rounded pane; sunken is the soft neutral well
+     for borderless filled inputs, user chat bubbles, and grouped containers; sunken-active is the active sidebar row. */
+  --color-rail: var(--color-chrome);
+  --color-canvas: var(--color-white);
+  --color-surface: var(--color-white);
   --color-raised: var(--color-white);
-  --color-sunken: var(--color-zinc-100);
-  --color-sunken-active: var(--color-zinc-150);
-  --color-drawer: var(--color-canvas);
+  --color-sunken: var(--color-well-bg);
+  --color-sunken-active: var(--color-chrome-selected);
+  --color-drawer: var(--color-white);
+
+  /* Eight semantic pastel tones (soft tinted fill + readable hue ink) for tags, statuses, mentions and skills. */
+  --color-tone-blue-bg: oklch(0.95 0.028 251);
+  --color-tone-blue-fg: oklch(0.42 0.12 251);
+  --color-tone-violet-bg: oklch(0.95 0.028 290);
+  --color-tone-violet-fg: oklch(0.42 0.12 290);
+  --color-tone-pink-bg: oklch(0.95 0.028 350);
+  --color-tone-pink-fg: oklch(0.43 0.13 350);
+  --color-tone-teal-bg: oklch(0.95 0.024 190);
+  --color-tone-teal-fg: oklch(0.41 0.095 190);
+  --color-tone-amber-bg: oklch(0.955 0.032 75);
+  --color-tone-amber-fg: oklch(0.43 0.105 62);
+  --color-tone-terra-bg: oklch(0.95 0.028 42);
+  --color-tone-terra-fg: oklch(0.44 0.12 38);
+  --color-tone-emerald-bg: oklch(0.95 0.028 158);
+  --color-tone-emerald-fg: oklch(0.41 0.105 158);
+  --color-tone-red-bg: oklch(0.95 0.028 25);
+  --color-tone-red-fg: oklch(0.44 0.14 26);
+
+  /* Jewel identity tile gradient stops (20-28px Space, Operator, and file-type tiles with white filled icons). */
+  --color-jewel-blue-1: oklch(0.68 0.15 248);
+  --color-jewel-blue-2: oklch(0.54 0.17 256);
+  --color-jewel-violet-1: oklch(0.66 0.16 292);
+  --color-jewel-violet-2: oklch(0.51 0.18 282);
+  --color-jewel-pink-1: oklch(0.67 0.17 352);
+  --color-jewel-pink-2: oklch(0.53 0.19 342);
+  --color-jewel-teal-1: oklch(0.69 0.12 182);
+  --color-jewel-teal-2: oklch(0.53 0.13 196);
+  --color-jewel-amber-1: oklch(0.75 0.15 72);
+  --color-jewel-amber-2: oklch(0.6 0.16 52);
+  --color-jewel-terra-1: oklch(0.68 0.15 44);
+  --color-jewel-terra-2: oklch(0.54 0.16 34);
+  --color-jewel-emerald-1: oklch(0.69 0.14 156);
+  --color-jewel-emerald-2: oklch(0.53 0.15 162);
+  --color-jewel-red-1: oklch(0.65 0.18 26);
+  --color-jewel-red-2: oklch(0.51 0.19 22);
 
   /* Ink: charcoal, never pure black. ink-3 passes 4.5:1 on every surface; ink-4 is decorative strokes only, never text. */
   --color-ink: var(--color-zinc-900);
@@ -123,7 +162,7 @@
   --color-control-line: var(--color-zinc-500);
   --color-focus: var(--color-zinc-900);
   /* Under prefers-contrast: more (see base.css) the muted ink and the hairlines get stronger. */
-  --color-ink-3-more: var(--color-zinc-700);
+  --color-ink-3-more: var(--color-zinc-800);
   --color-ink-4-more: var(--color-zinc-500);
   --color-line-more: rgb(24 24 27 / 0.3);
   --color-line-2-more: rgb(24 24 27 / 0.45);
@@ -168,7 +207,7 @@
   --color-toast-ink-2: var(--color-zinc-300);
   --color-toast-wash: rgb(255 255 255 / 0.12);
   --color-toast-wash-hover: rgb(255 255 255 / 0.2);
-  --color-rail-hover: rgb(24 24 27 / 0.04);
+  --color-rail-hover: var(--color-chrome-hover);
 
   /* The soft dark floor under white type in a light-ink banner, from clear to deep. */
   --color-floor-clear: rgb(9 9 11 / 0);
@@ -253,38 +292,40 @@
   --color-lock-accent: var(--color-ember-500);
 
   /* ── Elevation ───────────────────────────────────────────────────────────────────────────── */
-  /* Flat and crisp. A surface is a fill and one 1px ring: no drop, no bevel, no lit lip. Only what truly floats over
-     the page (a popover, the command bar, a toast, the composer) adds ONE large, very soft ambient shadow after its ring. */
-  --shadow-raised: inset 0 0 0 1px rgb(24 24 27 / 0.08);
-  --shadow-lifted: inset 0 0 0 1px rgb(24 24 27 / 0.13);
-  --shadow-floating: inset 0 0 0 1px rgb(24 24 27 / 0.08), 0 8px 30px rgb(24 24 27 / 0.08);
-  --shadow-hairline: inset 0 0 0 1px rgb(24 24 27 / 0.075);
-  --shadow-rule: inset 0 1px 0 rgb(24 24 27 / 0.075);
+  /* Rhea elevation: soft 5% ring plus a tight contact drop owned by DS primitives, never raw border spam in surfaces. */
+  --shadow-pane: 0 0 0 1px rgb(24 24 27 / 0.06), 0 1px 3px rgb(24 24 27 / 0.04);
+  --shadow-card: 0 0 0 1px rgb(24 24 27 / 0.05), 0 1px 2px rgb(24 24 27 / 0.05);
+  --shadow-control: 0 0 0 1px rgb(24 24 27 / 0.08), 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-raised: 0 0 0 1px rgb(24 24 27 / 0.055), 0 1px 2px rgb(24 24 27 / 0.05);
+  --shadow-lifted: 0 0 0 1px rgb(24 24 27 / 0.09), 0 2px 6px rgb(24 24 27 / 0.07);
+  --shadow-floating: 0 0 0 1px rgb(24 24 27 / 0.06), 0 2px 4px rgb(24 24 27 / 0.04), 0 12px 32px -8px rgb(24 24 27 / 0.16);
+  --shadow-hairline: inset 0 0 0 1px rgb(24 24 27 / 0.065);
+  --shadow-rule: inset 0 1px 0 rgb(24 24 27 / 0.07);
   /* The floor of a bar: a hairline along its foot, such as under a tab strip or a workbench header. */
-  --shadow-rule-bottom: inset 0 -1px 0 rgb(24 24 27 / 0.075);
+  --shadow-rule-bottom: inset 0 -1px 0 rgb(24 24 27 / 0.07);
   /* A panel flush in the window: a hairline down its start edge (the room beside the rail, Liber beside the room). */
-  --shadow-flush: inset 1px 0 0 rgb(24 24 27 / 0.075);
+  --shadow-flush: inset 1px 0 0 rgb(24 24 27 / 0.07);
   /* A panel that sits flush against what follows it: a hairline down its end edge. */
-  --shadow-flush-end: inset -1px 0 0 rgb(24 24 27 / 0.075);
+  --shadow-flush-end: inset -1px 0 0 rgb(24 24 27 / 0.07);
   /* A phone's floating dock: the one framed thing left, a ring and a contact drop. */
   --shadow-frame: 0 0 0 1px rgb(24 24 27 / 0.08);
 
-  /* Control shapes. A check is a flat cup in a 3:1 ring; a field is a flat fill in a hairline. */
+  /* Control shapes. Fields are soft borderless filled wells at rest that firm on hover and focus. */
   --shadow-check: inset 0 0 0 1.5px var(--color-control-line);
   --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3);
   --shadow-check-on: 0 0 0 1px var(--color-charcoal-edge);
-  --shadow-field: inset 0 0 0 1px rgb(24 24 27 / 0.14);
-  --shadow-field-hover: inset 0 0 0 1px rgb(24 24 27 / 0.24);
-  --shadow-field-focus: inset 0 0 0 1px rgb(24 24 27 / 0.42), 0 0 0 3px rgb(24 24 27 / 0.065);
+  --shadow-field: inset 0 0 0 1px rgb(24 24 27 / 0.04);
+  --shadow-field-hover: inset 0 0 0 1px rgb(24 24 27 / 0.14);
+  --shadow-field-focus: inset 0 0 0 1px rgb(24 24 27 / 0.32), 0 0 0 3px rgb(24 24 27 / 0.065);
   --shadow-lock-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.34);
   --shadow-lock-field-focus: inset 0 0 0 1px var(--color-ember-400), 0 0 0 3px rgb(240 122 80 / 0.18);
-  /* The charcoal pill: just its edge ring. */
-  --shadow-primary: 0 0 0 1px #111113;
-  --shadow-soft: inset 0 0 0 1px rgb(24 24 27 / 0.09);
+  /* The charcoal control: crisp fill with subtle edge ring. */
+  --shadow-primary: 0 0 0 1px #111113, 0 1px 2px rgb(0 0 0 / 0.12);
+  --shadow-soft: 0 0 0 1px rgb(24 24 27 / 0.08), 0 1px 2px rgb(24 24 27 / 0.04);
   --shadow-danger: 0 0 0 1px rgb(0 0 0 / 0.18);
   --shadow-tile: inset 0 0 0 1px rgb(24 24 27 / 0.075);
   --shadow-key: inset 0 0 0 1px rgb(24 24 27 / 0.12);
-  --shadow-thumb: inset 0 0 0 1px rgb(24 24 27 / 0.14);
+  --shadow-thumb: 0 0 0 1px rgb(24 24 27 / 0.06), 0 1px 2px rgb(24 24 27 / 0.08);
   --shadow-well: inset 0 0 0 1px rgb(24 24 27 / 0.06);
   --shadow-glass: inset 0 0 0 1px rgb(24 24 27 / 0.08), 0 8px 30px rgb(24 24 27 / 0.08);
   --shadow-avatar: inset 0 0 0 1px rgb(24 24 27 / 0.075);
@@ -315,10 +356,7 @@
   --glow-title: 0 1px 18px rgb(9 9 11 / 0.25);
   --glow-subtitle: 0 1px 10px rgb(9 9 11 / 0.35);
 
-  /* Radii are crisp and concentric: outer radius = inner radius + the padding between them.
-     6 a control (a nav row, a menu item, a key, a tag), 8 a container (a card, a widget, a popover, a bubble),
-     12 the composer and a field, 14 a proposal, 16 to 28 only for a phone sheet and its dock.
-     Buttons, pills, checks and thumbs are round. */
+  /* Radii: crisp Rhea rounded-rectangle ladder with semantic aliases. */
   --radius-2xs: 0.375rem;
   --radius-xs: 0.5rem;
   --radius-sm: 0.75rem;
@@ -328,6 +366,13 @@
   --radius-2xl: 1.375rem;
   --radius-3xl: 1.75rem;
   --radius-full: 9999px;
+  --radius-tag: 0.375rem;
+  --radius-row: 0.5rem;
+  --radius-control: 0.625rem;
+  --radius-pane: 0.75rem;
+  --radius-card: 0.875rem;
+  --radius-menu: 0.875rem;
+  --radius-composer: 1.125rem;
 
   /* Easing. detent is the strong ease-out of anything the user caused: fast start, soft landing, never overshoots. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -426,18 +471,18 @@
   --z-tooltip: 70;
   --z-palette: 80;
 
-  /* Widths: the docs column, its sidebar, and the command bar. */
+  /* Widths: the docs column, expanded sidebar (248px), collapsed icon rail (56px), contextual sub-sidebar (264px). */
   --container-docs: 60rem;
-  --container-sidebar: 14.75rem;
-  /* The sidebar folded to a precision icon rail: one 44px rail button and its gutters. */
-  --container-sidebar-collapsed: 4.25rem;
+  --container-sidebar: 15.5rem;
+  --container-sidebar-collapsed: 3.5rem;
+  --container-subsidebar: 16.5rem;
   --container-palette: 38rem;
   --container-popover-sm: 21.25rem;
   --container-popover-md: 23.25rem;
   /* A scenery picker at least this wide (a settings card, never a popover) lays each set five across, so none wraps. */
   --container-picker-wide: 22rem;
-  --container-drawer: 23.5rem;
-  --container-rail: 4.25rem;
+  --container-drawer: 25rem;
+  --container-rail: 3.5rem;
   --container-lock: 40rem;
   /* A scenic room's column (Today, Lockdown): generous and architectural on a wide screen. */
   --container-room: 86rem;
@@ -812,13 +857,48 @@
 [data-mode="lockdown"] {
   color-scheme: dark;
 
-  --color-rail: var(--color-obsidian-900);
+  --color-rail: var(--color-obsidian-950);
   --color-canvas: var(--color-obsidian-850);
-  --color-surface: var(--color-canvas);
+  --color-surface: var(--color-obsidian-850);
   --color-raised: var(--color-obsidian-800);
   --color-sunken: var(--color-obsidian-700);
   --color-sunken-active: var(--color-obsidian-600);
-  --color-drawer: var(--color-canvas);
+  --color-drawer: var(--color-obsidian-850);
+
+  --color-tone-blue-bg: oklch(0.28 0.035 251);
+  --color-tone-blue-fg: oklch(0.86 0.08 251);
+  --color-tone-violet-bg: oklch(0.28 0.035 290);
+  --color-tone-violet-fg: oklch(0.86 0.08 290);
+  --color-tone-pink-bg: oklch(0.28 0.035 350);
+  --color-tone-pink-fg: oklch(0.86 0.08 350);
+  --color-tone-teal-bg: oklch(0.28 0.03 190);
+  --color-tone-teal-fg: oklch(0.86 0.075 190);
+  --color-tone-amber-bg: oklch(0.29 0.038 75);
+  --color-tone-amber-fg: oklch(0.87 0.085 75);
+  --color-tone-terra-bg: oklch(0.29 0.04 42);
+  --color-tone-terra-fg: oklch(0.86 0.085 42);
+  --color-tone-emerald-bg: oklch(0.28 0.035 158);
+  --color-tone-emerald-fg: oklch(0.86 0.08 158);
+  --color-tone-red-bg: oklch(0.29 0.042 25);
+  --color-tone-red-fg: oklch(0.87 0.085 25);
+
+  /* Muted jewel tiles after dark so ember stays the one lit accent. */
+  --color-jewel-blue-1: oklch(0.46 0.075 250);
+  --color-jewel-blue-2: oklch(0.37 0.085 256);
+  --color-jewel-violet-1: oklch(0.45 0.08 290);
+  --color-jewel-violet-2: oklch(0.36 0.09 282);
+  --color-jewel-pink-1: oklch(0.46 0.085 350);
+  --color-jewel-pink-2: oklch(0.37 0.09 342);
+  --color-jewel-teal-1: oklch(0.46 0.065 186);
+  --color-jewel-teal-2: oklch(0.37 0.07 196);
+  --color-jewel-amber-1: oklch(0.5 0.085 72);
+  --color-jewel-amber-2: oklch(0.4 0.09 55);
+  --color-jewel-terra-1: oklch(0.54 0.12 42);
+  --color-jewel-terra-2: oklch(0.43 0.12 36);
+  --color-jewel-emerald-1: oklch(0.46 0.075 158);
+  --color-jewel-emerald-2: oklch(0.37 0.08 162);
+  --color-jewel-red-1: oklch(0.47 0.095 26);
+  --color-jewel-red-2: oklch(0.38 0.1 22);
 
   --color-ink: var(--color-obsidian-50);
   --color-ink-2: var(--color-obsidian-100);
@@ -857,7 +937,7 @@
   --color-toast-ink-2: var(--color-obsidian-100);
   --color-toast-wash: rgb(255 255 255 / 0.1);
   --color-toast-wash-hover: rgb(255 255 255 / 0.18);
-  --color-rail-hover: rgb(255 255 255 / 0.05);
+  --color-rail-hover: var(--color-obsidian-850);
   --color-mark: var(--color-obsidian-500);
   /* After dark only the hardware lamp glows: a lit orb keeps its colour, not a halo. */
   --orb-glow: 0rem;
@@ -906,9 +986,12 @@
   --color-thumb-bot: oklch(0.33 0.007 286);
   --color-led-off: oklch(0.32 0.008 286);
 
-  --shadow-raised: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-  --shadow-lifted: inset 0 0 0 1px rgb(255 255 255 / 0.13);
-  --shadow-floating: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 30px rgb(0 0 0 / 0.45);
+  --shadow-pane: 0 0 0 1px rgb(255 255 255 / 0.07), 0 1px 3px rgb(0 0 0 / 0.35);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-control: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-lifted: 0 0 0 1px rgb(255 255 255 / 0.14), 0 2px 6px rgb(0 0 0 / 0.45);
+  --shadow-floating: 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.6);
   --shadow-hairline: inset 0 0 0 1px rgb(255 255 255 / 0.08);
   --shadow-rule: inset 0 1px 0 rgb(255 255 255 / 0.08);
   --shadow-rule-bottom: inset 0 -1px 0 rgb(255 255 255 / 0.08);

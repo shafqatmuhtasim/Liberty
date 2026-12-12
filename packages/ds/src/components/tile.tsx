@@ -19,7 +19,7 @@ export interface TileProps extends ComponentProps<"button"> {
 }
 
 const VARIANT: Readonly<Record<TileVariant, string>> = {
-  card: "cursor-grab rounded-xs bg-raised p-3.5 shadow-raised hover-fine:shadow-lifted",
+  card: "cursor-grab rounded-card bg-raised p-3.5 shadow-card hover-fine:shadow-lifted",
   row: "px-4 py-3 hover-fine:bg-sunken",
 };
 

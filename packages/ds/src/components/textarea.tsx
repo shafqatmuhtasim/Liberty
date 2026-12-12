@@ -6,7 +6,7 @@ export type TextareaVariant = "default" | "lock";
 
 const VARIANT: Readonly<Record<TextareaVariant, string>> = {
   default:
-    "bg-raised text-ink shadow-field placeholder:text-ink-3 hover-fine:shadow-field-hover focus:shadow-field-focus data-[force=hover]:shadow-field-hover data-[force=focus]:shadow-field-focus",
+    "bg-sunken text-ink shadow-field placeholder:text-ink-3 hover-fine:shadow-field-hover focus:bg-raised focus:shadow-field-focus data-[force=hover]:shadow-field-hover data-[force=focus]:bg-raised data-[force=focus]:shadow-field-focus",
   lock: "bg-lock-night text-lock-ink shadow-lock-field placeholder:text-lock-ink-3 focus:shadow-lock-field-focus data-[force=focus]:shadow-lock-field-focus",
 };
 
@@ -101,7 +101,7 @@ export function Textarea({
           if (value === undefined) fit();
         }}
         className={cn(
-          "block w-full min-w-0 rounded-xs px-3.5 py-2.5 text-body-sm caret-accent outline-none scrollbar-quiet",
+          "block w-full min-w-0 rounded-control px-3.5 py-2.5 text-body-sm pointer-coarse:text-body-lg caret-accent outline-none scrollbar-quiet",
           "transition-[box-shadow,background-color] duration-hover ease-out focus-visible:outline-none data-[force=focus]:outline-none disabled:opacity-50",
           fill ? "min-h-64 flex-1 resize-none overflow-y-auto" : autoGrow ? "max-h-(--size-textarea-max) resize-none overflow-y-auto" : "resize-y",
           VARIANT[variant],

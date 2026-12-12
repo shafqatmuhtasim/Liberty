@@ -512,7 +512,7 @@ test("Thought: Space and Enter open and shut the steps, working or done", async 
   await open(page, "thought");
   for (const [section, name] of [
     ["Working", "Thinking"],
-    ["Completed", "Thought for 4s · 3 steps"],
+    ["Completed", "Worked for 4s · 3 steps"],
   ] as const) {
     const first = page.locator(`section[aria-label="${section}"] [data-status]`).filter({ has: page.getByRole("button") }).first();
     const pill = first.getByRole("button", { name });
@@ -541,7 +541,7 @@ test("Thought: a replay opens while it works and folds when done, unless you cho
   await open(page, "thought");
   const live = page.locator('section[aria-label="Live"]');
   const replay = live.getByRole("button", { name: "Replay" });
-  const done = live.getByRole("button", { name: "Thought for 3s · 3 steps" });
+  const done = live.getByRole("button", { name: "Worked for 3s · 3 steps" });
 
   await replay.click();
   const working = live.getByRole("button", { name: "Thinking" });

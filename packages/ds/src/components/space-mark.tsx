@@ -41,12 +41,11 @@ export interface SpaceMarkProps extends Omit<ComponentProps<"span">, "children" 
 }
 
 /**
- * A Space's identity: the first letter of its name, or an icon its owner picked, set in a soft squircle tile.
- * The tile takes a pale tint of the Space's hue with ink of the same hue; the Space you are in is charcoal.
+ * A Space's identity: the first letter of its name, or a filled icon its owner picked, set in a jewel-like gradient
+ * squircle tile matching Ref 1. Mutes automatically in Lockdown via CSS tokens.
  */
 export function SpaceMark({ name, icon, hue, size = "md", current = false, label, className, style, ...props }: SpaceMarkProps) {
   const look = SIZE[size];
-  const tinted = !current && hue !== undefined;
   const Glyph = icon === undefined ? undefined : ICONS[icon];
   return (
     <span
@@ -57,12 +56,12 @@ export function SpaceMark({ name, icon, hue, size = "md", current = false, label
         "relative inline-grid shrink-0 place-items-center leading-none font-strong select-none",
         look.box,
         look.round,
-        current ? "material-charcoal" : tinted ? "space-hued space-tile" : "material-tile text-ink-2",
+        hue !== undefined ? "jewel-hued text-white" : current ? "material-charcoal" : "material-tile text-ink-2",
         className,
       )}
       {...props}
     >
-      {Glyph ? <Glyph size={look.icon} className="relative" /> : <span className={cn("relative", look.letter)}>{spaceInitial(name)}</span>}
+      {Glyph ? <Glyph size={look.icon} filled className="relative" /> : <span className={cn("relative", look.letter)}>{spaceInitial(name)}</span>}
     </span>
   );
 }

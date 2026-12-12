@@ -90,7 +90,14 @@ export type ThoughtProps = ThoughtCommon &
  * change of mind mid-way retargets instead of restarting. Open, the light moves to the step under way, so only one
  * line shimmers at a time.
  */
-export function Thought({ status = "done", seconds, label = "Thinking…", steps = [], reveal = "closed", className, ...props }: ThoughtProps) {
+function formatWorkedDuration(seconds: number): string {
+  if (seconds < 60) return `${String(seconds)}s`;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return s === 0 ? `${String(m)}m` : `${String(m)}m ${String(s)}s`;
+}
+
+export function Thought({ status = "done", seconds, label = "Working…", steps = [], reveal = "closed", className, ...props }: ThoughtProps) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const panel = useId();
   const working = status === "working";
@@ -100,12 +107,13 @@ export function Thought({ status = "done", seconds, label = "Thinking…", steps
   const line = "flex w-full items-center gap-2 pb-2.5 text-start text-label text-ink-3 shadow-rule-bottom";
   const summary = (
     <>
-      <Presence state={working ? "thinking" : "idle"} size="xs" />
+      {working ? <Presence state="thinking" size="xs" /> : null}
       {working ? (
         <TextShimmer active={!open}>{label}</TextShimmer>
       ) : (
         <span className="tabular-nums">
-          Thought for {seconds}s{expandable ? ` · ${steps.length} ${steps.length === 1 ? "step" : "steps"}` : null}
+          Worked for {formatWorkedDuration(seconds ?? 0)}
+          {expandable ? ` · ${steps.length} ${steps.length === 1 ? "step" : "steps"}` : null}
         </span>
       )}
     </>

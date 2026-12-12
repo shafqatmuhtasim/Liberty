@@ -13,10 +13,10 @@ export type CardPadding = "none" | "sm" | "md" | "lg";
  * earns lift: a list is plain rows on the canvas.
  */
 const VARIANT: Readonly<Record<CardVariant, string>> = {
-  raised: "rounded-xs bg-raised shadow-raised",
-  floating: "rounded-xs bg-raised shadow-floating",
-  inset: "rounded-md bg-sunken shadow-hairline",
-  well: "rounded-md material-well",
+  raised: "rounded-card bg-raised shadow-card",
+  floating: "rounded-card bg-raised shadow-floating",
+  inset: "rounded-card bg-sunken",
+  well: "rounded-card material-well",
 };
 
 const PADDING: Readonly<Record<CardPadding, string>> = {

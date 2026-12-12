@@ -13,7 +13,7 @@ export type PopoverSize = "sm" | "md";
 export type PopoverOrigin = "keyboard" | "pointer";
 
 /** Concentric: a crisp 12px panel round 6px of padding round 6px rows. Its ring is its edge; one short drop floats it. */
-const PANEL = "rounded-sm bg-raised p-1.5 text-ink shadow-floating";
+const PANEL = "rounded-menu bg-raised p-1.5 text-ink shadow-floating";
 
 const SIZE: Readonly<Record<PopoverSize, string>> = {
   sm: "w-(--container-popover-sm)",

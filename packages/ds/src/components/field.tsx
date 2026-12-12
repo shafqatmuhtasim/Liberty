@@ -5,8 +5,8 @@ export type FieldVariant = "default" | "lock";
 
 const VARIANT: Readonly<Record<FieldVariant, string>> = {
   default:
-    "h-9.5 rounded-xs bg-raised px-3.5 text-body-sm text-ink shadow-field caret-accent hover-fine:shadow-field-hover focus:shadow-field-focus data-[force=hover]:shadow-field-hover data-[force=focus]:shadow-field-focus",
-  lock: "h-(--size-lock-field) rounded-sm bg-lock-night px-4 text-body text-lock-ink shadow-lock-field caret-accent placeholder:text-lock-ink-3 focus:shadow-lock-field-focus data-[force=focus]:shadow-lock-field-focus",
+    "h-9 rounded-control bg-sunken px-3 text-body-sm pointer-coarse:text-body-lg text-ink shadow-field caret-accent hover-fine:shadow-field-hover focus:bg-raised focus:shadow-field-focus data-[force=hover]:shadow-field-hover data-[force=focus]:bg-raised data-[force=focus]:shadow-field-focus",
+  lock: "h-(--size-lock-field) rounded-control bg-lock-night px-4 text-body pointer-coarse:text-body-lg text-lock-ink shadow-lock-field caret-accent placeholder:text-lock-ink-3 focus:shadow-lock-field-focus data-[force=focus]:shadow-lock-field-focus",
 };
 
 export interface FieldProps extends Omit<ComponentProps<"input">, "aria-label"> {

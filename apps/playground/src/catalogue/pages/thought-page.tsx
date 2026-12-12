@@ -117,7 +117,7 @@ export function ThoughtPage() {
         <Props
           rows={[
             { name: "status", type: '"working" | "done"', description: "Default done." },
-            { name: "seconds", type: "number (required when done)", description: "Whole seconds, shown as Thought for 4s." },
+            { name: "seconds", type: "number (required when done)", description: "Whole seconds, shown as Worked for 4s." },
             { name: "label", type: "string (working only)", description: "The words while working. Default Thinking." },
             { name: "steps", type: "ThoughtStep[]", description: "Each has id, label, status (done, active or pending), and optionally detail and source." },
             { name: "reveal", type: '"closed" | "open" | "while-working"', description: "When the steps show before you have chosen. Default closed." },

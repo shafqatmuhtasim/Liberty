@@ -733,6 +733,54 @@
   text-shadow: var(--glow-subtitle);
 }
 
+/* The inset pure-white room sheet sitting inside the warm outer window chrome. */
+@utility inset-pane {
+  background-color: var(--color-canvas);
+  box-shadow: var(--shadow-pane);
+}
+
+/* Jewel identity tile fills (Space tiles, Operator rooms, file-type badges). Muted automatically in Lockdown. */
+@utility jewel-blue {
+  background-image: linear-gradient(135deg, var(--color-jewel-blue-1), var(--color-jewel-blue-2));
+  box-shadow: var(--shadow-ok);
+}
+@utility jewel-violet {
+  background-image: linear-gradient(135deg, var(--color-jewel-violet-1), var(--color-jewel-violet-2));
+  box-shadow: var(--shadow-ok);
+}
+@utility jewel-pink {
+  background-image: linear-gradient(135deg, var(--color-jewel-pink-1), var(--color-jewel-pink-2));
+  box-shadow: var(--shadow-ok);
+}
+@utility jewel-teal {
+  background-image: linear-gradient(135deg, var(--color-jewel-teal-1), var(--color-jewel-teal-2));
+  box-shadow: var(--shadow-ok);
+}
+@utility jewel-amber {
+  background-image: linear-gradient(135deg, var(--color-jewel-amber-1), var(--color-jewel-amber-2));
+  box-shadow: var(--shadow-ok);
+}
+@utility jewel-terra {
+  background-image: linear-gradient(135deg, var(--color-jewel-terra-1), var(--color-jewel-terra-2));
+  box-shadow: var(--shadow-ok);
+}
+@utility jewel-emerald {
+  background-image: linear-gradient(135deg, var(--color-jewel-emerald-1), var(--color-jewel-emerald-2));
+  box-shadow: var(--shadow-ok);
+}
+@utility jewel-red {
+  background-image: linear-gradient(135deg, var(--color-jewel-red-1), var(--color-jewel-red-2));
+  box-shadow: var(--shadow-ok);
+}
+@utility jewel-hued {
+  background-image: linear-gradient(
+    135deg,
+    oklch(var(--space-orb-l) calc(var(--space-orb-c) * 1.45) var(--space-hue)),
+    oklch(var(--space-orb-deep-l) calc(var(--space-orb-deep-c) * 1.35) calc(var(--space-hue) + 10))
+  );
+  box-shadow: var(--shadow-ok);
+}
+
 /* A scrolling area with a thin, quiet scrollbar. */
 @utility scrollbar-quiet {
   scrollbar-width: thin;

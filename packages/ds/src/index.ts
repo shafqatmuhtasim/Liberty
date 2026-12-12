@@ -11,7 +11,7 @@ export { useVisibleViewport } from "./lib/use-visible-viewport";
 export type { VisibleViewport } from "./lib/use-visible-viewport";
 
 export { Badge } from "./components/badge";
-export type { BadgeProps, BadgeSurface } from "./components/badge";
+export type { BadgeProps, BadgeSurface, BadgeTone } from "./components/badge";
 export { Button } from "./components/button";
 export type { ButtonProps, ButtonSize, ButtonVariant } from "./components/button";
 export { Card } from "./components/card";
@@ -40,6 +40,8 @@ export { HoldButton } from "./components/hold-button";
 export type { HoldButtonProps, HoldButtonSize } from "./components/hold-button";
 export { IconButton } from "./components/icon-button";
 export type { IconButtonProps } from "./components/icon-button";
+export { JewelTile } from "./components/jewel-tile";
+export type { JewelTileProps, JewelTileSize, JewelTone } from "./components/jewel-tile";
 export { Kbd } from "./components/kbd";
 export type { KbdProps, KbdVariant } from "./components/kbd";
 export { Mark } from "./components/mark";
@@ -105,6 +107,8 @@ export { Thought } from "./components/thought";
 export type { ThoughtProps, ThoughtReveal, ThoughtStep, ThoughtStepStatus } from "./components/thought";
 export { Toast, Toaster, dismissToast, toast } from "./components/toast";
 export type { ToastAction, ToastOptions, ToastProps } from "./components/toast";
+export { ToneTag } from "./components/tone-tag";
+export type { Tone, ToneTagProps, ToneTagSize } from "./components/tone-tag";
 
 // The drawn icon set (ICONS.md at the repo root): a component per icon, LibertyIcon by name, and the name lists.
 export * from "./icons";

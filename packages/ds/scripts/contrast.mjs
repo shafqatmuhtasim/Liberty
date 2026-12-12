@@ -47,6 +47,11 @@ export const PAIRS = [
   { scope: "lock", group: "Lockdown · dark type on a done check", lc: LC_PRIMARY, text: ["primary-fg"], on: ["check-done-top", "check-done-bot"] },
   { scope: "lock", group: "Lockdown · white on the danger confirm", lc: LC_PRIMARY, text: ["white"], on: ["danger", "danger-hover"] },
   { scope: "lock", group: "Lockdown · toast", lc: LC_SECONDARY, text: ["toast-ink", "toast-ink-2"], on: ["toast"] },
+  // Eight semantic pastel tone pairs (daylight + Lockdown).
+  ...["blue", "violet", "pink", "teal", "amber", "terra", "emerald", "red"].flatMap((tone) => [
+    { scope: "day", group: "Semantic pastel tones", lc: LC_SECONDARY, text: [`tone-${tone}-fg`], on: [`tone-${tone}-bg`, "canvas", "raised"] },
+    { scope: "lock", group: "Lockdown · semantic pastel tones", lc: LC_SECONDARY, text: [`tone-${tone}-fg`], on: [`tone-${tone}-bg`, "canvas", "raised"] },
+  ]),
 ];
 
 /** Non-text boundaries and marks (WCAG 1.4.11), gated at 3:1. */

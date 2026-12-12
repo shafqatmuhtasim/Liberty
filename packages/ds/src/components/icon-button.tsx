@@ -21,9 +21,9 @@ export function IconButton({ label, icon, pressed, shape = "round", type = "butt
       aria-label={label}
       aria-pressed={pressed}
       className={cn(
-        "relative inline-grid size-8.5 shrink-0 place-items-center text-ink-3 detent-small",
-        shape === "square" ? "rounded-2xs" : "rounded-full",
-        "after:absolute after:-inset-0.75 after:content-['']",
+        "relative inline-grid size-8 shrink-0 place-items-center text-ink-3 detent-small",
+        shape === "square" ? "rounded-row" : "rounded-full",
+        "after:absolute after:-inset-1 after:content-['']",
         "hover-fine:bg-wash hover-fine:text-ink",
         "aria-pressed:bg-wash-2 aria-pressed:text-ink",
         "disabled:opacity-50",

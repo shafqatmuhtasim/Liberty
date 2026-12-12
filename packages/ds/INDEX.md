@@ -30,7 +30,8 @@ src/icons (one SVG per icon, generated into React by scripts/icons.mjs). ICONS.m
 - Drawer: the Liber panel that slides in from the side, or a bottom sheet you drag away on a phone, over a scrim that closes it on a tap. `src/components/drawer.tsx`
 - Field: a single-line field with a recessed 3:1 outline, or the dark well you type a confession into on Lockdown's ground. `src/components/field.tsx`
 - HoldButton: a button you must hold for ten seconds, with a danger fill that sweeps across while you do and snaps back if you let go early. `src/components/hold-button.tsx`
-- IconButton: a 34px button with only an icon and a required label, round or square (6px) to sit inside a squared container. `src/components/icon-button.tsx`
+- IconButton: a 32px button with only an icon and a required label, round or rounded-square (8px), with a 40px touch hit area. `src/components/icon-button.tsx`
+- JewelTile: a 20 to 28px rounded gradient identity tile holding a crisp white filled icon or letter for Spaces, Liber operator tools and deliverables. `src/components/jewel-tile.tsx`
 - Kbd: a key cap for a shortcut, in Inter. `src/components/kbd.tsx`
 - Message: one line of the conversation in Inter, Liber as plain prose with no bubble or avatar, or you in a pale 8px hairline box at the end edge, with a cite chip and optional quick replies. `src/components/message.tsx`
 - Mark: Liberty's six-petal or Liber's three-petal B1 bloom, drawn inline in the colour of the text, with Liber's staggered bloom for while it works. `src/components/mark.tsx`
@@ -59,4 +60,5 @@ src/icons (one SVG per icon, generated into React by scripts/icons.mjs). ICONS.m
 - Tile: a pressable 8px raised card that firms up on hover (card), or a flat row in a hairline list that fills pale on hover (row). It eases down on press, can be picked up and dragged, and shows the one selected from its set with a crisp graphite rim (a pale ring after dark). `src/components/tile.tsx`
 - Timeline: a vertical day list with a time column, a rail and a terracotta now row. `src/components/timeline.tsx`
 - Toast: a deep charcoal message pill at the top centre with an optional action, that closes itself unless held. `src/components/toast.tsx`
+- ToneTag: a 6px semantic pastel tag in neutral or one of eight readable hues for statuses, categories, skills and inline tokens. `src/components/tone-tag.tsx`
 - Tooltip: a label beside a trigger, with a shared delay so neighbours open at once. `src/components/tooltip.tsx`
