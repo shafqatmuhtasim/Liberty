@@ -4,6 +4,7 @@
  * and exactly one wins. A missed instant fires once, late, and the rule moves on from now; it never
  * replays the backlog. Nothing here calls a model. Legacy free-text triggers are never read.
  */
+import { randomUUID } from 'node:crypto';
 import type { Tx } from '../db/pool';
 import { makeBriefing } from './briefing';
 import { enqueueCheck } from './checks';
@@ -47,10 +48,8 @@ export async function cancelReminder(c: Ctx, id: string): Promise<Result<Automat
     const nowMs = c.now();
     const row = (await tx.rows<{ status: string }>("SELECT status FROM automations WHERE id = $1 AND kind = 'reminder' FOR UPDATE", [id]))[0];
     if (!row) return refuse('not_found');
-    if (row.status === 'active') {
-      await tx.rows("UPDATE automations SET status = 'cancelled', updated_at = $2 WHERE id = $1", [id, iso(nowMs)]);
-      await tx.rows("UPDATE notifications SET status = 'suppressed', reason = 'cancelled', decided_at = $2 WHERE automation_id = $1 AND status = 'pending'", [id, iso(nowMs)]);
-    }
+    if (row.status === 'active') await tx.rows("UPDATE automations SET status = 'cancelled', updated_at = $2 WHERE id = $1", [id, iso(nowMs)]);
+    await tx.rows("UPDATE notifications SET status = 'suppressed', reason = 'cancelled', decided_at = $2 WHERE automation_id = $1 AND status = 'pending'", [id, iso(nowMs)]);
     return viewOf(tx, id);
   });
 }
@@ -113,7 +112,7 @@ async function reconcileQueue(tx: Tx, nowMs: number): Promise<number> {
   );
   let queued = 0;
   for (const r of rows) {
-    if (await enqueueCheck(tx, r.id, 'reconcile', `reconcile:${String(r.epoch)}:${iso(nowMs)}`, nowMs)) queued += 1;
+    if (await enqueueCheck(tx, r.id, 'reconcile', `reconcile:${String(r.epoch)}:${randomUUID()}`, nowMs)) queued += 1;
     await tx.rows('UPDATE responsibility_state SET reconcile_needed = false WHERE responsibility_id = $1', [r.id]);
   }
   return queued;
