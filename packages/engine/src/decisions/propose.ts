@@ -8,7 +8,7 @@ import { hashOf } from './canonical';
 import type { Ctx } from './core';
 import { bindingHash, iso, MINUTE, operationKeyOf, record, viewOf } from './core';
 import { firstCovering } from './grants';
-import type { DecisionView, ProposalInput, ProposeResult, Refusal } from './model';
+import type { ProposalInput, ProposeResult, Refusal } from './model';
 import type { OperationSpec } from './operations';
 import { resolveOperation } from './operations';
 import type { DecisionRow } from './present';

@@ -10,6 +10,8 @@ export { useSystemStatus } from "./shell/system";
 export type { AgentPresence, ConnectorStatus, SystemStatus } from "./shell/system";
 export { SURFACE_COVERAGE } from "./coverage";
 export type { Component, GauntletViews, OutcomeViews, PartViews, PresenceViews, ProposalViews, RoomViews, SurfaceCoverage } from "./coverage";
+export { DecisionsPanel, prefillFromReview, streamRefOf } from "./liber/decisions";
+export type { CrmDraftPrefill, DecisionsPanelProps, ReviewItemLike } from "./liber/decisions";
 export { InertText } from "./shell/inert-text";
 export type { InertTextProps } from "./shell/inert-text";
 export { TodayRoom } from "./today/today-room";

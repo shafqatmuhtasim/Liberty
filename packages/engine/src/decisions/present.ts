@@ -107,17 +107,21 @@ export function stateOf(row: DecisionRow, now: Date): StateView {
   return TERMINAL_STATUS[status];
 }
 
+/** A retry is offered only when a read proved nothing landed, or the provider said the attempt definitely failed. */
+function retryable(row: DecisionRow): boolean {
+  if (row.effect === 'not_applied') return true;
+  return (row.effect === 'failed' || row.effect === 'uncertain') && row.failure?.retryable === true;
+}
+
 export function actionsOf(row: DecisionRow, now: Date, grantable: boolean): DecisionActions {
   const status = effectiveStatus(row, now);
   const open = status === 'pending';
   const queued = status === 'approved' && row.effect === 'none';
-  const retryableFailure = (row.effect === 'failed' || row.effect === 'uncertain') && row.failure?.retryable === true;
-  const retryable = status === 'approved' && (row.effect === 'not_applied' || retryableFailure);
   return {
     approve: open,
     edit: open,
     deny: open || queued,
-    retry: retryable,
+    retry: status === 'approved' && retryable(row),
     verify: status === 'approved' && row.effect === 'uncertain',
     grant: open && grantable && row.risk === 'standard' && row.taint === 'clean',
   };

@@ -195,13 +195,25 @@ function fromReview(result: ReadbackResult): DecisionPatch {
   return result.kind === 'absent' ? { remote_stage: 'withdrawn' } : {};
 }
 
+const NO_RECEIPT: DecisionPatch = { effect: 'uncertain', failure: { code: 'uncertain', message: 'The dashboard approved it, but no receipt came back.', retryable: false } };
+
+function approvedByProvider(row: DecisionRow, receipt: ReceiptInput | undefined, spec: OperationSpec, at: string): DecisionPatch {
+  if (receipt === undefined) return NO_RECEIPT;
+  return finished(row, { ...receipt, approvalId: row.receipt?.approvalId ?? receipt.approvalId ?? null }, spec, at, true);
+}
+
 function fromProviderPending(row: DecisionRow, result: ReadbackResult, spec: OperationSpec, at: string): DecisionPatch {
   if (result.kind !== 'approval') return {};
-  if (result.status === 'rejected') return landed(failed('rejected_by_dashboard', result.message ?? 'The dashboard rejected it. Nothing was applied.', false));
-  if (result.status === 'failed') return landed(failed('unavailable', result.message ?? 'The dashboard approved it but could not carry it out.', false));
-  if (result.status === 'pending') return {};
-  if (result.receipt === undefined) return { effect: 'uncertain', failure: { code: 'uncertain', message: 'The dashboard approved it, but no receipt came back.', retryable: false } };
-  return finished(row, { ...result.receipt, approvalId: row.receipt?.approvalId ?? result.receipt.approvalId ?? null }, spec, at, true);
+  switch (result.status) {
+    case 'rejected':
+      return landed(failed('rejected_by_dashboard', result.message ?? 'The dashboard rejected it. Nothing was applied.', false));
+    case 'failed':
+      return landed(failed('unavailable', result.message ?? 'The dashboard approved it but could not carry it out.', false));
+    case 'approved':
+      return approvedByProvider(row, result.receipt, spec, at);
+    case 'pending':
+      return {};
+  }
 }
 
 function readbackPatch(row: DecisionRow, result: ReadbackResult, spec: OperationSpec, at: string): DecisionPatch {

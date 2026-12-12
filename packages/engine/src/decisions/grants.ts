@@ -30,12 +30,17 @@ function expiryIssues(expiresAt: string, now: Date): readonly string[] {
   return at - now.getTime() > MAX_GRANT_DAYS * DAY_MS ? [`a grant can last at most ${String(MAX_GRANT_DAYS)} days`] : [];
 }
 
-function pinIssues(spec: OperationSpec, scope: GrantScope, maxUses: number | null): readonly string[] {
+function shapeIssues(targets: readonly string[], recipients: readonly string[]): readonly string[] {
   const issues: string[] = [];
-  const targets = scope.targets ?? [];
-  const recipients = scope.recipients ?? [];
   if (targets.length > MAX_GRANT_ENTRIES || recipients.length > MAX_GRANT_ENTRIES) issues.push(`a grant may name at most ${String(MAX_GRANT_ENTRIES)} entries`);
   if ([...targets, ...recipients].some((v) => WILDCARD.test(v))) issues.push('wildcards are not allowed in a grant');
+  return issues;
+}
+
+function pinIssues(spec: OperationSpec, scope: GrantScope, maxUses: number | null): readonly string[] {
+  const targets = scope.targets ?? [];
+  const recipients = scope.recipients ?? [];
+  const issues = [...shapeIssues(targets, recipients)];
   if (spec.grantPins === 'recipients' && recipients.length === 0) issues.push('this operation sends outward, so the grant must name its exact recipients');
   if (spec.grantPins === 'targets' && targets.length === 0 && (maxUses === null || maxUses > MAX_OPEN_USES)) {
     issues.push(`name the targets it covers, or limit it to ${String(MAX_OPEN_USES)} uses`);
