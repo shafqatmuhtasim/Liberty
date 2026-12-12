@@ -1,5 +1,21 @@
 import { ARTIFACT_KIND_LABEL } from "@liberty/domain";
-import { ArchiveIcon, Button, CopyIcon, Field, IconButton, Select, SparkIcon, Tabs, TrashIcon, UndoIcon, cn } from "@liberty/ds";
+import {
+  ArchiveIcon,
+  Button,
+  ChevronDownIcon,
+  CopyIcon,
+  Field,
+  IconButton,
+  MoreIcon,
+  NavItem,
+  Popover,
+  Select,
+  SparkIcon,
+  Tabs,
+  TrashIcon,
+  UndoIcon,
+  cn,
+} from "@liberty/ds";
 import { useCallback, useEffect, useState } from "react";
 import { Empty, Tag } from "../parts";
 import { download, draftRevision, exportPath, getArtifact, removeArtifact, resolveReview, saveArtifact, setArchived } from "./api";
@@ -31,35 +47,61 @@ const TABS = [
 const isTab = (v: string): v is Tab => TABS.some((t) => t.id === v);
 const newKey = (): string => globalThis.crypto.randomUUID();
 
-function Banners({ art, onKeep }: { art: ArtifactWire; onKeep: () => void }) {
+function safeSourceUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function SourcesDisclosure({ art }: { readonly art: ArtifactWire }) {
   return (
-    <>
-      {art.needsReview ? (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xs bg-sunken px-3.5 py-2.5 text-label text-attention-text">
-          <span className="min-w-0 flex-1">A message this was made from was forgotten. Keep this output or delete it.</span>
-          <Button variant="secondary" size="xs" onClick={onKeep}>
-            Keep it
-          </Button>
-        </div>
-      ) : null}
-      <p className="text-label text-ink-3">{trustLine(art.label, art.trust)}</p>
-      {art.sources.length > 0 ? (
-        <ul aria-label="Sources" className="flex flex-col gap-0.5 text-caption text-ink-3">
-          {art.sources.map((s) => (
-            <li key={s.url} className="truncate">
-              <span className={cn(s.status === "read" ? "text-ink-2" : "text-attention-text")}>{s.status === "read" ? "Read" : s.status === "failed" ? "Could not be read" : "Not read"}</span>
-              {" · "}
-              {s.title || s.url}
+    <div className="arrive flex flex-col gap-2 rounded-row bg-sunken px-3.5 py-2.5">
+      <p className="text-caption text-ink-3">{trustLine(art.label, art.trust)}</p>
+      <ul aria-label="Sources" className="flex flex-col gap-1 text-caption text-ink-3">
+        {art.sources.map((s) => {
+          const href = safeSourceUrl(s.url);
+          const label = s.title || s.url;
+          return (
+            <li key={s.url} className="flex min-w-0 items-center gap-1.5">
+              <span className={cn("shrink-0", s.status === "read" ? "text-ink-2" : "text-attention-text")}>
+                {s.status === "read" ? "Read" : s.status === "failed" ? "Could not be read" : "Not read"}
+              </span>
+              <span aria-hidden="true" className="shrink-0">
+                ·
+              </span>
+              {href ? (
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  referrerPolicy="no-referrer"
+                  className="min-w-0 truncate text-ink-2 underline decoration-line-2 underline-offset-2 transition-[text-decoration-color,color] duration-hover ease-out hover-fine:text-ink hover-fine:decoration-ink"
+                >
+                  {label}
+                </a>
+              ) : (
+                <span className="min-w-0 truncate">{label}</span>
+              )}
             </li>
-          ))}
-        </ul>
-      ) : null}
-    </>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
-function Revise({ art, onDraft }: { art: ArtifactWire; onDraft: (p: Pending) => void }) {
-  const [open, setOpen] = useState(false);
+function ReviseForm({
+  art,
+  onCancel,
+  onDraft,
+}: {
+  readonly art: ArtifactWire;
+  readonly onCancel: () => void;
+  readonly onDraft: (p: Pending) => void;
+}) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,28 +112,13 @@ function Revise({ art, onDraft }: { art: ArtifactWire; onDraft: (p: Pending) => 
     setBusy(false);
     if (!res.ok) return setError(res.error);
     setError(null);
-    setOpen(false);
     setText("");
     onDraft({ title: res.value.draft.title, body: res.value.draft.body, baseRev: res.value.baseRev });
   };
 
-  if (!open) {
-    return (
-      <Button
-        variant="secondary"
-        size="sm"
-        icon={<SparkIcon />}
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Ask Liber to revise
-      </Button>
-    );
-  }
   return (
     <form
-      className="flex w-full flex-wrap items-center gap-2"
+      className="arrive flex w-full flex-wrap items-center gap-2 pt-1"
       onSubmit={(event) => {
         event.preventDefault();
         if (text.trim() !== "" && !busy) void ask();
@@ -111,17 +138,79 @@ function Revise({ art, onDraft }: { art: ArtifactWire; onDraft: (p: Pending) => 
       <Button type="submit" variant="primary" size="sm" loading={busy} disabled={text.trim() === ""}>
         Draft revision
       </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => {
-          setOpen(false);
-        }}
-      >
+      <Button variant="ghost" size="sm" onClick={onCancel}>
         Cancel
       </Button>
-      {error !== null ? <p role="alert" className="w-full text-label text-attention-text">{error}</p> : null}
+      {error !== null ? (
+        <p role="alert" className="w-full text-label text-attention-text">
+          {error}
+        </p>
+      ) : null}
     </form>
+  );
+}
+
+function MoreMenu({
+  art,
+  onNote,
+  onReload,
+  onDeleted,
+}: {
+  readonly art: ArtifactWire;
+  readonly onNote: (msg: string | null) => void;
+  readonly onReload: () => Promise<void>;
+  readonly onDeleted: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const close = () => {
+    setOpen(false);
+  };
+
+  return (
+    <Popover
+      label="More actions"
+      side="bottom"
+      align="end"
+      size="sm"
+      open={open}
+      onOpenChange={setOpen}
+      trigger={<IconButton label="More actions" icon={<MoreIcon />} size="md" shape="square" />}
+    >
+      <div className="flex flex-col">
+        <NavItem
+          label="Copy link"
+          surface="raised"
+          icon={<CopyIcon />}
+          onClick={() => {
+            close();
+            void navigator.clipboard?.writeText(`${location.origin}${location.pathname}${art.link}`).then(
+              () => onNote("Link copied."),
+              () => onNote("The link could not be copied."),
+            );
+          }}
+        />
+        <NavItem
+          label={art.lifecycle === "live" ? "Archive" : "Restore from archive"}
+          surface="raised"
+          icon={art.lifecycle === "live" ? <ArchiveIcon /> : <UndoIcon />}
+          onClick={() => {
+            close();
+            void setArchived(art.id, art.lifecycle === "live").then(onReload);
+          }}
+        />
+        <div aria-hidden="true" className="mx-2.5 my-1.5 h-px bg-line" />
+        <NavItem
+          label="Delete"
+          surface="raised"
+          icon={<TrashIcon />}
+          onClick={() => {
+            close();
+            if (!globalThis.confirm(`Delete “${art.title}” and its files for good?`)) return;
+            void removeArtifact(art.id).then((res) => (res.ok ? onDeleted() : onNote(res.error)));
+          }}
+        />
+      </div>
+    </Popover>
   );
 }
 
@@ -138,11 +227,6 @@ export interface DetailProps {
 export function ArtifactDetail({ id, showBack = true, onClose, onChanged, fileTools }: DetailProps) {
   const [art, setArt] = useState<ArtifactWire | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("preview");
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [conflict, setConflict] = useState<ArtifactWire | null>(null);
-  const [baseRev, setBaseRev] = useState<number | null>(null);
-  const [note, setNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await getArtifact(id);
@@ -153,15 +237,44 @@ export function ArtifactDetail({ id, showBack = true, onClose, onChanged, fileTo
   useEffect(() => {
     setArt(null);
     setError(null);
-    setPending(null);
-    setConflict(null);
-    setBaseRev(null);
-    setTab("preview");
     void load();
   }, [load]);
 
-  if (error !== null) return <div className="grid place-items-center p-8"><Empty title="Not found" line={error}><Button variant="secondary" size="sm" onClick={onClose}>Back to Library</Button></Empty></div>;
+  if (error !== null) {
+    return (
+      <div className="grid place-items-center p-8">
+        <Empty title="Not found" line={error}>
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            Back to Library
+          </Button>
+        </Empty>
+      </div>
+    );
+  }
   if (art === null) return <p className="p-6 text-label text-ink-3">Loading.</p>;
+
+  return <ArtifactDetailLoaded key={art.id} initial={art} showBack={showBack} onClose={onClose} onChanged={onChanged} fileTools={fileTools} />;
+}
+
+export interface DetailLoadedProps extends Omit<DetailProps, "id"> {
+  readonly initial: ArtifactWire;
+}
+
+/** Loaded artifact view, split out so state resets cleanly per artifact and renders deterministically in tests. */
+export function ArtifactDetailLoaded({ initial, showBack = true, onClose, onChanged, fileTools }: DetailLoadedProps) {
+  const [art, setArt] = useState<ArtifactWire>(initial);
+  const [tab, setTab] = useState<Tab>("preview");
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [conflict, setConflict] = useState<ArtifactWire | null>(null);
+  const [baseRev, setBaseRev] = useState<number | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [reviseOpen, setReviseOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+
+  const reload = useCallback(async () => {
+    const res = await getArtifact(art.id);
+    if (res.ok) setArt(res.value.artifact);
+  }, [art.id]);
 
   const adopt = (next: ArtifactWire) => {
     setArt(next);
@@ -173,7 +286,13 @@ export function ArtifactDetail({ id, showBack = true, onClose, onChanged, fileTo
   };
 
   const save = async (title: string, body: string): Promise<EditResult> => {
-    const res = await saveArtifact(art.id, { expectedRev: baseRev ?? pending?.baseRev ?? art.headRev, title, body, author: pending ? "assistant" : "user", revisionKey: newKey() });
+    const res = await saveArtifact(art.id, {
+      expectedRev: baseRev ?? pending?.baseRev ?? art.headRev,
+      title,
+      body,
+      author: pending ? "assistant" : "user",
+      revisionKey: newKey(),
+    });
     if (res.ok) return adopt(res.value.artifact), { ok: true };
     if (res.status === 409 && res.head) {
       setConflict(res.head);
@@ -191,17 +310,32 @@ export function ArtifactDetail({ id, showBack = true, onClose, onChanged, fileTo
     void download(exportPath(art.id, choice.id), `${art.title}.${choice.id}`).then(setNote);
   };
 
+  const unreadCount = art.sources.filter((s) => s.status !== "read").length;
+
   return (
-    <article aria-label={art.title} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-5 scrollbar-quiet @max-room-narrow/horizon:px-4">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {showBack ? (
-            <Button variant="ghost" size="xs" onClick={onClose} className="lg:hidden">
-              Library
-            </Button>
-          ) : null}
-          <h2 className="min-w-48 flex-1 truncate text-title text-ink">{art.title}</h2>
+    <article aria-label={art.title} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 py-6 scrollbar-quiet @max-room-narrow/horizon:px-4 @max-room-narrow/horizon:py-4">
+      <header className="flex flex-col gap-2.5 pb-4">
+        {showBack ? (
+          <Button variant="ghost" size="xs" onClick={onClose} className="-ms-2 self-start lg:hidden">
+            Library
+          </Button>
+        ) : null}
+
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
+          <h2 className="min-w-0 flex-1 text-title text-pretty text-ink">{art.title}</h2>
           <div className="flex shrink-0 items-center gap-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<SparkIcon />}
+              aria-label="Ask Liber to revise"
+              aria-expanded={reviseOpen}
+              onClick={() => {
+                setReviseOpen((v) => !v);
+              }}
+            >
+              Revise
+            </Button>
             <Select
               label="Download"
               size="sm"
@@ -209,95 +343,136 @@ export function ArtifactDetail({ id, showBack = true, onClose, onChanged, fileTo
               onValueChange={pick}
               options={[{ value: "", label: "Download", disabled: true }, ...downloadChoices(art.kind).map((c) => ({ value: c.id, label: c.label }))]}
             />
-            <IconButton
-              label="Copy link"
-              icon={<CopyIcon />}
-              onClick={() => {
-                void navigator.clipboard?.writeText(`${location.origin}${location.pathname}${art.link}`).then(() => setNote("Link copied."), () => setNote("The link could not be copied."));
-              }}
-            />
-            <IconButton
-              label={art.lifecycle === "live" ? "Archive" : "Restore from archive"}
-              icon={art.lifecycle === "live" ? <ArchiveIcon /> : <UndoIcon />}
-              onClick={() => {
-                void setArchived(art.id, art.lifecycle === "live").then(() => load().then(onChanged));
-              }}
-            />
-            <IconButton
-              label="Delete"
-              icon={<TrashIcon />}
-              onClick={() => {
-                if (!globalThis.confirm(`Delete “${art.title}” and its files for good?`)) return;
-                void removeArtifact(art.id).then((res) => (res.ok ? (onChanged(), onClose()) : setNote(res.error)));
+            <MoreMenu
+              art={art}
+              onNote={setNote}
+              onReload={() => reload().then(onChanged)}
+              onDeleted={() => {
+                onChanged();
+                onClose();
               }}
             />
           </div>
         </div>
-        <p className="flex flex-wrap items-center gap-x-2 text-caption text-ink-3 tabular-nums">
-          <Tag>{ARTIFACT_KIND_LABEL[art.kind]}</Tag>
-          <span>Revision {art.headRev}</span>
+
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-3 tabular-nums">
+          <span>{ARTIFACT_KIND_LABEL[art.kind]}</span>
+          <span aria-hidden="true">·</span>
+          <span>Rev {art.headRev}</span>
           <span aria-hidden="true">·</span>
           <span>{when(art.updatedAt)}</span>
-          {art.lifecycle === "archived" ? <Tag tone="attention">Archived</Tag> : null}
-        </p>
-        <Banners
-          art={art}
-          onKeep={() => {
-            void resolveReview(art.id).then(() => load().then(onChanged));
-          }}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <Revise
+          {art.lifecycle === "archived" ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <Tag tone="attention">Archived</Tag>
+            </>
+          ) : null}
+          {art.sources.length > 0 ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <Button
+                variant="text"
+                size="xs"
+                aria-expanded={sourcesOpen}
+                onClick={() => {
+                  setSourcesOpen((v) => !v);
+                }}
+                className="-mx-1.5 h-5"
+              >
+                <span className="inline-flex items-center gap-1 text-caption">
+                  <span>
+                    {art.sources.length} source{art.sources.length === 1 ? "" : "s"}
+                    {unreadCount > 0 ? ` · ${String(unreadCount)} unread` : ""}
+                  </span>
+                  <span aria-hidden="true" className={cn("inline-flex transition-transform duration-hover ease-out", sourcesOpen && "rotate-180")}>
+                    <ChevronDownIcon size={12} />
+                  </span>
+                </span>
+              </Button>
+            </>
+          ) : null}
+        </div>
+
+        {sourcesOpen && art.sources.length > 0 ? <SourcesDisclosure art={art} /> : null}
+
+        {art.needsReview ? (
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-row bg-sunken px-3.5 py-2 text-label text-attention-text">
+            <span className="min-w-0 flex-1">A message this was made from was forgotten. Keep this output or delete it.</span>
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                void resolveReview(art.id).then(() => reload().then(onChanged));
+              }}
+            >
+              Keep it
+            </Button>
+          </div>
+        ) : null}
+
+        {reviseOpen ? (
+          <ReviseForm
             art={art}
+            onCancel={() => {
+              setReviseOpen(false);
+            }}
             onDraft={(p) => {
+              setReviseOpen(false);
               setPending(p);
               setConflict(null);
               setBaseRev(null);
               setTab("edit");
             }}
           />
-        </div>
-        {note !== null ? <p role="status" className="text-label text-ink-2">{note}</p> : null}
+        ) : null}
+
+        {note !== null ? (
+          <p role="status" className="text-label text-ink-2">
+            {note}
+          </p>
+        ) : null}
       </header>
 
-      <Tabs label="Output" value={tab} onValueChange={(v) => isTab(v) && setTab(v)} items={TABS} />
+      <Tabs label="Output" value={tab} onValueChange={(v) => isTab(v) && setTab(v)} items={TABS} className="shrink-0" />
 
-      {tab === "preview" ? <PreviewFrame kind={art.kind} title={art.title} body={art.body} label={art.label} version={`${art.id}:${String(art.headRev)}`} /> : null}
-      {tab === "source" ? <SourceView body={art.body} /> : null}
-      {tab === "edit" ? (
-        <>
-          {conflict ? (
-            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xs bg-sunken px-3.5 py-2.5 text-label text-attention-text">
-              <span className="min-w-0 flex-1">Someone changed this output to revision {conflict.headRev}. Your words are still here.</span>
-              <Button variant="secondary" size="xs" onClick={() => adopt(conflict)}>
-                Discard mine
-              </Button>
-              <Button
-                variant="secondary"
-                size="xs"
-                onClick={() => {
-                  setBaseRev(conflict.headRev);
-                  setConflict(null);
-                }}
-              >
-                Put mine on top
-              </Button>
-            </div>
-          ) : null}
-          <Editor
-            key={`${art.id}:${String(art.headRev)}:${pending ? "draft" : "edit"}`}
-            kind={art.kind}
-            initialTitle={pending?.title ?? art.title}
-            initialBody={pending?.body ?? art.body}
-            saveLabel={pending ? "Save Liber’s draft" : "Save"}
-            notice={pending ? <p className="text-label text-ink-2">This is Liber’s draft. It is not saved until you save it, and the current version stays in history.</p> : undefined}
-            onSave={save}
-            {...(pending ? { onDiscard: () => setPending(null) } : {})}
-          />
-        </>
-      ) : null}
-      {tab === "history" ? <History art={art} onChanged={adopt} /> : null}
-      {tab === "files" ? <Files key={art.id} art={art} tools={fileTools} onChanged={() => void load().then(onChanged)} /> : null}
+      <div className="flex min-h-0 flex-1 flex-col pt-5">
+        {tab === "preview" ? <PreviewFrame kind={art.kind} title={art.title} body={art.body} label={art.label} version={`${art.id}:${String(art.headRev)}`} /> : null}
+        {tab === "source" ? <SourceView body={art.body} /> : null}
+        {tab === "edit" ? (
+          <>
+            {conflict ? (
+              <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xs bg-sunken px-3.5 py-2.5 text-label text-attention-text">
+                <span className="min-w-0 flex-1">Someone changed this output to revision {conflict.headRev}. Your words are still here.</span>
+                <Button variant="secondary" size="xs" onClick={() => adopt(conflict)}>
+                  Discard mine
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => {
+                    setBaseRev(conflict.headRev);
+                    setConflict(null);
+                  }}
+                >
+                  Put mine on top
+                </Button>
+              </div>
+            ) : null}
+            <Editor
+              key={`${art.id}:${String(art.headRev)}:${pending ? "draft" : "edit"}`}
+              kind={art.kind}
+              initialTitle={pending?.title ?? art.title}
+              initialBody={pending?.body ?? art.body}
+              saveLabel={pending ? "Save Liber’s draft" : "Save"}
+              notice={pending ? <p className="text-label text-ink-2">This is Liber’s draft. It is not saved until you save it, and the current version stays in history.</p> : undefined}
+              onSave={save}
+              {...(pending ? { onDiscard: () => setPending(null) } : {})}
+            />
+          </>
+        ) : null}
+        {tab === "history" ? <History art={art} onChanged={adopt} /> : null}
+        {tab === "files" ? <Files key={art.id} art={art} tools={fileTools} onChanged={() => void reload().then(onChanged)} /> : null}
+      </div>
     </article>
   );
 }

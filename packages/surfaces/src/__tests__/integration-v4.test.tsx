@@ -9,6 +9,7 @@ import {
   registerAutoOpenJob,
   submitDelegation,
 } from "../liber/operator-panel";
+import { CitedSourceBanner } from "../liber/split-content";
 import { forgetAutoOpenJobs } from "../liber/jobs/job-completions";
 import { JobsProvider, setAppJobsStore } from "../liber/jobs/runtime";
 import { createJobsStore } from "../liber/jobs/store";
@@ -143,6 +144,20 @@ describe("operator side panel", () => {
   it("draws a saved output, with the cited source kept above it", () => {
     const { html } = render(<OperatorSplitContent target={{ kind: "artifact", id: "a1", sourceIndex: 1 }} stream={THREAD} />);
     expect(html).toContain("@container/horizon");
+  });
+
+  it("renders a quiet 1-line role=note callout for CitedSourceBanner", () => {
+    const html = renderToStaticMarkup(
+      <CitedSourceBanner
+        number={2}
+        source={{ url: "https://fixture.invalid/B", title: "Fixture source B", observedAt: "2026-12-01", status: "read" }}
+      />,
+    );
+    expect(html).toContain('role="note"');
+    expect(html).toContain("Source 2 · ");
+    expect(html).toContain('href="https://fixture.invalid/B"');
+    expect(html).toContain("Fixture source B");
+    expect(html).toContain("border-s-2 border-accent");
   });
 });
 

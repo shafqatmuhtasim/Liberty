@@ -2,6 +2,7 @@ import type { ArtifactKind } from "@liberty/domain";
 import { INTERACTIVE_SANDBOX, STATIC_SANDBOX, renderDocument } from "@liberty/domain";
 import { Button, Card, PlayIcon, ShieldIcon, cn } from "@liberty/ds";
 import { useMemo, useState } from "react";
+import { DocumentProse } from "./document-prose";
 import type { Label } from "./model";
 
 /*
@@ -59,7 +60,10 @@ function RunGate({ external, onRun }: { external: boolean; onRun: () => void }) 
 
 export function PreviewFrame({ kind, title, body, label, version, className }: PreviewProps) {
   const [ran, setRan] = useState<string | null>(null);
-  const doc = useMemo(() => renderDocument(kind, title, body), [kind, title, body]);
+  const doc = useMemo(() => (kind === "document" ? "" : renderDocument(kind, title, body)), [kind, title, body]);
+  if (kind === "document") {
+    return <DocumentProse markdown={body} title={title} {...(className ? { className } : {})} />;
+  }
   if (kind !== "prototype") return <Frame key={version} srcDoc={doc} sandbox={STATIC_SANDBOX} title={`${title} preview`} {...(className ? { className } : {})} />;
   if (ran !== version) {
     return (
@@ -93,7 +97,7 @@ export function PreviewFrame({ kind, title, body, label, version, className }: P
 export function SourceView({ body }: { body: string }) {
   return (
     <Card variant="inset" padding="md">
-      <pre className="max-h-full min-h-60 overflow-auto text-caption whitespace-pre-wrap text-ink-2 scrollbar-quiet">{body}</pre>
+      <pre className="max-h-full min-h-60 overflow-auto text-code whitespace-pre-wrap text-ink-2 scrollbar-quiet">{body}</pre>
     </Card>
   );
 }

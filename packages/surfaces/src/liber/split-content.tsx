@@ -13,6 +13,36 @@ import { WorkspacePanel } from "./workspace";
 
 export type SkillView = ComponentType<{ readonly id: string; readonly source: "installed" | "catalog"; readonly stream: StreamRef }>;
 
+/** Renders the cited source callout banner above the artifact view. */
+export function CitedSourceBanner({ source, number }: { readonly source: ProvenanceSource; readonly number: number }) {
+  const url = safeUrl(source.url);
+  const name = source.title || source.url;
+  return (
+    <p
+      role="note"
+      className="mx-6 mt-3.5 truncate rounded-e-row border-s-2 border-accent bg-sunken px-3 py-1.5 text-label text-ink-2 @max-room-narrow/horizon:mx-4"
+    >
+      <span className="text-ink-3 tabular-nums">{`Source ${String(number)} · `}</span>
+      {url === null ? (
+        <span className="text-ink">{name}</span>
+      ) : (
+        <a
+          className="text-ink underline decoration-line-2 underline-offset-3 transition-[text-decoration-color] duration-hover ease-out hover-fine:decoration-ink"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer nofollow ugc"
+          referrerPolicy="no-referrer"
+        >
+          {name}
+        </a>
+      )}
+      {source.status === "read" ? null : (
+        <span className="text-attention-text">{source.status === "failed" ? " · Could not be read" : " · Not read"}</span>
+      )}
+    </p>
+  );
+}
+
 /** The source a citation pointed at, kept above the document it came from. */
 function CitedSource({ artifactId, index }: { readonly artifactId: string; readonly index: number }) {
   const [cited, setCited] = useState<{ readonly source: ProvenanceSource; readonly number: number } | null>(null);
@@ -33,22 +63,7 @@ function CitedSource({ artifactId, index }: { readonly artifactId: string; reado
     };
   }, [artifactId, index]);
   if (cited === null) return null;
-  const { source, number } = cited;
-  const url = safeUrl(source.url);
-  const name = source.title || source.url;
-  return (
-    <p role="note" className="mx-4 mt-3 rounded-row bg-sunken px-3.5 py-2.5 text-label wrap-break-word text-ink">
-      {`Source ${String(number)} · `}
-      {url === null ? (
-        name
-      ) : (
-        <a className="underline underline-offset-2" href={url} target="_blank" rel="noopener noreferrer nofollow ugc" referrerPolicy="no-referrer">
-          {name}
-        </a>
-      )}
-      {source.status === "read" ? null : <span className="text-attention-text">{source.status === "failed" ? " · Could not be read" : " · Not read"}</span>}
-    </p>
-  );
+  return <CitedSourceBanner source={cited.source} number={cited.number} />;
 }
 
 /** What the operator surface draws inside a side panel tab: a saved output, a background job or a skill. */
