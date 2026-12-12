@@ -42,11 +42,15 @@ describe("the address follows what is open", () => {
     expect(addressFor("", { focus, stream: companion })).toBe(`?room=liber&panel=library&artifact=${ART}`);
   });
 
-  it("leaves no link behind once the panel is closed, and keeps what is not a link", () => {
+  it("drops the panel and object once the panel is closed, keeps the open Liber conversation, and leaves non-link params alone", () => {
     const open = addressFor("?prompt=hello", { focus: { ...NO_FOCUS, panel: "activity", job: JOB }, stream });
     expect(open).toContain("prompt=hello");
-    expect(addressFor(open, { focus: NO_FOCUS, stream })).toBe("?prompt=hello");
+    const closed = addressFor(open, { focus: NO_FOCUS, stream });
+    expect(closed).toContain("prompt=hello");
+    expect(parseLink(closed)).toMatchObject({ room: "liber", panel: null, job: null, thread: THREAD });
+    expect(addressFor("", { focus: NO_FOCUS, stream: companion })).toBe("?room=liber");
     expect(addressFor(`?room=liber&panel=library&artifact=${ART}&spotlight=1&reminder=${REM}`, null)).toBe("");
+    expect(addressFor(`?prompt=hello&room=liber&thread=${THREAD}`, null)).toBe("?prompt=hello");
   });
 
   it("writes only the objects of the open panel", () => {

@@ -128,12 +128,14 @@ function Revise({ art, onDraft }: { art: ArtifactWire; onDraft: (p: Pending) => 
 export interface DetailProps {
   readonly fileTools?: FileTools;
   readonly id: string;
+  /** Shows the mobile "Library" back button. Disabled inside Split View, which has its own Back to chat button. */
+  readonly showBack?: boolean;
   readonly onClose: () => void;
   /** The list should reload: this output changed or went away. */
   readonly onChanged: () => void;
 }
 
-export function ArtifactDetail({ id, onClose, onChanged, fileTools }: DetailProps) {
+export function ArtifactDetail({ id, showBack = true, onClose, onChanged, fileTools }: DetailProps) {
   const [art, setArt] = useState<ArtifactWire | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("preview");
@@ -193,39 +195,43 @@ export function ArtifactDetail({ id, onClose, onChanged, fileTools }: DetailProp
     <article aria-label={art.title} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-5 scrollbar-quiet @max-room-narrow/horizon:px-4">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button variant="ghost" size="xs" onClick={onClose} className="lg:hidden">
-            Library
-          </Button>
-          <h2 className="min-w-0 flex-1 truncate text-title text-ink">{art.title}</h2>
-          <Select
-            label="Download"
-            size="sm"
-            value=""
-            onValueChange={pick}
-            options={[{ value: "", label: "Download", disabled: true }, ...downloadChoices(art.kind).map((c) => ({ value: c.id, label: c.label }))]}
-          />
-          <IconButton
-            label="Copy link"
-            icon={<CopyIcon />}
-            onClick={() => {
-              void navigator.clipboard?.writeText(`${location.origin}${location.pathname}${art.link}`).then(() => setNote("Link copied."), () => setNote("The link could not be copied."));
-            }}
-          />
-          <IconButton
-            label={art.lifecycle === "live" ? "Archive" : "Restore from archive"}
-            icon={art.lifecycle === "live" ? <ArchiveIcon /> : <UndoIcon />}
-            onClick={() => {
-              void setArchived(art.id, art.lifecycle === "live").then(() => load().then(onChanged));
-            }}
-          />
-          <IconButton
-            label="Delete"
-            icon={<TrashIcon />}
-            onClick={() => {
-              if (!globalThis.confirm(`Delete “${art.title}” and its files for good?`)) return;
-              void removeArtifact(art.id).then((res) => (res.ok ? (onChanged(), onClose()) : setNote(res.error)));
-            }}
-          />
+          {showBack ? (
+            <Button variant="ghost" size="xs" onClick={onClose} className="lg:hidden">
+              Library
+            </Button>
+          ) : null}
+          <h2 className="min-w-48 flex-1 truncate text-title text-ink">{art.title}</h2>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Select
+              label="Download"
+              size="sm"
+              value=""
+              onValueChange={pick}
+              options={[{ value: "", label: "Download", disabled: true }, ...downloadChoices(art.kind).map((c) => ({ value: c.id, label: c.label }))]}
+            />
+            <IconButton
+              label="Copy link"
+              icon={<CopyIcon />}
+              onClick={() => {
+                void navigator.clipboard?.writeText(`${location.origin}${location.pathname}${art.link}`).then(() => setNote("Link copied."), () => setNote("The link could not be copied."));
+              }}
+            />
+            <IconButton
+              label={art.lifecycle === "live" ? "Archive" : "Restore from archive"}
+              icon={art.lifecycle === "live" ? <ArchiveIcon /> : <UndoIcon />}
+              onClick={() => {
+                void setArchived(art.id, art.lifecycle === "live").then(() => load().then(onChanged));
+              }}
+            />
+            <IconButton
+              label="Delete"
+              icon={<TrashIcon />}
+              onClick={() => {
+                if (!globalThis.confirm(`Delete “${art.title}” and its files for good?`)) return;
+                void removeArtifact(art.id).then((res) => (res.ok ? (onChanged(), onClose()) : setNote(res.error)));
+              }}
+            />
+          </div>
         </div>
         <p className="flex flex-wrap items-center gap-x-2 text-caption text-ink-3 tabular-nums">
           <Tag>{ARTIFACT_KIND_LABEL[art.kind]}</Tag>

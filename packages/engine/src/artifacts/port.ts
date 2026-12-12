@@ -70,10 +70,13 @@ async function append(sql: Sql, row: ArtifactRow, input: SaveInput): Promise<Art
   const ok = check(row.kind, input.title, input.body, input.sources, input.note);
   if (!ok.ok) return ok.failure;
   const headBody = (await loadView(sql, row.id))!;
-  if (headBody.checksum === checksumOf(ok.title, row.kind, input.body)) return saved(headBody, true);
+  const nextSources = ok.sources.length > 0 ? ok.sources : headBody.sources;
+  if (headBody.checksum === checksumOf(ok.title, row.kind, input.body) && JSON.stringify(headBody.sources) === JSON.stringify(nextSources)) {
+    return saved(headBody, true);
+  }
   try {
     await appendRevision(sql, row, {
-      title: ok.title, body: input.body, author: input.author, label: labelOf(input.author), sources: ok.sources.length > 0 ? ok.sources : headBody.sources,
+      title: ok.title, body: input.body, author: input.author, label: labelOf(input.author), sources: nextSources,
       note: input.note, revisionKey: input.revisionKey, stream: row.stream,
     });
   } catch (error) {

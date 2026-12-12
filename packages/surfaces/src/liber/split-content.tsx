@@ -15,23 +15,30 @@ export type SkillView = ComponentType<{ readonly id: string; readonly source: "i
 
 /** The source a citation pointed at, kept above the document it came from. */
 function CitedSource({ artifactId, index }: { readonly artifactId: string; readonly index: number }) {
-  const [source, setSource] = useState<ProvenanceSource | null>(null);
+  const [cited, setCited] = useState<{ readonly source: ProvenanceSource; readonly number: number } | null>(null);
   useEffect(() => {
     let live = true;
-    setSource(null);
+    setCited(null);
     void getArtifact(artifactId).then((res) => {
-      if (live && res.ok) setSource(res.value.artifact.sources[index] ?? null);
+      if (!live || !res.ok) return;
+      const sources = res.value.artifact.sources;
+      const source = sources[index] ?? null;
+      if (source === null) return;
+      // Number read sources to match the citation index in chat (skipping unread/failed entries).
+      const number = source.status === "read" ? sources.slice(0, index + 1).filter((each) => each.status === "read").length : index + 1;
+      setCited({ source, number });
     });
     return () => {
       live = false;
     };
   }, [artifactId, index]);
-  if (source === null) return null;
+  if (cited === null) return null;
+  const { source, number } = cited;
   const url = safeUrl(source.url);
   const name = source.title || source.url;
   return (
     <p role="note" className="mx-4 mt-3 rounded-row bg-sunken px-3.5 py-2.5 text-label wrap-break-word text-ink">
-      {`Source ${String(index + 1)} · `}
+      {`Source ${String(number)} · `}
       {url === null ? (
         name
       ) : (
@@ -58,6 +65,7 @@ export function SplitContent({ target, stream, SkillSlot }: { readonly target: O
           <ArtifactDetail
             key={target.id}
             id={target.id}
+            showBack={false}
             onClose={close}
             onChanged={() => undefined}
             fileTools={(attach) => (

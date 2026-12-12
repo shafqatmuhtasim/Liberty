@@ -72,20 +72,23 @@ export function focusOf(link: LinkObjects & { readonly panel: OperatorPage | nul
 }
 
 /**
- * The address for what is open now: its link keys replaced, everything else (such as `?prompt=`) kept. A panel carries
- * its object and the conversation beside it, so a reload lands on the same thing; with no panel open the address
- * is plain, so a closed panel never leaves a link behind to reopen it.
+ * The address for what is open now: its link keys replaced, everything else (such as `?prompt=`) kept. While in
+ * Liber, the room and active conversation stay in the address alongside any open panel and its object, so a reload
+ * lands on the same place; closing a panel drops its panel and object keys so it never reopens by itself, and leaving
+ * Liber drops the Liber link keys.
  */
 export function addressFor(search: string, open: { readonly focus: LiberFocus; readonly stream: StreamRef } | null): string {
   const params = new URLSearchParams(search);
   for (const key of LINK_KEYS) params.delete(key);
-  const panel = open?.focus.panel ?? null;
-  if (open !== null && panel !== null) {
+  if (open !== null) {
     params.set("room", "liber");
-    params.set("panel", panel);
-    for (const key of OBJECT_KEYS) {
-      const id = ownObjects(panel, open.focus)[key];
-      if (id !== null) params.set(key, id);
+    const panel = open.focus.panel;
+    if (panel !== null) {
+      params.set("panel", panel);
+      for (const key of OBJECT_KEYS) {
+        const id = ownObjects(panel, open.focus)[key];
+        if (id !== null) params.set(key, id);
+      }
     }
     if (open.stream.stream === "thread") params.set("thread", open.stream.threadId);
   }
