@@ -229,6 +229,16 @@ function Lineage({ convo }: { convo: Conversation }) {
   );
 }
 
+/** The message a link or an unread divider points at, when it is on the page. */
+const messageElement = (id: string | null): HTMLElement | null => (id === null ? null : document.getElementById(`m-${id}`));
+
+/** Back to where this conversation was left, else to its newest line. */
+function restore(key: string, scroller: HTMLElement | null, toBottom: () => void): void {
+  const saved = SCROLLED.get(key);
+  if (saved !== undefined && scroller) scroller.scrollTop = saved;
+  else toBottom();
+}
+
 /** Scrolls the conversation: to a message a link points at, to the first unread, or to the newest, and remembers where you were. */
 function useScroller(convo: Conversation, body: React.RefObject<HTMLDivElement | null>) {
   const { jump, clearJump } = useShell();
@@ -257,22 +267,18 @@ function useScroller(convo: Conversation, body: React.RefObject<HTMLDivElement |
   }, [key]);
 
   // Arriving in a conversation: a link's message, else the first unread, else where you left off, else the newest.
+  const target = jump?.key === key ? jump.id : anchorId;
+  const jumping = jump?.key === key;
+  const waiting = messages.length === 0 || (placed.current === key && !jumping) || (target === null && !convo.thread);
   useEffect(() => {
-    if (messages.length === 0 || placed.current === key) return;
-    const target = jump?.key === key ? jump.id : anchorId;
-    const element = target ? document.getElementById(`m-${target}`) : null;
-    if (element) {
-      element.scrollIntoView({ block: "center" });
-      placed.current = key;
-      if (jump) clearJump();
-      return;
-    }
-    if (target === null && anchorId === null && !convo.thread) return;
-    const saved = SCROLLED.get(key);
-    const el = scroller();
-    if (saved !== undefined && el) el.scrollTop = saved;
-    else toBottom(false);
+    if (waiting) return;
+    const element = messageElement(target);
+    if (element) element.scrollIntoView({ block: "center" });
+    else restore(key, scroller(), () => {
+      toBottom(false);
+    });
     placed.current = key;
+    if (jumping) clearJump();
   });
 
   // New lines follow the bottom, unless you scrolled up to read something.
@@ -286,28 +292,11 @@ function useScroller(convo: Conversation, body: React.RefObject<HTMLDivElement |
   return { away, latest: () => toBottom(true) };
 }
 
-/** The scrolling part of a conversation: messages with day separators, the unread divider, plans, live work and failures. */
-export function ConversationBody({ convo, openSettings }: { convo: Conversation; openSettings: (tab?: "brain") => void }) {
-  const { temporary, jump } = useShell();
-  const { Feed } = useOperatorSlots();
-  const body = useRef<HTMLDivElement>(null);
-  const { turns, activeTurn, taint, proposals, visible, hiddenCount, picking } = convo;
-  const { away, latest } = useScroller(convo, body);
-  const shownPending = filterPending(turns.pendingOutcomes, proposals);
-  const rows = withSeparators(visible);
-
-  if (temporary) {
-    return (
-      <div ref={body} className="flex min-h-full flex-col justify-end gap-4 px-4.5 pt-4 pb-3">
-        <TemporaryPane />
-      </div>
-    );
-  }
-
+function Notices({ convo }: { convo: Conversation }) {
+  const { hiddenCount } = convo;
   return (
-    <div ref={body} className="flex min-h-full flex-col justify-end gap-4 px-4.5 pt-4 pb-3">
-      <Lineage convo={convo} />
-      {taint === "tainted" ? (
+    <>
+      {convo.taint === "tainted" ? (
         <p className="arrive flex items-start gap-2 rounded-xs bg-accent-soft px-3 py-2.5 text-label text-accent-text">
           <span className="inline-grid pt-0.5">
             <ShieldAlertIcon size={16} />
@@ -329,81 +318,120 @@ export function ConversationBody({ convo, openSettings }: { convo: Conversation;
           </ChipButton>
         </div>
       ) : null}
-      {visible.length === 0 && !activeTurn.running ? <EmptyChat onAsk={(text) => convo.send(text, "typed")} /> : null}
-      {rows.map((row) => {
-        if (row.kind === "day") return <DaySeparator key={row.key} label={row.label} />;
-        const message = row.message;
-        const attached = turns.messageOutcomes.get(message.id);
-        return (
-          <Fragment key={row.key}>
-            {convo.anchorId === message.id ? <NewDivider /> : null}
-            <MessageRow
-              message={message}
-              thought={turns.thoughts.get(message.id)}
-              outcomes={attached ? filterPending(attached, proposals) : undefined}
-              picking={
-                picking
-                  ? {
-                      checked: picking.has(message.id),
-                      toggle: () => {
-                        convo.setPicking((now) => toggleIn(now, message.id));
-                      },
-                    }
-                  : undefined
-              }
-              onStart={activeTurn.running ? undefined : () => void turns.start(message.id)}
-              marked={jump?.id === message.id}
-            />
-          </Fragment>
-        );
-      })}
-      {proposals.map((proposal) => (
-        <ProposalView key={proposal.id} proposal={proposal} />
-      ))}
-      <Feed stream={convo.stream} />
-      {shownPending.map(({ key: id, outcome }) => (
-        <OutcomeView key={id} outcome={outcome} />
-      ))}
-      {activeTurn.running ? <Thought status="working" reveal={activeTurn.steps.some(isReasoning) ? "while-working" : "closed"} steps={activeTurn.steps.map(thoughtStep)} /> : null}
-      {activeTurn.running && activeTurn.streamingText ? (
+    </>
+  );
+}
+
+/** The messages, with day separators, the unread divider, and what each one carries: its thought, its outcomes and its plan. */
+function MessageList({ convo }: { convo: Conversation }) {
+  const { jump } = useShell();
+  const { turns, activeTurn, proposals, picking } = convo;
+  return withSeparators(convo.visible).map((row) => {
+    if (row.kind === "day") return <DaySeparator key={row.key} label={row.label} />;
+    const message = row.message;
+    const attached = turns.messageOutcomes.get(message.id);
+    return (
+      <Fragment key={row.key}>
+        {convo.anchorId === message.id ? <NewDivider /> : null}
+        <MessageRow
+          message={message}
+          thought={turns.thoughts.get(message.id)}
+          outcomes={attached ? filterPending(attached, proposals) : undefined}
+          picking={picking ? { checked: picking.has(message.id), toggle: () => convo.setPicking((now) => toggleIn(now, message.id)) } : undefined}
+          onStart={activeTurn.running ? undefined : () => void turns.start(message.id)}
+          marked={jump?.id === message.id}
+        />
+      </Fragment>
+    );
+  });
+}
+
+/** What Liber is doing right now: the work so far, and the reply as it is written. */
+function LiveTurn({ convo }: { convo: Conversation }) {
+  const { activeTurn } = convo;
+  if (!activeTurn.running) return null;
+  return (
+    <>
+      <Thought status="working" reveal={activeTurn.steps.some(isReasoning) ? "while-working" : "closed"} steps={activeTurn.steps.map(thoughtStep)} />
+      {activeTurn.streamingText ? (
         <Message from="liber">
           <FormattedReply text={activeTurn.streamingText} streaming />
         </Message>
       ) : null}
-      {turns.failure && !activeTurn.running ? (
-        <div role="alert" className="arrive flex flex-col gap-2.5 rounded-xs bg-raised px-3.5 py-3 border border-line">
-          <p className="text-label text-ink">
-            <span>{turns.failure.attempt.start ? "Couldn’t start the plan." : "Couldn’t send message."}</span> <span className="text-ink-2">{turns.failure.line}</span>
-          </p>
-          <div className="-ms-1 flex flex-wrap items-center gap-1.5">
-            <Button
-              variant="secondary"
-              size="xs"
-              icon={<RefreshIcon />}
-              onClick={() => {
-                void turns.retry();
-              }}
-            >
-              Retry
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                turns.dismissFailure();
-                openSettings("brain");
-              }}
-            >
-              Open Models settings
-            </Button>
-          </div>
-        </div>
-      ) : null}
-      {away ? (
-        <div className="sticky bottom-1 flex justify-center">
-          <ChipButton onClick={latest}>Jump to latest</ChipButton>
-        </div>
-      ) : null}
+    </>
+  );
+}
+
+/** A message that did not go through, with a retry that sends the same message once more and not a second one. */
+function FailureNotice({ convo, openSettings }: { convo: Conversation; openSettings: (tab?: "brain") => void }) {
+  const { turns, activeTurn } = convo;
+  if (!turns.failure || activeTurn.running) return null;
+  return (
+    <div role="alert" className="arrive flex flex-col gap-2.5 rounded-xs bg-raised px-3.5 py-3 border border-line">
+      <p className="text-label text-ink">
+        <span>{turns.failure.attempt.start ? "Couldn’t start the plan." : "Couldn’t send message."}</span> <span className="text-ink-2">{turns.failure.line}</span>
+      </p>
+      <div className="-ms-1 flex flex-wrap items-center gap-1.5">
+        <Button
+          variant="secondary"
+          size="xs"
+          icon={<RefreshIcon />}
+          onClick={() => {
+            void turns.retry();
+          }}
+        >
+          Retry
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={() => {
+            turns.dismissFailure();
+            openSettings("brain");
+          }}
+        >
+          Open Models settings
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The scrolling part of a conversation: messages with day separators, the unread divider, plans, live work and failures. */
+export function ConversationBody({ convo, openSettings }: { convo: Conversation; openSettings: (tab?: "brain") => void }) {
+  const { temporary } = useShell();
+  const { Feed } = useOperatorSlots();
+  const body = useRef<HTMLDivElement>(null);
+  const { turns, activeTurn, proposals, visible } = convo;
+  const { away, latest } = useScroller(convo, body);
+  const shownPending = filterPending(turns.pendingOutcomes, proposals);
+
+  return (
+    <div ref={body} className="flex min-h-full flex-col justify-end gap-4 px-4.5 pt-4 pb-3">
+      {temporary ? (
+        <TemporaryPane />
+      ) : (
+        <>
+          <Lineage convo={convo} />
+          <Notices convo={convo} />
+          {visible.length === 0 && !activeTurn.running ? <EmptyChat onAsk={(text) => convo.send(text, "typed")} /> : null}
+          <MessageList convo={convo} />
+          {proposals.map((proposal) => (
+            <ProposalView key={proposal.id} proposal={proposal} />
+          ))}
+          <Feed stream={convo.stream} />
+          {shownPending.map(({ key: id, outcome }) => (
+            <OutcomeView key={id} outcome={outcome} />
+          ))}
+          <LiveTurn convo={convo} />
+          <FailureNotice convo={convo} openSettings={openSettings} />
+          {away ? (
+            <div className="sticky bottom-1 flex justify-center">
+              <ChipButton onClick={latest}>Jump to latest</ChipButton>
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -439,6 +467,8 @@ function ModeSwitch({ convo }: { convo: Conversation }) {
 
 const PLACEHOLDER = { chat: "Ask Liber…", plan: "Talk it through. Nothing starts until you press Start.", temporary: "Temporary chat. Nothing is saved." } as const;
 
+const COMPOSER_LABEL = { chat: "Message Liber", plan: "Message Liber in Plan mode", temporary: "Message Liber in a temporary chat" } as const;
+
 /** The composer, with the mode switch above it, or the actions for the messages being chosen. */
 export function ConversationFooter({ convo, locked }: { convo: Conversation; locked: boolean }) {
   const { temporary, temporaryChat, listening, setListening } = useShell();
@@ -459,7 +489,7 @@ export function ConversationFooter({ convo, locked }: { convo: Conversation; loc
     <div className="px-3 pt-2 pb-3">
       <ModeSwitch convo={convo} />
       <Composer
-        label={mode === "temporary" ? "Message Liber in a temporary chat" : mode === "plan" ? "Message Liber in Plan mode" : "Message Liber"}
+        label={COMPOSER_LABEL[mode]}
         placeholder={locked && mode === "chat" ? "What’s distracting you?" : PLACEHOLDER[mode]}
         controls={temporary ? undefined : <ModelPicker />}
         disabled={temporary ? temporaryChat.state.running : convo.activeTurn.running}

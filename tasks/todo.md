@@ -4,10 +4,10 @@ All implementation work is pending. Follow the [milestone demos and recovery pro
 
 ## M1. Main chat
 
-- [ ] **01. Register existing threads** (M, F1). Start in [sessions](../packages/engine/src/session.ts) and [migrations](../packages/engine/src/db/migrate.ts). List titles, Space links, status, and read cursors. Upgrade a database twice and verify that old companion, thread, and Space histories keep their IDs.
-- [ ] **02. Share the conversation view** (M, F1, after 01). Adapt [companion](../packages/surfaces/src/shell/companion.tsx), [room state](../packages/surfaces/src/shell/context.tsx), and [phone navigation](../packages/surfaces/src/shell/phone-dock.tsx). Send from the text-only drawer, expand it, and reopen on mobile. Verify one copy and a reachable Settings button.
-- [ ] **03. Refresh and organize threads** (M, F1, after 02). Update [sync](../packages/engine/src/sync.ts) and the [store](../packages/client/src/store.ts). Create, rename, pin, archive, and search threads. Receive a reply on a second open device without reloading. Verify the unread anchor and archived state after reconnect.
-- [ ] **04. Distinguish conversation and planning** (M, F2, after 02). Add Plan mode to the [composer](../packages/surfaces/src/shell/companion.tsx) and enforce it in [turn execution](../packages/liber/src/liber.ts). Test venting, one material clarification, a clear request, and Plan mode with side effects refused until Start. Confirm **Start** cannot run twice.
+- [x] **01. Register existing threads** (M, F1). Start in [sessions](../packages/engine/src/session.ts) and [migrations](../packages/engine/src/db/migrate.ts). List titles, Space links, status, and read cursors. Upgrade a database twice and verify that old companion, thread, and Space histories keep their IDs.
+- [x] **02. Share the conversation view** (M, F1, after 01). Adapt [companion](../packages/surfaces/src/shell/companion.tsx), [room state](../packages/surfaces/src/shell/context.tsx), and [phone navigation](../packages/surfaces/src/shell/phone-dock.tsx). Send from the text-only drawer, expand it, and reopen on mobile. Verify one copy and a reachable Settings button. Verified by typecheck, lint and logic tests; the 390 px browser demo was not run.
+- [x] **03. Refresh and organize threads** (M, F1, after 02). Update [sync](../packages/engine/src/sync.ts) and the [store](../packages/client/src/store.ts). Create, rename, pin, archive, and search threads. Receive a reply on a second open device without reloading. Verify the unread anchor and archived state after reconnect. Verified by client and server tests; a live second-device browser check was not run.
+- [x] **04. Distinguish conversation and planning** (M, F2, after 02). Add Plan mode to the [composer](../packages/surfaces/src/shell/companion.tsx) and enforce it in [turn execution](../packages/liber/src/liber.ts). Test venting, one material clarification, a clear request, and Plan mode with side effects refused until Start. Confirm **Start** cannot run twice.
 
 Run the M1 demo after 03 and 04. Exercise keyboard navigation and the phone drawer at 390 px. Keep existing Space chat and global shortcuts working.
 
@@ -62,8 +62,8 @@ Run the M5 sales-week replay. Keep draft review, dashboard operation approval, a
 
 ## M7. Personal continuity
 
-- [ ] **28. Keep temporary chat ephemeral** (M, F2, after 04). Use separate provider and client sessions. Close, reconnect, and inspect local caches, logs, server history, summaries, search, and memory for a unique phrase. Test that explicit promotion saves only selected text.
-- [ ] **29. Split discussions and recall decisions** (M, F1 and F8, after 03 and 28). Create a thread from selected messages, branch it, and follow a link back. Retrieve a decision by topic. Forget its source and confirm the [brief](../packages/engine/src/brief.ts) and search no longer contain the derived text.
+- [x] **28. Keep temporary chat ephemeral** (M, F2, after 04). Use separate provider and client sessions. Close, reconnect, and inspect local caches, logs, server history, summaries, search, and memory for a unique phrase. Test that explicit promotion saves only selected text.
+- [x] **29. Split discussions and recall decisions** (M, F1 and F8, after 03 and 28). Create a thread from selected messages, branch it, and follow a link back. Retrieve a decision by topic. Forget its source and confirm the [brief](../packages/engine/src/brief.ts) and search no longer contain the derived text. Verified by server and client tests; the browser demo was not run.
 - [ ] **30. Scope corrections and skills** (M, F8, after 29 and 25). Create, import, edit, disable, and delete an inspectable workflow with templates. Try an outreach length limit in a personal thread. Verify the skill does not apply there and cannot grant access.
 - [ ] **31. Suggest repeated work** (M, F4, F6, and F8, after 20 and 30). Show evidence for a proposed improvement or responsibility. Test declines, paused suggestions, and a changed circumstance. Run the M7 demo with automatic memory disabled as well as enabled.
 

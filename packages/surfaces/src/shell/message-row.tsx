@@ -25,27 +25,40 @@ export interface MessageRowProps {
 }
 
 /** The note under a plan that has not been started. Nothing it describes has happened. */
-function PlanFooter({ onStart, disabled }: { onStart: () => void; disabled: boolean }) {
+function PlanFooter({ onStart }: { onStart: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2.5 rounded-xs bg-sunken px-3 py-2.5 border border-line">
       <p className="min-w-0 flex-1 text-label text-ink-2">This is a plan. Nothing has started.</p>
-      <Button variant="primary" size="xs" icon={<PlayIcon />} disabled={disabled} onClick={onStart}>
+      <Button variant="primary" size="xs" icon={<PlayIcon />} onClick={onStart}>
         Start
       </Button>
     </div>
   );
 }
 
-/** One line of the ledger: words in a Message, and any block, confirm, quote or turn outcome under it. */
-export function MessageRow({ message, thought, outcomes, picking, onStart, marked = false }: MessageRowProps) {
-  const store = useLiberty();
-  const from = message.principal === "user" ? "user" : "liber";
-  const words = message.parts.filter((part): part is Extract<typeof part, { part: "text" }> => part.part === "text");
-  const rest = message.parts.filter((part) => part.part !== "text");
-  const combinedText = words.map((part) => part.text).join("");
-  const durable = !String(message.id).startsWith("pending-");
+type Part = LedgerMessage["parts"][number];
+
+/** Everything under a message's words: blocks, what the turn did, and the state of a plan. */
+function Beneath({ message, rest, outcomes, onStart }: { message: LedgerMessage; rest: readonly Part[]; outcomes: MessageRowProps["outcomes"]; onStart: MessageRowProps["onStart"] }) {
   // When the turn already rendered a live widget block, keep the commit receipt compact so items aren't listed twice.
   const hasBlock = rest.some((part) => part.part === "block");
+  return (
+    <>
+      {rest.map((part, index) => (
+        <PartView key={String(index)} part={part} />
+      ))}
+      {outcomes?.map(({ key: id, outcome }) => (
+        <OutcomeView key={id} outcome={outcome} compact={hasBlock} />
+      ))}
+      {message.interrupted ? <p className="text-caption text-ink-3">Stopped early.</p> : null}
+      {canStart(message) && onStart ? <PlanFooter onStart={onStart} /> : null}
+      {message.plan === "started" ? <p className="text-caption text-ink-3">Plan started.</p> : null}
+    </>
+  );
+}
+
+function ForgetButton({ message, from }: { message: LedgerMessage; from: "user" | "liber" }) {
+  const store = useLiberty();
   const forget = () => {
     void store
       .forget({ kind: "ledger", id: message.id })
@@ -58,6 +71,41 @@ export function MessageRow({ message, thought, outcomes, picking, onStart, marke
       });
   };
   return (
+    <span
+      className={cn(
+        "absolute -top-1.5 opacity-0 transition-opacity duration-hover ease-out group-hover/line:opacity-100 focus-within:opacity-100",
+        from === "user" ? "start-0" : "end-0",
+      )}
+    >
+      <IconButton label="Forget this message" icon={<TrashIcon />} onClick={forget} />
+    </span>
+  );
+}
+
+/** A message's words, the thought behind them, and a note when they rest on outside content. */
+function Words({ message, thought, text, from }: { message: LedgerMessage; thought: FinishedThought | undefined; text: string; from: "user" | "liber" }) {
+  return (
+    <>
+      {thought ? <Thought seconds={thought.seconds} steps={thought.steps} /> : null}
+      {text ? <Message from={from}>{from === "liber" ? <FormattedReply text={text} /> : text}</Message> : null}
+      {message.label === "external" && from === "liber" ? (
+        <p className="flex items-center gap-1.5 text-caption text-ink-3">
+          <ShieldAlertIcon size={14} />
+          Based on external content
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** One line of the ledger: words in a Message, and any block, confirm, quote or turn outcome under it. */
+export function MessageRow({ message, thought, outcomes, picking, onStart, marked = false }: MessageRowProps) {
+  const from = message.principal === "user" ? "user" : "liber";
+  const words = message.parts.filter((part): part is Extract<typeof part, { part: "text" }> => part.part === "text");
+  const rest = message.parts.filter((part) => part.part !== "text");
+  const combinedText = words.map((part) => part.text).join("");
+  const durable = !String(message.id).startsWith("pending-");
+  return (
     <div
       id={`m-${String(message.id)}`}
       data-marked={marked ? "" : undefined}
@@ -69,34 +117,10 @@ export function MessageRow({ message, thought, outcomes, picking, onStart, marke
         </span>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        {thought ? <Thought seconds={thought.seconds} steps={thought.steps} /> : null}
-        {combinedText ? <Message from={from}>{from === "liber" ? <FormattedReply text={combinedText} /> : combinedText}</Message> : null}
-        {message.label === "external" && from === "liber" ? (
-          <p className="flex items-center gap-1.5 text-caption text-ink-3">
-            <ShieldAlertIcon size={14} />
-            Based on external content
-          </p>
-        ) : null}
-        {rest.map((part, index) => (
-          <PartView key={String(index)} part={part} />
-        ))}
-        {outcomes?.map(({ key: id, outcome }) => (
-          <OutcomeView key={id} outcome={outcome} compact={hasBlock} />
-        ))}
-        {message.interrupted ? <p className="text-caption text-ink-3">Stopped early.</p> : null}
-        {canStart(message) && onStart ? <PlanFooter onStart={onStart} disabled={false} /> : null}
-        {message.plan === "started" ? <p className="text-caption text-ink-3">Plan started.</p> : null}
+        <Words message={message} thought={thought} text={combinedText} from={from} />
+        <Beneath message={message} rest={rest} outcomes={outcomes} onStart={onStart} />
       </div>
-      {durable && !picking ? (
-        <span
-          className={cn(
-            "absolute -top-1.5 opacity-0 transition-opacity duration-hover ease-out group-hover/line:opacity-100 focus-within:opacity-100",
-            from === "user" ? "start-0" : "end-0",
-          )}
-        >
-          <IconButton label="Forget this message" icon={<TrashIcon />} onClick={forget} />
-        </span>
-      ) : null}
+      {durable && !picking ? <ForgetButton message={message} from={from} /> : null}
     </div>
   );
 }

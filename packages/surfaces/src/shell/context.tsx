@@ -315,8 +315,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       if (key === "l" && !event.shiftKey) {
         event.preventDefault();
         // Inside the Liber room the conversation is already full size, so the shortcut folds it back into the docked column.
-        if (roomRef.current === "liber") collapseRef.current();
-        else setDrawer((open) => !open);
+        toggleDrawer();
       } else if (key === "\\" && !event.shiftKey) {
         event.preventDefault();
         toggleSidebar();
@@ -328,7 +327,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [toggleSidebar]);
+  }, [toggleSidebar, toggleDrawer]);
 
   const changeScenes = (next: Scenes) => {
     setScenes(next);
