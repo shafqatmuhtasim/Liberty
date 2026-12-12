@@ -10,6 +10,7 @@ import type { Instant } from '@liberty/domain';
 import type { DeviceAuth, SkillFailure, SkillResult, SkillsPort } from '@liberty/engine';
 import type { Env } from '../app';
 import { streamOf } from '../app';
+import { readBoundedJson } from './body';
 
 export interface SkillRoutesDeps {
   /** The engine's owner skills port for one authenticated device. */
@@ -32,25 +33,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Obj = Readonly<Record<string, unknown>>;
 type Handler = (c: Context<Env>) => Promise<Response>;
 
-const objOf = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : {});
-
 function uuidOf(v: unknown, what: string): string {
   if (typeof v !== 'string' || !UUID.test(v)) throw new TypeError(`${what} must be a uuid`);
   return v;
 }
 
-/** Reads at most MAX_BODY_BYTES: a declared length is checked first, and the text itself is measured too. */
-async function bodyOf(c: Context<Env>): Promise<Obj> {
-  const declared = Number(c.req.header('content-length') ?? '0');
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw new TypeError('body is too large');
-  const text = await c.req.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) throw new TypeError('body is too large');
-  try {
-    return objOf(JSON.parse(text === '' ? '{}' : text));
-  } catch {
-    throw new TypeError('body must be JSON');
-  }
-}
+const bodyOf = (c: Context<Env>): Promise<Obj> => readBoundedJson(c.req.raw, MAX_BODY_BYTES);
 
 function revisionOf(v: unknown): number {
   if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) throw new TypeError('revision must be a non-negative integer');

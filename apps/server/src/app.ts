@@ -50,6 +50,7 @@ import type { ConnectorTestResult } from './mirror';
 import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
 import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
 import { mountSkillRoutes } from './skills/routes';
+import { mountWorkspaceRoutes, type WorkspaceRoutesDeps } from './workspace/routes';
 
 export interface ServerDeps {
   readonly engine: Engine;
@@ -96,6 +97,8 @@ export interface ServerDeps {
   readonly jobs?: JobRoutesDeps;
   /** Library outputs: `/api/v1/artifacts`. Absent, the routes are not mounted. Drafting uses `capacity`. */
   readonly artifacts?: ArtifactsService;
+  /** The isolated script runner for the Library: `/api/v1/library/workspace`. Absent, the routes are not mounted. */
+  readonly workspace?: WorkspaceRoutesDeps;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
@@ -634,6 +637,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     );
 
   if (deps.jobs) mountJobRoutes(app, deps.jobs, { pollMs, keepaliveMs, onChange: () => hub.poke() });
+  if (deps.workspace) mountWorkspaceRoutes(app, deps.workspace);
   if (typeof engine.skills === 'function') {
     mountSkillRoutes(app, { skills: (auth) => engine.skills(auth), autoMemory: () => settings.get().persona.autoMemory, now: nowDate, onChange: () => hub.poke() });
   }
