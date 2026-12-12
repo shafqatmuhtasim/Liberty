@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useShell } from "./context";
 import type { Asked } from "./context";
 import { newestReadable, unreadAnchor, withSeparators } from "./conversation-model";
+import { AttachButton, ComposerContext, useComposerContext } from "./composer-context";
 import { FormattedReply } from "./formatted-reply";
 import { MessageRow } from "./message-row";
 import { ModelPicker } from "./model-picker";
@@ -14,7 +15,6 @@ import { ProposalView, useProposalFeed } from "./proposals";
 import { SelectionBar } from "./selection-bar";
 import { TemporaryPane } from "./temporary-pane";
 import { isReasoning, thoughtStep, useTurns } from "./turns";
-import { useVoice } from "./voice";
 
 export const streamKey = (stream: StreamRef): string =>
   stream.stream === "companion" ? "companion" : stream.stream === "space" ? `space:${stream.spaceId}` : `thread:${stream.threadId}`;
@@ -63,7 +63,7 @@ const NEAR_BOTTOM = 160;
 export function useConversation(stream: StreamRef, active: boolean) {
   const shell = useShell();
   const store = useLiberty();
-  const { listening, setListening, asked, takeAsked, temporary, temporaryChat } = shell;
+  const { asked, takeAsked, temporary, temporaryChat } = shell;
   const { channel, messages, activeTurn, taint } = useChat(stream);
   const turns = useTurns(channel, shell.viewContext);
   const proposals = useProposalFeed((proposal) => sameStream(proposal.stream, stream));
@@ -102,11 +102,19 @@ export function useConversation(stream: StreamRef, active: boolean) {
     return () => window.clearTimeout(timer);
   }, [active, key, unread, newest, store]);
 
-  const send = (text: string, via: "typed" | "voice") => {
+  const compose = useComposerContext(key);
+
+  /** Words from a button or another room: Liber is shown the whole of where you are, and nothing is attached. */
+  const send = (text: string) => {
     if (temporary && temporaryChat.chat) void temporaryChat.chat.send(text);
-    else void turns.send(text, via, plan ? "plan" : undefined);
+    else void turns.send(text, plan ? "plan" : undefined);
   };
-  useVoice(active && listening, setListening, (text) => send(text, "voice"));
+  /** What you typed in the composer, with the context you left on it and the files you added. Both are used up. */
+  const sendComposed = (typed: string) => {
+    const chosen = compose.take(typed);
+    if (temporary && temporaryChat.chat) void temporaryChat.chat.send(chosen.text);
+    else void turns.send(typed, plan ? "plan" : undefined, { text: chosen.text, context: chosen.context ?? null, attached: chosen.attached });
+  };
 
   // Words handed over from elsewhere, such as the spotlight's "Ask Liber", go out once, when Liber is free.
   const sent = useRef<Asked | null>(null);
@@ -114,7 +122,7 @@ export function useConversation(stream: StreamRef, active: boolean) {
     if (!active || asked === null || activeTurn.running || sent.current === asked) return;
     sent.current = asked;
     takeAsked(asked);
-    send(asked.text, "typed");
+    send(asked.text);
   });
 
   // Instants are ISO strings, so they sort as text.
@@ -139,7 +147,9 @@ export function useConversation(stream: StreamRef, active: boolean) {
     setPlan,
     picking,
     setPicking,
+    compose,
     send,
+    sendComposed,
   };
 }
 
@@ -414,7 +424,7 @@ export function ConversationBody({ convo, openSettings }: { convo: Conversation;
         <>
           <Lineage convo={convo} />
           <Notices convo={convo} />
-          {visible.length === 0 && !activeTurn.running ? <EmptyChat onAsk={(text) => convo.send(text, "typed")} /> : null}
+          {visible.length === 0 && !activeTurn.running ? <EmptyChat onAsk={convo.send} /> : null}
           <MessageList convo={convo} />
           {proposals.map((proposal) => (
             <ProposalView key={proposal.id} proposal={proposal} />
@@ -471,7 +481,7 @@ const COMPOSER_LABEL = { chat: "Message Liber", plan: "Message Liber in Plan mod
 
 /** The composer, with the mode switch above it, or the actions for the messages being chosen. */
 export function ConversationFooter({ convo, locked }: { convo: Conversation; locked: boolean }) {
-  const { temporary, temporaryChat, listening, setListening } = useShell();
+  const { temporary, temporaryChat } = useShell();
   const mode = temporary ? "temporary" : convo.plan ? "plan" : "chat";
   if (convo.picking && !temporary) {
     return (
@@ -485,19 +495,22 @@ export function ConversationFooter({ convo, locked }: { convo: Conversation; loc
       />
     );
   }
+  const busy = temporary ? temporaryChat.state.running : convo.activeTurn.running;
   return (
     <div className="px-3 pt-2 pb-3">
       <ModeSwitch convo={convo} />
       <Composer
         label={COMPOSER_LABEL[mode]}
         placeholder={locked && mode === "chat" ? "What’s distracting you?" : PLACEHOLDER[mode]}
-        controls={temporary ? undefined : <ModelPicker />}
-        disabled={temporary ? temporaryChat.state.running : convo.activeTurn.running}
-        listening={listening}
-        onListeningChange={setListening}
-        onSend={(text) => {
-          convo.send(text, "typed");
-        }}
+        above={<ComposerContext compose={convo.compose} temporary={temporary} />}
+        controls={
+          <>
+            <AttachButton compose={convo.compose} disabled={busy} />
+            {temporary ? null : <ModelPicker />}
+          </>
+        }
+        disabled={busy}
+        onSend={convo.sendComposed}
       />
     </div>
   );

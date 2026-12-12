@@ -74,10 +74,6 @@ export function LiberDrawer() {
           <Composer
             label="Message Liber"
             placeholder={locked ? "Tell Liber what’s pulling you" : "Ramble to Liber"}
-            listening={state.listening}
-            onListeningChange={(on) => {
-              api.setListening(on, stream);
-            }}
             onSend={(text) => {
               api.send(text, stream);
             }}

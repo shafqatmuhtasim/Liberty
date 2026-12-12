@@ -1,6 +1,7 @@
 import { useLiberty } from "@liberty/client";
 import { Button, Check, IconButton, Message, PlayIcon, ShieldAlertIcon, Thought, TrashIcon, cn, toast } from "@liberty/ds";
 import type { LedgerMessage, Outcome } from "@liberty/domain";
+import { UserWords } from "./composer-context";
 import { canStart } from "./conversation-model";
 import { FormattedReply } from "./formatted-reply";
 import { OutcomeView } from "./outcomes";
@@ -87,7 +88,7 @@ function Words({ message, thought, text, from }: { message: LedgerMessage; thoug
   return (
     <>
       {thought ? <Thought seconds={thought.seconds} steps={thought.steps} /> : null}
-      {text ? <Message from={from}>{from === "liber" ? <FormattedReply text={text} /> : text}</Message> : null}
+      {text ? <Message from={from}>{from === "liber" ? <FormattedReply text={text} /> : <UserWords text={text} />}</Message> : null}
       {message.label === "external" && from === "liber" ? (
         <p className="flex items-center gap-1.5 text-caption text-ink-3">
           <ShieldAlertIcon size={14} />

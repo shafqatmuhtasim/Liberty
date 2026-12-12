@@ -31,10 +31,10 @@ export interface LiberStartProps {
 
 /**
  * The start column: the question, one line, a prompt right on the canvas that opens Liber and sends at once, and
- * three ready-made asks under it as bare hairline rows, words only. Voice opens Liber listening.
+ * three ready-made asks under it as bare hairline rows, words only.
  */
 export function LiberStart({ title, line, label, placeholder, frame, starters }: LiberStartProps) {
-  const { ask, openLiber, setListening } = useShell();
+  const { ask } = useShell();
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col">
@@ -45,12 +45,6 @@ export function LiberStart({ title, line, label, placeholder, frame, starters }:
       <Composer
         label={label}
         placeholder={placeholder}
-        listening={false}
-        onListeningChange={(on) => {
-          if (!on) return;
-          openLiber();
-          setListening(true);
-        }}
         onSend={(text) => {
           ask(frame ? frame(text) : text);
         }}

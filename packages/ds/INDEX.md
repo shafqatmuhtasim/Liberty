@@ -23,7 +23,7 @@ src/icons (one SVG per icon, generated into React by scripts/icons.mjs). ICONS.m
 - Check: a cupped 22px check that fills with charcoal when done, whose tick materialises on a spring that never overshoots. `src/components/check.tsx`
 - ChipButton: a 32px pill for a quick reply (soft) or a bare hairline follow-up, starter or choice (line) that whitens on hover, inline or as a full-width row (block). Pressed shows an ink ring, never a tick. `src/components/chip-button.tsx`
 - CommandBar: cmdk in a dialog, opened by Ctrl K or Alt+Space at once, or by a click with a 40ms fade, with groups, an empty state and key hints. `src/components/command-bar.tsx`
-- Composer: a floating 18px white card with one large soft ambient shadow, a calm text field on top and a bottom bar holding a hairline round voice key, an optional controls slot such as a model picker and a round charcoal send key, with a live waveform while listening. `src/components/composer.tsx`
+- Composer: a floating 18px white card with one large soft ambient shadow, an optional `above` slot for the context that goes with a message, a calm text field and a bottom bar holding an optional controls slot (an attach key, a model picker) and a round charcoal send key. Text only. `src/components/composer.tsx`
 - Counter: a live number in Inter with tabular figures that tick without shifting layout, light and large for Lockdown's clock. `src/components/counter.tsx`
 - Dot: a small status dot for attention, accent, positive or live, the live one with a slow ping. `src/components/dot.tsx`
 - DotMatrix: a fine dot-matrix display of live activity in a recessed well, terracotta lit, paused under reduced motion. `src/components/dot-matrix.tsx`

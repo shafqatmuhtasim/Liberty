@@ -56,7 +56,7 @@ export const registry: readonly CatalogueEntry[] = [
   { name: "check", title: "Check", summary: "A cupped check that fills with charcoal. The tick arrives on a spring that never overshoots.", page: CheckPage },
   { name: "chip-button", title: "Chip button", summary: "A 32px quick reply under one of Liber's lines.", page: ChipButtonPage },
   { name: "command-bar", title: "Command bar", summary: "Jump to anything. Ctrl K opens it at once; a click lifts it in.", page: CommandBarPage },
-  { name: "composer", title: "Composer", summary: "A text field, a voice toggle and send, with a live waveform while listening.", page: ComposerPage },
+  { name: "composer", title: "Composer", summary: "A text field over a quiet bar of controls and send, with room above for the context that goes with a message.", page: ComposerPage },
   { name: "counter", title: "Counter", summary: "A live number in Inter that ticks without moving its neighbours.", page: CounterPage },
   { name: "dot", title: "Dot", summary: "A small status dot: attention, accent, positive or live.", page: DotPage },
   { name: "dot-matrix", title: "Dot matrix", summary: "A fine dot-matrix display of live activity in a recessed well.", page: DotMatrixPage },

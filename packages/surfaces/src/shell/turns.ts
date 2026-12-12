@@ -29,14 +29,22 @@ export interface FinishedThought {
   readonly seconds: number;
 }
 
-export type Via = "typed" | "voice";
-
-/** What a message needs to be sent again exactly as it was: the words, how they were said, and the id the server counts them under. */
-export interface Attempt {
+/** What the owner chose to send beyond the words they typed: attached context, and the view context left on or removed. */
+export interface Composed {
+  /** The words as they go to Liber, with any attached context under them. */
   readonly text: string;
-  readonly via: Via;
+  /** The view context to send; null when the owner removed all of it. */
+  readonly context: ViewContext | null;
+  readonly attached: boolean;
+}
+
+/** What a message needs to be sent again exactly as it was: the words, the id the server counts them under, and what rode along. */
+export interface Attempt {
+  /** What the owner typed. Only these words are ever read as a possible assignment. */
+  readonly text: string;
   readonly clientMessageId: string;
   readonly mode?: "plan";
+  readonly composed?: Composed;
   /** Set when the attempt is pressing Start on this plan rather than saying something. */
   readonly start?: LedgerId;
 }
@@ -45,6 +53,17 @@ export interface Attempt {
 export interface TurnFailure {
   readonly attempt: Attempt;
   readonly line: string;
+}
+
+/**
+ * Whether the operator may read this message as an assignment. Only plain typed words can be: plan mode never asks,
+ * and words that came in an attached file are reference for Liber to read, not something to carry out.
+ */
+export const mayBeAssignment = (attempt: Pick<Attempt, "mode" | "composed">): boolean => attempt.mode !== "plan" && !attempt.composed?.attached;
+
+/** The words that go to Liber and the view context they go with: the owner's choice for a composed message, else what is on screen. */
+export function outgoing(attempt: Pick<Attempt, "text" | "composed">, onScreen: ViewContext): { readonly text: string; readonly view: ViewContext | null } {
+  return attempt.composed ? { text: attempt.composed.text, view: attempt.composed.context } : { text: attempt.text, view: onScreen };
 }
 
 export type KeyedOutcome = { readonly key: string; readonly outcome: Outcome };
@@ -127,14 +146,16 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
 
   /**
    * One owner message. The operator may take an ordinary one as an assignment before it is sent as chat. Plan mode
-   * never asks it. Every retry reuses the attempt's id, so the server counts the message and any assignment once.
+   * never asks it, and neither does a message with attached files: their words are reference for Liber to read, never
+   * a request, so they go as chat where the usual permissions apply. Every retry reuses the attempt's id, so the
+   * server counts the message and any assignment once.
    */
   const deliver = async (attempt: Attempt) => {
     if (attempt.start) {
       await run(channel.start(attempt.start, context, (page, prompt) => openPanel(page, null, prompt)), attempt);
       return;
     }
-    if (attempt.mode !== "plan") {
+    if (mayBeAssignment(attempt)) {
       try {
         const handled = await operator.submitDelegation({
           text: attempt.text, stream: channel.stream, clientMessageId: attempt.clientMessageId,
@@ -150,8 +171,9 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
         return;
       }
     }
-    const input = { text: attempt.text, via: attempt.via, clientMessageId: attempt.clientMessageId as never, ...(attempt.mode ? { mode: attempt.mode } : {}) };
-    await run(channel.send(input, context), attempt);
+    const { text, view } = outgoing(attempt, context);
+    const input = { text, via: "typed" as const, clientMessageId: attempt.clientMessageId as never, ...(attempt.mode ? { mode: attempt.mode } : {}) };
+    await run(view ? channel.send(input, view) : channel.send(input), attempt);
   };
 
   return {
@@ -159,9 +181,9 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
     messageOutcomes,
     pendingOutcomes,
     // Every message carries what you are looking at, so Liber answers about the room, space, tab or doc in front of you.
-    send: (text: string, via: Via, mode?: "plan") => deliver({ text, via, clientMessageId: newId(), ...(mode ? { mode } : {}) }),
+    send: (text: string, mode?: "plan", composed?: Composed) => deliver({ text, clientMessageId: newId(), ...(mode ? { mode } : {}), ...(composed ? { composed } : {}) }),
     /** Presses Start on a plan Liber wrote. A second press, here or on another device, starts nothing. */
-    start: (plan: LedgerId) => deliver({ text: "Start", via: "typed", clientMessageId: newId(), start: plan }),
+    start: (plan: LedgerId) => deliver({ text: "Start", clientMessageId: newId(), start: plan }),
     failure,
     retry: () => (failure ? deliver(failure.attempt) : Promise.resolve()),
     dismissFailure: () => {

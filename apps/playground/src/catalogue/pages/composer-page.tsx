@@ -6,15 +6,14 @@ const NOTHING = () => undefined;
 
 export function ComposerPage() {
   const [sent, setSent] = useState<readonly string[]>([]);
-  const [listening, setListening] = useState(false);
   return (
     <>
       <Section
         title="States"
-        note="The send button waits for something to send. With voice on, the field gives way to a 22-bar waveform that only scales. While the field has focus the bar takes the charcoal focus ring."
+        note="The send button waits for something to send. While the field has focus the bar takes the charcoal focus ring. Context that goes with the message sits at the top of the card."
         code={`<Composer label="Message Liber" onSend={send} />
 <Composer label="Message Liber" defaultValue="Move gym to tomorrow" onSend={send} />
-<Composer label="Message Liber" listening onSend={send} />
+<Composer label="Message Liber" above={<Chips />} onSend={send} />
 <Composer label="Message Liber" disabled onSend={send} />`}
       >
         <Stage tone="sunken">
@@ -28,8 +27,13 @@ export function ComposerPage() {
             <Cell label="Typing">
               <Composer label="Message Liber, typing" defaultValue="Move gym to tomorrow" onSend={NOTHING} className="w-full min-w-0" />
             </Cell>
-            <Cell label="Listening">
-              <Composer label="Message Liber, listening" listening onSend={NOTHING} className="w-full min-w-0" />
+            <Cell label="With context">
+              <Composer
+                label="Message Liber, with context"
+                above={<p className="px-4 pt-3 text-caption text-ink-2">Today</p>}
+                onSend={NOTHING}
+                className="w-full min-w-0"
+              />
             </Cell>
             <Cell label="Disabled">
               <Composer label="Message Liber, disabled" disabled defaultValue="Waiting for Liber" onSend={NOTHING} className="w-full min-w-0" />
@@ -40,15 +44,8 @@ export function ComposerPage() {
 
       <Section
         title="Live"
-        note="Type and press Enter: the text is sent and the field clears. Press the microphone: the icon turns into a stop square as the old one shrinks and blurs away, and the waveform starts."
-        code={`const [listening, setListening] = useState(false);
-
-<Composer
-  label="Message Liber"
-  onSend={(text) => send(text)}
-  listening={listening}
-  onListeningChange={setListening}
-/>`}
+        note="Type and press Enter: the text is sent and the field clears."
+        code={`<Composer label="Message Liber" onSend={(text) => send(text)} />`}
       >
         <Stage tone="sunken">
           <div className="flex max-w-md flex-col gap-4">
@@ -57,11 +54,9 @@ export function ComposerPage() {
               onSend={(text) => {
                 setSent((all) => [...all, text]);
               }}
-              listening={listening}
-              onListeningChange={setListening}
             />
             <p role="status" className="text-label text-ink-3">
-              {listening ? "Listening" : sent.length > 0 ? `Sent: ${sent.join(" | ")}` : "Nothing sent yet."}
+              {sent.length > 0 ? `Sent: ${sent.join(" | ")}` : "Nothing sent yet."}
             </p>
           </div>
         </Stage>
@@ -73,10 +68,11 @@ export function ComposerPage() {
             { name: "label", type: "string (required)", description: "Names the text field for screen readers." },
             { name: "onSend", type: "(text: string) => void (required)", description: "Called with the trimmed text on Enter or the send button. The field clears." },
             { name: "value / defaultValue / onValueChange", type: "string / string / (value) => void", description: "Controlled or uncontrolled text." },
-            { name: "listening / defaultListening / onListeningChange", type: "boolean / boolean / (listening) => void", description: "Voice on or off. Send while listening turns it off and does not call onSend." },
-            { name: "placeholder", type: "string", description: "Default Ramble to Liber." },
-            { name: "disabled", type: "boolean", description: "Disables the field, the microphone and send." },
-            { name: "voiceLabel / listeningText / sendLabel", type: "string", description: "The words for the buttons and the waveform. The voice button keeps one name and says it is on with aria-pressed." },
+            { name: "above", type: "ReactNode", description: "Context that goes with the message, such as chips for what is attached. It sits at the top of the card." },
+            { name: "controls", type: "ReactNode", description: "Quiet controls in the bottom bar before send: an attach key, a model picker." },
+            { name: "placeholder", type: "string", description: "Default Message Liber." },
+            { name: "disabled", type: "boolean", description: "Disables the field and send." },
+            { name: "sendLabel", type: "string", description: "The name of the send button." },
           ]}
         />
       </Section>

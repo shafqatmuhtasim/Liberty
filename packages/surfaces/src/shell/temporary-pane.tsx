@@ -2,6 +2,7 @@ import { useLiberty } from "@liberty/client";
 import type { TemporaryLine } from "@liberty/domain";
 import { Button, Check, Message, RefreshIcon, ShieldAlertIcon, toast } from "@liberty/ds";
 import { useState } from "react";
+import { UserWords } from "./composer-context";
 import { useShell } from "./context";
 import { FormattedReply } from "./formatted-reply";
 
@@ -59,7 +60,7 @@ export function TemporaryPane() {
         <Check label={`Keep this line: ${line.text.slice(0, 40)}`} checked={kept.has(index)} onCheckedChange={() => flip(index)} />
       </span>
       <div className="min-w-0 flex-1">
-        <Message from={line.role === "user" ? "user" : "liber"}>{line.role === "user" ? line.text : <FormattedReply text={line.text} />}</Message>
+        <Message from={line.role === "user" ? "user" : "liber"}>{line.role === "user" ? <UserWords text={line.text} /> : <FormattedReply text={line.text} />}</Message>
       </div>
     </div>
   );

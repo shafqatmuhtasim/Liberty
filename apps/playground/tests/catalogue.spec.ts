@@ -304,12 +304,11 @@ test("Toast: the clock stops while the tab is hidden", async ({ page }) => {
   await expect(shown).toHaveCount(0);
 });
 
-test("Composer: Enter sends and clears, and the voice toggle shows a live waveform", async ({ page }) => {
+test("Composer: Enter sends and clears, and there is no voice control", async ({ page }) => {
   await open(page, "composer");
   const live = page.locator('section[aria-label="Live"]');
   const field = live.getByRole("textbox", { name: "Message Liber" });
   const send = live.getByRole("button", { name: "Send" });
-  const voice = live.getByRole("button", { name: "Talk instead" });
 
   await expect(send).toBeDisabled();
   await field.fill("Move gym to tomorrow");
@@ -318,28 +317,14 @@ test("Composer: Enter sends and clears, and the voice toggle shows a live wavefo
   await expect(field).toHaveValue("");
   await expect(live.locator("p[role=status]")).toHaveText("Sent: Move gym to tomorrow");
   await expect(send).toBeDisabled();
-
-  await expect(voice).toHaveAttribute("aria-pressed", "false");
-  await voice.click();
-  await expect(voice).toHaveAttribute("aria-pressed", "true");
-  await expect(field).toHaveCount(0);
-  await expect(live.locator("p[role=status]")).toHaveText("Listening");
-  const bars = live.locator("i.wave-bar");
-  await expect(bars).toHaveCount(22);
-  // The bars only scale: that is the one thing animated.
-  await expect(bars.first()).toHaveCSS("animation-name", "wave");
-  await expect(send).toBeEnabled();
-  // Send while listening stops listening.
-  await send.click();
-  await expect(voice).toHaveAttribute("aria-pressed", "false");
-  await expect(live.getByRole("textbox", { name: "Message Liber" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Talk instead" })).toHaveCount(0);
 });
 
 test("Composer: a disabled bar takes no input", async ({ page }) => {
   await open(page, "composer");
   const states = page.locator('section[aria-label="States"]');
   await expect(states.getByRole("textbox", { name: "Message Liber, disabled" })).toBeDisabled();
-  await expect(states.getByRole("button", { name: "Talk instead" }).last()).toBeDisabled();
+  await expect(states.getByRole("button", { name: "Send" }).last()).toBeDisabled();
 });
 
 test.describe("Drawer", () => {

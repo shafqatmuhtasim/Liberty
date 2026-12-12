@@ -1,10 +1,9 @@
 import { useItem, useLockdownStatus } from "@liberty/client";
-import { Drawer, EyeIcon, IconButton, Segmented, SidebarIcon, SlidersIcon, SpacesIcon, Tooltip, cn, trackPointer, useSheet } from "@liberty/ds";
+import { Drawer, IconButton, Segmented, SidebarIcon, SlidersIcon, SpacesIcon, Tooltip, cn, trackPointer, useSheet } from "@liberty/ds";
 import type { SpaceId } from "@liberty/domain";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
-import { COMPANION_STREAM, DEFAULT_DRAWER_WIDTH, MAX_DRAWER_WIDTH, MIN_DRAWER_WIDTH, ROOM_NAME, useShell } from "./context";
-import type { ActiveRoom } from "./context";
+import { COMPANION_STREAM, DEFAULT_DRAWER_WIDTH, MAX_DRAWER_WIDTH, MIN_DRAWER_WIDTH, useShell } from "./context";
 import { ConversationBody, ConversationFooter, ConversationTools, useConversation } from "./conversation";
 import { LiberAvatar, PRESENCE_LOOK, useLiberPresence } from "./presence";
 
@@ -27,54 +26,6 @@ function StreamSwitch() {
       }}
       className="mx-4.5 mb-2"
     />
-  );
-}
-
-const isActiveRoom = (room: string): room is ActiveRoom => Object.hasOwn(ROOM_NAME, room);
-
-/** A tab id as words: "ai-brain" reads "Ai brain", while a label someone already wrote is kept as it is. */
-function crumbWords(value: string): string {
-  if (/[A-Z\s]/.test(value)) return value;
-  const words = value.replace(/[-_]+/g, " ").trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-/** What Liber is shown with each message, as a short trail: room, space or track, tab, then the thing open in it. */
-function useContextTrail(): readonly string[] {
-  const { viewContext } = useShell();
-  const space = useItem((viewContext.spaceId ?? "") as SpaceId);
-  const spaceName = viewContext.spaceName ?? (space?.kind === "space" ? space.fields.name : null);
-  return [
-    isActiveRoom(viewContext.room) ? ROOM_NAME[viewContext.room] : crumbWords(viewContext.room),
-    spaceName,
-    viewContext.trackGoal ?? null,
-    viewContext.tab ? crumbWords(viewContext.tab) : null,
-    viewContext.subskillName ?? null,
-    viewContext.itemTitle ?? null,
-  ].filter((crumb): crumb is string => typeof crumb === "string" && crumb.trim() !== "");
-}
-
-/** The live context line under Liber's name: a quiet hairline pill with an eye and the trail of what it sees. */
-function ContextIndicator() {
-  const trail = useContextTrail();
-  return (
-    <div className="px-4.5 pb-3">
-      <p
-        title={`Liber sees ${trail.join(" · ")}`}
-        className="inline-flex h-6.5 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-sunken ps-2 pe-2.5 text-caption text-ink-2 border border-line"
-      >
-        <span className="inline-grid text-ink-3">
-          <EyeIcon size={14} />
-        </span>
-        <span className="sr-only">Liber sees: </span>
-        {trail.map((crumb, index) => (
-          <Fragment key={`${String(index)}-${crumb}`}>
-            {index > 0 ? <span aria-hidden="true" className="size-0.75 shrink-0 rounded-full bg-ink-4" /> : null}
-            <span className={cn("min-w-0 truncate", index === trail.length - 1 ? "text-ink" : "max-w-32")}>{crumb}</span>
-          </Fragment>
-        ))}
-      </p>
-    </div>
   );
 }
 
@@ -186,10 +137,10 @@ export interface LiberCompanionProps {
 /** Liber: docked at the edge of the frame on a desktop, resizable from its start edge; a sheet you drag away on a phone. */
 export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
   const shell = useShell();
-  const { stream, drawer, setDrawer, listening, openSettings: showSettings, expandLiber } = shell;
+  const { stream, drawer, setDrawer, openSettings: showSettings, expandLiber } = shell;
   const phone = useSheet();
   const convo = useConversation(stream, drawer);
-  const presence = useLiberPresence(stream, listening);
+  const presence = useLiberPresence(stream, false);
   const lockdown = useLockdownStatus();
   const locked = lockdown !== "pc_offline" && lockdown.lock.state === "locked";
 
@@ -252,7 +203,6 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
                 />
               </Tooltip>
             </div>
-            <ContextIndicator />
             <StreamSwitch />
           </>
         }
