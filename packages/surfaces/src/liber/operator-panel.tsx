@@ -12,16 +12,14 @@ import { useJobs } from "./jobs/runtime";
 import { isActive } from "./jobs/store";
 import { Page } from "./parts";
 import { ResponsibilitiesPanel, AutomationsPanel } from "./responsibilities";
-import { SkillsPanel } from "./skills";
+import { SkillDetail, SkillDraftCard, SkillsPanel, SkillsRuntime } from "./skills";
 
-function PageContent({ page, stream }: { page: Exclude<OperatorPage, "library">; stream: StreamRef }) {
-  const { focus, openPanel } = useShell();
+function PageContent({ page, stream }: { page: Exclude<OperatorPage, "library" | "skills">; stream: StreamRef }) {
+  const { focus } = useShell();
   const prompt = focus.prompt ?? "";
   switch (page) {
     case "activity":
       return <><DecisionsPanel stream={stream} /><ActivityPanel stream={stream} /></>;
-    case "skills":
-      return <SkillsPanel stream={stream} onResponsibility={prompt => openPanel("responsibilities", null, prompt)} />;
     case "responsibilities":
       return <ResponsibilitiesPanel key={prompt} stream={stream} prompt={prompt} />;
     case "automations":
@@ -29,15 +27,23 @@ function PageContent({ page, stream }: { page: Exclude<OperatorPage, "library">;
   }
 }
 
+/** Skills lays out its own page, wider than the others, so it does not sit inside `Page`. */
+function SkillsPage({ stream }: { stream: StreamRef }) {
+  const { openPanel } = useShell();
+  return <SkillsPanel stream={stream} onResponsibility={prompt => openPanel("responsibilities", null, prompt)} />;
+}
+
 export function OperatorPanel({ page, stream }: { page: OperatorPage; stream: StreamRef }) {
   if (page === "library") return <LibraryPanel stream={stream} />;
+  if (page === "skills") return <SkillsPage stream={stream} />;
   return <Page><PageContent page={page} stream={stream} /></Page>;
 }
 
 export const OperatorFeed = JobFeed;
 
-/** Operator-side Split View renderer (replaced with live artifact/job/skill views in Wave 2). */
-export function OperatorSplitContent(_props: { readonly target: OperatorSplitTarget; readonly stream: StreamRef }) {
+/** Operator-side Split View renderer (artifact and job views are not wired yet). */
+export function OperatorSplitContent({ target, stream }: { readonly target: OperatorSplitTarget; readonly stream: StreamRef }) {
+  if (target.kind === "skill") return <SkillDetail id={target.id} source={target.source} stream={stream} />;
   return null;
 }
 
@@ -51,9 +57,9 @@ export function OperatorDecisionPart(_props: { readonly id: string }) {
   return null;
 }
 
-/** Inline skill creation card bound to a Liber skill_draft reply part (implemented in Wave 2). */
-export function OperatorSkillDraftPart(_props: { readonly draft: SkillDraftPayload; readonly stream: StreamRef }) {
-  return null;
+/** Inline skill creation card bound to a Liber skill_draft reply part. */
+export function OperatorSkillDraftPart({ draft, stream }: { readonly draft: SkillDraftPayload; readonly stream: StreamRef }) {
+  return <SkillDraftCard draft={draft} stream={stream} />;
 }
 
 /** Compact job status/artifact receipt attached to the triggering user message (implemented in Wave 2). */
@@ -68,7 +74,7 @@ export function registerAutoOpenJob(_jobId: string, _streamKey: string, _clientM
 
 /** Session-scoped operator runtime bridge mounted inside ShellProvider and SplitProvider. */
 export function OperatorRuntime({ children }: { readonly children: ReactNode }) {
-  return <>{children}</>;
+  return <SkillsRuntime>{children}</SkillsRuntime>;
 }
 
 const NO_COUNTS: OperatorCounts = {};

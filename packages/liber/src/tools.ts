@@ -1,6 +1,7 @@
 import type { AnyOp, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ReplyPart, SourceRef, Stance } from '@liberty/domain';
 import { archive, edit, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
 import type { LiberPort, ModelText, VfsPath } from '@liberty/engine/ports';
+import { isSkillDraft, settleSkillDraft } from './skill-draft';
 
 export const LIBER_TOOLS = Object.freeze(['cat', 'draft', 'learn_reveal', 'ls', 'record', 'rg', 'show', 'sql'] as const);
 export type ToolName = (typeof LIBER_TOOLS)[number];
@@ -580,6 +581,7 @@ export const TOOL_TABLE: ToolTable = {
   draft: async (s, args) => {
     const a = obj(args, 'args');
     const result = await s.port.draft(obj(a['intent'], 'intent') as LiberDraftable, cites(a['cites']));
+    if (isSkillDraft(a['intent'])) return settleSkillDraft(result, (part) => s.emitPart(part));
     if ('why' in result) return note(`draft refused: ${result.why}`);
     s.emitPart(result);
     return note('drafted: a confirm card is in front of the user; nothing happens until they accept it');

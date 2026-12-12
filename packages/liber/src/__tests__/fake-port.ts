@@ -94,7 +94,12 @@ export function fakePort(w: FakeWorld, history: readonly string[]): LiberPort {
       }
       return { kind: 'committed', receipt: { commandId: uuid(), actor: 'assistant', changes, at: 8, undo: 'available' } as unknown as Receipt };
     },
-    draft: async (intent) => (w.tainted ? { why: 'needs_ui_confirmation' } : { part: 'confirm', intent }),
+    draft: async (intent) => {
+      if (w.tainted) return { why: 'needs_ui_confirmation' };
+      if (intent.do !== 'skill.draft') return { part: 'confirm', intent };
+      const { do: _, ...draft } = intent;
+      return { part: 'skill_draft', draft };
+    },
     finish: async (reply): Promise<LedgerMessage | { why: 'session_cut' }> => {
       w.finished.push(reply);
       if (w.cut) return { why: 'session_cut' };

@@ -139,8 +139,10 @@ export function partsText(parts: readonly ReplyPart[]): string {
           return 'params' in p.block ? JSON.stringify(p.block.params) : '';
         case 'confirm':
         case 'external_decision':
-        case 'skill_draft':
           return '';
+        // Searchable and forgettable like any other words in the reply, and visible to Liber when asked to revise it.
+        case 'skill_draft':
+          return `Skill draft: ${p.draft.title}\n${p.draft.summary}\n${p.draft.instructions}`;
       }
     })
     .filter((s) => s !== '')

@@ -1,3 +1,4 @@
+import { SKILL_DRAFT_HINT } from './skill-draft';
 import type { ToolName } from './tools';
 import { LIBER_TOOLS } from './tools';
 import { MEMORY_MAX_CHARS } from '@liberty/domain';
@@ -31,7 +32,8 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
   },
   draft: {
     description:
-      'Draft a privileged intent (lock.tighten, trigger.put, trigger.remove, outbox.send, policy.put) as an interactive confirm card. Nothing happens until accepted. Lock edits can only tighten (lock.start / lock.extend / block.add / allow.remove / schedule.add / gauntlet.tighten).',
+      'Draft a privileged intent (lock.tighten, trigger.put, trigger.remove, outbox.send, policy.put) as an interactive confirm card. Nothing happens until accepted. Lock edits can only tighten (lock.start / lock.extend / block.add / allow.remove / schedule.add / gauntlet.tighten).' +
+      SKILL_DRAFT_HINT,
     parameters: { type: 'object', properties: { intent: { type: 'object' }, cites: citesSchema }, required: ['intent'] },
   },
   learn_reveal: {

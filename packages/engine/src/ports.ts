@@ -42,6 +42,7 @@ import type {
   Rejection,
   ReplyPart,
   SessionId,
+  SkillDraftIntent,
   SourceRef,
   SpaceId,
   SplitRequest,
@@ -185,8 +186,8 @@ export interface LiberPort {
   item<K extends KindName>(id: ItemId<K>): Promise<Item<K>>;
   /** Commit or proposal is decided inside the transaction. */
   submit(write: LiberWrite): Promise<Outcome>;
-  /** Tainted → rejected. A loosening edit cannot even be spelled. */
-  draft(intent: LiberDraftable, cites: readonly SourceRef[]): Promise<ReplyPart | Rejection>;
+  /** Tainted → rejected. A loosening edit cannot even be spelled. A skill draft only ever opens a card the owner saves. */
+  draft(intent: LiberDraftable | SkillDraftIntent, cites: readonly SourceRef[]): Promise<ReplyPart | Rejection>;
   finish(reply: LiberReply): Promise<LedgerMessage | Rejection>;
 }
 export interface ConnectorPort {

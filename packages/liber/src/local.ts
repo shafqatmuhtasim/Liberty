@@ -1,4 +1,5 @@
 import type { BackendId } from '@liberty/domain';
+import { isSkillRequest } from '@liberty/domain';
 import type { ModelText } from '@liberty/engine/ports';
 import type { ModelBackend, ModelEvent, ModelRequest } from './liber';
 import type { ToolHost, ToolName } from './tools';
@@ -329,6 +330,20 @@ async function* lockIn(turn: Turn, text: string): AsyncGenerator<string, void, u
     : 'I can’t draft a lock from this conversation. Start one from Lockdown and it will hold just the same.';
 }
 
+async function* writeSkill(turn: Turn, text: string): AsyncGenerator<string, void, undefined> {
+  const what = text.replace(/^.*?\bskill\b\s*(?:(?:that|which|to|for|called)\b|:)?\s*/i, '').trim();
+  if (words(what).length === 0) {
+    yield 'Tell me what the skill should do, in one line, starting with “Create a skill that”.';
+    return;
+  }
+  const writing = capitalize(what);
+  const title = writing.split('\n', 1)[0]!.split(/\s+/).slice(0, 7).join(' ').slice(0, 80);
+  const note = await turn.call('draft', { intent: { do: 'skill.draft', title, summary: writing.slice(0, 240), instructions: writing.slice(0, 4000) } });
+  yield note.startsWith('drafted')
+    ? 'Here is a draft. Review it, change anything, and save it if it is right.'
+    : 'I can’t draft a skill from this conversation. Write it on the Skills page with New skill.';
+}
+
 async function* triageInbox(turn: Turn): AsyncGenerator<string, void, undefined> {
   const rows =
     parseTsv(
@@ -602,6 +617,7 @@ const HABIT_MISS = /\b(?:missed|skipped|slipped|didn'?t|did not|failed)\b/i;
 async function route(turn: Turn, text: string, brief: string, viewContext?: string): Promise<AsyncGenerator<string, void, undefined>> {
   const t = text.toLowerCase();
   const on = (re: RegExp) => re.test(t);
+  if (isSkillRequest(text)) return writeSkill(turn, text);
   if (on(/\b(?:lock (?:me )?(?:in|down)|lockdown|defend (?:my )?(?:focus|time|morning|evening|sleep)|focus (?:mode|block|session)|block (?:distractions|social|everything))\b/)) return lockIn(turn, text);
   if (on(/\b(?:triage|inbox metadata|which cards|unpulled card)\b/)) return triageInbox(turn);
   if (on(/\b(?:evening review|daily review|wrap up (?:my )?day|end of day|debrief)\b/)) return eveningReview(turn);

@@ -56,6 +56,7 @@ import { createDecisions } from './decisions';
 import type { ResponsibilitiesOptions, ResponsibilitiesService } from './responsibilities';
 import { createResponsibilities } from './responsibilities';
 import { skillBrief, skillsPort, wipeSkills } from './skills';
+import { skillDraftPart } from './skills/chat-draft';
 import { createVfs } from './vfs';
 
 const SIGNAL_NAMESPACE = '6f1c2a52-4f0e-4e8b-9a43-3f0d2b7c9e11';
@@ -144,16 +145,18 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
 
     draft: (intent, cites) =>
       db.mutate(async (tx) => {
-        if (!(await liveTurn(tx, ticket))) return { why: 'session_cut' } as const;
+        const turn = await liveTurn(tx, ticket);
+        if (!turn) return { why: 'session_cut' } as const;
         if (ticket.mode === 'plan') return { why: 'invalid', issues: [PLAN_REFUSAL] } as const;
         if ((await sessionTaint(tx, ticket.session)) === 'tainted') return { why: 'needs_ui_confirmation' } as const;
-        if (!DRAFTABLE.has(intent.do)) return { why: 'invalid', issues: [`${intent.do} cannot be drafted`] } as const;
+        if (intent.do !== 'skill.draft' && !DRAFTABLE.has(intent.do)) return { why: 'invalid', issues: [`${intent.do} cannot be drafted`] } as const;
         if (intent.do === 'lock.tighten') {
           const parsed = parseTighteningEdits(intent.edits);
           if ('issues' in parsed) return { why: 'invalid', issues: parsed.issues } as const;
         }
         const roots = await resolveRoots(tx, { cites, prompt: null, session: ticket.session, writtenText: '' }, true);
         if (roots === 'source_forgotten') return { why: 'source_forgotten' } as const;
+        if (intent.do === 'skill.draft') return skillDraftPart(tx, ticket, turn.stream, intent);
         return { part: 'confirm', intent } as const;
       }),
 

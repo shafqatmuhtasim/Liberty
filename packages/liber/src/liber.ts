@@ -1,6 +1,7 @@
 import type { BackendId, BlockSpec, EvidenceRef, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, TurnEvent } from '@liberty/domain';
 import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { SystemPrompt } from './prompt';
+import { isSkillDraft } from './skill-draft';
 import { buildSystemPrompt, manualMemoryPrompt } from './prompt';
 import type { ToolHost, ToolName, TurnScope } from './tools';
 import { isToolName, TOOL_TABLE } from './tools';
@@ -144,7 +145,7 @@ function stepLabel(name: ToolName, args: unknown): { readonly label: string; rea
     case 'record':
       return { label: 'Saving changes', source: 'record' };
     case 'draft':
-      return { label: 'Drafting a confirm card', source: 'draft' };
+      return { label: isSkillDraft(a['intent']) ? 'Drafting a skill' : 'Drafting a confirm card', source: 'draft' };
     case 'show': {
       const block = a['block'] as { type?: unknown } | undefined;
       return { label: `Rendering ${typeof block?.type === 'string' ? block.type.replaceAll('_', ' ') : 'a block'}`, source: 'show' };
