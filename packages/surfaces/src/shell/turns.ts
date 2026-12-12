@@ -1,7 +1,7 @@
 import type { ActiveStep, ChatChannel, ViewContext } from "@liberty/client";
 import { toast } from "@liberty/ds";
 import type { ThoughtStep } from "@liberty/ds";
-import type { LedgerId, Outcome, TurnEvent } from "@liberty/domain";
+import type { ChatRef, LedgerId, Outcome, TurnEvent, UserInput } from "@liberty/domain";
 import { useState } from "react";
 import { useOperatorSlots } from "./operator-slots";
 import { useShell } from "./context";
@@ -29,13 +29,6 @@ export interface FinishedThought {
   readonly seconds: number;
 }
 
-/** Structured @mention reference carried alongside a turn without prepending into prompt text. */
-export interface TurnRef {
-  readonly kind: "space" | "artifact" | "thread" | "connector";
-  readonly id: string;
-  readonly label?: string;
-}
-
 /** What the owner chose to send beyond the words they typed: attached files, structured @refs, explicit /skill, and view context. */
 export interface Composed {
   /** The words as they go to Liber, with any attached file text under them. */
@@ -43,7 +36,7 @@ export interface Composed {
   /** The view context to send; null when the owner removed all of it. */
   readonly context: ViewContext | null;
   readonly attached: boolean;
-  readonly refs?: readonly TurnRef[];
+  readonly refs?: readonly ChatRef[];
   readonly skillId?: string;
 }
 
@@ -147,9 +140,12 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
     setPendingOutcomes([]);
     try {
       for await (const ev of events) onEvent(ev, live, attempt);
-    } catch {
+    } catch (err) {
       setPendingOutcomes([]);
-      setFailure({ attempt, line: "Couldn’t reach Liber. Check your connection." });
+      // Refused sends (e.g. disabled/unreviewed skill 403 or invalid ref 400) never stored a message: drop the optimistic row.
+      void channel.reload().catch(() => undefined);
+      const reason = err instanceof Error && err.message ? err.message : "Couldn’t reach Liber. Check your connection.";
+      setFailure({ attempt, line: reason });
     }
   };
 
@@ -181,7 +177,16 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
       }
     }
     const { text, view } = outgoing(attempt, context);
-    const input = { text, via: "typed" as const, clientMessageId: attempt.clientMessageId as never, ...(attempt.mode ? { mode: attempt.mode } : {}) };
+    const refs = attempt.composed?.refs;
+    const skillId = attempt.composed?.skillId;
+    const input: UserInput = {
+      text,
+      via: "typed",
+      clientMessageId: attempt.clientMessageId as never,
+      ...(attempt.mode ? { mode: attempt.mode } : {}),
+      ...(refs && refs.length > 0 ? { refs } : {}),
+      ...(skillId ? { skillId } : {}),
+    };
     await run(view ? channel.send(input, view) : channel.send(input), attempt);
   };
 

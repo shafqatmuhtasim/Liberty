@@ -91,21 +91,23 @@ function Screen() {
           <div key={`${room}:${spaceId ?? ""}`} className="@container/horizon flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet">
             <RoomScreen />
           </div>
-          {/* Liber's mini quick-chat drawer: composited transform slide along the right edge (zero layout width animation). */}
-          <div
-            data-resizing={resizing ? "" : undefined}
-            aria-hidden={!drawer && !phone ? true : undefined}
-            inert={!drawer && !phone ? true : undefined}
-            style={{ "--drawer-width": `min(${String(drawerWidth)}px, max(${String(MIN_DRAWER_WIDTH)}px, 100vw - 26rem))` } as CSSProperties}
-            className={cn(
-              "absolute inset-y-0 end-0 z-20 w-[var(--drawer-width)] border-s border-line bg-drawer",
-              "transition-[transform,opacity,visibility] duration-drawer ease-drawer data-resizing:transition-none",
-              "max-sheet:contents",
-              drawer ? "visible translate-x-0 opacity-100" : "invisible pointer-events-none translate-x-full opacity-0",
-            )}
-          >
-            <LiberCompanion onResizingChange={setResizing} />
-          </div>
+          {/* Liber's mini quick-chat drawer: only mounted outside the full Liber room; composited transform slide on desktop. */}
+          {room !== "liber" ? (
+            <div
+              data-resizing={resizing ? "" : undefined}
+              aria-hidden={!drawer && !phone ? true : undefined}
+              inert={!drawer && !phone ? true : undefined}
+              style={{ "--drawer-width": `min(${String(drawerWidth)}px, max(${String(MIN_DRAWER_WIDTH)}px, 100vw - 26rem))` } as CSSProperties}
+              className={cn(
+                "absolute inset-y-0 end-0 z-20 w-[var(--drawer-width)] border-s border-line bg-drawer",
+                "transition-[transform,opacity,visibility] duration-drawer ease-drawer data-resizing:transition-none",
+                "max-sheet:contents",
+                drawer ? "visible translate-x-0 opacity-100" : "invisible pointer-events-none translate-x-full opacity-0",
+              )}
+            >
+              <LiberCompanion onResizingChange={setResizing} />
+            </div>
+          ) : null}
           {phone && room !== "liber" && !keyboardOpen ? <PhoneDock locked={locked} /> : null}
         </main>
       </div>
