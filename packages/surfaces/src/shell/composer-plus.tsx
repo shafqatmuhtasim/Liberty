@@ -1,6 +1,8 @@
 import { AtIcon, ChipButton, IconButton, Kbd, ListIcon, NavItem, PaperclipIcon, PlusIcon, Popover, XIcon } from "@liberty/ds";
+import type { InlineEditorHandle } from "@liberty/ds";
 import { useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
+import type { ComposerToken } from "./chat-draft";
 import { useFilePicker } from "./composer-context";
 import type { Compose } from "./composer-context";
 import type { ComposerMentionsState } from "./composer-mentions";
@@ -8,7 +10,7 @@ import type { ComposerMentionsState } from "./composer-mentions";
 export interface PlusMenuProps {
   readonly compose: Compose;
   readonly mentions: ComposerMentionsState;
-  readonly textarea: RefObject<HTMLTextAreaElement | null>;
+  readonly editor: RefObject<InlineEditorHandle<ComposerToken> | null>;
   readonly busy: boolean;
   /** A temporary chat only takes files: no skills, mentions or Plan. */
   readonly temporary: boolean;
@@ -19,9 +21,9 @@ export interface PlusMenuProps {
 /**
  * The + in the composer. It opens the things you can add to a message, as labelled rows: a file or image, a mention (@),
  * a skill or command (/), and Plan. / and @ also open on their own when you type them in the box. Choosing a menu hands
- * focus to the box so you can keep typing; the rest return it to the +.
+ * focus back to the rich editor at the saved caret so you can keep typing; the rest return it to the +.
  */
-export function PlusMenu({ compose, mentions, textarea, busy, temporary, plan, onPlan }: PlusMenuProps) {
+export function PlusMenu({ compose, mentions, editor, busy, temporary, plan, onPlan }: PlusMenuProps) {
   const [open, setOpen] = useState(false);
   const toText = useRef(false);
   const picker = useFilePicker(compose);
@@ -31,7 +33,7 @@ export function PlusMenu({ compose, mentions, textarea, busy, temporary, plan, o
   const toTextAfter = (mode: "/" | "@") => {
     toText.current = true;
     close();
-    mentions.openMenu(mode);
+    mentions.insertTrigger(mode);
   };
 
   return (
@@ -47,7 +49,7 @@ export function PlusMenu({ compose, mentions, textarea, busy, temporary, plan, o
           if (!toText.current) return;
           toText.current = false;
           event.preventDefault();
-          textarea.current?.focus();
+          editor.current?.focus();
         }}
         trigger={<IconButton label="Add to message" icon={<PlusIcon />} shape="square" />}
       >

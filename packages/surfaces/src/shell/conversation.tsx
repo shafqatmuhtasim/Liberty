@@ -1,14 +1,21 @@
 import { useChat, useItem, useLiberty, useThreads } from "@liberty/client";
-import { Button, Card, ChipButton, Composer, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, toast } from "@liberty/ds";
-import type { LedgerId, Outcome, SpaceId, StreamRef } from "@liberty/domain";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Button, Card, ChipButton, Composer, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, segmentsLength, toast } from "@liberty/ds";
+import type { ComposerMenuPlacement, EditorSelection, InlineEditorHandle } from "@liberty/ds";
+import { displayChatText } from "@liberty/domain";
+import type { LedgerId, LedgerMessage, Outcome, SerializedChatDocument, SpaceId, StreamRef } from "@liberty/domain";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { FormEvent, RefObject } from "react";
+
+import { EMPTY_DRAFT, draftToWire } from "./chat-draft";
+import type { ChatDraft, ComposerToken } from "./chat-draft";
 import { useShell } from "./context";
 import type { Asked } from "./context";
 import { newestReadable, unreadAnchor, withSeparators } from "./conversation-model";
 import { ComposerContext, useComposerContext } from "./composer-context";
+import type { Compose } from "./composer-context";
 import { ModeChip, PlusMenu } from "./composer-plus";
 import { useComposerMentions } from "./composer-mentions";
-import type { MentionRef, SelectedSkill } from "./composer-mentions";
+import { InlineEntityToken } from "./entity-navigation";
 import { FormattedReply } from "./formatted-reply";
 import { MessageRow } from "./message-row";
 import { ModelPicker } from "./model-picker";
@@ -18,6 +25,7 @@ import { ProposalView, useProposalFeed } from "./proposals";
 import { SelectionBar } from "./selection-bar";
 import { TemporaryPane } from "./temporary-pane";
 import { isReasoning, thoughtStep, useTurns } from "./turns";
+import type { Composed } from "./turns";
 
 export const streamKey = (stream: StreamRef): string =>
   stream.stream === "companion" ? "companion" : stream.stream === "space" ? `space:${stream.spaceId}` : `thread:${stream.threadId}`;
@@ -62,29 +70,137 @@ function useHiddenHistory(key: string): readonly [string | null, (at: string | n
 const SCROLLED = new Map<string, number>();
 const NEAR_BOTTOM = 160;
 
+/**
+ * Whether each stream's history has arrived. It loads once, the first time the stream is opened, and counts as ready
+ * only after that load resolves or messages exist, so a long conversation never flashes as a new chat while it loads.
+ */
+function useHistoryReady(key: string, active: boolean, channel: { loadOlder(): Promise<unknown> }, messageCount: number): boolean {
+  const loaded = useRef(new Set<string>());
+  const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!active || loaded.current.has(key)) return;
+    loaded.current.add(key);
+    void channel
+      .loadOlder()
+      .then(() => {
+        setReady((now) => new Set(now).add(key));
+      })
+      .catch(() => {
+        loaded.current.delete(key);
+      });
+  }, [active, key, channel]);
+  return messageCount > 0 || ready.has(key);
+}
+
+/**
+ * The composer's drafts, one per conversation: they live with the conversation view, so moving between New Chat and the
+ * docked chat keeps what you wrote, and words written for one chat are never carried into another.
+ */
+function useDraftLifecycle(key: string, active: boolean, setPlan: (plan: boolean) => void) {
+  const { draftPrefill, consumeDraftPrefill } = useShell();
+  const [drafts, setDrafts] = useState<ReadonlyMap<string, ChatDraft>>(() => new Map());
+  const [focusPending, setFocusPending] = useState(false);
+  const editorRef = useRef<InlineEditorHandle<ComposerToken> | null>(null);
+  const setDraft = useCallback(
+    (next: ChatDraft) => {
+      setDrafts((now) => new Map(now).set(key, next));
+    },
+    [key],
+  );
+
+  // A draft handed over from elsewhere is applied once, to the conversation it was made for, and left editable.
+  useEffect(() => {
+    if (!active || !draftPrefill || draftPrefill.streamKey !== key) return;
+    setDraft(draftPrefill.value);
+    if (draftPrefill.mode === "plan") setPlan(true);
+    consumeDraftPrefill(draftPrefill.id);
+    if (draftPrefill.focus) setFocusPending(true);
+  }, [active, key, draftPrefill, consumeDraftPrefill, setDraft, setPlan]);
+
+  return {
+    draft: drafts.get(key) ?? EMPTY_DRAFT,
+    setDraft,
+    editorRef,
+    focusPending,
+    requestFocus: () => {
+      setFocusPending(true);
+    },
+    clearFocus: () => {
+      setFocusPending(false);
+    },
+  };
+}
+
+export interface EmptyChatState {
+  readonly historyReady: boolean;
+  readonly visibleCount: number;
+  readonly hiddenCount: number;
+  readonly running: boolean;
+  readonly temporary: boolean;
+  readonly proposalCount: number;
+  readonly pendingCount: number;
+  readonly picking: boolean;
+  readonly failed: boolean;
+  readonly tainted: boolean;
+  readonly lineage: boolean;
+}
+
+/**
+ * Whether this is a chat with nothing in it yet: history has loaded and is empty, and nothing else wants the body
+ * (a running turn, a proposal, a failed send, a hide notice, a branch's lineage).
+ */
+export function isEmptyChat(state: EmptyChatState): boolean {
+  return [
+    state.historyReady,
+    state.visibleCount === 0,
+    state.hiddenCount === 0,
+    !state.running,
+    !state.temporary,
+    state.proposalCount === 0,
+    state.pendingCount === 0,
+    !state.picking,
+    !state.failed,
+    !state.tainted,
+    !state.lineage,
+  ].every(Boolean);
+}
+
+/** The wire form of one composed message: what you typed with its inline mentions, the chosen context and attached files. */
+export function composedOf(wire: SerializedChatDocument, chosen: ReturnType<Compose["take"]>): Composed {
+  return {
+    text: chosen.text,
+    context: chosen.context ?? null,
+    attached: chosen.attached,
+    ...(wire.refs && wire.refs.length > 0 ? { refs: wire.refs } : {}),
+    ...(wire.skillId ? { skillId: wire.skillId } : {}),
+    ...(wire.inline ? { inline: wire.inline } : {}),
+  };
+}
+
 /** Everything one conversation view needs: its messages, turns, plan and selection state, and where it is scrolled. */
 export function useConversation(stream: StreamRef, active: boolean) {
   const shell = useShell();
   const store = useLiberty();
   const { asked, takeAsked, temporary, temporaryChat } = shell;
   const { channel, messages, activeTurn, taint } = useChat(stream);
-  const turns = useTurns(channel, shell.viewContext);
-  const proposals = useProposalFeed((proposal) => sameStream(proposal.stream, stream));
   const key = streamKey(stream);
+  const [plan, setPlan] = useState(false);
+  const lifecycle = useDraftLifecycle(key, active, setPlan);
+  const { setDraft, requestFocus } = lifecycle;
+  const turns = useTurns(channel, shell.viewContext, {
+    onRestoreDraft: (restored, mode) => {
+      setDraft(restored);
+      setPlan(mode === "plan");
+      requestFocus();
+    },
+  });
+  const proposals = useProposalFeed((proposal) => sameStream(proposal.stream, stream));
   const thread = useThreads().find((t) => t.key === key);
   const [hiddenBefore, setHiddenBefore] = useHiddenHistory(key);
-  const [plan, setPlan] = useState(false);
   const [picking, setPicking] = useState<ReadonlySet<LedgerId> | null>(null);
-  const loaded = useRef(new Set<string>());
+  const historyReady = useHistoryReady(key, active, channel, messages.length);
   const [anchor, setAnchor] = useState<{ readonly key: string; readonly id: LedgerId | null }>({ key, id: null });
   const anchored = useRef(new Set<string>());
-
-  // Each stream's history loads once, the first time it is opened.
-  useEffect(() => {
-    if (!active || loaded.current.has(key)) return;
-    loaded.current.add(key);
-    void channel.loadOlder().catch(() => undefined);
-  }, [active, key, channel]);
 
   // The oldest unread message of a conversation is where coming back to it lands. It is fixed when the history first
   // arrives, so the divider stays put after the read mark moves.
@@ -112,21 +228,25 @@ export function useConversation(stream: StreamRef, active: boolean) {
     if (temporary && temporaryChat.chat) void temporaryChat.chat.send(text);
     else void turns.send(text, plan ? "plan" : undefined);
   };
-  /** What you typed in the composer, with structured @refs, explicit /skill, context chips and attached files. */
-  const sendComposed = (typed: string, extra?: { readonly refs?: readonly MentionRef[]; readonly skill?: SelectedSkill | null }) => {
-    const chosen = compose.take(typed);
-    const refs = extra?.refs?.map((ref) => ({ kind: ref.kind, id: ref.id, label: ref.label }));
-    const skillId = extra?.skill?.id;
-    if (temporary && temporaryChat.chat) void temporaryChat.chat.send(chosen.text);
-    else {
-      void turns.send(typed, plan ? "plan" : undefined, {
-        text: chosen.text,
-        context: chosen.context ?? null,
-        attached: chosen.attached,
-        ...(refs && refs.length > 0 ? { refs } : {}),
-        ...(skillId ? { skillId } : {}),
-      });
+  /**
+   * What you wrote in the composer, with its inline `/skill` and `@` mentions where you typed them, the context chips
+   * and attached files. A temporary chat gets plain words only.
+   */
+  const sendComposed = (source: ChatDraft) => {
+    const wire = draftToWire(source);
+    const shown = displayChatText(wire.text, wire.inline);
+    setDraft(EMPTY_DRAFT);
+    if (temporary && temporaryChat.chat) {
+      void temporaryChat.chat.send(compose.take(shown).text);
+      return;
     }
+    void turns.send(shown, plan ? "plan" : undefined, composedOf(wire, compose.take(wire.text)), source);
+  };
+
+  /** Puts words in the composer for you to finish: nothing is sent. */
+  const prefill = (value: ChatDraft) => {
+    setDraft(value);
+    requestFocus();
   };
 
   // Words handed over from elsewhere, such as the spotlight's "Ask Liber", go out once, when Liber is free.
@@ -140,6 +260,19 @@ export function useConversation(stream: StreamRef, active: boolean) {
 
   // Instants are ISO strings, so they sort as text.
   const visible = hiddenBefore === null ? messages : messages.filter((message) => message.at > hiddenBefore);
+  const empty = isEmptyChat({
+    historyReady,
+    visibleCount: visible.length,
+    hiddenCount: messages.length - visible.length,
+    running: activeTurn.running,
+    temporary,
+    proposalCount: proposals.length,
+    pendingCount: turns.pendingOutcomes.length,
+    picking: picking !== null,
+    failed: turns.failure !== null,
+    tainted: taint === "tainted",
+    lineage: Boolean(thread?.parentKey),
+  });
 
   return {
     stream,
@@ -163,6 +296,10 @@ export function useConversation(stream: StreamRef, active: boolean) {
     compose,
     send,
     sendComposed,
+    prefill,
+    historyReady,
+    isEmptyChat: empty,
+    ...lifecycle,
   };
 }
 
@@ -268,6 +405,15 @@ function restore(key: string, scroller: HTMLElement | null, toBottom: () => void
   else toBottom();
 }
 
+/** The element that scrolls the conversation: the nearest ancestor that overflows, however it is wrapped. */
+function scrollParent(node: HTMLElement | null): HTMLElement | null {
+  for (let el = node?.parentElement ?? null; el; el = el.parentElement) {
+    const overflow = window.getComputedStyle(el).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return el;
+  }
+  return node?.parentElement ?? null;
+}
+
 /** Scrolls the conversation: to a message a link points at, to the first unread, or to the newest, and remembers where you were. */
 function useScroller(convo: Conversation, body: React.RefObject<HTMLDivElement | null>) {
   const { jump, clearJump } = useShell();
@@ -275,7 +421,7 @@ function useScroller(convo: Conversation, body: React.RefObject<HTMLDivElement |
   const placed = useRef<string | null>(null);
   const { key, anchorId, messages } = convo;
 
-  const scroller = () => body.current?.parentElement ?? null;
+  const scroller = () => scrollParent(body.current);
   const toBottom = (smooth: boolean) => {
     const el = scroller();
     if (!el) return;
@@ -452,10 +598,15 @@ function FailureNotice({ convo, openSettings }: { convo: Conversation; openSetti
   );
 }
 
+/** The external decisions already shown inside a reply, so the pending feed does not show them twice. */
+export function renderedDecisionIds(messages: readonly LedgerMessage[]): ReadonlySet<string> {
+  return new Set(messages.flatMap((message) => message.parts.flatMap((part) => (part.part === "external_decision" ? [part.id] : []))));
+}
+
 /** The scrolling part of a conversation: messages with day separators, the unread divider, plans, live work and failures. */
 export function ConversationBody({ convo, openSettings }: { convo: Conversation; openSettings: (tab?: "brain") => void }) {
   const { temporary } = useShell();
-  const { Feed } = useOperatorSlots();
+  const { Feed, DecisionFeed } = useOperatorSlots();
   const body = useRef<HTMLDivElement>(null);
   const { turns, activeTurn, proposals, visible } = convo;
   const { away, latest } = useScroller(convo, body);
@@ -469,11 +620,12 @@ export function ConversationBody({ convo, openSettings }: { convo: Conversation;
         <>
           <Lineage convo={convo} />
           <Notices convo={convo} />
-          {visible.length === 0 && !activeTurn.running ? <EmptyChat onAsk={convo.send} /> : null}
+          {convo.historyReady && visible.length === 0 && !activeTurn.running ? <EmptyChat onAsk={convo.send} /> : null}
           <MessageList convo={convo} />
           {proposals.map((proposal) => (
             <ProposalView key={proposal.id} proposal={proposal} />
           ))}
+          <DecisionFeed stream={convo.stream} renderedIds={renderedDecisionIds(visible)} />
           <Feed stream={convo.stream} />
           {shownPending.map(({ key: id, outcome }) => (
             <OutcomeView key={id} outcome={outcome} />
@@ -500,18 +652,176 @@ function toggleIn(now: ReadonlySet<LedgerId> | null, id: LedgerId): ReadonlySet<
 
 const PLACEHOLDER = { chat: "Ask Liber", plan: "Talk it through. Nothing starts until you press Start.", temporary: "Temporary chat. Nothing is saved." } as const;
 
+const NEW_CHAT_PLACEHOLDER = "Ask anything. Type / for skills or @ to mention";
+
 const COMPOSER_LABEL = { chat: "Message Liber", plan: "Message Liber in Plan mode", temporary: "Message Liber in a temporary chat" } as const;
+
+const caretAtEnd = (draft: ChatDraft): EditorSelection => {
+  const end = segmentsLength(draft);
+  return { start: end, end };
+};
+
+/**
+ * Keeps the rich editor's caret with the draft: it follows edits made in the box, is put back after a change made from
+ * outside it (a picked mention), and lands at the end when words are handed to the composer for you to finish.
+ */
+function useComposerEditor(convo: Conversation) {
+  const { draft, setDraft, editorRef, focusPending, clearFocus } = convo;
+  const [selection, setSelection] = useState<EditorSelection>(() => caretAtEnd(draft));
+  const restore = useRef<EditorSelection | null>(null);
+  const placeCaret = (next: EditorSelection) => {
+    editorRef.current?.setSelection(next);
+    editorRef.current?.focus();
+  };
+
+  // The editor reads the new draft in its own effects, which run before these.
+  useEffect(() => {
+    const next = restore.current;
+    if (!next) return;
+    restore.current = null;
+    placeCaret(next);
+  }, [draft]);
+  useEffect(() => {
+    if (!focusPending) return;
+    const end = caretAtEnd(draft);
+    setSelection(end);
+    placeCaret(end);
+    clearFocus();
+  }, [focusPending, draft]);
+
+  return {
+    selection,
+    setSelection,
+    change(next: ChatDraft, caret: EditorSelection, focus = false) {
+      setDraft(next);
+      setSelection(caret);
+      if (focus) restore.current = caret;
+    },
+  };
+}
+
+/**
+ * DS `InlineEditor` leaves a deleted token's empty host behind when the words around it already match, and that host
+ * still counts as a character for the caret. Remove any host the draft no longer holds, after the editor has drawn.
+ */
+function useTokenHostSweep(frame: RefObject<HTMLElement | null>, draft: ChatDraft) {
+  useLayoutEffect(() => {
+    const held = new Set(draft.flatMap((segment) => (segment.type === "token" ? [segment.key] : [])));
+    for (const host of frame.current?.querySelectorAll("[data-token-key]") ?? []) {
+      if (!held.has(host.getAttribute("data-token-key") ?? "")) host.remove();
+    }
+  }, [frame, draft]);
+}
+
+/**
+ * The browser parks a `<br>` of its own at the end of the box, for instance when a mention becomes the last thing in it,
+ * and DS `InlineEditor` would read that as a typed new line. Typed new lines never arrive this way, so mark it as layout
+ * before the editor reads the box.
+ */
+function markPlaceholderBreak(event: FormEvent<HTMLDivElement>) {
+  const nodes = event.target instanceof Element ? Array.from(event.target.childNodes) : [];
+  const last = nodes.findLast((node) => node.textContent !== "" || node.nodeName === "BR" || node instanceof HTMLSpanElement);
+  if (last instanceof HTMLBRElement) last.setAttribute("data-editor-br", "true");
+}
+
+/** The mode that is on, beside the composer's controls: Temporary or Plan, each one press from off. */
+function ComposerMode({ convo }: { convo: Conversation }) {
+  const { temporary, setTemporary } = useShell();
+  if (temporary) {
+    return (
+      <ModeChip
+        label="Leave temporary chat"
+        onRemove={() => {
+          setTemporary(false);
+        }}
+      >
+        Temporary
+      </ModeChip>
+    );
+  }
+  if (!convo.plan) return null;
+  return (
+    <ModeChip
+      label="Turn off Plan"
+      onRemove={() => {
+        convo.setPlan(false);
+      }}
+    >
+      Plan
+    </ModeChip>
+  );
+}
+
+function placeholderFor(mode: keyof typeof PLACEHOLDER, locked: boolean, tall: boolean): string {
+  if (mode !== "chat") return PLACEHOLDER[mode];
+  if (locked) return "What’s distracting you?";
+  return tall ? NEW_CHAT_PLACEHOLDER : PLACEHOLDER.chat;
+}
+
+/** The rich composer: words with their `/skill` and `@` mentions where you typed them. */
+function ChatComposer({ convo, locked, menuPlacement, tall }: Required<ConversationFooterProps>) {
+  const { temporary, temporaryChat } = useShell();
+  const { draft, editorRef, compose } = convo;
+  const { selection, setSelection, change } = useComposerEditor(convo);
+  const mentions = useComposerMentions({ draft, selection, editorRef, onDraftChange: change, disabled: temporary });
+  const mode = temporary ? "temporary" : convo.plan ? "plan" : "chat";
+  const busy = temporary ? temporaryChat.state.running : convo.activeTurn.running;
+  const frame = useRef<HTMLDivElement>(null);
+  useTokenHostSweep(frame, draft);
+
+  return (
+    <div ref={frame} onInputCapture={markPlaceholderBreak} className="px-4 pt-2 pb-4.5">
+      <Composer<ComposerToken>
+        rich
+        label={COMPOSER_LABEL[mode]}
+        placeholder={placeholderFor(mode, locked, tall)}
+        segments={draft}
+        onSegmentsChange={change}
+        onSelectionChange={setSelection}
+        editorRef={editorRef}
+        onEditorKeyDown={mentions.onEditorKeyDown}
+        renderToken={(token) => {
+          const artifactKind = token.kind === "ref" ? mentions.artifactKinds.get(token.ref.id) : undefined;
+          return <InlineEntityToken token={token} variant="editor" {...(artifactKind ? { artifactKind } : {})} />;
+        }}
+        {...(mentions.listboxId ? { controlsId: mentions.listboxId } : {})}
+        {...(mentions.activeOptionId ? { activeDescendant: mentions.activeOptionId } : {})}
+        menu={mentions.menuElement}
+        menuPlacement={menuPlacement}
+        tall={tall}
+        above={<ComposerContext compose={compose} temporary={temporary} />}
+        controls={
+          <>
+            <PlusMenu compose={compose} mentions={mentions} editor={editorRef} busy={busy} temporary={temporary} plan={convo.plan} onPlan={convo.setPlan} />
+            {temporary ? null : <ModelPicker />}
+          </>
+        }
+        trailing={<ComposerMode convo={convo} />}
+        running={busy}
+        disabled={busy}
+        onSend={() => {
+          convo.sendComposed(draft);
+        }}
+      />
+    </div>
+  );
+}
+
+export interface ConversationFooterProps {
+  readonly convo: Conversation;
+  readonly locked: boolean;
+  /** Where the `/` and `@` menu opens: above the docked composer, below the centred New Chat one. */
+  readonly menuPlacement?: ComposerMenuPlacement;
+  /** The taller field of the centred New Chat composer. */
+  readonly tall?: boolean;
+}
 
 /**
  * The composer: one white box with the words on top and, under them, the + menu (file, @, /, Plan), the model Liber
  * answers with, a removable chip for each mode that is on, and the send key at the end.
  */
-export function ConversationFooter({ convo, locked }: { convo: Conversation; locked: boolean }) {
-  const { temporary, setTemporary, temporaryChat } = useShell();
-  const [draft, setDraft] = useState("");
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const mentions = useComposerMentions(draft, setDraft);
-  const mode = temporary ? "temporary" : convo.plan ? "plan" : "chat";
+export function ConversationFooter({ convo, locked, menuPlacement = "top", tall = false }: ConversationFooterProps) {
+  const { temporary } = useShell();
   if (convo.picking && !temporary) {
     return (
       <SelectionBar
@@ -524,58 +834,8 @@ export function ConversationFooter({ convo, locked }: { convo: Conversation; loc
       />
     );
   }
-  const busy = temporary ? temporaryChat.state.running : convo.activeTurn.running;
-  const submit = (text: string) => {
-    const selection = mentions.takeSelection();
-    convo.sendComposed(text, selection);
-  };
-
-  return (
-    <div className="px-4 pt-2 pb-4.5">
-      <Composer
-        label={COMPOSER_LABEL[mode]}
-        placeholder={locked && mode === "chat" ? "What’s distracting you?" : PLACEHOLDER[mode]}
-        value={draft}
-        onValueChange={setDraft}
-        textareaRef={textareaRef}
-        onTextareaKeyDown={mentions.onTextareaKeyDown}
-        {...(mentions.activeOptionId ? { activeDescendant: mentions.activeOptionId } : {})}
-        menu={mentions.menuElement}
-        tokens={mentions.tokenElements}
-        above={<ComposerContext compose={convo.compose} temporary={temporary} />}
-        controls={
-          <>
-            <PlusMenu compose={convo.compose} mentions={mentions} textarea={textareaRef} busy={busy} temporary={temporary} plan={convo.plan} onPlan={convo.setPlan} />
-            {temporary ? null : <ModelPicker />}
-          </>
-        }
-        trailing={
-          temporary ? (
-            <ModeChip
-              label="Leave temporary chat"
-              onRemove={() => {
-                setTemporary(false);
-              }}
-            >
-              Temporary
-            </ModeChip>
-          ) : convo.plan ? (
-            <ModeChip
-              label="Turn off Plan"
-              onRemove={() => {
-                convo.setPlan(false);
-              }}
-            >
-              Plan
-            </ModeChip>
-          ) : null
-        }
-        running={busy}
-        disabled={busy}
-        onSend={submit}
-      />
-    </div>
-  );
+  // Keyed by conversation, so a caret or an open menu never carries over to another chat's draft.
+  return <ChatComposer key={convo.key} convo={convo} locked={locked} menuPlacement={menuPlacement} tall={tall} />;
 }
 
 /** What the open conversation is called, and the Space it belongs to. */
