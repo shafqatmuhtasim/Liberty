@@ -1,8 +1,10 @@
 import { browserDevice } from "@liberty/client";
-import { classifyDelegation, type StreamRef } from "@liberty/domain";
+import { classifyDelegation, type LedgerId, type SkillDraftPayload, type StreamRef } from "@liberty/domain";
+import type { ReactNode } from "react";
 import { useShell } from "../shell/context";
 import type { OperatorPage } from "../shell/operator-pages";
 import type { DelegationRequest, OperatorCounts } from "../shell/operator-slots";
+import type { OperatorSplitTarget } from "../shell/split-model";
 import { LibraryPanel } from "./artifacts";
 import { DecisionsPanel } from "./decisions";
 import { ActivityPanel, JobFeed, submitJob } from "./jobs";
@@ -33,6 +35,41 @@ export function OperatorPanel({ page, stream }: { page: OperatorPage; stream: St
 }
 
 export const OperatorFeed = JobFeed;
+
+/** Operator-side Split View renderer (replaced with live artifact/job/skill views in Wave 2). */
+export function OperatorSplitContent(_props: { readonly target: OperatorSplitTarget; readonly stream: StreamRef }) {
+  return null;
+}
+
+/** Inline permission decision feed for unrendered active decisions (implemented in Wave 2). */
+export function OperatorDecisionFeed(_props: { readonly stream: StreamRef; readonly renderedIds: ReadonlySet<string> }) {
+  return null;
+}
+
+/** Inline permission card bound to a persisted external decision id (implemented in Wave 2). */
+export function OperatorDecisionPart(_props: { readonly id: string }) {
+  return null;
+}
+
+/** Inline skill creation card bound to a Liber skill_draft reply part (implemented in Wave 2). */
+export function OperatorSkillDraftPart(_props: { readonly draft: SkillDraftPayload; readonly stream: StreamRef }) {
+  return null;
+}
+
+/** Compact job status/artifact receipt attached to the triggering user message (implemented in Wave 2). */
+export function OperatorJobReceipt(_props: { readonly messageId: LedgerId; readonly stream: StreamRef }) {
+  return null;
+}
+
+/** Registers a locally initiated job id for session-only Split View auto-open (implemented in Wave 2). */
+export function registerAutoOpenJob(_jobId: string, _streamKey: string, _clientMessageId?: string): void {
+  return undefined;
+}
+
+/** Session-scoped operator runtime bridge mounted inside ShellProvider and SplitProvider. */
+export function OperatorRuntime({ children }: { readonly children: ReactNode }) {
+  return <>{children}</>;
+}
 
 const NO_COUNTS: OperatorCounts = {};
 

@@ -5,7 +5,19 @@ import type { CSSProperties } from "react";
 import { InboxRoom } from "./inbox/inbox-room";
 import { LearnRoom } from "./learn/learn-room";
 import { LockdownRoom } from "./lockdown/lockdown-room";
-import { OperatorFeed, OperatorPanel, submitDelegation, useOperatorCounts } from "./liber/operator-panel";
+import {
+  OperatorDecisionFeed,
+  OperatorDecisionPart,
+  OperatorFeed,
+  OperatorJobReceipt,
+  OperatorPanel,
+  OperatorRuntime,
+  OperatorSkillDraftPart,
+  OperatorSplitContent,
+  registerAutoOpenJob,
+  submitDelegation,
+  useOperatorCounts,
+} from "./liber/operator-panel";
 import { warmScenery } from "./scenery/images";
 import { SettingsRoom } from "./settings/settings-room";
 import { LiberCompanion } from "./shell/companion";
@@ -19,6 +31,7 @@ import { Empty, RoomBody } from "./shell/parts";
 import { PhoneDock } from "./shell/phone-dock";
 import { useLiberPresence } from "./shell/presence";
 import { Sidebar } from "./shell/sidebar";
+import { SplitProvider } from "./shell/split-context";
 import { Spotlight } from "./shell/spotlight";
 import { SpacesRoom } from "./spaces/spaces-room";
 import { TodayRoom } from "./today/today-room";
@@ -131,7 +144,19 @@ export interface LibertyAppProps {
 const NO_MODULES: ModuleBlockRegistry = {};
 
 /** The operator surface, plugged into the shell here because the shell may not import it. */
-const OPERATOR: OperatorSlots = { Panel: OperatorPanel, Feed: OperatorFeed, useCounts: useOperatorCounts, submitDelegation };
+const OPERATOR: OperatorSlots = {
+  Panel: OperatorPanel,
+  Feed: OperatorFeed,
+  useCounts: useOperatorCounts,
+  submitDelegation,
+  SplitContent: OperatorSplitContent,
+  DecisionFeed: OperatorDecisionFeed,
+  DecisionPart: OperatorDecisionPart,
+  SkillDraftPart: OperatorSkillDraftPart,
+  JobReceipt: OperatorJobReceipt,
+  registerAutoOpenJob,
+  Runtime: OperatorRuntime,
+};
 
 /**
  * Liberty, live: the sidebar, the five rooms and Settings edge to edge, and Liber one shortcut away. Every list reads the client's replica and every
@@ -141,14 +166,18 @@ const OPERATOR: OperatorSlots = { Panel: OperatorPanel, Feed: OperatorFeed, useC
 export function LibertyApp({ modules = NO_MODULES }: LibertyAppProps = {}) {
   return (
     <ShellProvider>
-      <ModuleRegistryProvider modules={modules}>
-        <OperatorSlotsProvider value={OPERATOR}>
-          <TooltipProvider>
-            <Screen />
-            <Toaster />
-          </TooltipProvider>
-        </OperatorSlotsProvider>
-      </ModuleRegistryProvider>
+      <SplitProvider>
+        <ModuleRegistryProvider modules={modules}>
+          <OperatorSlotsProvider value={OPERATOR}>
+            <OPERATOR.Runtime>
+              <TooltipProvider>
+                <Screen />
+                <Toaster />
+              </TooltipProvider>
+            </OPERATOR.Runtime>
+          </OperatorSlotsProvider>
+        </ModuleRegistryProvider>
+      </SplitProvider>
     </ShellProvider>
   );
 }

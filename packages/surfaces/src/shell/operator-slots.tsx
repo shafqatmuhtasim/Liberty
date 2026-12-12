@@ -1,7 +1,8 @@
-import type { StreamRef } from "@liberty/domain";
+import type { LedgerId, SkillDraftPayload, StreamRef } from "@liberty/domain";
 import { createContext, useContext } from "react";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { OperatorPage } from "./operator-pages";
+import type { OperatorSplitTarget } from "./split-model";
 
 /** The live count beside a page's name in the sidebar, such as the jobs running on Activity. */
 export type OperatorCounts = Readonly<Partial<Record<OperatorPage, number>>>;
@@ -12,6 +13,8 @@ export interface DelegationRequest {
   readonly stream: StreamRef;
   /** The id of this send. A retry carries the same one, so a delegation that already went through is not made twice. */
   readonly clientMessageId: string;
+  /** Called with the started job id when a background job is accepted for session-only Split View auto-open. */
+  readonly onJobStarted?: (jobId: string) => void;
 }
 
 /**
@@ -26,6 +29,13 @@ export interface OperatorSlots {
   readonly Feed: ComponentType<{ stream: StreamRef }>;
   /** True when the operator took the message, so it is not also sent to chat. Never called for plans or temporary chats. */
   submitDelegation(request: DelegationRequest): Promise<boolean>;
+  readonly SplitContent: ComponentType<{ readonly target: OperatorSplitTarget; readonly stream: StreamRef }>;
+  readonly DecisionFeed: ComponentType<{ readonly stream: StreamRef; readonly renderedIds: ReadonlySet<string> }>;
+  readonly DecisionPart: ComponentType<{ readonly id: string }>;
+  readonly SkillDraftPart: ComponentType<{ readonly draft: SkillDraftPayload; readonly stream: StreamRef }>;
+  readonly JobReceipt: ComponentType<{ readonly messageId: LedgerId; readonly stream: StreamRef }>;
+  readonly registerAutoOpenJob: (jobId: string, streamKey: string, clientMessageId?: string) => void;
+  readonly Runtime: ComponentType<{ readonly children: ReactNode }>;
 }
 
 const NO_COUNTS: OperatorCounts = {};
@@ -35,6 +45,13 @@ const NONE: OperatorSlots = {
   useCounts: () => NO_COUNTS,
   Feed: () => null,
   submitDelegation: () => Promise.resolve(false),
+  SplitContent: () => null,
+  DecisionFeed: () => null,
+  DecisionPart: () => null,
+  SkillDraftPart: () => null,
+  JobReceipt: () => null,
+  registerAutoOpenJob: () => undefined,
+  Runtime: ({ children }) => <>{children}</>,
 };
 
 const Slots = createContext<OperatorSlots>(NONE);

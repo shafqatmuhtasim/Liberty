@@ -1,0 +1,152 @@
+import type { LedgerId } from "@liberty/domain";
+import { createContext, use, useCallback, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { useOptionalShell } from "./context";
+import type { Shell } from "./context";
+import { EMPTY_SPLIT, activateTab, closeAllTabs, closeTab, openTab } from "./split-model";
+import type { SplitState, SplitTarget } from "./split-model";
+
+export interface RunTraceStep {
+  readonly label: string;
+  readonly status?: "running" | "done" | "error";
+  readonly detail?: string;
+  readonly source?: string;
+}
+
+export interface RunTraceRecord {
+  readonly id: LedgerId;
+  readonly streamKey: string;
+  readonly seconds: number;
+  readonly steps: readonly RunTraceStep[];
+  readonly title?: string;
+}
+
+export interface SplitController extends SplitState {
+  openSplitTab(target: SplitTarget, title: string): void;
+  activateSplitTab(key: string): void;
+  closeSplitTab(key: string): void;
+  closeAllSplitTabs(): void;
+  expandSplitTab(key: string): void;
+  publishRunTrace(record: RunTraceRecord): void;
+  getRunTrace(streamKey: string, id: LedgerId): RunTraceRecord | undefined;
+}
+
+const NOOP_SPLIT: SplitController = {
+  ...EMPTY_SPLIT,
+  openSplitTab: () => undefined,
+  activateSplitTab: () => undefined,
+  closeSplitTab: () => undefined,
+  closeAllSplitTabs: () => undefined,
+  expandSplitTab: () => undefined,
+  publishRunTrace: () => undefined,
+  getRunTrace: () => undefined,
+};
+
+const SplitContext = createContext<SplitController | null>(null);
+
+const traceKey = (streamKey: string, id: LedgerId): string => `${streamKey}:${id}`;
+
+function expandTarget(shell: Shell | null, target: SplitTarget): void {
+  if (!shell) return;
+  switch (target.kind) {
+    case "artifact":
+      shell.openPanelObject("library", "artifact", target.id);
+      return;
+    case "job":
+      shell.openPanelObject("activity", "job", target.id);
+      return;
+    case "space":
+      shell.openSpace(target.id);
+      return;
+    case "track":
+      shell.openTrack(target.id);
+      return;
+    case "skill":
+      shell.openPanel("skills");
+      return;
+    case "run":
+      shell.openThread(target.streamKey, target.id);
+      return;
+  }
+}
+
+/** Room-scoped Split View & Run Trace state controller. */
+export function SplitProvider({ children }: { readonly children: ReactNode }) {
+  const shell = useOptionalShell();
+  const [state, setState] = useState<SplitState>(EMPTY_SPLIT);
+  const [traces, setTraces] = useState<ReadonlyMap<string, RunTraceRecord>>(() => new Map());
+
+  const openSplitTab = useCallback(
+    (target: SplitTarget, title: string) => {
+      setState((prev) => openTab(prev, target, title));
+      if (!shell) return;
+      if (shell.focus.panel !== null) shell.closePanel();
+      if (shell.room !== "liber") shell.expandLiber();
+    },
+    [shell],
+  );
+
+  const activateSplitTab = useCallback((key: string) => {
+    setState((prev) => activateTab(prev, key));
+  }, []);
+
+  const closeSplitTab = useCallback((key: string) => {
+    setState((prev) => closeTab(prev, key));
+  }, []);
+
+  const closeAllSplitTabs = useCallback(() => {
+    setState(closeAllTabs());
+  }, []);
+
+  const expandSplitTab = useCallback(
+    (key: string) => {
+      const tab = state.tabs.find((each) => each.key === key);
+      if (!tab) return;
+      expandTarget(shell, tab.target);
+      setState(closeAllTabs());
+    },
+    [shell, state.tabs],
+  );
+
+  const publishRunTrace = useCallback((record: RunTraceRecord) => {
+    setTraces((prev) => {
+      const next = new Map(prev);
+      next.set(traceKey(record.streamKey, record.id), record);
+      return next;
+    });
+  }, []);
+
+  const getRunTrace = useCallback(
+    (streamKey: string, id: LedgerId): RunTraceRecord | undefined => traces.get(traceKey(streamKey, id)),
+    [traces],
+  );
+
+  const controller = useMemo<SplitController>(
+    () => ({
+      tabs: state.tabs,
+      activeKey: state.activeKey,
+      openSplitTab,
+      activateSplitTab,
+      closeSplitTab,
+      closeAllSplitTabs,
+      expandSplitTab,
+      publishRunTrace,
+      getRunTrace,
+    }),
+    [state.tabs, state.activeKey, openSplitTab, activateSplitTab, closeSplitTab, closeAllSplitTabs, expandSplitTab, publishRunTrace, getRunTrace],
+  );
+
+  return <SplitContext value={controller}>{children}</SplitContext>;
+}
+
+/** Returns the active Split View controller, or throws outside `<SplitProvider>`. */
+export function useSplit(): SplitController {
+  const split = use(SplitContext);
+  if (!split) throw new Error("useSplit() must be used inside <SplitProvider>");
+  return split;
+}
+
+/** Returns the active Split View controller, or a safe no-op fallback outside `<SplitProvider>`. */
+export function useOptionalSplit(): SplitController {
+  return use(SplitContext) ?? NOOP_SPLIT;
+}

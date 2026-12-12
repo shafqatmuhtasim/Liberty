@@ -105,6 +105,13 @@ export function panelLink(panel: OperatorPage, job?: string): string {
   return `/?${params.toString()}`;
 }
 
+/** The URL for an operator page focused on one typed object (such as an artifact in Library or a job in Activity). */
+export function objectLink(panel: OperatorPage, object: ObjectKey, id: string): string {
+  const params = new URLSearchParams({ room: "liber", panel });
+  if (OBJECT_PANEL[object] === panel && uuidOrNull(id) !== null) params.set(object, id.toLowerCase());
+  return `/?${params.toString()}`;
+}
+
 /** The conversation a link names, or null when it names none. */
 export function linkStream(link: Pick<ShellLink, "thread">): StreamRef | null {
   return link.thread === null ? null : { stream: "thread", threadId: link.thread as ThreadId, spaceId: null };

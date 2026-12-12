@@ -1,9 +1,11 @@
-import { useTemporaryChat } from "@liberty/client";
-import type { TemporaryChat, TemporaryState, ViewContext } from "@liberty/client";
+import { useLiberty, useTemporaryChat } from "@liberty/client";
+import type { LibertyStore, TemporaryChat, TemporaryState, ViewContext } from "@liberty/client";
 import type { ItemId, SpaceId, StreamRef } from "@liberty/domain";
 import { streamOfKey } from "@liberty/domain";
+import { toast } from "@liberty/ds";
 import { createContext, use, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import type { ChatDraft, DraftPrefill } from "./chat-draft";
 import { isSceneryId } from "../scenery/images";
 import type { SceneryId } from "../scenery/images";
 import { useLinkListeners } from "./link-listeners";
@@ -85,7 +87,13 @@ export interface Shell {
   /** The operator page open beside the conversation in the Liber room, and the job it was opened on. */
   readonly focus: LiberFocus;
   openPanel(page: OperatorPage, job?: string | null, prompt?: string): void;
+  /** Opens an operator page focused atomically on one typed object (such as an artifact in Library or a job in Activity). */
+  openPanelObject(page: OperatorPage, object: ObjectKey, id: string): void;
   closePanel(): void;
+  /** Creates a new durable thread in the Liber room and queues a rich draft prefill for its composer. */
+  startChatWithDraft(value: ChatDraft, options?: { readonly spaceId?: SpaceId | null; readonly mode?: "chat" | "plan" }): Promise<void>;
+  readonly draftPrefill: DraftPrefill | null;
+  consumeDraftPrefill(id: string): void;
   /** Moves the conversation from the docked column into the Liber room, and back to where you were. */
   expandLiber(): void;
   collapseLiber(): void;
@@ -237,15 +245,75 @@ function writeAddress(open: { readonly focus: LiberFocus; readonly stream: Strea
   }
 }
 
+const CLOSED_TEMPORARY: { readonly chat: TemporaryChat | null; readonly state: TemporaryState } = {
+  chat: null,
+  state: { lines: [], streaming: "", running: false, failed: false, closed: true },
+};
+
+function useOptionalLiberty(): LibertyStore | null {
+  try {
+    return useLiberty();
+  } catch {
+    return null;
+  }
+}
+
 /** What the frame around the rooms remembers: where you are, sidebar/drawer geometry, view context, and scenery. */
 export function ShellProvider({ children }: { children: ReactNode }) {
+  const store = useOptionalLiberty();
+  const [temporary, setTemporary] = useState(false);
+  if (!store || typeof store.openTemporary !== "function") {
+    return (
+      <ShellProviderBody store={store} temporary={temporary} setTemporary={setTemporary} temporaryChat={CLOSED_TEMPORARY}>
+        {children}
+      </ShellProviderBody>
+    );
+  }
+  return (
+    <ShellProviderWithStore store={store} temporary={temporary} setTemporary={setTemporary}>
+      {children}
+    </ShellProviderWithStore>
+  );
+}
+
+function ShellProviderWithStore({
+  store,
+  temporary,
+  setTemporary,
+  children,
+}: {
+  readonly store: LibertyStore;
+  readonly temporary: boolean;
+  readonly setTemporary: (on: boolean) => void;
+  readonly children: ReactNode;
+}) {
+  const temporaryChat = useTemporaryChat(temporary);
+  return (
+    <ShellProviderBody store={store} temporary={temporary} setTemporary={setTemporary} temporaryChat={temporaryChat}>
+      {children}
+    </ShellProviderBody>
+  );
+}
+
+function ShellProviderBody({
+  store,
+  temporary,
+  setTemporary,
+  temporaryChat,
+  children,
+}: {
+  readonly store: LibertyStore | null;
+  readonly temporary: boolean;
+  readonly setTemporary: (on: boolean) => void;
+  readonly temporaryChat: { readonly chat: TemporaryChat | null; readonly state: TemporaryState };
+  readonly children: ReactNode;
+}) {
   const [deepLink] = useState(readDeepLink);
   const [room, setRoom] = useState<ActiveRoom>(deepLink.room ?? "today");
   const [focus, setFocus] = useState<LiberFocus>(deepLink.focus);
   const [returnTo, setReturnTo] = useState<ActiveRoom>("today");
   const [jump, setJump] = useState<Jump | null>(null);
-  const [temporary, setTemporary] = useState(false);
-  const temporaryChat = useTemporaryChat(temporary);
+  const [draftPrefill, setDraftPrefill] = useState<DraftPrefill | null>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("brain");
   const [spaceId, setSpaceId] = useState<SpaceId | null>(null);
   const [trackId, setTrackId] = useState<ItemId<"skill_track"> | null>(null);
@@ -451,8 +519,41 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       setDrawer(false);
       enterRoom("liber");
     },
+    openPanelObject(page, object, id) {
+      setFocus(focusOf({ ...NO_FOCUS, panel: page, [object]: id }));
+      setDrawer(false);
+      enterRoom("liber");
+    },
     closePanel() {
       setFocus(NO_FOCUS);
+    },
+    async startChatWithDraft(value, options) {
+      if (!store || typeof store.createThread !== "function") {
+        toast("Couldn’t start a chat. Try again.");
+        return;
+      }
+      try {
+        const thread = await store.createThread("", options?.spaceId ?? null);
+        setTemporary(false);
+        setStream(thread.stream);
+        setJump(null);
+        setFocus(NO_FOCUS);
+        setDrawer(false);
+        enterRoom("liber");
+        setDraftPrefill({
+          id: globalThis.crypto.randomUUID(),
+          streamKey: thread.key,
+          value,
+          mode: options?.mode ?? "chat",
+          focus: true,
+        });
+      } catch {
+        toast("Couldn’t start a chat. Try again.");
+      }
+    },
+    draftPrefill,
+    consumeDraftPrefill(id) {
+      setDraftPrefill((prev) => (prev && prev.id === id ? null : prev));
     },
     expandLiber() {
       setDrawer(false);
@@ -503,6 +604,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       <PanelFocusContext value={{ focus, focusObject }}>{children}</PanelFocusContext>
     </ShellContext>
   );
+}
+
+export function useOptionalShell(): Shell | null {
+  return use(ShellContext);
 }
 
 export function useShell(): Shell {
