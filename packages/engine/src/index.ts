@@ -14,3 +14,5 @@ export type {
 export { prospectKey } from './decisions';
 export type { JobsService, JobWire } from './jobs';
 export { serializeJobView } from './jobs';
+export type * from './responsibilities';
+export { pipelineTerms, describeRule } from './responsibilities';

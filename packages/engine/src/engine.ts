@@ -47,6 +47,8 @@ import type { JobsService } from './jobs';
 import { createJobs } from './jobs';
 import type { DecisionConfig, DecisionsService } from './decisions';
 import { createDecisions } from './decisions';
+import type { ResponsibilitiesOptions, ResponsibilitiesService } from './responsibilities';
+import { createResponsibilities } from './responsibilities';
 import { skillBrief, skillsPort, wipeSkills } from './skills';
 import { createVfs } from './vfs';
 
@@ -452,6 +454,8 @@ export interface DbConfig {
   readonly jobOutputs?: JobOutputStore;
   /** The owner's configured external accounts. Absent, no external action can be proposed, approved or sent. */
   readonly decisions?: DecisionConfig;
+  /** Clock and activity hooks for responsibilities and reminders. Tests inject a clock here. */
+  readonly responsibilities?: ResponsibilitiesOptions;
 }
 export interface LibertyEngine extends Engine {
   /** Deterministically re-scores all live mirror_cards using current rules and emits card deltas for changed rows. */
@@ -467,6 +471,8 @@ export interface LibertyEngine extends Engine {
   readonly artifacts: ArtifactsService;
   /** Owner-bound decisions for external actions: propose, approve, grants, and the checked delivery worker's port. */
   readonly decisions: DecisionsService;
+  /** Standing responsibilities, reminders, pipeline review and notifications: per-device owner port and the server worker. */
+  readonly responsibilities: ResponsibilitiesService;
   close(): Promise<void>;
 }
 
@@ -519,6 +525,7 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
     jobs: createJobs(store, assertAuth, db.jobOutputs),
     artifacts: createArtifacts(store, assertAuth),
     decisions: createDecisions(store, assertAuth, db.decisions ?? { accounts: () => [] }),
+    responsibilities: createResponsibilities(store, assertAuth, db.responsibilities),
     device: (auth) => {
       assertAuth(auth);
       return devicePort(store, auth);
