@@ -1,7 +1,7 @@
 import { browserDevice } from "@liberty/client";
 import type { StreamRef } from "@liberty/domain";
 import { failureMessage } from "./model";
-import type { Skill, SkillBundle, SkillDraft, SkillSelection, Suggestion, SuggestionReport } from "./model";
+import type { Skill, SkillBundle, SkillCatalogId, SkillDraft, SkillSelection, Suggestion, SuggestionReport } from "./model";
 
 export class SkillsApiError extends Error {
   constructor(
@@ -34,7 +34,8 @@ export function skillsApi(fetcher: Fetch = (...args) => fetch(...args)) {
   const id = (skill: string) => `${base}/${encodeURIComponent(skill)}`;
   return {
     list: () => call<{ skills: readonly Skill[]; autoMemory: boolean }>(fetcher, base, "GET"),
-    create: (skill: SkillDraft, sources: readonly string[] = []) => call<{ skill: Skill }>(fetcher, base, "POST", { skill, sources }),
+    create: (skill: SkillDraft, sources: readonly string[] = [], catalogId?: SkillCatalogId) =>
+      call<{ skill: Skill }>(fetcher, base, "POST", catalogId === undefined ? { skill, sources } : { skill, sources, catalogId }),
     update: (skill: string, draft: SkillDraft, revision: number) => call<{ skill: Skill }>(fetcher, id(skill), "PUT", { skill: draft, revision }),
     setEnabled: (skill: string, enabled: boolean) => call<{ skill: Skill }>(fetcher, `${id(skill)}/enabled`, "POST", { enabled }),
     remove: (skill: string) => call<{ ok: true }>(fetcher, `${id(skill)}/delete`, "POST", {}),

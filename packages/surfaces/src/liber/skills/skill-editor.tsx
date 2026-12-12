@@ -100,50 +100,51 @@ export interface SkillEditorProps {
   readonly busy: boolean;
   /** Why this form was opened, such as the suggestion it came from. */
   readonly lead?: string;
+  /** Render the form without an outer Card wrapper (for nested panes or cards). */
+  readonly bare?: boolean;
   readonly onSave: (draft: SkillDraft) => void;
   readonly onCancel: () => void;
 }
 
 /** One skill's writing, scope, templates and examples. Save waits for the same limits the server enforces. */
-export function SkillEditor({ initial, existing, busy, lead, onSave, onCancel }: SkillEditorProps) {
+export function SkillEditor({ initial, existing, busy, lead, bare = false, onSave, onCancel }: SkillEditorProps) {
   const [draft, setDraft] = useState<SkillDraft>(initial);
   const set = (patch: Partial<SkillDraft>) => { setDraft((d) => ({ ...d, ...patch })); };
   const problems = problemsOf(draft);
-  return (
-    <Card asChild>
-      <form
-        className="flex flex-col gap-4"
-        aria-label={existing ? `Edit ${existing.title}` : "New skill"}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (problems.length === 0 && !busy) onSave(draft);
-        }}
-      >
-        {lead ? <p className="text-body-sm text-ink-2">{lead}</p> : null}
-        <Segmented label="Kind" options={KINDS} value={draft.kind} onValueChange={(kind) => { set({ kind: kind as SkillKind }); }} />
-        <Field label="Title" placeholder="Outreach length" maxLength={LIMITS.title + 20} value={draft.title} onChange={(e) => { set({ title: e.target.value }); }} />
-        <Field label="Summary" placeholder="One line on what it does" value={draft.summary} onChange={(e) => { set({ summary: e.target.value }); }} />
-        <Textarea
-          label="Instructions"
-          hint={`${String(draft.instructions.length)} / ${String(LIMITS.instructions)}. Plain text only: a skill cannot grant a tool, a connector, a permission or a schedule.`}
-          rows={5}
-          autoGrow
-          value={draft.instructions}
-          onChange={(e) => { set({ instructions: e.target.value }); }}
-        />
-        <ScopeEditor scope={draft.scope} onChange={(scope) => { set({ scope }); }} />
-        <TemplateRows templates={draft.templates} onChange={(templates) => { set({ templates }); }} />
-        <ExampleRows examples={draft.examples} onChange={(examples) => { set({ examples }); }} />
-        {problems.length > 0 ? (
-          <ul className="list-disc ps-5 text-label text-attention-text" aria-live="polite">
-            {problems.map((p) => <li key={p}>{p}</li>)}
-          </ul>
-        ) : null}
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" disabled={problems.length > 0 || busy} loading={busy}>{existing ? "Save changes" : "Create skill"}</Button>
-          <Button onClick={onCancel}>Cancel</Button>
-        </div>
-      </form>
-    </Card>
+  const form = (
+    <form
+      className="flex flex-col gap-4"
+      aria-label={existing ? `Edit ${existing.title}` : "New skill"}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (problems.length === 0 && !busy) onSave(draft);
+      }}
+    >
+      {lead ? <p className="text-body-sm text-ink-2">{lead}</p> : null}
+      <Segmented label="Kind" options={KINDS} value={draft.kind} onValueChange={(kind) => { set({ kind: kind as SkillKind }); }} />
+      <Field label="Title" placeholder="Outreach length" maxLength={LIMITS.title + 20} value={draft.title} onChange={(e) => { set({ title: e.target.value }); }} />
+      <Field label="Summary" placeholder="One line on what it does" value={draft.summary} onChange={(e) => { set({ summary: e.target.value }); }} />
+      <Textarea
+        label="Instructions"
+        hint={`${String(draft.instructions.length)} / ${String(LIMITS.instructions)}. Plain text only: a skill cannot grant a tool, a connector, a permission or a schedule.`}
+        rows={5}
+        autoGrow
+        value={draft.instructions}
+        onChange={(e) => { set({ instructions: e.target.value }); }}
+      />
+      <ScopeEditor scope={draft.scope} onChange={(scope) => { set({ scope }); }} />
+      <TemplateRows templates={draft.templates} onChange={(templates) => { set({ templates }); }} />
+      <ExampleRows examples={draft.examples} onChange={(examples) => { set({ examples }); }} />
+      {problems.length > 0 ? (
+        <ul className="list-disc ps-5 text-label text-attention-text" aria-live="polite">
+          {problems.map((p) => <li key={p}>{p}</li>)}
+        </ul>
+      ) : null}
+      <div className="flex gap-2">
+        <Button type="submit" variant="primary" disabled={problems.length > 0 || busy} loading={busy}>{existing ? "Save changes" : "Create skill"}</Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </div>
+    </form>
   );
+  return bare ? form : <Card asChild>{form}</Card>;
 }

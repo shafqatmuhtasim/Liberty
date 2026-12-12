@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { skillsApi, SkillsApiError } from "./api";
 import type { SkillsApi } from "./api";
 import { parseBundleText } from "./model";
-import type { Skill, SkillDraft, SkillSelection, SuggestionReport } from "./model";
+import type { Skill, SkillBundle, SkillCatalogId, SkillDraft, SkillSelection, SuggestionReport } from "./model";
 
 export interface SkillsState {
   readonly loading: boolean;
@@ -27,21 +27,25 @@ const replaceIn = (skills: readonly Skill[], next: Skill): Skill[] => (skills.so
 
 export interface SkillsActions {
   readonly reload: () => Promise<void>;
-  readonly save: (draft: SkillDraft, existing: Skill | null, sources?: readonly string[], suggestion?: string) => Promise<boolean>;
+  readonly save: (draft: SkillDraft, existing: Skill | null, sources?: readonly string[], suggestion?: string, catalogId?: SkillCatalogId) => Promise<boolean>;
+  readonly saveSkill: (draft: SkillDraft, existing: Skill | null, sources?: readonly string[], suggestion?: string, catalogId?: SkillCatalogId) => Promise<Skill | null>;
+  readonly installCatalog: (draft: SkillDraft, catalogId: SkillCatalogId) => Promise<Skill | null>;
   readonly setEnabled: (skill: Skill, enabled: boolean) => Promise<void>;
-  readonly remove: (skill: Skill) => Promise<void>;
-  readonly review: (skill: Skill, choice: "keep" | "delete") => Promise<void>;
+  readonly remove: (skill: Skill) => Promise<boolean>;
+  readonly review: (skill: Skill, choice: "keep" | "delete") => Promise<Skill | null>;
   readonly exportBundle: (skill: Skill) => Promise<string | null>;
+  readonly importBundle: (bundle: SkillBundle) => Promise<Skill | null>;
   readonly importText: (text: string) => Promise<boolean>;
-  readonly preview: (text: string) => Promise<void>;
+  readonly preview: (text: string, targetStream?: StreamRef) => Promise<void>;
   readonly answer: (suggestion: string, answer: "accept" | "decline") => Promise<boolean>;
   readonly pause: (days: number | null) => Promise<void>;
   readonly resume: () => Promise<void>;
   readonly clearConflict: () => void;
+  readonly setError: (message: string | null) => void;
 }
 
 /** Everything the skills screen reads and does. One request at a time, so a double tap cannot write twice. */
-export function useSkills(stream: StreamRef, override?: SkillsApi): readonly [SkillsState, SkillsActions] {
+export function useSkills(stream: StreamRef, override?: SkillsApi, skipFetch = false): readonly [SkillsState, SkillsActions] {
   const api = useMemo(() => override ?? skillsApi(), [override]);
   const [state, setState] = useState<SkillsState>(INITIAL);
   const streamRef = useRef(stream);
@@ -74,26 +78,54 @@ export function useSkills(stream: StreamRef, override?: SkillsApi): readonly [Sk
   }, [api, patch, run, streamKey]);
 
   useEffect(() => {
+    if (skipFetch) return;
     void reload();
-  }, [reload, streamKey]);
+  }, [reload, skipFetch, streamKey]);
 
   const actions = useMemo<SkillsActions>(() => {
     const refreshReport = async () => (await api.suggestions()).report;
     const put = (skill: Skill, notice: string) => setState((s) => ({ ...s, skills: replaceIn(s.skills, skill), notice }));
+
+    const saveSkill: SkillsActions["saveSkill"] = async (draft, existing, sources = [], suggestion, catalogId) => {
+      const saved = await run(async () => {
+        const out = existing ? await api.update(existing.id, draft, existing.revision) : await api.create(draft, sources, catalogId);
+        if (suggestion) await api.answer(suggestion, "accept");
+        return { skill: out.skill, report: suggestion ? await refreshReport() : null };
+      });
+      if (saved) {
+        put(saved.skill, existing ? "Saved" : "Created");
+        if (saved.report) patch({ report: saved.report });
+      }
+      return saved ? saved.skill : null;
+    };
+
+    const importBundle: SkillsActions["importBundle"] = async (bundle) => {
+      const out = await run(() => api.importBundle(bundle));
+      if (out) put(out.skill, "Imported and switched off. Read it, then turn it on.");
+      return out ? out.skill : null;
+    };
+
     return {
       reload,
       clearConflict: () => patch({ conflict: null, error: null }),
-      save: async (draft, existing, sources = [], suggestion) => {
-        const saved = await run(async () => {
-          const out = existing ? await api.update(existing.id, draft, existing.revision) : await api.create(draft, sources);
-          if (suggestion) await api.answer(suggestion, "accept");
-          return { skill: out.skill, report: suggestion ? await refreshReport() : null };
-        });
-        if (saved) {
-          put(saved.skill, existing ? "Saved" : "Created");
-          if (saved.report) patch({ report: saved.report });
+      setError: (error) => patch({ error, notice: null }),
+      saveSkill,
+      save: async (draft, existing, sources = [], suggestion, catalogId) => (await saveSkill(draft, existing, sources, suggestion, catalogId)) !== null,
+      installCatalog: async (draft, catalogId) => {
+        patch({ busy: true, error: null, notice: null, conflict: null });
+        try {
+          const out = await api.create(draft, [], catalogId);
+          setState((s) => ({ ...s, busy: false, skills: replaceIn(s.skills, out.skill), notice: "Added to Yours" }));
+          return out.skill;
+        } catch (error) {
+          if (error instanceof SkillsApiError && error.status === 409 && error.current) {
+            const existing = error.current;
+            setState((s) => ({ ...s, busy: false, skills: replaceIn(s.skills, existing), notice: "Already in Yours. Loaded the latest version." }));
+            return existing;
+          }
+          patch({ busy: false, error: messageOf(error), conflict: error instanceof SkillsApiError ? error.current : null });
+          return null;
         }
-        return saved !== null;
       },
       setEnabled: async (skill, enabled) => {
         const out = await run(() => api.setEnabled(skill.id, enabled));
@@ -101,18 +133,25 @@ export function useSkills(stream: StreamRef, override?: SkillsApi): readonly [Sk
       },
       remove: async (skill) => {
         const out = await run(() => api.remove(skill.id));
-        if (out) setState((s) => ({ ...s, skills: s.skills.filter((x) => x.id !== skill.id), notice: "Deleted" }));
+        if (!out) return false;
+        setState((s) => ({ ...s, skills: s.skills.filter((x) => x.id !== skill.id), notice: "Deleted" }));
+        return true;
       },
       review: async (skill, choice) => {
         const out = await run(() => api.review(skill.id, choice));
-        if (!out) return;
-        if (out.skill) put(out.skill, "Kept");
-        else setState((s) => ({ ...s, skills: s.skills.filter((x) => x.id !== skill.id), notice: "Deleted" }));
+        if (!out) return null;
+        if (out.skill) {
+          put(out.skill, "Kept");
+          return out.skill;
+        }
+        setState((s) => ({ ...s, skills: s.skills.filter((x) => x.id !== skill.id), notice: "Deleted" }));
+        return null;
       },
       exportBundle: async (skill) => {
         const out = await run(() => api.exportBundle(skill.id));
         return out ? JSON.stringify(out.bundle, null, 2) : null;
       },
+      importBundle,
       importText: async (text) => {
         const parsed = parseBundleText(text);
         if (!parsed.ok) {
@@ -123,8 +162,8 @@ export function useSkills(stream: StreamRef, override?: SkillsApi): readonly [Sk
         if (out) put(out.skill, "Imported and switched off. Read it, then turn it on.");
         return out !== null;
       },
-      preview: async (text) => {
-        await run(() => api.preview(streamRef.current, text), (out) => ({ selection: out.selection }));
+      preview: async (text, targetStream) => {
+        await run(() => api.preview(targetStream ?? streamRef.current, text), (out) => ({ selection: out.selection }));
       },
       answer: async (suggestion, answer) => {
         const updated = await run(async () => {

@@ -1,9 +1,21 @@
-import type { StreamRef } from "@liberty/domain";
+import type { SkillDraftPayload, StreamRef } from "@liberty/domain";
+import { textDraft, tokenKey } from "../../shell/chat-draft";
+import type { ChatDraft } from "../../shell/chat-draft";
 
 /**
  * The wire shapes of `/api/v1/skills`, as the server sends them. A skill is text that joins a chat's context:
  * nothing here names a tool, a connector, a grant or a schedule, so nothing on this screen can widen access.
  */
+export const SKILL_CATALOG_IDS = [
+  "weekly-review",
+  "teach-me",
+  "cold-outreach",
+  "release-checklist",
+  "redstone-helper",
+  "meeting-prep",
+] as const;
+export type SkillCatalogId = (typeof SKILL_CATALOG_IDS)[number];
+
 export type SkillKind = "workflow" | "correction";
 export type StreamKind = StreamRef["stream"];
 
@@ -36,6 +48,7 @@ export interface SkillDraft {
 
 export interface Skill extends SkillDraft {
   readonly id: string;
+  readonly catalogId?: SkillCatalogId | null;
   readonly enabled: boolean;
   readonly origin: "owner" | "imported" | "suggestion";
   readonly revision: number;
@@ -133,6 +146,43 @@ export const draftOf = (skill: SkillDraft): SkillDraft => ({
 /** A suggestion's title and sources become the start of a skill; the owner writes the instructions. */
 export function draftFromSuggestion(suggestion: Suggestion, stream: StreamRef): SkillDraft {
   return { ...emptyDraft(stream), title: suggestion.title.slice(0, LIMITS.title), summary: `Seen ${String(suggestion.count)} times over ${String(suggestion.days)} days.` };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Converts a Liber-authored skill draft payload into a prefilled SkillDraft for explicit owner review. */
+export function draftFromPayload(payload: SkillDraftPayload, stream: StreamRef): SkillDraft {
+  const rawTopics = (payload.topics ?? []).map((t) => t.trim().toLowerCase().slice(0, LIMITS.topic)).filter((t) => t !== "");
+  const topics = [...new Set(rawTopics)].slice(0, LIMITS.topics);
+  const spaceId = typeof payload.spaceId === "string" && UUID.test(payload.spaceId) ? payload.spaceId.toLowerCase() : null;
+  const spaceIds = spaceId ? [spaceId] : [];
+  const scope: SkillScope =
+    spaceIds.length > 0 || topics.length > 0
+      ? { global: false, streams: [], spaceIds, topics }
+      : emptyDraft(stream).scope;
+  return {
+    kind: "workflow",
+    title: payload.title.trim().slice(0, LIMITS.title),
+    summary: payload.summary.trim().slice(0, LIMITS.summary),
+    instructions: payload.instructions.trim().slice(0, LIMITS.instructions),
+    templates: [],
+    examples: [],
+    scope,
+  };
+}
+
+/** Starter draft queued when clicking "Create with Liber". */
+export function createWithLiberDraft(): ChatDraft {
+  return textDraft("Create a skill that ");
+}
+
+/** Inline skill token draft queued when clicking "Use in a chat". */
+export function useSkillInChatDraft(skill: Pick<Skill, "id" | "title">): ChatDraft {
+  return [
+    { type: "text", text: "Use " },
+    { type: "token", key: tokenKey("skill"), token: { kind: "skill", id: skill.id, label: skill.title } },
+    { type: "text", text: " to " },
+  ];
 }
 
 export const parseTopics = (text: string): string[] =>
