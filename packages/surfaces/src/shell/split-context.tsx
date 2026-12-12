@@ -80,7 +80,7 @@ export function SplitProvider({ children }: { readonly children: ReactNode }) {
     (target: SplitTarget, title: string) => {
       setState((prev) => openTab(prev, target, title));
       if (!shell) return;
-      if (shell.focus.panel !== null) shell.closePanel();
+      if (shell.focus.panel !== null && !(shell.focus.panel === "skills" && target.kind === "skill")) shell.closePanel();
       if (shell.room !== "liber") shell.expandLiber();
     },
     [shell],
