@@ -75,6 +75,8 @@ export interface PublicLibertySettings {
       readonly autoSwitch?: boolean;
       readonly reservePercent?: number;
       readonly background?: boolean;
+      /** A model this profile offers for unattended work. Empty means the chat model. */
+      readonly backgroundModel?: string;
     };
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
@@ -86,10 +88,25 @@ export interface PublicLibertySettings {
     readonly agyBin: string | null;
     readonly agyAuthReady: boolean;
     readonly agyModels?: readonly AgyModelOption[];
+    /** Whether optional model work may start, which model it would use, and why not and what to do when it may not. */
+    readonly agyBackground?: AgyBackgroundStatus;
     /** Google accounts signed in to agy on the server, the active one included. */
     readonly agyAccounts?: readonly AgyAccount[];
     readonly activeBackends: readonly string[];
   };
+}
+
+export interface AgyBackgroundStatus {
+  readonly ready: boolean;
+  readonly why: "off" | "provider" | "unread" | "unavailable" | "unlisted" | "reserved" | null;
+  /** The reason and the next step, in the server's words. Empty when ready. */
+  readonly message: string;
+  readonly model: string;
+  readonly label: string;
+  /** Why the chosen background model is not the one in use, when it is not. */
+  readonly note: string | null;
+  /** Share of the quota left, 0 to 1, when it is known. */
+  readonly remaining: number | null;
 }
 
 export interface SettingsUpdatePatch {
@@ -103,6 +120,7 @@ export interface SettingsUpdatePatch {
       readonly autoSwitch?: boolean;
       readonly reservePercent?: number;
       readonly background?: boolean;
+      readonly backgroundModel?: string;
     };
     readonly anthropic?: { readonly model?: string; readonly apiKey?: string };
     readonly gemini?: { readonly model?: string; readonly apiKey?: string };
@@ -351,6 +369,8 @@ async function refreshSettings(): Promise<void> {
 /** Quota left on each agy account, by profile folder. `fresh` skips the server's two-minute cache. */
 export async function fetchAgyUsage(fresh = false): Promise<Readonly<Record<string, readonly AgyQuotaGroup[] | null>>> {
   const res = await jsonRequest<{ readonly usage: Readonly<Record<string, readonly AgyQuotaGroup[] | null>> }>(`/api/v1/agy/usage${fresh ? "?fresh=1" : ""}`);
+  // Reading usage is what lets the server say whether background work may start, so show its answer.
+  void refreshSettings().catch(() => undefined);
   return res.usage;
 }
 

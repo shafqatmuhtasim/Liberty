@@ -2,8 +2,8 @@ import { Button, ExternalIcon, Field, IconButton, PlusIcon, RefreshIcon, Switch,
 import { GoogleLogo } from "../shell/brand-logos";
 import { useCallback, useEffect, useState } from "react";
 import { Tag } from "../shell/parts";
-import { cancelAgyLogin, fetchAgyUsage, finishAgyLogin, removeAgyAccount, requestError, startAgyLogin, switchAgyAccount } from "../shell/settings-api";
-import type { AgyAccount, AgyLoginStart, AgyQuotaGroup, PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
+import { agyModelsOf, cancelAgyLogin, fetchAgyUsage, finishAgyLogin, removeAgyAccount, requestError, startAgyLogin, switchAgyAccount } from "../shell/settings-api";
+import type { AgyAccount, AgyBackgroundStatus, AgyLoginStart, AgyQuotaGroup, PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
 import { SettingRow, SettingsGroup } from "./parts";
 
 type Usage = Readonly<Record<string, readonly AgyQuotaGroup[] | null>>;
@@ -196,6 +196,17 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
   );
 }
 
+/** What background work would do right now: the model it uses, or why it is paused and what to do about it. */
+function BackgroundStatus({ status }: { status: AgyBackgroundStatus | undefined }) {
+  if (!status) return null;
+  if (status.why === "off") return null;
+  if (status.ready) {
+    const left = status.remaining === null ? "" : `, ${percent(status.remaining)} left`;
+    return <span className="mt-1 block text-ink-2">{`Uses Antigravity · ${status.label}${left}.`}</span>;
+  }
+  return <span className="mt-1 block text-attention-text">{status.message}</span>;
+}
+
 /**
  * The Google accounts agy answers with on the server: which one is in use, how much quota each has left, and
  * whether Liber moves to the next one by itself when the one in use runs out.
@@ -205,6 +216,11 @@ export function AgyAccountsGroup({ settings, update }: { settings: PublicLiberty
   const active = settings.ai.agyAcp.geminiDir;
   const autoSwitch = settings.ai.agyAcp.autoSwitch ?? true;
   const signedIn = accounts.filter((account) => account.signedIn).length;
+  const backgroundOn = settings.ai.agyAcp.background ?? true;
+  const backgroundModel = settings.ai.agyAcp.backgroundModel ?? "";
+  const listed = agyModelsOf(settings);
+  // A saved choice the profile no longer lists stays visible, so it can be seen and cleared.
+  const backgroundChoices = backgroundModel && !listed.some((each) => each.id === backgroundModel) ? [...listed, { id: backgroundModel, name: backgroundModel }] : listed;
   const [usage, setUsage] = useState<Usage>({});
   const [loading, setLoading] = useState(true);
 
@@ -250,17 +266,44 @@ export function AgyAccountsGroup({ settings, update }: { settings: PublicLiberty
       <AddAccount onAdded={() => load(true)} />
       <SettingRow
         title="Background reasoning"
-        description="Use Antigravity for background research when quota allows. Scheduled checks and reminders work independently."
+        description={
+          <>
+            Use Antigravity for background research when quota allows. Scheduled checks and reminders work independently.
+            <BackgroundStatus status={settings.environment.agyBackground} />
+          </>
+        }
         control={
           <Switch
             label="Background reasoning"
-            checked={settings.ai.agyAcp.background ?? true}
+            checked={backgroundOn}
             onCheckedChange={(background) => {
               void update({ ai: { agyAcp: { background } } }).catch(() => toast("Couldn’t save. Try again."));
             }}
           />
         }
       />
+      <SettingRow
+        title="Background model"
+        description="Background work can use a smaller model to leave more quota for chat and coding. Only models this account offers are listed."
+        control={
+          <select
+            aria-label="Background model"
+            className="rounded-md border border-line bg-raised px-3 py-2 text-label text-ink disabled:opacity-60"
+            disabled={!backgroundOn}
+            value={backgroundModel}
+            onChange={(event) => {
+              void update({ ai: { agyAcp: { backgroundModel: event.target.value } } }).catch(() => toast("Couldn’t save. Try again."));
+            }}
+          >
+            <option value="">Same as chat</option>
+            {backgroundChoices.map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}
+          </select>
+        }
+      >
+        {backgroundOn && settings.environment.agyBackground?.note ? (
+          <p className="text-label text-pretty text-attention-text">{settings.environment.agyBackground.note}</p>
+        ) : null}
+      </SettingRow>
       <SettingRow
         title="Keep quota for chat and coding"
         description="Pause optional model work at this level or when quota is unknown."
