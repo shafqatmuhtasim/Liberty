@@ -1,5 +1,6 @@
+import { sourcesFromMarkdown } from '@liberty/engine';
 import { criterionLabel, suggestApproach } from './observe';
-import type { Observation } from './observe';
+import type { Observation, PageRecord } from './observe';
 import { prospectSearch } from './request';
 import type { Item, State, Verdict } from './state';
 import { countVerdicts, targetOf, verdictOf } from './state';
@@ -25,7 +26,8 @@ function href(url: string): string | null {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-    return parsed.href.replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/\s/g, '%20');
+    // Quotes and backticks can survive in an address, and the Library refuses a source that carries one.
+    return parsed.href.replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27').replace(/`/g, '%60').replace(/\s/g, '%20');
   } catch {
     return null;
   }
@@ -47,12 +49,17 @@ function observationLine(o: Observation, observedAt: string): string {
   return `  - ${plain(o.claim, 240)}.${evidence} (observed ${when(observedAt)})`;
 }
 
-function pageLine(item: Item): string[] {
+/** The number each read page carries in the saved source list, by its address. */
+type Marks = ReadonlyMap<string, number>;
+
+const pageName = (page: PageRecord): string => page.title || new URL(page.url).hostname;
+
+function pageLine(item: Item, marks: Marks): string[] {
   const page = item.page;
   if (!page) return [`- Page: not read${item.readNote ? ` (${plain(item.readNote, 200)})` : ''}`];
-  const label = page.title ?? new URL(page.url).hostname;
   const note = page.truncated ? '; only the first part of a long page was read' : '';
-  return [`- Page read: ${link(label, page.url)}, HTTP ${String(page.status)}, ${when(page.observedAt)}${note}`];
+  const mark = marks.get(href(page.url) ?? '');
+  return [`- Page read: ${link(pageName(page), page.url)}, HTTP ${String(page.status)}, ${when(page.observedAt)}${note}${mark ? ` [${String(mark)}]` : ''}`];
 }
 
 function listingLine(item: Item): string[] {
@@ -94,17 +101,27 @@ function conclusionLines(verdict: Verdict): string[] {
   return verdict.reasons.length > 0 ? [`- Why: ${verdict.reasons.map((r) => plain(r, 200)).join('; ')}`] : [];
 }
 
-function itemBlock(item: Item, verdict: Verdict, state: State, number: number): string[] {
+function itemBlock(item: Item, verdict: Verdict, state: State, number: number, marks: Marks): string[] {
   const name = item.kind === 'candidate' && item.page ? link(item.name, item.page.url) : plain(item.name, 120);
   const address = item.address ? [`- Address (as listed): ${plain(item.address, 160)}`] : [];
-  return [`### ${String(number)}. ${name}`, ...address, ...listingLine(item), ...pageLine(item), ...observationLines(item), ...judgmentLine(verdict, state), ...crmLine(item), ...conclusionLines(verdict)];
+  return [`### ${String(number)}. ${name}`, ...address, ...listingLine(item), ...pageLine(item, marks), ...observationLines(item), ...judgmentLine(verdict, state), ...crmLine(item), ...conclusionLines(verdict)];
 }
 
-function section(title: string, state: State, status: Verdict['status'][], empty: string): string[] {
-  const rows = state.items.map((item) => ({ item, verdict: verdictOf(item, state.plan) })).filter((row) => status.includes(row.verdict.status));
+const CANDIDATE_SECTIONS: readonly { readonly title: string; readonly status: readonly Verdict['status'][]; readonly empty: string }[] = [
+  { title: 'Qualified', status: ['qualified'], empty: 'None qualified.' },
+  { title: 'Unresolved', status: ['unresolved'], empty: 'None.' },
+  { title: 'Excluded', status: ['excluded', 'not_examined'], empty: 'None.' },
+];
+
+function rowsWith(state: State, status: readonly Verdict['status'][]): { readonly item: Item; readonly verdict: Verdict }[] {
+  return state.items.map((item) => ({ item, verdict: verdictOf(item, state.plan) })).filter((row) => status.includes(row.verdict.status));
+}
+
+function section({ title, status, empty }: (typeof CANDIDATE_SECTIONS)[number], state: State, marks: Marks): string[] {
+  const rows = rowsWith(state, status);
   if (rows.length === 0) return [`## ${title}`, empty, ''];
   const out = [`## ${title}`];
-  rows.forEach((row, index) => out.push(...itemBlock(row.item, row.verdict, state, index + 1), ''));
+  rows.forEach((row, index) => out.push(...itemBlock(row.item, row.verdict, state, index + 1, marks), ''));
   return out;
 }
 
@@ -144,14 +161,14 @@ function summary(state: State): string[] {
   return [...lines, ...discoveryLines(state), ...crmSummary(state)];
 }
 
-function urlSections(state: State): string[] {
+function urlSections(state: State, marks: Marks): string[] {
   const rows = state.items.filter((i) => i.kind === 'url');
   if (rows.length === 0) return [];
   const read = rows.filter((i) => i.read === 'done');
   const unread = rows.filter((i) => i.read !== 'done');
   const out = ['## Pages read'];
   if (read.length === 0) out.push('No supplied page could be read.', '');
-  read.forEach((item, index) => out.push(...itemBlock(item, verdictOf(item, state.plan), state, index + 1), ''));
+  read.forEach((item, index) => out.push(...itemBlock(item, verdictOf(item, state.plan), state, index + 1, marks), ''));
   if (unread.length > 0) {
     out.push('## Pages not read', 'These contribute no evidence to this brief.');
     unread.forEach((item) => out.push(`- ${link(item.url, item.url)}: ${plain(item.readNote ?? 'not read', 200)}`));
@@ -160,13 +177,31 @@ function urlSections(state: State): string[] {
   return out;
 }
 
-function candidateSections(state: State): string[] {
+function candidateSections(state: State, marks: Marks): string[] {
   if (!state.items.some((i) => i.kind === 'candidate')) return [];
-  return [
-    ...section('Qualified', state, ['qualified'], 'None qualified.'),
-    ...section('Unresolved', state, ['unresolved'], 'None.'),
-    ...section('Excluded', state, ['excluded', 'not_examined'], 'None.'),
-  ];
+  return CANDIDATE_SECTIONS.flatMap((each) => section(each, state, marks));
+}
+
+function sourceRow(label: string, url: string, status: string): string[] {
+  const target = href(url);
+  return target ? [`- [${plain(label, 100) || 'link'}](${target}) (${status})`] : [];
+}
+
+/**
+ * The "## Sources" list the Library saves as data: every page this run read, in the order the brief shows them, then
+ * every page it tried and could not read. Listing entries and pages never fetched are not sources.
+ */
+function sourceRows(state: State): string[] {
+  const shown = [...CANDIDATE_SECTIONS.flatMap((each) => rowsWith(state, each.status).map((row) => row.item)), ...state.items.filter((i) => i.kind === 'url')];
+  const read = shown.flatMap((item) => (item.read === 'done' && item.page ? sourceRow(pageName(item.page), item.page.url, `read, ${item.page.observedAt.slice(0, 10)}`) : []));
+  const failed = shown.flatMap((item) => (item.read === 'failed' ? sourceRow(item.name, item.url, 'could not be read') : []));
+  return ['## Sources', ...(read.length + failed.length > 0 ? [...read, ...failed] : ['No sources.'])];
+}
+
+/** Numbered by reading the list back exactly as the Library will, so a mark in the text and a saved source cannot disagree. */
+function marksFor(rows: readonly string[]): Marks {
+  const read = sourcesFromMarkdown(rows.join('\n')).filter((source) => source.status === 'read');
+  return new Map(read.map((source, index) => [source.url, index + 1]));
 }
 
 /** Strips anything a model could use to smuggle links, headings, tags or fresh instructions into the saved brief. */
@@ -217,6 +252,8 @@ function titleOf(state: State): string {
 
 /** The saved brief. Every link is an address the executor read or was given; every claim traces to a dated observation. */
 export function renderReport(state: State): { title: string; body: string } {
+  const sources = sourceRows(state);
+  const marks = marksFor(sources);
   const lines = [
     `# ${titleOf(state)}`,
     '',
@@ -226,10 +263,13 @@ export function renderReport(state: State): { title: string; body: string } {
     ...summary(state),
     '',
     ...noteLines(state),
-    ...candidateSections(state),
-    ...urlSections(state),
+    ...candidateSections(state, marks),
+    ...urlSections(state, marks),
     ...synthesisLines(state),
     ...limitLines(state),
+    '',
+    // Last on purpose: the reader takes the final list, so nothing quoted above can stand in for it.
+    ...sources,
   ];
   return { title: titleOf(state), body: lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n' };
 }
