@@ -47,68 +47,55 @@ Each of these is a rejected change, not a matter of taste.
 
 ## 4. Colour and surfaces
 
-All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `obsidian`, `ember`, `red`) carry no meaning; semantic tokens say what a surface or ink is for; component tokens style one part of one control. Product code uses semantic and component tokens only.
+All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `red`, `obsidian`, `ember`, plus 8 semantic pastel hues) carry no meaning; semantic tokens say what a surface or ink is for; component tokens style one part of one control. Product code uses semantic and component tokens only.
 
-**The surface ladder** (light to recessed):
+**The surface ladder** (warm chrome framing a crisp inset sheet):
 
 | Token | Value | Is |
 | --- | --- | --- |
-| `rail` | `#FAFAFA` (zinc-50) | The sidebar |
-| `canvas` / `surface` / `drawer` | `#FDFDFD` (zinc-25) | The room you work in, and the drawer beside it |
-| `raised` | `#FFFFFF` | A card, a popover, the composer, the current nav row |
-| `sunken` | `#F4F4F5` (zinc-100) | A pale inset: a well, a track, a hovered or selected row |
+| `rail` | Warm chrome (`oklch(0.962 0.003 85)`) | The outer window chrome, expanded sidebar, and collapsed icon rail |
+| `canvas` / `raised` | Pure white (`oklch(1 0 0)`) | The inset rounded room pane, lifted cards, active rail squircle, popovers, composer input |
+| `sunken` | Soft neutral well (`oklch(0.975 0.002 85)`) | Borderless filled inputs, composer outer well, user message bubbles, inset grouped panels |
+| `sunken-active` | Deeper chrome hover/press (`oklch(0.925 0.004 85)`) | Active sidebar row, pressed subtle controls |
 
-**The shell is flush.** The rail and the room meet at one 1px hairline (`shadow-flush`). There is no rounded frame around the room and no gutter of rail showing behind it. The current room in the sidebar is a white row with a hairline ring, not a tint.
+**Inset browser-window frame & single-expanded-nav rule.** Warm chrome fills the window; the active room sits inside a rounded white inset sheet (`rounded-pane`, `shadow-card`, `8px` gutter top/right/bottom on desktop). Multi-pane rooms (`Liber`, `Settings`) automatically fold the outer sidebar to a 56px icon rail while the inset sheet carries its own contextual sidebar, so there are never two full sidebars side by side.
 
-**Ink** is charcoal, never black: `ink` (zinc-900) for primary text, `ink-2` for secondary, `ink-3` for muted text that still passes 4.5:1 on every surface, `ink-4` for decorative strokes only, never text. `line` and `line-2` are the hairlines (7.5% and 12% charcoal). `control-line` outlines a resting control at 3:1.
+**Ink** is charcoal, never black: `ink` (zinc-900) for primary text, `ink-2` for secondary, `ink-3` (`oklch(0.50 0.012 285.9)`) for muted text that passes 4.5:1 on every surface including hover/selected chrome, `ink-4` for decorative strokes only, never text. `line` and `line-2` are quiet hairlines (7.5% and 12% charcoal). `control-line` outlines a resting control at 3:1.
 
-**One accent, earned.** Terracotta (`accent`, terra-700) is a live fill, a meter cell, a mirror dot, the now line. Words in that colour use `accent-text` (terra-900) for contrast. A count, a nav row, a heading or a card never carries the accent.
+**Semantic colour, earned — never grayscale wireframe.**
+- **8 semantic pastel tones** (`blue`, `violet`, `pink`, `teal`, `amber`, `terra`, `emerald`, `red` via `ToneTag`) give instant visual parsing to categories, statuses, connectors, skills, and inline `@`/`/` tokens (soft pastel fill + deep readable hue ink, all passing WCAG AA & APCA).
+- **Jewel identity tiles** (`JewelTile`) mark Spaces, Operator rooms, and file deliverables with crisp 20–28px rounded gradient tiles carrying white filled icons (muted cleanly in Lockdown).
+- **Terracotta** (`accent`, terra-700) remains Liber's primary accent; **emerald** (`positive`, `live`) means live/ready/done; **red** (`danger`) means blocked, urgent count badges, or irreversible confirmation.
 
-**Quiet emerald** (`live`, `positive`) means live or done, and only that. **Deep red** (`danger`) is for the last confirm of something that cannot be undone.
-
-**Lockdown is night, not a theme.** `[data-mode="lockdown"]` on a room re-binds every semantic token: an obsidian ladder (obsidian-900 rail → 850 canvas → 800 raised → 700 sunken), pale obsidian ink, and ember as the one warm light where terracotta was. Components never ask which mode they are in; there are no `dark:` classes.
+**Lockdown is night, not a theme.** `[data-mode="lockdown"]` on a room re-binds every semantic token: an obsidian ladder (obsidian-950 chrome → 850 pane → 800 raised card → 700 sunken well), muted pastel tags, pale obsidian ink, and ember as the sole warm light. Components never ask which mode they are in; there are no `dark:` classes.
 
 ## 5. Materials, elevation, radii
 
-**Hairlines first, lift second.** Separation is a 1px `line` before it is a shadow. Every lift is a crisp 1px ring plus a `0 1px 2px` contact drop: `shadow-raised` for a card, `-lifted` for its hover, `-hairline` for a ring alone. Only overlays (`-floating`: popovers, menus, Spotlight, toasts) add one short drop, `0 4px 12px -4px` at most. Nothing blurs wider. In Lockdown a lift is a pale outline and a tight black drop: no lit top edge and no glow, except the one ember lamp.
-
-**Flat rows first, cards second.** A list is hairline rows on the canvas (`border-t border-line`, the first row bare) that fill `sunken` under the pointer, set in 13px with 12px meta. A card earns its place by holding one instrument: a widget in the chat, a form, a sealed message. One container never holds another box: inside a card, groups are split by a hairline, not nested in a pale inset. A panel with nothing in it says so in one quiet line on the canvas; it is never an empty box. Placeholder slots (numbered "1, 2, 3" boxes waiting to be filled) are never drawn.
+**Tonal layering + subtle elevation rings — no wireframe borders.** Surfaces separate primarily through surface tone (warm chrome → pure white pane → soft sunken well) and a refined 5% hairline ring plus soft contact drop (`shadow-card`: `0 0 0 1px rgb(0 0 0 / 0.05), 0 1px 2px rgb(0 0 0 / 0.05)`) owned strictly inside `@liberty/ds` primitives. Floating overlays (`shadow-floating`) add one clean ambient lift. Surfaces never spam raw `border border-line` boxes; groups sit inside `Card` or soft `sunken` wells with quiet internal hairline dividers (`divide-y divide-line`).
 
 **Materials are where touch lives.** Texture exists only inside a material, never as a page overlay.
 
-- `material-charcoal`: the bevelled primary pill. Near-black top-to-bottom gradient, a light top edge, a crisp press squeeze.
-- `material-well`: a recessed cup for a meter, a segmented track, a clock. Inner shadow from above, a white lip below.
-- `material-tile`: a soft raised tile for a monogram or a key.
-- Hardware: the dot-matrix display (terracotta-lit cells in a well), the slide switch (a knurled knob in a black slot on a machined plate, with an ember lamp), the meter's dot-screen cells and needle.
+- `material-charcoal`: the crisp primary control. Near-black fill, subtle top edge, crisp press squeeze (`scale(0.97)`).
+- `material-well`: a recessed cup for a meter, a segmented track, a clock.
+- Hardware: the dot-matrix display, the slide switch (knurled knob in a machined slot with ember lamp), the meter's dot-screen cells and needle.
 
-**Concentric radii.** Outer radius = inner radius + the padding between them.
-
-| px | Token | Is |
-| --- | --- | --- |
-| 6 | `rounded-2xs` | A control: a nav row, a menu item, a key cap, a square icon button, the send key |
-| 8 | `rounded-xs` | A container: a card, a widget, a field, a message bubble, a tile |
-| 12 | `rounded-sm` | The composer, a popover, Spotlight, a block-width follow-up row |
-| 14 | `rounded-md` | A well or an inset |
-| 16–28 | `rounded-lg` … `rounded-3xl` | The phone dock and bottom sheets, the Today scenery, and nothing else |
-
-Buttons, pills, checks, badges and thumbs are fully round.
+**Rhea radii & density.** Controls use crisp rounded rectangles (`10px` radius, `32px` compact default height) rather than all-pills; concentric radii pair outer and inner containers cleanly (`pane 12px`, `card 14px`, `control 10px`, `row 8px`, `tag 6px`, `menu 14px`, `composer 18px`).
 
 ## 6. Motion
 
-Animate `transform` and `opacity` (plus `clip-path` and `filter` where a component says so). Never `transition: all`, never `ease-in` on a surface that answers you, never from `scale(0)`. Exits are shorter than entrances: a popover grows from its trigger (Radix's transform origin) in 150–180ms and leaves in 110ms. A surface opened from the keyboard (Spotlight, a shortcut menu) appears at once. Liber's Thought opens and closes on a transition that retargets mid-flight. Hover effects sit behind `hover-fine`, and every pressable thing has a `:active` detent. Every motion has a `prefers-reduced-motion` answer. Motion comes in four materials:
+Animate `transform` and `opacity` (plus `clip-path` and `filter` where a component says so). Never `transition: all`, never `ease-in` on a surface that answers you, never from `scale(0)`, and never animate layout `width` on drawers. Exits are shorter than entrances: a popover grows from its trigger (Radix's transform origin) in 150–180ms and leaves in 110ms. A surface opened from the keyboard (Spotlight, `/`, `@` composer menus) appears at once. Hover effects sit behind `hover-fine`, and every pressable thing has a `:active` detent (`scale(0.97)`). Every motion has a `prefers-reduced-motion` answer. Motion comes in four materials:
 
 1. **Tactile detent.** A press, a hover, a tick. Crisp, critically damped, 140ms at most, never a bounce. Press squeezes to `scale(0.97)`.
 2. **Weighted hardware.** Things with mass: the meter fills cell after cell, the knob follows your hand one to one and resists past its ends, the hold is a ten-second clock that snaps back in 160ms.
-3. **Interruptible spatial transitions.** A panel arrives from where it lives (the drawer from the side, a popover from its trigger) on a transition that retargets from wherever it is if you change your mind mid-flight.
-4. **Quiet ambient presence.** A live ping, Liber breathing, a scene fading in. Scale, rotate or opacity only, slow, and still under reduced motion.
+3. **Interruptible spatial transitions.** A panel arrives from where it lives (the drawer from the side via composited `transform`, a popover from its trigger) on a transition that retargets from wherever it is if you change your mind mid-flight.
+4. **Quiet ambient presence.** A live ping, Liber breathing. Scale, rotate or opacity only, slow, and still under reduced motion.
 
 ## 7. Iconography and brand marks
 
 - **Logo B1**, the tight woven bloom: six petals for Liberty (the app), three for Liber (the companion). Drawn inline in the colour of the text, never a file, never recoloured with the accent except Liber's working bloom.
-- **The icon set is drawn for Liberty** (`ICONS.md`): 55 icons on a 20px grid, a 1.5 stroke matched to Inter Medium, round ends, soft 20% corners, one tone (`currentColor`). The six rooms (today, spaces, learn, inbox, lockdown, settings) each have a solid twin for the room you are in. The spark leans like B1's petals and is Liber's alone. Import named components (`TodayIcon`, `SearchIcon`) from `@liberty/ds`, or `LibertyIcon` by name when the icon is data.
-- **Icons sit beside words, not instead of them**, except in a 34px icon button, which always carries a label for screen readers. An icon takes its colour from the text around it.
-- **A Space is its letter.** `SpaceMark` shows the first letter of the Space's name in a soft squircle tinted with the Space's hue, or one of eight icons its owner picks (code, cube, rocket, heart, globe, terminal, layers, star). The Space you are in is charcoal. The luminous orb remains for Lockdown, where a Space you are not working in drains and dims.
-- Third-party marks (GitHub, Discord, Google, mail providers) are their official logos, never redrawn.
+- **Uniform Phosphor iconography** (`@phosphor-icons/react`): every UI icon renders through `@liberty/ds` named icon components on a consistent 20px grid (`regular` stroke at rest, `fill` weight when active or inside a `JewelTile`). Never mix hand-drawn custom SVGs into controls.
+- **Collapsed rail:** bare 20px muted icons in 36px hit targets; ONLY the active room sits inside a lifted white rounded-square (`bg-raised shadow-card`) with a filled icon. No outlined square monogram boxes.
+- **Third-party marks** (GitHub, Discord, Google, Anthropic, OpenAI, mail providers) use their official marks.
 
 ## 8. Layout and component craft
 

@@ -1,5 +1,5 @@
 import { useLockdownStatus } from "@liberty/client";
-import { Button, Toaster, TooltipProvider, cn, useSheet } from "@liberty/ds";
+import { Button, Toaster, TooltipProvider, cn, useSheet, useVisibleViewport } from "@liberty/ds";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { InboxRoom } from "./inbox/inbox-room";
@@ -66,6 +66,7 @@ function RoomScreen() {
 function Screen() {
   const { room, spaceId, drawer, drawerWidth, stream } = useShell();
   const phone = useSheet();
+  const { keyboardOpen } = useVisibleViewport();
   const lockdown = useLockdownStatus();
   const presence = useLiberPresence(stream);
   const [resizing, setResizing] = useState(false);
@@ -78,9 +79,12 @@ function Screen() {
   }, [room]);
 
   return (
-    <div data-app="liberty" data-mode={dark ? "lockdown" : undefined} className="fixed inset-0 isolate overflow-hidden bg-rail text-ink">
-      {/* Flush, edge to edge: the rail and the room meet at one hairline. Nothing floats, and after dark the room is the flat obsidian canvas, not a picture. */}
-      <div className="flex h-dvh">
+    <div
+      data-app="liberty"
+      data-mode={dark ? "lockdown" : undefined}
+      className="fixed inset-x-0 app-viewport isolate overflow-hidden bg-rail text-ink"
+    >
+      <div className="flex h-full">
         <Sidebar presence={presence} />
         <main className="relative flex min-w-0 flex-1 overflow-hidden border-s border-line bg-canvas max-sheet:border-s-0">
           {/* The room: every pixel the frame can spare, scrolling on its own. A workbench can fill it exactly instead. */}
@@ -96,7 +100,7 @@ function Screen() {
           >
             <LiberCompanion onResizingChange={setResizing} />
           </div>
-          {phone && room !== "liber" ? <PhoneDock presence={presence} locked={locked} /> : null}
+          {phone && room !== "liber" && !keyboardOpen ? <PhoneDock presence={presence} locked={locked} /> : null}
         </main>
       </div>
       <Spotlight />

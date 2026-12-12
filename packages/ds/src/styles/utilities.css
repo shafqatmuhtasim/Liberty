@@ -119,6 +119,12 @@
   box-shadow: var(--shadow-check-on);
 }
 
+/* Tracks the visible viewport so a mobile software keyboard shrinks the shell instead of covering the composer. */
+@utility app-viewport {
+  top: var(--app-top);
+  height: var(--app-height);
+}
+
 /* The plate a slide switch is mounted in, and the dark slot cut into it. */
 @utility material-plate {
   background-color: var(--color-plate-bot);

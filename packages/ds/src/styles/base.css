@@ -2,6 +2,8 @@
 @layer base {
   :root {
     color-scheme: light;
+    --app-top: 0px;
+    --app-height: 100dvh;
   }
 
   html {

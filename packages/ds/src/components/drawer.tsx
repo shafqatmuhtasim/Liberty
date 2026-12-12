@@ -163,7 +163,7 @@ export function Drawer({ label, open, onOpenChange, header, footer, children, fl
           "flex min-h-0 min-w-0 flex-col overflow-hidden drawer-motion",
           flush ? "rounded-none shadow-flush" : "rounded-xs shadow-raised",
           glass ? "bg-glass-strong backdrop-blur-glass" : "bg-drawer",
-          "max-sheet:fixed max-sheet:inset-x-0 max-sheet:bottom-0 max-sheet:z-(--z-drawer) max-sheet:h-(--size-sheet) max-sheet:rounded-t-2xl max-sheet:rounded-b-none max-sheet:shadow-floating",
+          "max-sheet:fixed max-sheet:inset-x-0 max-sheet:bottom-[max(0px,calc(100dvh-var(--app-top,0px)-var(--app-height,100dvh)))] max-sheet:z-(--z-drawer) max-sheet:h-[min(var(--size-sheet),calc(var(--app-height,100dvh)-0.75rem))] max-sheet:rounded-t-2xl max-sheet:rounded-b-none max-sheet:shadow-floating",
           className,
         )}
         {...props}

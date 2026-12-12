@@ -7,6 +7,8 @@ export { trackPointer } from "./lib/track-pointer";
 export type { TrackEnd, TrackOptions } from "./lib/track-pointer";
 export { useReducedMotion } from "./lib/use-reduced-motion";
 export { useSheet } from "./lib/use-sheet";
+export { useVisibleViewport } from "./lib/use-visible-viewport";
+export type { VisibleViewport } from "./lib/use-visible-viewport";
 
 export { Badge } from "./components/badge";
 export type { BadgeProps, BadgeSurface } from "./components/badge";

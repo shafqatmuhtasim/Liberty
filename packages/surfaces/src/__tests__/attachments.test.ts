@@ -240,6 +240,6 @@ describe("the composer", () => {
   it("shows what goes with the message above the field", () => {
     const html = renderToStaticMarkup(createElement(Composer, { label: "Message Liber", onSend: () => undefined, above: createElement("p", null, "Room: Today") }));
     expect(html.indexOf("Room: Today")).toBeGreaterThan(-1);
-    expect(html.indexOf("Room: Today")).toBeLessThan(html.indexOf("<input"));
+    expect(html.indexOf("Room: Today")).toBeLessThan(html.indexOf("<textarea"));
   });
 });
