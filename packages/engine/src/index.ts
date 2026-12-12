@@ -6,5 +6,11 @@ export type { Tx } from './db/pool';
 export type * from './artifacts/types';
 export type { ArtifactsService } from './artifacts';
 export { artifactLink, createJobOutputStore, normalizeSources, OutputRejected, sourcesFromMarkdown } from './artifacts';
+export type {
+  AccountConfig, ApproveOptions, ClaimedRun, ClaimResult, DecisionConfig, DecisionFilter, DecisionsAgentPort, DecisionsExecutorPort, DecisionsOwnerPort, DecisionsService,
+  DecisionView, EditOptions, EffectOutcome, EffectState, GrantRequest, GrantResult, GrantView, McpToolConfig, OfferedAccount, ProposalInput, ProposeResult, ReadbackResult,
+  RemoteStage, TransitionResult, WorkItem,
+} from './decisions';
+export { prospectKey } from './decisions';
 export type { JobsService, JobWire } from './jobs';
 export { serializeJobView } from './jobs';

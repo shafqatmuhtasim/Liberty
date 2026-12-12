@@ -86,7 +86,7 @@ export type EffectOutcome =
   | { readonly kind: 'applied'; readonly receipt: ReceiptInput }
   | { readonly kind: 'existing'; readonly receipt: ReceiptInput }
   | { readonly kind: 'pending_approval'; readonly approvalId: string; readonly receipt?: ReceiptInput }
-  | { readonly kind: 'denied'; readonly message: string }
+  | { readonly kind: 'denied'; readonly message: string; readonly reason?: 'dashboard' | 'authorization' }
   | { readonly kind: 'invalid'; readonly message: string }
   | { readonly kind: 'unavailable'; readonly message: string }
   | { readonly kind: 'uncertain'; readonly message: string };
@@ -96,7 +96,8 @@ export type ReadbackResult =
   | { readonly kind: 'present'; readonly receipt: ReceiptInput; readonly stage: RemoteStage; readonly attributed: boolean }
   | { readonly kind: 'absent' }
   | { readonly kind: 'approval'; readonly status: 'pending' | 'approved' | 'rejected' | 'failed'; readonly receipt?: ReceiptInput; readonly message?: string }
-  | { readonly kind: 'unknown'; readonly reason: string };
+  /** `retrySafe`: sending the same operation key again cannot create a second effect. */
+  | { readonly kind: 'unknown'; readonly reason: string; readonly retrySafe?: boolean };
 
 export interface Failure {
   readonly code: 'denied' | 'invalid' | 'unavailable' | 'interrupted' | 'uncertain' | 'rejected_by_dashboard' | 'authorization';

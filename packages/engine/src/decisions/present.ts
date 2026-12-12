@@ -111,7 +111,8 @@ export function actionsOf(row: DecisionRow, now: Date, grantable: boolean): Deci
   const status = effectiveStatus(row, now);
   const open = status === 'pending';
   const queued = status === 'approved' && row.effect === 'none';
-  const retryable = status === 'approved' && (row.effect === 'not_applied' || (row.effect === 'failed' && row.failure?.retryable === true));
+  const retryableFailure = (row.effect === 'failed' || row.effect === 'uncertain') && row.failure?.retryable === true;
+  const retryable = status === 'approved' && (row.effect === 'not_applied' || retryableFailure);
   return {
     approve: open,
     edit: open,
