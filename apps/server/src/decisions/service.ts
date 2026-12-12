@@ -11,6 +11,12 @@ const READ_MS = 30_000;
 
 export type OwnerRequest = Omit<ProposalInput, 'origin'>;
 
+/** A proposal made from a live chat turn: the engine reads that turn for its mode, conversation and taint. */
+export type AgentRequest = ProposalInput & {
+  readonly requireReview?: boolean;
+  readonly turn?: { readonly turnId: string; readonly sessionId: string };
+};
+
 export interface DecisionService {
   list(auth: DeviceAuth, filter?: DecisionFilter): Promise<readonly DecisionView[]>;
   get(auth: DeviceAuth, id: string): Promise<DecisionView | null>;
@@ -18,7 +24,9 @@ export interface DecisionService {
   /** The owner's own request. A revisioned target the owner did not state is read now. */
   propose(auth: DeviceAuth, input: OwnerRequest): Promise<ProposeResult>;
   /** Liber, the pipeline or a skill asking. Never approves anything. */
-  agentPropose(input: ProposalInput): Promise<ProposeResult>;
+  agentPropose(input: AgentRequest): Promise<ProposeResult>;
+  /** The server's own reading of what a new request would change, for operations that are revision-bound. */
+  readRevision(account: string, operation: string, payload: unknown): Promise<string | undefined>;
   existingFollowUp(requestId: string, itemId: string, leadId: string): Promise<string | null>;
   approve(auth: DeviceAuth, id: string, hash: string, grant?: { readonly days: number; readonly maxUses: number | null }): Promise<TransitionResult>;
   edit(auth: DeviceAuth, id: string, options: EditOptions): Promise<TransitionResult>;
@@ -63,7 +71,7 @@ export function createDecisionService(deps: DecisionServiceDeps): DecisionServic
     return item === null ? undefined : observe(item, AbortSignal.timeout(READ_MS)).catch(() => undefined);
   }
 
-  async function observeRequest(input: OwnerRequest): Promise<string | undefined> {
+  async function observeRequest(input: Pick<OwnerRequest, 'account' | 'operation' | 'payload'>): Promise<string | undefined> {
     const account = deps.accounts.accounts().find((a) => a.id === input.account);
     if (account === undefined || !isRecord(input.payload)) return undefined;
     const target = { kind: '', id: typeof input.payload['lead_id'] === 'string' ? input.payload['lead_id'] : '', revision: null };
@@ -107,6 +115,7 @@ export function createDecisionService(deps: DecisionServiceDeps): DecisionServic
       await fresh();
       return deps.engine.decisions.agent().propose(input);
     },
+    readRevision: (account, operation, payload) => observeRequest({ account, operation, payload }),
     approve: async (auth, id, hash, grant) => {
       await fresh();
       const out = await owner(auth).approve(id, { hash, observedRevision: await observeStored(id), grant });

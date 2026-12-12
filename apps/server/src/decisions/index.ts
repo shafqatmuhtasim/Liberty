@@ -1,5 +1,7 @@
 export { createDecisionAccounts, MCP_DECISION_TOOLS_KEY, parseMcpTools } from './accounts';
 export type { DecisionAccounts } from './accounts';
+export { createChatProposer } from './chat-proposal';
+export type { ChatProposer, ChatProposerDeps } from './chat-proposal';
 export { createDelivery } from './deliver';
 export type { Delivery, TickReport } from './deliver';
 export { createObserver } from './observe';
@@ -7,4 +9,4 @@ export type { Observer } from './observe';
 export { mountDecisionRoutes } from './routes';
 export type { DecisionRoutesDeps } from './routes';
 export { createDecisionService } from './service';
-export type { DecisionService, DecisionServiceDeps, OwnerRequest } from './service';
+export type { AgentRequest, DecisionService, DecisionServiceDeps, OwnerRequest } from './service';

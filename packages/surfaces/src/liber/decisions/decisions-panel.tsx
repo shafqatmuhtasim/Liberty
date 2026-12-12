@@ -48,7 +48,7 @@ export function DecisionsPanel({ stream, prefill = null, onPrefillHandled, api }
   const handlers: DecisionHandlers = {
     approve: (d, grant) => void run(d.id, () => handle.api.approve(d.id, d.hash, grant)),
     deny: (d) => void run(d.id, () => handle.api.deny(d.id, d.hash)),
-    edit: (d, changes) => void run(d.id, () => handle.api.edit(d.id, d.hash, changes)),
+    edit: (d, changes, hash) => run(d.id, () => handle.api.edit(d.id, hash, changes)).then((settled) => settled?.ok === true),
     retry: (d) => void run(d.id, () => handle.api.retry(d.id)),
     verify: (d) => void run(d.id, () => handle.api.verify(d.id)),
     revoke: (id) => {

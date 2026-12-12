@@ -15,7 +15,7 @@ import { OperatorCapacity } from './operator/capacity';
 import { operatorSteps } from './operator/steps';
 import { researchFetcher } from './research/render';
 import { createWorkspace, loadWorkspaceConfig } from './workspace';
-import { createDecisionAccounts, createDecisionService } from './decisions';
+import { createChatProposer, createDecisionAccounts, createDecisionService } from './decisions';
 import { createFollowUpHandoff } from './decisions/follow-up';
 import { createIntegrations } from './integrations';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
@@ -152,6 +152,7 @@ const app = createServerApp({
     resolvePersona: () => settings.personaPrompt(),
     automaticMemory: () => settings.get().persona.autoMemory,
     moduleBlocks: MODULE_BLOCKS,
+    proposeExternalAction: createChatProposer({ decisions, accounts: decisionAccounts, log }),
   }),
   settings,
   capacity,

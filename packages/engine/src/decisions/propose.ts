@@ -3,6 +3,7 @@
  * unless an unexpired, narrow, owner-made grant covers exactly this clean, standard-risk action.
  */
 import { randomUUID } from 'node:crypto';
+import type { StreamRef, Taint } from '@liberty/domain';
 import type { Tx } from '../db/pool';
 import { hashOf } from './canonical';
 import type { Ctx } from './core';
@@ -81,7 +82,60 @@ function buildRow(c: Ctx, input: ProposalInput, checked: Checked, requestHash: s
   };
 }
 
-/** A covering standing grant approves at creation. Anything tainted, fresh-only or uncovered waits for the owner. */
+/** Authoritative turn coordinates verified inside the proposal transaction. */
+export interface ProposeTurnRef {
+  readonly turnId: string;
+  readonly sessionId: string;
+}
+
+export type TurnProposalInput = ProposalInput & {
+  readonly requireReview?: boolean;
+  readonly turn?: ProposeTurnRef;
+};
+
+interface TurnSessionRow {
+  readonly mode: 'chat' | 'plan';
+  readonly stream: StreamRef;
+  readonly taint: Taint;
+  readonly cut_at: string | null;
+  readonly ended_at: string | null;
+}
+
+function canonicalStreamRef(stream: StreamRef): string {
+  switch (stream.stream) {
+    case 'companion':
+      return `stream:${JSON.stringify({ stream: 'companion' })}`;
+    case 'space':
+      return `stream:${JSON.stringify({ stream: 'space', spaceId: stream.spaceId })}`;
+    case 'thread':
+      return `stream:${JSON.stringify({ stream: 'thread', threadId: stream.threadId })}`;
+  }
+}
+
+async function resolveTurnInput(tx: Tx, input: TurnProposalInput): Promise<TurnProposalInput | ProposeResult> {
+  if (input.turn === undefined) return input;
+  const [row] = await tx.rows<TurnSessionRow>(
+    `SELECT t.mode, s.stream, s.taint, s.cut_at, s.ended_at
+     FROM turns t
+     JOIN sessions s ON s.id = t.session_id
+     WHERE t.id = $1 AND t.session_id = $2`,
+    [input.turn.turnId, input.turn.sessionId],
+  );
+  if (row === undefined) return refused('missing', ['the active turn could not be found']);
+  if (row.cut_at !== null || row.ended_at !== null) return refused('not_allowed', ['the session is no longer active']);
+  if (row.mode === 'plan') return refused('not_allowed', ['Plan mode cannot propose external actions']);
+  const taint: Taint = row.taint === 'tainted' || input.origin.kind === 'liber' || input.origin.taint === 'tainted' ? 'tainted' : 'clean';
+  return {
+    ...input,
+    origin: {
+      kind: input.origin.kind,
+      taint,
+      ref: canonicalStreamRef(row.stream),
+    },
+  };
+}
+
+/** A covering standing grant approves at creation. Anything tainted, fresh-only, explicit-review or uncovered waits for the owner. */
 async function approveByGrant(c: Ctx, tx: Tx, row: DecisionRow, spec: OperationSpec): Promise<DecisionRow> {
   if (row.risk !== 'standard' || row.taint !== 'clean') return row;
   const grants = await activeGrants(tx, row.account, row.operation);
@@ -95,18 +149,20 @@ async function approveByGrant(c: Ctx, tx: Tx, row: DecisionRow, spec: OperationS
   return next;
 }
 
-export async function proposeIn(c: Ctx, tx: Tx, input: ProposalInput): Promise<ProposeResult> {
+export async function proposeIn(c: Ctx, tx: Tx, input: TurnProposalInput): Promise<ProposeResult> {
   const checked = checkInput(c, input);
   if (!isChecked(checked)) return checked;
-  const requestHash = hashOf({ account: input.account, operation: input.operation, payload: checked.payload, targetRevision: input.targetRevision ?? null });
-  const existing = await findByRequest(tx, input.requestId);
+  const scoped = await resolveTurnInput(tx, input);
+  if ('kind' in scoped) return scoped;
+  const requestHash = hashOf({ account: scoped.account, operation: scoped.operation, payload: checked.payload, targetRevision: scoped.targetRevision ?? null });
+  const existing = await findByRequest(tx, scoped.requestId);
   if (existing !== null) {
     return existing.request_hash === requestHash ? { kind: 'replayed', decision: await viewOf(c, tx, existing) } : refused('conflict', ['requestId was already used for different content']);
   }
   const at = iso(c.now());
-  if (!(await pipelineReady(tx, input.origin, input.requestId))) return refused('invalid', ['The pipeline check is no longer current.']);
-  const inserted = await insertDecision(tx, buildRow(c, input, checked, requestHash), at);
-  await record(tx, inserted.id, 'proposed', `${input.origin.kind}${input.origin.ref ? `:${input.origin.ref}` : ''}`, { hash: inserted.payload_hash, taint: inserted.taint });
-  const settled = await approveByGrant(c, tx, inserted, checked.spec);
+  if (!(await pipelineReady(tx, scoped.origin, scoped.requestId))) return refused('invalid', ['The pipeline check is no longer current.']);
+  const inserted = await insertDecision(tx, buildRow(c, scoped, checked, requestHash), at);
+  await record(tx, inserted.id, 'proposed', `${scoped.origin.kind}${scoped.origin.ref ? `:${scoped.origin.ref}` : ''}`, { hash: inserted.payload_hash, taint: inserted.taint });
+  const settled = scoped.requireReview === true ? inserted : await approveByGrant(c, tx, inserted, checked.spec);
   return { kind: 'created', decision: await viewOf(c, tx, settled) };
 }

@@ -1,0 +1,85 @@
+import type { StreamRef } from "@liberty/domain";
+import type { ProvenanceSource } from "@liberty/domain";
+import { useEffect, useState } from "react";
+import type { ComponentType } from "react";
+import { getArtifact } from "../shell/artifacts/api";
+import { ArtifactDetail } from "../shell/artifacts/detail";
+import { splitTabKey } from "../shell/split-model";
+import type { OperatorSplitTarget } from "../shell/split-model";
+import { useOptionalSplit } from "../shell/split-context";
+import { safeUrl } from "./decisions/permission-fields";
+import { JobDetail } from "./jobs/job-detail";
+import { WorkspacePanel } from "./workspace";
+
+export type SkillView = ComponentType<{ readonly id: string; readonly source: "installed" | "catalog"; readonly stream: StreamRef }>;
+
+/** The source a citation pointed at, kept above the document it came from. */
+function CitedSource({ artifactId, index }: { readonly artifactId: string; readonly index: number }) {
+  const [source, setSource] = useState<ProvenanceSource | null>(null);
+  useEffect(() => {
+    let live = true;
+    setSource(null);
+    void getArtifact(artifactId).then((res) => {
+      if (live && res.ok) setSource(res.value.artifact.sources[index] ?? null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [artifactId, index]);
+  if (source === null) return null;
+  const url = safeUrl(source.url);
+  const name = source.title || source.url;
+  return (
+    <p role="note" className="mx-4 mt-3 rounded-row bg-sunken px-3.5 py-2.5 text-label wrap-break-word text-ink">
+      {`Source ${String(index + 1)} · `}
+      {url === null ? (
+        name
+      ) : (
+        <a className="underline underline-offset-2" href={url} target="_blank" rel="noopener noreferrer nofollow ugc" referrerPolicy="no-referrer">
+          {name}
+        </a>
+      )}
+      {source.status === "read" ? null : <span className="text-attention-text">{source.status === "failed" ? " · Could not be read" : " · Not read"}</span>}
+    </p>
+  );
+}
+
+/** What the operator surface draws inside a side panel tab: a saved output, a background job or a skill. */
+export function SplitContent({ target, stream, SkillSlot }: { readonly target: OperatorSplitTarget; readonly stream: StreamRef; readonly SkillSlot?: SkillView }) {
+  const split = useOptionalSplit();
+  const close = () => {
+    split.closeSplitTab(splitTabKey(target));
+  };
+  switch (target.kind) {
+    case "artifact":
+      return (
+        <div className="@container/horizon flex min-h-0 min-w-0 flex-1 flex-col">
+          {target.sourceIndex === undefined ? null : <CitedSource artifactId={target.id} index={target.sourceIndex} />}
+          <ArtifactDetail
+            key={target.id}
+            id={target.id}
+            onClose={close}
+            onChanged={() => undefined}
+            fileTools={(attach) => (
+              <details className="py-3">
+                <summary className="cursor-pointer text-body-sm text-ink">Process files in Workspace</summary>
+                <WorkspacePanel attach={attach} />
+              </details>
+            )}
+          />
+        </div>
+      );
+    case "job":
+      return (
+        <JobDetail
+          key={target.id}
+          id={target.id}
+          onOpenArtifact={(artifactId, title) => {
+            split.openSplitTab({ kind: "artifact", id: artifactId }, title);
+          }}
+        />
+      );
+    case "skill":
+      return SkillSlot ? <SkillSlot id={target.id} source={target.source} stream={stream} /> : <p className="p-5 text-label text-ink-3">Open this skill on the Skills page to read it.</p>;
+  }
+}

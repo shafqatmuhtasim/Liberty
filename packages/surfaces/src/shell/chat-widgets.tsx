@@ -1,174 +1,33 @@
-import { useItem, useItems, useLiberty, useLockdownStatus, useSyncStatus } from "@liberty/client";
-import type { LibertyStore } from "@liberty/client";
-import {
-  Button,
-  Card,
-  CheckCircleIcon,
-  CheckIcon,
-  ChipButton,
-  CopyIcon,
-  DotMatrix,
-  LockdownIcon,
-  Ring,
-  Rows,
-  Segmented,
-  Textarea,
-  cn,
-  toast,
-} from "@liberty/ds";
-import type { AnyItem, CoreBlock, CoreBlockName, CoreKindName, Item, ItemReader, MetricSeries, SpaceId, SubskillId, SyncStatus } from "@liberty/domain";
-import { CORE_BLOCKS, create, deriveMastery, edit, frontier, instantMs } from "@liberty/domain";
+import { useItem, useLockdownStatus } from "@liberty/client";
+import { Button, Card, CheckCircleIcon, CheckIcon, ChipButton, CopyIcon, LockdownIcon, ReplyArrowIcon, Segmented, Textarea, cn, toast } from "@liberty/ds";
+import type { CoreBlock, CoreBlockName, Item } from "@liberty/domain";
+import { create, edit, instantMs } from "@liberty/domain";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "./actions";
 import { useShell } from "./context";
-import { MAX_PRIORITIES, usePlan } from "./day-plan";
+import { MAX_PRIORITIES } from "./day-plan";
 import { PRESETS, durationWords, presetName, startEdits, untilFrom, useTighten } from "./lock-presets";
 import { StatusMark, Tag } from "./parts";
 import type { StatusState } from "./parts";
 import { parseSpaceBody } from "./space-tabs";
-import { TaskAdd, TaskRow } from "./tasks";
-import { dueLabel, hhmm, lastDays, localDay, nowInstant } from "./time";
+import { dueLabel, hhmm, localDay } from "./time";
 import { valueWords } from "./words";
+import { ComparisonTableWidget } from "./widgets/comparison-table";
+import { DayTimelineWidget } from "./widgets/day-timeline";
+import { HabitStatWidget } from "./widgets/habit-stat";
+import { BLOCK_NAME, byFocus, excerpt, isOpenTask, ofKind, plural, useHydratedBlock } from "./widgets/hydration";
+import type { BlockOf } from "./widgets/hydration";
+import { MetricStatWidget } from "./widgets/metric-stat";
+import { RecallTableWidget } from "./widgets/recall-table";
+import { PriorityStackWidget, TaskBoardWidget, TaskLines, TaskListWidget } from "./widgets/task-collection";
+import { Jump, Quiet, WidgetCard } from "./widgets/widget-grid";
 
 /*
  * Liber's blocks, drawn as live instruments in the chat. Bound blocks read the replica on every render, so a card in
- * an old message still shows today's truth, and every control on them commits a real change at once.
+ * an old message still shows today's truth, and every control on them commits a real change at once. The larger
+ * instruments live in widgets/; this file holds the rest and picks one for each block.
  */
-
-type Task = Item<"task">;
-type BlockOf<N extends CoreBlockName> = Extract<CoreBlock, { type: N }>;
-
-const BLOCK_NAME: Readonly<Record<CoreBlockName, string>> = {
-  day_timeline: "Your day",
-  priority_stack: "Today’s 3",
-  task_board: "Tasks",
-  task_list: "Tasks",
-  space_overview: "Space",
-  check_in_card: "Check-in",
-  day_brief: "Today at a glance",
-  roadmap: "Roadmap",
-  decision: "Decision",
-  people_notes: "People and notes",
-  habit_rhythm: "Habit",
-  skill_graph: "Skill track",
-  socratic_drill: "Drill",
-  micro_task: "A small task",
-  mirror_feed: "Mirror",
-  metric_chart: "Metric",
-  weekly_review: "Weekly review",
-  diagnostic: "Diagnostic",
-  comparison: "Comparison",
-  concept_diagram: "Concept map",
-  first_step: "First step",
-  action_choices: "Choose one",
-  lockdown_card: "Lockdown",
-  mirror_ref: "From your inbox",
-  draft_reply: "Draft reply",
-};
-
-/** Bound blocks read the live replica. `at` re-reads on every change, and nothing shows before the first sync. */
-function hydrate(block: CoreBlock, read: ItemReader, at: SyncStatus): readonly AnyItem[] {
-  const spec = CORE_BLOCKS[block.type];
-  if (!("select" in spec) || at.at < 0) return [];
-  return (spec.select as (params: unknown, r: ItemReader) => readonly AnyItem[])(block.params, read);
-}
-
-function useHydrated(block: CoreBlock): readonly AnyItem[] {
-  const store = useLiberty();
-  const at = useSyncStatus();
-  return hydrate(block, store, at);
-}
-
-const ofKind = <K extends CoreKindName>(items: readonly AnyItem[], kind: K): readonly Item<K>[] =>
-  items.filter((item) => item.kind === kind) as unknown as readonly Item<K>[];
-
-const isOpenTask = (task: Task) => task.fields.state === "todo" || task.fields.state === "doing";
-
-/** Doing first, then to do, then done. */
-const byFocus = (a: Task, b: Task) => STATE_RANK[a.fields.state] - STATE_RANK[b.fields.state];
-const STATE_RANK: Readonly<Record<Task["fields"]["state"], number>> = { doing: 0, todo: 1, done: 2, dropped: 3 };
-
-function excerpt(markdown: string, max: number): string {
-  const plain = markdown
-    .replace(/[#>*_`~[\]]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
-}
-
-const plural = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? "" : "s"}`;
-
-/* ------------------------------------------------------------------------------------------------------------------ */
-/* Parts every widget shares                                                                                           */
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-interface WidgetCardProps {
-  readonly title: string;
-  /** Before the title: a Space's mark, a ring, a room icon. */
-  readonly lead?: ReactNode;
-  /** A quiet line under the title. */
-  readonly meta?: ReactNode;
-  /** At the end of the head: the jump to where this lives. */
-  readonly action?: ReactNode;
-  readonly children?: ReactNode;
-}
-
-/**
- * One flat container: a 1px hairline on the raised ground and no shadow. Its head (a mark, the title, a quiet line of
- * meta and a jump) sits on generous padding, and the instrument below it reads as hairline-divided rows. Nothing nests a box.
- */
-function WidgetCard({ title, lead, meta, action, children }: WidgetCardProps) {
-  return (
-    <div className="arrive @container">
-      <Card variant="raised" padding="none" clip>
-        <div className={cn("flex min-h-8 items-center gap-3 px-4 pt-3.5", children ? "pb-2.5" : "pb-3.5")}>
-          {lead ? <span className="inline-grid shrink-0 place-items-center">{lead}</span> : null}
-          <div className="min-w-0 flex-1">
-            <h3 className="text-section text-pretty wrap-break-word text-ink">{title}</h3>
-            {meta ? <p className="mt-0.5 text-caption text-pretty text-ink-3 tabular-nums">{meta}</p> : null}
-          </div>
-          {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}
-        </div>
-        {children ? <div className="flex flex-col gap-3 px-4 pb-3.5">{children}</div> : null}
-      </Card>
-    </div>
-  );
-}
-
-/** The jump from a card to the room it lives in. */
-function Jump({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <Button variant="ghost" size="xs" onClick={onClick} className="-me-1.5">
-      {label}
-    </Button>
-  );
-}
-
-function Quiet({ children }: { children: ReactNode }) {
-  return <p className="text-label text-pretty text-ink-3">{children}</p>;
-}
-
-/** Live tasks as the same plain rows Today uses: the check commits at once, and the pin waits for hover or focus. */
-function TaskLines({ tasks, showSpace, label, spaceId, add }: { tasks: readonly Task[]; showSpace: boolean; label: string; spaceId?: SpaceId; add?: string }) {
-  const { pinned, toggle } = usePlan();
-  return (
-    <Rows label={label}>
-      {tasks.map((task) => (
-        <TaskRow
-          key={task.id}
-          task={task}
-          showSpace={showSpace}
-          pinned={pinned.includes(task.id)}
-          onPin={() => {
-            toggle(task);
-          }}
-        />
-      ))}
-      {spaceId === undefined ? null : <TaskAdd spaceId={spaceId} {...(add ? { placeholder: add } : {})} />}
-    </Rows>
-  );
-}
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* Spaces and tasks                                                                                                    */
@@ -176,7 +35,7 @@ function TaskLines({ tasks, showSpace, label, spaceId, add }: { tasks: readonly 
 
 function SpaceOverview({ block }: { block: BlockOf<"space_overview"> }) {
   const { openSpace } = useShell();
-  const items = useHydrated(block);
+  const items = useHydratedBlock(block);
   const space = ofKind(items, "space")[0];
   if (!space) {
     return (
@@ -211,71 +70,10 @@ function SpaceOverview({ block }: { block: BlockOf<"space_overview"> }) {
   );
 }
 
-function PriorityStack({ block }: { block: BlockOf<"priority_stack"> }) {
-  const { go } = useShell();
-  const tasks = ofKind(useHydrated(block), "task");
-  const done = tasks.filter((task) => task.fields.state === "done").length;
-  const today = block.params.on === localDay();
-  return (
-    <WidgetCard
-      title={today ? BLOCK_NAME.priority_stack : `Priorities for ${dueLabel(block.params.on).words}`}
-      lead={tasks.length > 0 ? <Ring value={(done / tasks.length) * 100} size="lg" label={`${String(done)} of ${String(tasks.length)} done`} /> : null}
-      meta={tasks.length > 0 ? `${String(done)} of ${String(tasks.length)} done` : `Pin up to ${String(MAX_PRIORITIES)} tasks`}
-      action={
-        <Jump
-          label="Today"
-          onClick={() => {
-            go("today");
-          }}
-        />
-      }
-    >
-      {tasks.length > 0 ? <TaskLines tasks={tasks} showSpace label="Priorities" /> : <Quiet>No priorities pinned for this day.</Quiet>}
-    </WidgetCard>
-  );
-}
-
-function TaskBoard({ block }: { block: BlockOf<"task_board"> }) {
-  const { openSpace } = useShell();
-  const space = useItem(block.params.spaceId);
-  const tasks = ofKind(useHydrated(block), "task");
-  const open = tasks.filter(isOpenTask).toSorted(byFocus);
-  const done = tasks.length - open.length;
-  const name = space?.kind === "space" ? space.fields.name : null;
-  return (
-    <WidgetCard
-      title={name ?? BLOCK_NAME.task_board}
-      meta={`${plural(open.length, "open task")}${done > 0 ? ` · ${String(done)} done` : ""}`}
-      action={
-        <Jump
-          label="Space"
-          onClick={() => {
-            openSpace(block.params.spaceId);
-          }}
-        />
-      }
-    >
-      <TaskLines tasks={open.slice(0, 8)} showSpace={false} label="Open tasks" spaceId={block.params.spaceId} />
-      {open.length > 8 ? <p className="text-caption text-ink-3 tabular-nums">{plural(open.length - 8, "more open task")}</p> : null}
-    </WidgetCard>
-  );
-}
-
-function TaskListWidget({ block }: { block: BlockOf<"task_list"> | BlockOf<"micro_task"> }) {
-  const tasks = ofKind(useHydrated(block), "task");
-  const micro = block.type === "micro_task";
-  const open = tasks.filter(isOpenTask).length;
-  return (
-    <WidgetCard title={BLOCK_NAME[block.type]} meta={micro ? "For while you wait" : tasks.length > 0 ? `${String(open)} of ${String(tasks.length)} open` : null}>
-      {tasks.length > 0 ? <TaskLines tasks={tasks} showSpace label="Tasks" /> : <Quiet>These tasks are archived or gone.</Quiet>}
-    </WidgetCard>
-  );
-}
-
-const STATUS_OF: Readonly<Record<Task["fields"]["state"], StatusState>> = { done: "done", doing: "doing", todo: "todo", dropped: "off" };
+const STATUS_OF: Readonly<Record<Item<"task">["fields"]["state"], StatusState>> = { done: "done", doing: "doing", todo: "todo", dropped: "off" };
 
 function Roadmap({ block }: { block: BlockOf<"roadmap"> }) {
-  const tasks = ofKind(useHydrated(block), "task");
+  const tasks = ofKind(useHydratedBlock(block), "task");
   const depth = new Map<string, number>();
   for (const task of tasks) depth.set(task.id, task.fields.parent ? (depth.get(task.fields.parent) ?? 0) + 1 : 0);
   const [root, ...rest] = tasks;
@@ -308,7 +106,7 @@ const DECISION_STATE: Readonly<Record<Item<"decision">["fields"]["state"], { rea
 
 function Decision({ block }: { block: BlockOf<"decision"> }) {
   const { openSpace } = useShell();
-  const decision = ofKind(useHydrated(block), "decision")[0];
+  const decision = ofKind(useHydratedBlock(block), "decision")[0];
   if (!decision) {
     return (
       <WidgetCard title={BLOCK_NAME.decision}>
@@ -355,7 +153,7 @@ function Decision({ block }: { block: BlockOf<"decision"> }) {
 }
 
 function PeopleNotes({ block }: { block: BlockOf<"people_notes"> }) {
-  const items = useHydrated(block);
+  const items = useHydratedBlock(block);
   const people = ofKind(items, "person");
   const notes = ofKind(items, "note");
   return (
@@ -388,44 +186,6 @@ function PeopleNotes({ block }: { block: BlockOf<"people_notes"> }) {
 /* Today                                                                                                               */
 /* ------------------------------------------------------------------------------------------------------------------ */
 
-function DayTimeline({ block }: { block: BlockOf<"day_timeline"> }) {
-  const { go } = useShell();
-  const events = ofKind(useHydrated(block), "event");
-  return (
-    <WidgetCard
-      title={block.params.on === localDay() ? BLOCK_NAME.day_timeline : `Schedule for ${dueLabel(block.params.on).words}`}
-      meta={events.length > 0 ? plural(events.length, "block") : null}
-      action={
-        <Jump
-          label="Today"
-          onClick={() => {
-            go("today");
-          }}
-        />
-      }
-    >
-      {events.length > 0 ? (
-        <ol aria-label="Schedule" className="flex flex-col">
-          {events.map((event) => (
-            <li key={event.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-2.5 text-label">
-              <time className="text-ink-2 tabular-nums">{hhmm(instantMs(event.fields.start))}</time>
-              <span className="min-w-0 text-pretty text-ink">{event.fields.title}</span>
-              <span className="flex items-center gap-1.5">
-                <Tag>
-                  <span className="tabular-nums">{String(event.fields.minutes)}m</span>
-                </Tag>
-                {event.fields.flex === "fixed" ? <Tag tone="attention">Fixed</Tag> : <Tag>Movable</Tag>}
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <Quiet>Nothing on the schedule for this day.</Quiet>
-      )}
-    </WidgetCard>
-  );
-}
-
 const ENERGY: readonly { readonly value: Item<"check_in">["fields"]["energy"]; readonly label: string }[] = [
   { value: "low_battery", label: "Low battery" },
   { value: "normal", label: "Normal" },
@@ -437,7 +197,7 @@ const ROOM_WORD = { today: "Today", learn: "Learn", lockdown: "Lockdown" } as co
 
 function DayBrief({ block }: { block: BlockOf<"day_brief"> }) {
   const { go } = useShell();
-  const items = useHydrated(block);
+  const items = useHydratedBlock(block);
   const plan = ofKind(items, "day_plan")[0];
   const checkIn = ofKind(items, "check_in")[0];
   const tasks = ofKind(items, "task");
@@ -491,7 +251,7 @@ function DayBrief({ block }: { block: BlockOf<"day_brief"> }) {
 
 function CheckInCard({ block }: { block: BlockOf<"check_in_card"> }) {
   const commit = useCommit();
-  const checkIn = ofKind(useHydrated(block), "check_in")[0];
+  const checkIn = ofKind(useHydratedBlock(block), "check_in")[0];
   const on = block.params.on;
   const energy = checkIn?.fields.energy;
   const mood = checkIn?.fields.mood ?? null;
@@ -532,148 +292,13 @@ function CheckInCard({ block }: { block: BlockOf<"check_in_card"> }) {
   );
 }
 
-function HabitRhythm({ block }: { block: BlockOf<"habit_rhythm"> }) {
-  const commit = useCommit();
-  const habit = ofKind(useHydrated(block), "habit")[0];
-  const logs = useItems("habit_log").filter((log) => log.fields.habit === block.params.habit);
-  if (!habit) {
-    return (
-      <WidgetCard title={BLOCK_NAME.habit_rhythm}>
-        <Quiet>This habit is archived or gone.</Quiet>
-      </WidgetCard>
-    );
-  }
-  const days = lastDays(7);
-  const today = localDay();
-  const resultOn = (day: string) => logs.find((log) => log.fields.on === day)?.fields.result;
-  const hits = days.filter((day) => resultOn(day) === "done").length;
-  const doneToday = resultOn(today) === "done";
-  const building = habit.fields.direction === "build";
-  const verb = building ? "Done today" : "Held today";
-  return (
-    <WidgetCard title={habit.fields.title} meta={`${String(hits)} of ${String(habit.fields.perWeek)}/wk this week`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ol aria-label="The last 7 days" className="flex items-center gap-1.5">
-          {days.map((day) => {
-            const result = resultOn(day);
-            const words = result === "done" ? "done" : result === "slipped" ? "slipped" : result === "skipped" ? "skipped" : "open";
-            return (
-              <li key={day} title={`${day}: ${words}`} className="grid size-4 place-items-center">
-                <span className="sr-only">{`${day}: ${words}`}</span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "block size-3 rounded-full",
-                    result === "done" ? "bg-positive" : result === "slipped" ? "bg-ink-4" : "border border-control-line",
-                    day === today && "ring-1 ring-line-2 ring-offset-1 ring-offset-raised",
-                  )}
-                />
-              </li>
-            );
-          })}
-        </ol>
-        {doneToday ? (
-          <p className="flex items-center gap-1.5 text-label text-positive-text">
-            <CheckCircleIcon size={16} filled />
-            {verb}
-          </p>
-        ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<CheckIcon />}
-            onClick={() => {
-              void commit(`${verb}: ${habit.fields.title}`, create("habit_log", habit.spaceId, { habit: habit.id, on: today, result: "done" }));
-            }}
-          >
-            {verb}
-          </Button>
-        )}
-      </div>
-    </WidgetCard>
-  );
-}
-
 /* ------------------------------------------------------------------------------------------------------------------ */
 /* Learn                                                                                                               */
 /* ------------------------------------------------------------------------------------------------------------------ */
 
-const PHASE_WORDS: Readonly<Record<Item<"skill_track">["fields"]["phase"], string>> = {
-  diagnosing: "Diagnosing",
-  learning: "Learning",
-  assessing: "Assessing",
-  complete: "Complete",
-  parked: "Parked",
-};
-
-function SkillGraph({ block }: { block: BlockOf<"skill_graph"> }) {
-  const { ask, openTrack } = useShell();
-  const items = useHydrated(block);
-  const track = ofKind(items, "skill_track")[0];
-  if (!track) {
-    return (
-      <WidgetCard title={BLOCK_NAME.skill_graph}>
-        <Quiet>This track is archived or gone.</Quiet>
-      </WidgetCard>
-    );
-  }
-  const { graph, goal, phase } = track.fields;
-  const mastery = deriveMastery(graph, ofKind(items, "attempt"), nowInstant());
-  const levelOf = (id: SubskillId) => mastery.get(id)?.level ?? 0;
-  const n = graph.subskills.length;
-  const held = graph.subskills.filter((subskill) => levelOf(subskill.id) >= 3).length;
-  const overall = n === 0 ? 0 : Math.round((graph.subskills.reduce((sum, subskill) => sum + levelOf(subskill.id), 0) / (n * 5)) * 100);
-  const ready = frontier(graph, mastery);
-  const names = new Map(graph.subskills.map((subskill) => [subskill.id, subskill.name]));
-  return (
-    <WidgetCard
-      title={goal}
-      lead={<Ring value={overall} size="lg" label={`${String(overall)}% mastered`} />}
-      meta={
-        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Tag tone={phase === "learning" || phase === "diagnosing" ? "accent" : "plain"}>{PHASE_WORDS[phase]}</Tag>
-          <span>{`${String(overall)}% · ${String(held)} of ${String(n)} held`}</span>
-        </span>
-      }
-      action={
-        <Jump
-          label="Learn"
-          onClick={() => {
-            openTrack(track.id);
-          }}
-        />
-      }
-    >
-      {ready.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-caption text-ink-3">Ready to drill</p>
-          <div className="flex flex-wrap gap-1.5">
-            {ready.slice(0, 6).map((id) => {
-              const name = names.get(id) ?? id;
-              return (
-                <ChipButton
-                  key={id}
-                  onClick={() => {
-                    ask(`Drill me on ${name} for my "${goal}" track. One sharp question at a time.`);
-                  }}
-                  className="max-w-full"
-                >
-                  <span className="truncate">{name}</span>
-                </ChipButton>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <Quiet>{held === n && n > 0 ? "Every subskill is held. Time for the proof." : "No subskill is ready yet."}</Quiet>
-      )}
-    </WidgetCard>
-  );
-}
-
 function SocraticDrill({ block }: { block: BlockOf<"socratic_drill"> }) {
   const { ask } = useShell();
-  const items = useHydrated(block);
+  const items = useHydratedBlock(block);
   const track = ofKind(items, "skill_track")[0];
   const attempts = ofKind(items, "attempt").length;
   const [answer, setAnswer] = useState("");
@@ -802,7 +427,8 @@ function ActionChoices({ block }: { block: BlockOf<"action_choices"> }) {
           return (
             <li key={choice.label} className="max-w-full">
               <ChipButton
-                variant="line"
+                variant="follow-up"
+                icon={<ReplyArrowIcon />}
                 aria-pressed={chosen}
                 title={choice.detail ?? undefined}
                 disabled={picked !== null && !chosen}
@@ -905,49 +531,6 @@ function FirstStep({ block }: { block: BlockOf<"first_step"> }) {
           {done ? "Done" : "Mark done"}
         </Button>
       </div>
-    </WidgetCard>
-  );
-}
-
-function Comparison({ block }: { block: BlockOf<"comparison"> }) {
-  const { ask } = useShell();
-  const [picked, setPicked] = useState<string | null>(null);
-  return (
-    <WidgetCard title={block.params.title} meta={plural(block.params.options.length, "option")}>
-      <ul aria-label="Options" className="grid grid-cols-2 gap-x-5 @max-popover-md:grid-cols-1">
-        {block.params.options.map((option) => (
-          <li key={option.name} className="flex min-w-0 flex-col gap-2 border-t border-line pt-3 pb-1">
-            <p className="flex items-center gap-1.5 text-label text-pretty text-ink">
-              {option.name}
-              {picked === option.name ? <CheckIcon size={13} label="Picked" /> : null}
-            </p>
-            {option.points.length > 0 ? (
-              <ul className="flex flex-col gap-1">
-                {option.points.map((point) => (
-                  <li key={point} className="flex items-start gap-2 text-label text-pretty text-ink-2">
-                    <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-ink-4" />
-                    <span className="min-w-0">{point}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="mt-auto">
-              <Button
-                variant="ghost"
-                size="xs"
-                disabled={picked !== null}
-                onClick={() => {
-                  setPicked(option.name);
-                  ask(`Let's go with ${option.name}.`);
-                }}
-                className="-ms-2"
-              >
-                {picked === option.name ? "Picked" : `Pick ${option.name}`}
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
     </WidgetCard>
   );
 }
@@ -1112,41 +695,6 @@ function DraftReply({ block }: { block: BlockOf<"draft_reply"> }) {
   );
 }
 
-function MetricChart({ block }: { block: BlockOf<"metric_chart"> }) {
-  const store = useLiberty();
-  const { metric, days } = block.params;
-  const series = useMetric(store, metric, days);
-  const values = series?.points.map((point) => point.value ?? 0) ?? [];
-  const top = Math.max(1, ...values);
-  const latest = series?.points.findLast((point) => point.value !== null)?.value ?? null;
-  return (
-    <WidgetCard
-      title={`${BLOCK_NAME.metric_chart}: ${valueWords(metric)}`}
-      meta={series ? `Last ${String(days)} days · ${String(series.missingDays)} missing` : "Reading the numbers"}
-      action={latest !== null ? <span className="text-subtitle text-ink tabular-nums">{valueWords(latest)}</span> : null}
-    >
-      <DotMatrix label={`${valueWords(metric)}, last ${String(days)} days`} values={values.map((value) => (value / top) * 7)} rows={7} />
-    </WidgetCard>
-  );
-}
-
-function useMetric(store: LibertyStore, metric: BlockOf<"metric_chart">["params"]["metric"], days: number): MetricSeries | null {
-  const [series, setSeries] = useState<MetricSeries | null>(null);
-  useEffect(() => {
-    let live = true;
-    void store
-      .metric(metric, days)
-      .then((next) => {
-        if (live) setSeries(next);
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [store, metric, days]);
-  return series;
-}
-
 function WeeklyReview({ block }: { block: BlockOf<"weekly_review"> }) {
   const { ask } = useShell();
   return (
@@ -1185,61 +733,47 @@ function MirrorCard({ title, line }: { title: string; line: string }) {
 }
 
 function MirrorFeed({ block }: { block: BlockOf<"mirror_feed"> }) {
-  const space = ofKind(useHydrated(block), "space")[0];
+  const space = ofKind(useHydratedBlock(block), "space")[0];
   return <MirrorCard title={space ? `Signals for ${space.fields.name}` : BLOCK_NAME.mirror_feed} line="Cards from your connected sources, sealed until you pull one in." />;
 }
 
+function MirrorRef() {
+  return <MirrorCard title={BLOCK_NAME.mirror_ref} line="A card from your inbox, sealed until you pull it in." />;
+}
+
+type WidgetViews = { readonly [N in CoreBlockName]: (props: { readonly block: BlockOf<N> }) => ReactNode };
+
+/** Every core block has exactly one widget; the compiler rejects a missing one. */
+const WIDGETS: WidgetViews = {
+  space_overview: SpaceOverview,
+  priority_stack: PriorityStackWidget,
+  task_board: TaskBoardWidget,
+  task_list: TaskListWidget,
+  micro_task: TaskListWidget,
+  roadmap: Roadmap,
+  decision: Decision,
+  people_notes: PeopleNotes,
+  day_timeline: DayTimelineWidget,
+  day_brief: DayBrief,
+  check_in_card: CheckInCard,
+  habit_rhythm: HabitStatWidget,
+  skill_graph: RecallTableWidget,
+  socratic_drill: SocraticDrill,
+  diagnostic: Diagnostic,
+  action_choices: ActionChoices,
+  lockdown_card: LockdownCard,
+  first_step: FirstStep,
+  comparison: ComparisonTableWidget,
+  concept_diagram: ConceptDiagram,
+  draft_reply: DraftReply,
+  metric_chart: MetricStatWidget,
+  weekly_review: WeeklyReview,
+  mirror_feed: MirrorFeed,
+  mirror_ref: MirrorRef,
+};
+
 /** One core block, drawn as its live widget. */
 export function CoreBlockWidget({ block }: { block: CoreBlock }) {
-  switch (block.type) {
-    case "space_overview":
-      return <SpaceOverview block={block} />;
-    case "priority_stack":
-      return <PriorityStack block={block} />;
-    case "task_board":
-      return <TaskBoard block={block} />;
-    case "task_list":
-    case "micro_task":
-      return <TaskListWidget block={block} />;
-    case "roadmap":
-      return <Roadmap block={block} />;
-    case "decision":
-      return <Decision block={block} />;
-    case "people_notes":
-      return <PeopleNotes block={block} />;
-    case "day_timeline":
-      return <DayTimeline block={block} />;
-    case "day_brief":
-      return <DayBrief block={block} />;
-    case "check_in_card":
-      return <CheckInCard block={block} />;
-    case "habit_rhythm":
-      return <HabitRhythm block={block} />;
-    case "skill_graph":
-      return <SkillGraph block={block} />;
-    case "socratic_drill":
-      return <SocraticDrill block={block} />;
-    case "diagnostic":
-      return <Diagnostic block={block} />;
-    case "action_choices":
-      return <ActionChoices block={block} />;
-    case "lockdown_card":
-      return <LockdownCard block={block} />;
-    case "first_step":
-      return <FirstStep block={block} />;
-    case "comparison":
-      return <Comparison block={block} />;
-    case "concept_diagram":
-      return <ConceptDiagram block={block} />;
-    case "draft_reply":
-      return <DraftReply block={block} />;
-    case "metric_chart":
-      return <MetricChart block={block} />;
-    case "weekly_review":
-      return <WeeklyReview block={block} />;
-    case "mirror_feed":
-      return <MirrorFeed block={block} />;
-    case "mirror_ref":
-      return <MirrorCard title={BLOCK_NAME.mirror_ref} line="A card from your inbox, sealed until you pull it in." />;
-  }
+  const Widget = WIDGETS[block.type] as (props: { readonly block: CoreBlock }) => ReactNode;
+  return <Widget block={block} />;
 }

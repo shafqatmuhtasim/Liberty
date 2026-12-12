@@ -47,9 +47,8 @@ describe("Skills in the operator surface", () => {
     expect(html).toContain("Review &amp; save skill");
   });
 
-  it("opens skill split targets in the skill pane and leaves the other kinds alone", () => {
+  it("opens skill split targets in the skill pane", () => {
     const skill = renderToStaticMarkup(<OperatorSplitContent target={{ kind: "skill", id: "teach-me", source: "catalog" }} stream={stream} />);
     expect(skill).toContain("What Liber follows");
-    expect(renderToStaticMarkup(<OperatorSplitContent target={{ kind: "job", id: "j1" }} stream={stream} />)).toBe("");
   });
 });

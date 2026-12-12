@@ -1,13 +1,16 @@
 import { useLiberty } from "@liberty/client";
-import { Button, Card, CheckCircleIcon, toast } from "@liberty/ds";
-import type { AnyBlock, CoreBlock, LiberDraftable, ReplyPart, TighteningEdit } from "@liberty/domain";
+import { Button, Card, CheckIcon, PermissionCard, PermissionReceipt, ShieldIcon, XIcon, toast } from "@liberty/ds";
+import type { PermissionField } from "@liberty/ds";
+import type { AnyBlock, ConfirmRef, CoreBlock, LedgerId, LiberDraftable, ReplyPart, TighteningEdit } from "@liberty/domain";
 import { clampRemoteTighten, isCoreBlockName } from "@liberty/domain";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { CoreBlockWidget } from "./chat-widgets";
+import { useOptionalShell } from "./context";
 import { FormattedReply } from "./formatted-reply";
 import { InertText } from "./inert-text";
 import { ModuleBlockSlot } from "./modules";
+import { useOperatorSlots } from "./operator-slots";
 import { hhmm, nowInstant } from "./time";
 import type { PartViews } from "./views";
 import { rejectionWords, valueWords } from "./words";
@@ -77,31 +80,86 @@ function editWords(edit: TighteningEdit): string {
   }
 }
 
-function intentWords(intent: LiberDraftable): readonly string[] {
+interface Ask {
+  readonly question: string;
+  readonly consequence: string;
+  readonly fields: readonly PermissionField[];
+  /** The same thing in one line, kept with the answer. */
+  readonly summary: string;
+}
+
+/** What a card asks, field by field, before anything privileged happens. */
+function askOf(intent: LiberDraftable): Ask {
   switch (intent.do) {
-    case "lock.tighten":
-      return intent.edits.map(editWords);
+    case "lock.tighten": {
+      const lines = intent.edits.map(editWords);
+      return {
+        question: "Tighten your lock?",
+        consequence: "It takes effect as soon as you allow it",
+        fields: lines.map((value, i) => ({ key: String(i), label: "Lock", value })),
+        summary: lines.join(", "),
+      };
+    }
     case "trigger.put":
-      return [`When ${intent.trigger.when}, say “${intent.trigger.say}”`];
+      return {
+        question: "Add this reminder?",
+        consequence: "Liber brings it up when the moment comes",
+        fields: [
+          { key: "when", label: "When", value: String(intent.trigger.when) },
+          { key: "say", label: "Say", value: intent.trigger.say },
+        ],
+        summary: `When ${String(intent.trigger.when)}, say “${intent.trigger.say}”`,
+      };
     case "trigger.remove":
-      return ["Remove a reminder"];
+      return { question: "Remove this reminder?", consequence: "Liber stops bringing it up", fields: [], summary: "Remove a reminder" };
     case "outbox.send":
-      return [`Send “${intent.message.text}”`];
+      return {
+        question: "Send this message?",
+        consequence: "It goes out as soon as you allow it",
+        fields: [{ key: "message", label: "Message", value: intent.message.text }],
+        summary: `Send “${intent.message.text}”`,
+      };
     case "policy.put":
-      return [`Change ${valueWords(intent.key)}`];
+      return {
+        question: "Change this setting?",
+        consequence: "It applies as soon as you allow it",
+        fields: [
+          { key: "key", label: "Setting", value: valueWords(intent.key) },
+          { key: "value", label: "New value", value: valueWords(intent.value) },
+        ],
+        summary: `Change ${valueWords(intent.key)}`,
+      };
   }
 }
 
+type ConfirmPartData = Extract<ReplyPart, { part: "confirm" }>;
+
+/** Where a saved message holds this card, so the answer is remembered and reads the same everywhere. */
+interface PartPlace {
+  readonly ledgerId?: LedgerId | undefined;
+  readonly partIndex?: number | undefined;
+}
+
 /** Something only you can do, drafted by Liber: it waits for your press and goes nowhere without it. */
-function ConfirmPart({ part }: { readonly part: Extract<ReplyPart, { part: "confirm" }> }) {
+function ConfirmPart({ part, ledgerId, partIndex }: { readonly part: ConfirmPartData } & PartPlace) {
   const store = useLiberty();
-  const [state, setState] = useState<"open" | "busy" | "done" | "declined">("open");
-  const confirm = async () => {
-    setState("busy");
+  const [local, setLocal] = useState<"open" | "busy" | "confirmed" | "skipped">("open");
+  const ask = askOf(part.intent);
+  const status = part.status ?? (local === "confirmed" || local === "skipped" ? local : null);
+  const ref: ConfirmRef | null = ledgerId === undefined || partIndex === undefined ? null : { ledgerId, partIndex };
+  const busy = local === "busy";
+
+  const unreachable = () => {
+    setLocal("open");
+    toast("Couldn’t reach the server. Try again.");
+  };
+
+  const allow = async () => {
+    setLocal("busy");
     try {
-      const intent = part.intent;
-      if (intent.do === "lock.tighten") {
-        const bridge = store.lockdown;
+      const { intent } = part;
+      const bridge = store.lockdown;
+      if (intent.do === "lock.tighten" && ref === null) {
         if (bridge.role === "remote") {
           const result = await bridge.tighten(clampRemoteTighten(intent.edits, nowInstant()));
           toast(result === "applied" ? "Locked in." : "Queued for your PC.");
@@ -109,52 +167,89 @@ function ConfirmPart({ part }: { readonly part: Extract<ReplyPart, { part: "conf
           await bridge.apply(intent.edits);
           toast("Locked in.");
         }
-        setState("done");
+        setLocal("confirmed");
         return;
       }
-      const result = await store.confirm(intent);
+      const sent: LiberDraftable =
+        intent.do === "lock.tighten" && bridge.role === "remote" ? { ...intent, edits: clampRemoteTighten(intent.edits, nowInstant()) } : intent;
+      const result = ref === null ? await store.confirm(sent) : await store.confirm(sent, ref, ask.summary);
       if ("applied" in result) {
-        setState("done");
-        toast("Done.");
+        // This PC enforces the lock itself, so it hears at once rather than on its next sync.
+        if (intent.do === "lock.tighten" && ref !== null && bridge.role !== "remote" && result.alreadyResolved !== true) await bridge.apply(intent.edits);
+        setLocal(result.status ?? "confirmed");
       } else {
-        setState("open");
+        setLocal("open");
         toast(rejectionWords(result));
       }
     } catch {
-      setState("open");
-      toast("Couldn’t reach the server. Try again.");
+      unreachable();
     }
   };
+
+  const skip = async () => {
+    if (ref === null) {
+      setLocal("skipped");
+      return;
+    }
+    setLocal("busy");
+    try {
+      const result = await store.skipConfirm(ref, ask.summary);
+      setLocal(result.status);
+    } catch {
+      unreachable();
+    }
+  };
+
+  if (status !== null) {
+    const done = status === "confirmed";
+    return (
+      <PermissionReceipt
+        maxWidth
+        role="status"
+        icon={done ? <CheckIcon /> : <XIcon />}
+        tone={done ? "accent" : "neutral"}
+        summary={done ? `Confirmed: ${part.summary ?? ask.summary}` : "Skipped, nothing changed"}
+      />
+    );
+  }
   return (
-    <BlockCard title="Confirm action">
-      <ul className="flex flex-col gap-1 text-body-sm">
-        {intentWords(part.intent).map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      {state === "done" || state === "declined" ? (
-        <p className="mt-3 flex items-center gap-1.5 text-label text-ink-3">
-          {state === "done" ? <CheckCircleIcon size={14} /> : null}
-          {state === "done" ? "Confirmed" : "Skipped"}
-        </p>
-      ) : (
-        <div className="mt-3 flex items-center gap-2">
-          <Button variant="primary" size="sm" loading={state === "busy"} onClick={() => void confirm()}>
-            Confirm
+    <PermissionCard
+      role="group"
+      aria-label={ask.question}
+      question={ask.question}
+      consequence={ask.consequence}
+      fields={ask.fields}
+      attribution={
+        <>
+          <ShieldIcon size={16} />
+          <span className="min-w-0">Liber drafted this. Only you can allow it</span>
+        </>
+      }
+      busy={busy}
+      actions={
+        <>
+          <Button variant="primary" loading={busy} onClick={() => void allow()}>
+            Allow
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setState("declined");
-            }}
-          >
-            Not now
+          <Button disabled={busy} onClick={() => void skip()}>
+            Skip
           </Button>
-        </div>
-      )}
-    </BlockCard>
+        </>
+      }
+    />
   );
+}
+
+/** A request to act outside Liberty, drawn by whoever can reach the server's copy of it. */
+function ExternalDecisionPart({ part }: { readonly part: Extract<ReplyPart, { part: "external_decision" }> }) {
+  const { DecisionPart } = useOperatorSlots();
+  return <DecisionPart id={part.id} />;
+}
+
+function SkillDraftView({ part }: { readonly part: Extract<ReplyPart, { part: "skill_draft" }> }) {
+  const { SkillDraftPart } = useOperatorSlots();
+  const stream = useOptionalShell()?.stream ?? { stream: "companion" as const };
+  return <SkillDraftPart draft={part.draft} stream={stream} />;
 }
 
 /** Each kind of reply part has exactly one renderer. Quoted words are sealed until InertText puts them on screen. */
@@ -163,26 +258,19 @@ export const PART_VIEWS: PartViews = {
   block: ({ part }) => <BlockView block={part.block} />,
   confirm: ConfirmPart,
   quoted: ({ part }) => <InertText text={part.text} source="Quoted from an inbox card" />,
-  external_decision: ({ part }) => (
-    <BlockCard title="External approval">
-      <p className="text-caption text-ink-3">Decision {part.id}</p>
-    </BlockCard>
-  ),
-  skill_draft: ({ part }) => (
-    <BlockCard title={part.draft.title || "Skill draft"}>
-      {part.draft.summary ? <p className="text-body-sm text-ink-2">{part.draft.summary}</p> : null}
-    </BlockCard>
-  ),
+  external_decision: ExternalDecisionPart,
+  skill_draft: SkillDraftView,
 };
 
-export function PartView({ part }: { part: ReplyPart }) {
+/** `ledgerId` and `partIndex` place a card in its saved message, so answering it is durable. */
+export function PartView({ part, ledgerId, partIndex }: { part: ReplyPart } & PartPlace) {
   switch (part.part) {
     case "text":
       return <PART_VIEWS.text part={part} />;
     case "block":
       return <PART_VIEWS.block part={part} />;
     case "confirm":
-      return <PART_VIEWS.confirm part={part} />;
+      return <ConfirmPart part={part} ledgerId={ledgerId} partIndex={partIndex} />;
     case "quoted":
       return <PART_VIEWS.quoted part={part} />;
     case "external_decision":

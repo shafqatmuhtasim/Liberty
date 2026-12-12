@@ -1,8 +1,9 @@
 import type { Job } from "@liberty/client";
-import { Button, Dot, ExternalIcon, SendIcon, StopIcon, RefreshIcon, Textarea } from "@liberty/ds";
+import { Button, DocIcon, Dot, ExternalIcon, SendIcon, StopIcon, RefreshIcon, Textarea, cn } from "@liberty/ds";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { InertText } from "../../shell/inert-text";
+import { reportTitle } from "./job-completions";
 import { libraryHref, sourceLinks } from "./links";
 import { MAX_JOB_TEXT } from "./store";
 import type { JobsStore } from "./store";
@@ -58,11 +59,11 @@ export function Sources({ job }: { job: Job }) {
 }
 
 /** A finished job's words, quoted as outside content, with its sources and, when it saved one, a way to its output. */
-export function ResultView({ job }: { job: Job }) {
+export function ResultView({ job, inset = true, onOpenArtifact }: { job: Job; inset?: boolean; onOpenArtifact?: (artifactId: string, title: string) => void }) {
   const { result } = job;
   if (!result) return null;
   return (
-    <div className="mt-3 ps-10">
+    <div className={cn("mt-3", inset && "ps-10")}>
       <InertText text={result.title} variant="line" source="Title, from the job" className="text-label text-ink" />
       <div className="mt-1.5 max-h-72 overflow-y-auto rounded-row bg-sunken px-3 py-2.5 scrollbar-quiet">
         <InertText text={result.body} source="Written from outside content" variant="plain" />
@@ -70,9 +71,15 @@ export function ResultView({ job }: { job: Job }) {
       <Sources job={job} />
       {result.artifactId ? (
         <p className="mt-2">
-          <Button asChild size="xs" variant="secondary" icon={<ExternalIcon size={14} />}>
-            <a href={libraryHref(result.artifactId)}>Open in Library</a>
-          </Button>
+          {onOpenArtifact ? (
+            <Button size="xs" variant="secondary" icon={<DocIcon size={14} />} onClick={() => onOpenArtifact(result.artifactId as string, reportTitle(job))}>
+              Open document
+            </Button>
+          ) : (
+            <Button asChild size="xs" variant="secondary" icon={<ExternalIcon size={14} />}>
+              <a href={libraryHref(result.artifactId)}>Open in Library</a>
+            </Button>
+          )}
         </p>
       ) : null}
     </div>
@@ -80,7 +87,17 @@ export function ResultView({ job }: { job: Job }) {
 }
 
 /** One note to a running job. It is sent with an id of its own, so a note sent twice by a flaky link counts once. */
-export function SteerForm({ busy, onSend, onClose }: { busy: boolean; onSend: (text: string) => Promise<boolean>; onClose: () => void }) {
+export function SteerForm({
+  busy,
+  inset = true,
+  onSend,
+  onClose,
+}: {
+  busy: boolean;
+  inset?: boolean;
+  onSend: (text: string) => Promise<boolean>;
+  onClose: () => void;
+}) {
   const [text, setText] = useState("");
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -92,7 +109,7 @@ export function SteerForm({ busy, onSend, onClose }: { busy: boolean; onSend: (t
     });
   };
   return (
-    <form onSubmit={send} className="mt-3 flex flex-col gap-2 ps-10">
+    <form onSubmit={send} className={cn("mt-3 flex flex-col gap-2", inset && "ps-10")}>
       <Textarea
         label="Note for this job"
         hideLabel
@@ -121,12 +138,14 @@ export interface JobActionsProps {
   readonly busy: boolean;
   readonly steering: boolean;
   readonly open: boolean;
+  readonly inset?: boolean;
   readonly onSteer: () => void;
-  readonly onToggle: () => void;
+  /** Without it there is no result button, for a place that already shows the result. */
+  readonly onToggle?: () => void;
 }
 
 /** Steer and Stop for working jobs, Retry for failed ones, and the result for finished ones. Stop is always an explicit press. */
-export function JobActions({ job, store, busy, steering, open, onSteer, onToggle }: JobActionsProps) {
+export function JobActions({ job, store, busy, steering, open, inset = true, onSteer, onToggle }: JobActionsProps) {
   const buttons = [
     canSteer(job) ? (
       <Button key="steer" size="xs" variant="secondary" disabled={busy} aria-expanded={steering} onClick={onSteer}>
@@ -143,12 +162,12 @@ export function JobActions({ job, store, busy, steering, open, onSteer, onToggle
         Retry
       </Button>
     ) : null,
-    job.result ? (
+    job.result && onToggle ? (
       <Button key="result" size="xs" variant="secondary" aria-expanded={open} onClick={onToggle}>
         {open ? "Hide result" : "View result"}
       </Button>
     ) : null,
   ].filter((node) => node !== null);
   if (buttons.length === 0) return null;
-  return <div className="mt-2 flex flex-wrap items-center gap-2 ps-10">{buttons}</div>;
+  return <div className={cn("mt-2 flex flex-wrap items-center gap-2", inset && "ps-10")}>{buttons}</div>;
 }

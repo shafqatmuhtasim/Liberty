@@ -3,7 +3,7 @@ import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/eng
 import type { SystemPrompt } from './prompt';
 import { isSkillDraft } from './skill-draft';
 import { buildSystemPrompt, manualMemoryPrompt } from './prompt';
-import type { ToolHost, ToolName, TurnScope } from './tools';
+import type { ExternalActionOutcome, ProposeExternalAction, ToolHost, ToolName, TurnScope } from './tools';
 import { isToolName, TOOL_TABLE } from './tools';
 
 export type Gear = 'fast' | 'deep';
@@ -14,6 +14,8 @@ export interface TurnContext {
   readonly referenceContext?: string;
   /** The skill the owner invoked with `/` for this message, already checked as enabled and reviewed. */
   readonly skillContext?: string;
+  /** Optional turn-scoped proposer override for connected external actions (`gmail`, `github`, `discord`, `zitemaker`, `mcp`). */
+  readonly proposeExternalAction?: ProposeExternalAction;
 }
 /** The provider and model a backend confirmed for one request, as it names them. */
 export interface ModelSelection {
@@ -83,6 +85,11 @@ export interface LiberDeps {
   readonly automaticMemory?: () => boolean;
   /** Module block schemas registered by the host (e.g. `agents/queue`, `releases/checklist`). */
   readonly moduleBlocks?: Readonly<Record<string, BlockSpec>>;
+  /** Server-owned proposer turning model `external_action` drafts into reviewable pending decisions. */
+  readonly proposeExternalAction?: (
+    ticket: TurnTicket,
+    input: Parameters<ProposeExternalAction>[0],
+  ) => Promise<ExternalActionOutcome>;
 }
 
 type Interrupt = Extract<TurnEvent, { ev: 'interrupted' }>['why'];
@@ -144,8 +151,11 @@ function stepLabel(name: ToolName, args: unknown): { readonly label: string; rea
       return { label: 'Querying your items', source: 'sql' };
     case 'record':
       return { label: 'Saving changes', source: 'record' };
-    case 'draft':
+    case 'draft': {
+      const intent = a['intent'] as { kind?: unknown } | undefined;
+      if (a['kind'] === 'external_action' || intent?.kind === 'external_action') return { label: 'Drafting an approval card', source: 'draft' };
       return { label: isSkillDraft(a['intent']) ? 'Drafting a skill' : 'Drafting a confirm card', source: 'draft' };
+    }
     case 'show': {
       const block = a['block'] as { type?: unknown } | undefined;
       return { label: `Rendering ${typeof block?.type === 'string' ? block.type.replaceAll('_', ' ') : 'a block'}`, source: 'show' };
@@ -249,12 +259,20 @@ export function createLiber(deps: LiberDeps): Liber {
         let live = true;
 
         const refs = new Map<string, string>();
+        const proposeExternalAction: ProposeExternalAction | undefined =
+          context?.proposeExternalAction ??
+          (deps.proposeExternalAction
+            ? (input) => deps.proposeExternalAction!(ticket, input)
+            : undefined);
         const scope: TurnScope = {
           port,
+          mode: ticket.mode,
           canWriteMemory: () => (capture && deps.automaticMemory?.() !== false) || requestsMemory(ticket, prefix),
           refs,
           ...(deps.moduleBlocks ? { moduleBlocks: deps.moduleBlocks } : {}),
+          ...(proposeExternalAction ? { proposeExternalAction } : {}),
           emitPart: (part) => {
+            if (part.part === 'external_decision') effects++;
             parts.push(part);
             channel.push({ k: 'turn', ev: { ev: 'part', part } });
           },
