@@ -1,11 +1,11 @@
-import { useLiberty } from "@liberty/client";
-import { Button, Card, Check, IconButton, Message, PlayIcon, ShieldAlertIcon, Thought, TrashIcon, cn, toast } from "@liberty/ds";
-import type { LedgerMessage, Outcome } from "@liberty/domain";
-import { UserWords } from "./composer-context";
+import { Button, Card, Check, PlayIcon, ShieldAlertIcon, cn } from "@liberty/ds";
+import type { LedgerMessage, Outcome, StreamRef } from "@liberty/domain";
+import { useOptionalShell } from "./context";
 import { canStart } from "./conversation-model";
-import { FormattedReply } from "./formatted-reply";
+import { MessageActions, readableMessageText } from "./message-actions";
+import { useOperatorSlots } from "./operator-slots";
 import { OutcomeView } from "./outcomes";
-import { PartView } from "./reply-parts";
+import { ReplySequence, ReplyThought } from "./reply-sequence";
 import type { FinishedThought } from "./turns";
 
 export interface Picking {
@@ -23,7 +23,13 @@ export interface MessageRowProps {
   readonly onStart?: (() => void) | undefined;
   /** The message a link back from a thread lands on. */
   readonly marked?: boolean;
+  /** This conversation's registry key. With it, "Worked for …" opens the run trace beside the chat. */
+  readonly streamKey?: string | undefined;
+  /** Asks for this reply again. Without it no Try again is offered. */
+  readonly onTryAgain?: (() => void) | undefined;
 }
+
+const COMPANION: StreamRef = { stream: "companion" };
 
 /** The note under a plan that has not been started. Nothing it describes has happened. */
 function PlanFooter({ onStart }: { onStart: () => void }) {
@@ -39,17 +45,22 @@ function PlanFooter({ onStart }: { onStart: () => void }) {
   );
 }
 
-type Part = LedgerMessage["parts"][number];
-
-/** Everything under a message's words: blocks, what the turn did, and the state of a plan. */
-function Beneath({ message, rest, outcomes, onStart }: { message: LedgerMessage; rest: readonly Part[]; outcomes: MessageRowProps["outcomes"]; onStart: MessageRowProps["onStart"] }) {
+/** Under a reply's words: a note on outside content, the background work it started, and what the turn did. */
+function Beneath({ message, outcomes, onStart, durable }: { message: LedgerMessage; outcomes: MessageRowProps["outcomes"]; onStart: MessageRowProps["onStart"]; durable: boolean }) {
+  const { JobReceipt } = useOperatorSlots();
+  const stream = useOptionalShell()?.stream ?? COMPANION;
+  const mine = message.principal === "user";
   // When the turn already rendered a live widget block, keep the commit receipt compact so items aren't listed twice.
-  const hasBlock = rest.some((part) => part.part === "block");
+  const hasBlock = message.parts.some((part) => part.part === "block");
   return (
     <>
-      {rest.map((part, index) => (
-        <PartView key={String(index)} part={part} />
-      ))}
+      {message.label === "external" && !mine ? (
+        <p className="flex items-center gap-1.5 text-caption text-ink-3">
+          <ShieldAlertIcon size={14} />
+          Based on external content
+        </p>
+      ) : null}
+      {durable && !mine ? <JobReceipt messageId={message.id} stream={stream} /> : null}
       {outcomes?.map(({ key: id, outcome }) => (
         <OutcomeView key={id} outcome={outcome} compact={hasBlock} />
       ))}
@@ -60,53 +71,9 @@ function Beneath({ message, rest, outcomes, onStart }: { message: LedgerMessage;
   );
 }
 
-function ForgetButton({ message, from }: { message: LedgerMessage; from: "user" | "liber" }) {
-  const store = useLiberty();
-  const forget = () => {
-    void store
-      .forget({ kind: "ledger", id: message.id })
-      .then((report) => {
-        const n = report.needsReview.length;
-        toast(n > 0 ? `Forgotten. ${String(n)} ${n === 1 ? "item" : "items"} marked for review.` : "Forgotten.");
-      })
-      .catch(() => {
-        toast("Couldn’t reach the server. Try again.");
-      });
-  };
-  return (
-    <div
-      className={cn(
-        "-mt-3 -mb-6 flex h-6 items-center opacity-0 transition-opacity duration-hover ease-out group-hover/line:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
-        from === "user" ? "justify-end" : "justify-start",
-      )}
-    >
-      <IconButton label="Forget this message" icon={<TrashIcon />} size="xs" shape="square" onClick={forget} />
-    </div>
-  );
-}
-
-/** A message's words, the thought behind them, and a note when they rest on outside content. */
-function Words({ message, thought, text, from }: { message: LedgerMessage; thought: FinishedThought | undefined; text: string; from: "user" | "liber" }) {
-  return (
-    <>
-      {thought ? <Thought seconds={thought.seconds} steps={thought.steps} /> : null}
-      {text ? <Message from={from}>{from === "liber" ? <FormattedReply text={text} /> : <UserWords text={text} />}</Message> : null}
-      {message.label === "external" && from === "liber" ? (
-        <p className="flex items-center gap-1.5 text-caption text-ink-3">
-          <ShieldAlertIcon size={14} />
-          Based on external content
-        </p>
-      ) : null}
-    </>
-  );
-}
-
-/** One line of the ledger: words in a Message, and any block, confirm, quote or turn outcome under it. */
-export function MessageRow({ message, thought, outcomes, picking, onStart, marked = false }: MessageRowProps) {
+/** One line of the ledger: its parts in order, then what the turn did and what you can do with the reply. */
+export function MessageRow({ message, thought, outcomes, picking, onStart, marked = false, streamKey, onTryAgain }: MessageRowProps) {
   const from = message.principal === "user" ? "user" : "liber";
-  const words = message.parts.filter((part): part is Extract<typeof part, { part: "text" }> => part.part === "text");
-  const rest = message.parts.filter((part) => part.part !== "text");
-  const combinedText = words.map((part) => part.text).join("");
   const durable = !String(message.id).startsWith("pending-");
   return (
     <div
@@ -116,13 +83,14 @@ export function MessageRow({ message, thought, outcomes, picking, onStart, marke
     >
       {picking && durable ? (
         <span className="pt-1.5">
-          <Check label={`Choose this message: ${combinedText.slice(0, 40)}`} checked={picking.checked} onCheckedChange={picking.toggle} />
+          <Check label={`Choose this message: ${readableMessageText(message).slice(0, 40)}`} checked={picking.checked} onCheckedChange={picking.toggle} />
         </span>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <Words message={message} thought={thought} text={combinedText} from={from} />
-        <Beneath message={message} rest={rest} outcomes={outcomes} onStart={onStart} />
-        {durable && !picking ? <ForgetButton message={message} from={from} /> : null}
+        {thought ? <ReplyThought id={message.id} thought={thought} streamKey={streamKey} /> : null}
+        <ReplySequence message={message} from={from} />
+        <Beneath message={message} outcomes={outcomes} onStart={onStart} durable={durable} />
+        {picking ? null : <MessageActions message={message} from={from} durable={durable} onTryAgain={onTryAgain} />}
       </div>
     </div>
   );
