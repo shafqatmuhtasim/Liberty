@@ -48,6 +48,7 @@ import { OperatorCapacity } from './operator/capacity';
 import type { ConnectorTestResult } from './mirror';
 import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
 import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
+import { mountSkillRoutes } from './skills/routes';
 
 export interface ServerDeps {
   readonly engine: Engine;
@@ -630,6 +631,9 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     );
 
   if (deps.jobs) mountJobRoutes(app, deps.jobs, { pollMs, keepaliveMs, onChange: () => hub.poke() });
+  if (typeof engine.skills === 'function') {
+    mountSkillRoutes(app, { skills: (auth) => engine.skills(auth), autoMemory: () => settings.get().persona.autoMemory, now: nowDate, onChange: () => hub.poke() });
+  }
 
   app.get('/api/v1/changes', async (c) => c.json(await c.var.user.changes(version(c.req.query('since')))));
 
