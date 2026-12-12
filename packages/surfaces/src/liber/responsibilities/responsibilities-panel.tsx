@@ -1,12 +1,15 @@
-import { Button, Card, Field, Switch } from "@liberty/ds";
+import { Button, Card, Field, Switch, cn } from "@liberty/ds";
 import type { StreamRef } from "@liberty/domain";
 import { useId, useRef, useState } from "react";
+import { usePanelFocus } from "../../shell/context";
 import { Tag } from "../../shell/parts";
 import { WorkbenchSection } from "../../shell/workbench";
 import { AgreementDetails, CustomizeForm } from "./agreement";
 import { request, useAction, usePolled } from "./api";
 import { formatWhen, healthWords, localZone, presetPrompt, streamOrigin, usageWords } from "./logic";
+import { REVEALED, elementOf, useReveal } from "./reveal";
 import { BriefingList, ItemRow } from "./review";
+import { BRIEFINGS_ID, needsLook, needsLookId, responsibilityDomId, targetOf } from "./target";
 import type { Briefing, Prefs, Responsibility, ReviewItem } from "./wire";
 
 export interface ResponsibilitiesPanelProps {
@@ -99,46 +102,48 @@ function ResponsibilityCard({ r, items, reload }: { r: Responsibility; items: re
     });
   };
   const health = healthWords(r.health, now);
-  const mine = items.filter((i) => i.responsibilityId === r.id && i.status === "open");
+  const mine = needsLook(items, r.id);
   return (
-    <Card padding="none">
-      <header className="flex flex-col gap-2 px-5 pt-4 pb-3 max-sheet:px-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 text-subhead text-ink">{r.terms.objective}</h3>
-          <Tag tone={r.status === "active" ? "accent" : "plain"}>{STATUS_TAG[r.status]}</Tag>
-        </div>
-        {r.tainted && r.status === "proposed" ? <p className="text-label text-attention-text">This suggestion was shaped by text from outside. Read each term before you accept.</p> : null}
-        {r.status === "active" || r.status === "paused" ? (
-          <p className={health.tone === "attention" ? "text-label text-attention-text" : "text-label text-ink-3"}>
-            {health.text}
-            {r.status === "active" && r.nextCheckAt ? ` · next read ${formatWhen(r.nextCheckAt)}` : ""}
-            {` · ${usageWords(r.usage)}`}
-          </p>
+    <div id={responsibilityDomId(r.id)} className={cn("rounded-xs aria-[current=true]:outline-2 aria-[current=true]:outline-offset-2 aria-[current=true]:outline-focus", REVEALED)}>
+      <Card padding="none">
+        <header className="flex flex-col gap-2 px-5 pt-4 pb-3 max-sheet:px-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="min-w-0 text-subhead text-ink">{r.terms.objective}</h3>
+            <Tag tone={r.status === "active" ? "accent" : "plain"}>{STATUS_TAG[r.status]}</Tag>
+          </div>
+          {r.tainted && r.status === "proposed" ? <p className="text-label text-attention-text">This suggestion was shaped by text from outside. Read each term before you accept.</p> : null}
+          {r.status === "active" || r.status === "paused" ? (
+            <p className={health.tone === "attention" ? "text-label text-attention-text" : "text-label text-ink-3"}>
+              {health.text}
+              {r.status === "active" && r.nextCheckAt ? ` · next read ${formatWhen(r.nextCheckAt)}` : ""}
+              {` · ${usageWords(r.usage)}`}
+            </p>
+          ) : null}
+          {r.status === "ended" ? <p className="text-label text-ink-3">{`Ended${r.endReason ? `: ${r.endReason}` : ""}. Your history is kept. Reminders you set separately keep running.`}</p> : null}
+        </header>
+        {r.status === "proposed" || mode === "view" ? <AgreementDetails terms={r.terms} /> : null}
+        <Consent r={r} busy={busy} post={post} />
+        {mode === "customize" ? <CustomizeForm terms={r.terms} submitLabel="Accept with changes" busy={busy} onSubmit={(t) => edit(t, "accept")} onCancel={() => setMode("view")} /> : null}
+        {mode === "edit" ? <CustomizeForm terms={r.terms} submitLabel="Save" busy={busy} onSubmit={(t) => edit(t, "edit")} onCancel={() => setMode("view")} /> : null}
+        {mode === "end" ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 text-label text-ink-2 max-sheet:px-3.5">
+            <span className="min-w-0 flex-1">Stop watching, cancel what this owns and keep the history? Your separate reminders are not touched.</span>
+            <Button variant="danger" size="xs" disabled={busy} onClick={() => post("end", {}, "Ended")}>End it</Button>
+            <Button variant="ghost" size="xs" onClick={() => setMode("view")}>Keep it</Button>
+          </div>
         ) : null}
-        {r.status === "ended" ? <p className="text-label text-ink-3">{`Ended${r.endReason ? `: ${r.endReason}` : ""}. Your history is kept. Reminders you set separately keep running.`}</p> : null}
-      </header>
-      {r.status === "proposed" || mode === "view" ? <AgreementDetails terms={r.terms} /> : null}
-      <Consent r={r} busy={busy} post={post} />
-      {mode === "customize" ? <CustomizeForm terms={r.terms} submitLabel="Accept with changes" busy={busy} onSubmit={(t) => edit(t, "accept")} onCancel={() => setMode("view")} /> : null}
-      {mode === "edit" ? <CustomizeForm terms={r.terms} submitLabel="Save" busy={busy} onSubmit={(t) => edit(t, "edit")} onCancel={() => setMode("view")} /> : null}
-      {mode === "end" ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 text-label text-ink-2 max-sheet:px-3.5">
-          <span className="min-w-0 flex-1">Stop watching, cancel what this owns and keep the history? Your separate reminders are not touched.</span>
-          <Button variant="danger" size="xs" disabled={busy} onClick={() => post("end", {}, "Ended")}>End it</Button>
-          <Button variant="ghost" size="xs" onClick={() => setMode("view")}>Keep it</Button>
+        <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3 max-sheet:px-3.5">
+          <Buttons r={r} busy={busy} post={post} setMode={setMode} />
         </div>
-      ) : null}
-      <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3 max-sheet:px-3.5">
-        <Buttons r={r} busy={busy} post={post} setMode={setMode} />
-      </div>
-      {mine.length > 0 ? (
-        <ul aria-label="Needs a look">
-          {mine.slice(0, 10).map((item) => (
-            <ItemRow key={item.id} item={item} reload={reload} />
-          ))}
-        </ul>
-      ) : null}
-    </Card>
+        {mine.length > 0 ? (
+          <ul id={needsLookId(r.id)} aria-label="Needs a look">
+            {mine.map((item) => (
+              <ItemRow key={item.id} item={item} reload={reload} />
+            ))}
+          </ul>
+        ) : null}
+      </Card>
+    </div>
   );
 }
 
@@ -198,9 +203,15 @@ export function ResponsibilitiesPanel({ stream, prompt = "" }: ResponsibilitiesP
     await Promise.all([list.reload(), items.reload(), briefings.reload(), prefs.reload()]);
   };
   const shown = (list.data ?? []).filter((r) => r.status !== "declined");
+  const { focus } = usePanelFocus();
+  const loaded = list.data !== null && items.data !== null && briefings.data !== null;
+  const target = focus.panel === "responsibilities" && loaded ? targetOf(focus, shown, items.data ?? [], briefings.data ?? []) : null;
+  const here = target !== null && "key" in target ? target : null;
+  useReveal(here?.key ?? null, loaded, () => (here === null ? null : elementOf(here.id, here.row)));
   return (
     <div className="flex flex-col gap-8" data-stream={stream.stream}>
       <WorkbenchSection title="Responsibilities" description="Ask Liber to keep an outcome healthy. It reads, prepares and tells you where to step in. Nothing runs until you accept.">
+        {target !== null && "note" in target ? <p role="status" className="text-label text-ink-2">{target.note}</p> : null}
         <Suggest prompt={prompt} stream={stream} reload={reloadAll} />
         {list.error ? <p role="alert" className="text-label text-attention-text">{list.error}</p> : null}
         {list.data !== null && shown.length === 0 ? <p className="text-label text-ink-3">No responsibilities yet.</p> : null}
@@ -212,7 +223,9 @@ export function ResponsibilitiesPanel({ stream, prompt = "" }: ResponsibilitiesP
       </WorkbenchSection>
       <WorkbenchSection title="Briefings" description="Routine developments merged into one summary, with links to what changed.">
         <Card padding="none">
-          <BriefingList briefings={briefings.data ?? []} reload={reloadAll} />
+          <div id={BRIEFINGS_ID} className={REVEALED}>
+            <BriefingList briefings={briefings.data ?? []} reload={reloadAll} />
+          </div>
         </Card>
       </WorkbenchSection>
       {prefs.data ? (

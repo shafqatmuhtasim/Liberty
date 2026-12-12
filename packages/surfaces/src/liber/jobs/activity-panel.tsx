@@ -3,13 +3,14 @@ import type { StreamRef } from "@liberty/domain";
 import { Button, ClockIcon, IconButton, XIcon, cn } from "@liberty/ds";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { usePanelFocus } from "../../shell/context";
 import { Empty, SectionHead, Sep, Tag } from "../../shell/parts";
 import { useNow } from "../../shell/time";
 import { JobActions, JobDot, ProgressLine, ResultView, SteerForm } from "./job-parts";
 import { useJobs } from "./runtime";
 import { sameStream } from "./store";
 import type { JobsSnapshot, JobsStore } from "./store";
-import { useFocusJob, useJobLink, useMarkSeen } from "./use-focus";
+import { useFocusJob, useMarkSeen } from "./use-focus";
 import { STATUS_LABEL, ago, kindLabel, needsSeen, partition, stepNote } from "./view";
 
 const FINISHED_PAGE = 15;
@@ -61,6 +62,7 @@ function JobRow({ job, store, here, now, busy, focused, open, onToggle }: RowPro
       id={`job-${job.id}`}
       data-status={job.status}
       aria-current={focused ? "true" : undefined}
+      tabIndex={focused ? -1 : undefined}
       className={cn("border-t border-line py-3 ps-2 pe-1 first:border-t-0", focused && "rounded-xs bg-sunken")}
     >
       <RowHead job={job} here={here} now={now} />
@@ -135,10 +137,10 @@ function useOpened(focusId: string | null): { readonly open: ReadonlySet<string>
  */
 export function ActivityPanel({ stream }: { stream: StreamRef }) {
   const { store, snapshot } = useJobs();
-  const link = useJobLink();
+  const { focus } = usePanelFocus();
   const now = useNow(30_000);
   const [more, setMore] = useState(false);
-  const focusId = link.panel === "activity" ? link.job : null;
+  const focusId = focus.panel === "activity" ? focus.job : null;
   const { open, toggle } = useOpened(focusId);
   const { working, finished } = useMemo(() => partition(snapshot.jobs), [snapshot.jobs]);
 

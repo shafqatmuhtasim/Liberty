@@ -1,20 +1,7 @@
 import type { Job } from "@liberty/client";
-import { useEffect, useRef, useState } from "react";
-import { readJobLink } from "./links";
-import type { JobLink } from "./links";
+import { useEffect, useRef } from "react";
 import type { JobsStore } from "./store";
 import { pendingSeen } from "./view";
-
-/** The `?room=liber&panel=activity&job=…` the page was opened at, kept current as the address changes. */
-export function useJobLink(): JobLink {
-  const [link, setLink] = useState<JobLink>(() => readJobLink(typeof window === "undefined" ? "" : window.location.search));
-  useEffect(() => {
-    const read = () => setLink(readJobLink(window.location.search));
-    window.addEventListener("popstate", read);
-    return () => window.removeEventListener("popstate", read);
-  }, []);
-  return link;
-}
 
 /**
  * Marks jobs seen once, the first time the person has them on screen: a result they opened, or the job a
@@ -30,7 +17,7 @@ export function useMarkSeen(store: JobsStore, jobs: readonly Job[], wanted: Read
   }, [store, jobs, wanted]);
 }
 
-/** Brings the job a link names into the list if it is missing, then scrolls to it once it is there. */
+/** Brings the job a link names into the list if it is missing, then scrolls to it and focuses it once it is there. */
 export function useFocusJob(store: JobsStore, jobs: readonly Job[], loaded: boolean, id: string | null): void {
   const present = id !== null && jobs.some((job) => job.id === id);
   const scrolled = useRef<string | null>(null);
@@ -40,6 +27,8 @@ export function useFocusJob(store: JobsStore, jobs: readonly Job[], loaded: bool
   useEffect(() => {
     if (id === null || !present || scrolled.current === id) return;
     scrolled.current = id;
-    document.getElementById(`job-${id}`)?.scrollIntoView({ block: "center" });
+    const row = document.getElementById(`job-${id}`);
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
   }, [id, present]);
 }

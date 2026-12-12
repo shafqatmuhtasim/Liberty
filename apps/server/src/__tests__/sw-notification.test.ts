@@ -15,7 +15,14 @@ interface Shown {
   options: { body: string; tag?: string; data: { url: string }; renotify: boolean };
 }
 
-function boot(windows: { url: string; focus(): Promise<unknown>; navigate(url: string): Promise<unknown> }[] = []) {
+interface FakeWindow {
+  url: string;
+  focus(): Promise<unknown>;
+  navigate(url: string): Promise<unknown>;
+  postMessage?(message: unknown, transfer: MessagePort[]): void;
+}
+
+function boot(windows: FakeWindow[] = []) {
   const handlers = new Map<string, (event: unknown) => void>();
   const shown: Shown[] = [];
   const opened: string[] = [];
@@ -26,7 +33,7 @@ function boot(windows: { url: string; focus(): Promise<unknown>; navigate(url: s
     clients: { claim: async () => undefined, matchAll: async () => windows, openWindow: async (url: string) => void opened.push(url) },
     skipWaiting: async () => undefined,
   };
-  vm.runInNewContext(readFileSync(SW, 'utf8'), { self, URL, Response, caches: {}, fetch: async () => new Response() });
+  vm.runInNewContext(readFileSync(SW, 'utf8'), { self, URL, Response, MessageChannel, setTimeout, clearTimeout, caches: {}, fetch: async () => new Response() });
   const waits: Promise<unknown>[] = [];
   const fire = async (name: string, event: Record<string, unknown>) => {
     handlers.get(name)?.({ ...event, waitUntil: (p: Promise<unknown>) => waits.push(p) });
@@ -67,6 +74,25 @@ describe('service worker notifications', () => {
     expect(sw.shown.at(-1)?.options.data.url).toBe(`${ORIGIN}/?room=liber&panel=activity&thread=ok`);
   });
 
+  const ID = '0198c1f2-0000-7000-8000-000000000001';
+
+  it('keeps the link of a reminder, a responsibility, a briefing and a review item, and drops what is not an id', async () => {
+    const sw = boot();
+    const urls = [
+      `/?room=liber&panel=automations&reminder=${ID}`,
+      `/?room=liber&panel=responsibilities&responsibility=${ID}&briefing=${ID}`,
+      `/?room=liber&panel=responsibilities&responsibility=${ID}&item=${ID}`,
+      `/?room=liber&panel=responsibilities&responsibility=&item=${ID}&briefing=../x`,
+    ];
+    for (const url of urls) await sw.push({ title: 't', url });
+    expect(sw.shown.map((s) => s.options.data.url)).toEqual([
+      `${ORIGIN}/?room=liber&panel=automations&reminder=${ID}`,
+      `${ORIGIN}/?room=liber&panel=responsibilities&responsibility=${ID}&briefing=${ID}`,
+      `${ORIGIN}/?room=liber&panel=responsibilities&responsibility=${ID}&item=${ID}`,
+      `${ORIGIN}/?room=liber&panel=responsibilities&item=${ID}`,
+    ]);
+  });
+
   it('shows plain, bounded text whatever the payload holds', async () => {
     const sw = boot();
     await sw.push({ title: { html: '<b>x</b>' }, body: 'b'.repeat(5000), tag: ['x'] });
@@ -88,5 +114,50 @@ describe('service worker notifications', () => {
     const lone = boot();
     await lone.click('https://evil.example/');
     expect(lone.opened).toEqual([`${ORIGIN}/`]);
+  });
+
+  /** A page that listens: it answers on the port it was handed, as the app's shell does. */
+  function listening(answer: unknown) {
+    const received: unknown[] = [];
+    const navigated: string[] = [];
+    const win: FakeWindow = {
+      url: `${ORIGIN}/?room=liber&panel=library&artifact=${ID}`,
+      focus: async () => win,
+      navigate: async (url) => void navigated.push(url),
+      postMessage: (message, [port]) => {
+        received.push(message);
+        if (answer !== undefined) port?.postMessage(answer);
+      },
+    };
+    return { win, received, navigated };
+  }
+
+  it('hands the link to an open page and leaves it where it is when the page moves by itself', async () => {
+    const page = listening({ ok: true });
+    const link = `${ORIGIN}/?room=liber&panel=automations&reminder=${ID}`;
+    await boot([page.win]).click(link);
+    expect(page.received).toEqual([{ type: 'liberty:open', url: link }]);
+    expect(page.navigated).toEqual([]);
+  });
+
+  it('navigates a page that cannot take the link itself: one that refuses, or one that says nothing', async () => {
+    const refusing = listening({ ok: false });
+    await boot([refusing.win]).click(`${ORIGIN}/?room=liber&panel=activity&job=${ID}`);
+    expect(refusing.navigated).toEqual([`${ORIGIN}/?room=liber&panel=activity&job=${ID}`]);
+    const throwing = listening(undefined);
+    throwing.win.postMessage = () => {
+      throw new Error('detached');
+    };
+    await boot([throwing.win]).click(`${ORIGIN}/?room=liber&panel=activity&job=${ID}`);
+    expect(throwing.navigated).toEqual([`${ORIGIN}/?room=liber&panel=activity&job=${ID}`]);
+  });
+
+  it('gives up on a silent page after a moment instead of leaving the tap hanging', async () => {
+    const silent = listening(undefined);
+    const started = Date.now();
+    await boot([silent.win]).click(`${ORIGIN}/?room=liber&panel=activity`);
+    expect(silent.received).toHaveLength(1);
+    expect(silent.navigated).toEqual([`${ORIGIN}/?room=liber&panel=activity`]);
+    expect(Date.now() - started).toBeLessThan(5000);
   });
 });

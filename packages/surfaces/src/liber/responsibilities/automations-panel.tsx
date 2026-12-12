@@ -1,13 +1,17 @@
 import { Button, Card, Field, Segmented, Switch } from "@liberty/ds";
 import type { StreamRef } from "@liberty/domain";
 import { useId, useRef, useState } from "react";
+import { usePanelFocus } from "../../shell/context";
 import { Tag } from "../../shell/parts";
 import { WorkbenchSection } from "../../shell/workbench";
 import { request, useAction, usePolled } from "./api";
 import type { Repeat } from "./logic";
 import { WEEKDAYS, formatWhen, localZone, presetPrompt, ruleOfForm } from "./logic";
+import { REVEALED, elementOf, useReveal } from "./reveal";
 import type { Automation, Responsibility } from "./wire";
 import { reminderDefaults } from "./reminder-prompt";
+
+const reminderDomId = (id: string): string => `reminder-${id}`;
 
 export interface AutomationsPanelProps {
   readonly prompt?: string;
@@ -109,7 +113,7 @@ const STATUS = { active: "On", done: "Done", cancelled: "Cancelled", paused: "Pa
 function ReminderRow({ reminder, reload }: { reminder: Automation; reload: () => Promise<void> }) {
   const { busy, run } = useAction(reload);
   return (
-    <li className="flex items-start justify-between gap-3 border-t border-line px-5 py-3 max-sheet:px-3.5">
+    <li id={reminderDomId(reminder.id)} className="flex items-start justify-between gap-3 border-t border-line px-5 py-3 max-sheet:px-3.5">
       <div className="min-w-0">
         <p className="text-body text-ink">{reminder.title}</p>
         <p className="mt-0.5 text-label text-ink-3">
@@ -152,13 +156,18 @@ export function AutomationsPanel({ stream, prompt = "" }: AutomationsPanelProps)
   const reload = async () => {
     await Promise.all([reminders.reload(), owned.reload()]);
   };
+  const { focus } = usePanelFocus();
+  const named = focus.panel === "automations" ? focus.reminder : null;
+  const found = named !== null && (reminders.data ?? []).some((r) => r.id === named);
+  useReveal(found ? named : null, reminders.data !== null, () => elementOf(reminderDomId(named ?? ""), null));
   return (
     <div className="flex flex-col gap-8" data-stream={stream.stream}>
       <WorkbenchSection title="Reminders" description="One time or repeating. A reminder you set keeps running even when a responsibility ends.">
+        {named !== null && reminders.data !== null && !found ? <p role="status" className="text-label text-ink-2">That reminder is no longer listed.</p> : null}
         <NewReminder prompt={prompt} reload={reload} />
         {reminders.error ? <p role="alert" className="text-label text-attention-text">{reminders.error}</p> : null}
         <Card padding="none">
-          {(reminders.data ?? []).length === 0 ? <p className="px-5 py-4 text-label text-ink-3">No reminders yet.</p> : <ul>{(reminders.data ?? []).map((r) => <ReminderRow key={r.id} reminder={r} reload={reload} />)}</ul>}
+          {(reminders.data ?? []).length === 0 ? <p className="px-5 py-4 text-label text-ink-3">No reminders yet.</p> : <ul className={REVEALED}>{(reminders.data ?? []).map((r) => <ReminderRow key={r.id} reminder={r} reload={reload} />)}</ul>}
         </Card>
       </WorkbenchSection>
       <WorkbenchSection title="Rules from responsibilities" description="These run only while their responsibility is active, and stop with it.">

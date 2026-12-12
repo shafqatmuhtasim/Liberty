@@ -63,10 +63,13 @@ self.addEventListener("fetch", (event) => {
 
 // A notice is words from our own server, but it is still data: only plain strings of a sane length are shown, and
 // a tap can only open Liberty itself, on a room and the ids a deep link names. Anything else lands on the home page.
+// The ids are the objects a notice can point at: a job, an output, a reminder, a responsibility, a briefing, a review item.
 const TITLE_MAX = 120;
 const BODY_MAX = 400;
 const TAG_MAX = 100;
-const LINK_KEYS = ["room", "panel", "job", "thread", "artifact", "spotlight"];
+const LINK_KEYS = ["room", "panel", "job", "thread", "artifact", "reminder", "responsibility", "briefing", "item", "spotlight"];
+// How long a page that is already open has to say it moved to the link by itself.
+const HANDOVER_MS = 1500;
 const LINK_VALUE = /^[A-Za-z0-9_-]{1,80}$/;
 
 const clip = (value, max) => (typeof value === "string" ? value.slice(0, max) : "");
@@ -120,15 +123,40 @@ self.addEventListener("push", (event) => {
   );
 });
 
+/**
+ * Hands the link to a page that is already open, so it moves in place and keeps its conversation, draft and scroll.
+ * Resolves true only when the page answers that it did; a page too old to listen, or one that is busy, stays silent.
+ */
+function handOver(client, url) {
+  if (typeof client.postMessage !== "function" || typeof MessageChannel !== "function") return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    const finish = (moved) => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(moved);
+    };
+    const timer = setTimeout(() => finish(false), HANDOVER_MS);
+    port1.onmessage = (reply) => finish(reply.data?.ok === true);
+    try {
+      client.postMessage({ type: "liberty:open", url }, [port2]);
+    } catch {
+      finish(false);
+    }
+  });
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = safeTarget(event.notification.data?.url);
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {
       const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
       if (!open) return self.clients.openWindow(target);
-      // The app does not rewrite its address as you move between rooms, so even the same link is opened again.
-      return open.focus().then((w) => w?.navigate(target));
+      const focused = (await open.focus()) ?? open;
+      // The page keeps its place when it can take the link itself. Only a page that cannot is navigated, which reloads it.
+      if (await handOver(focused, target)) return undefined;
+      return focused.navigate(target);
     }),
   );
 });

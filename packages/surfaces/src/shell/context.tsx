@@ -6,8 +6,12 @@ import { createContext, use, useCallback, useEffect, useRef, useState } from "re
 import type { ReactNode } from "react";
 import { isSceneryId } from "../scenery/images";
 import type { SceneryId } from "../scenery/images";
-import { LINK_KEYS, linkStream, parseLink } from "./links";
+import { useLinkListeners } from "./link-listeners";
+import { NO_FOCUS, OBJECT_PANEL, addressFor, focusOf, linkStream, parseLink } from "./links";
+import type { LiberFocus, ObjectKey, ShellLink } from "./links";
 import type { OperatorPage } from "./operator-pages";
+
+export type { LiberFocus } from "./links";
 
 /** The five rooms on the primary rail. Each is a `RoomId` from the domain's room table. */
 export type RailRoom = "today" | "space" | "learn" | "inbox" | "lockdown";
@@ -116,11 +120,18 @@ export interface Jump {
   readonly id: string;
 }
 
-/** Which operator page is open in the Liber room, and which job (from a result link) it should show. */
-export interface LiberFocus {
-  readonly prompt?: string;
-  readonly panel: OperatorPage | null;
-  readonly job: string | null;
+/** What an open operator panel needs from the shell: what a link focused in it, and a way to move that focus. */
+export interface PanelFocus {
+  readonly focus: LiberFocus;
+  /** Points the open panel at one object, such as an output in Library, or at none. The address follows. */
+  focusObject(key: ObjectKey, id: string | null): void;
+}
+
+const PanelFocusContext = createContext<PanelFocus>({ focus: NO_FOCUS, focusObject: () => undefined });
+
+/** The panels' own view of the shell. Outside a shell it is an empty focus, so a panel renders on its own. */
+export function usePanelFocus(): PanelFocus {
+  return use(PanelFocusContext);
 }
 
 /** A message handed to Liber from outside the composer. `n` keeps two identical asks apart. */
@@ -189,32 +200,34 @@ interface DeepLink {
   readonly stream: StreamRef | null;
 }
 
-const NO_LINK: DeepLink = { room: null, spotlight: false, focus: { panel: null, job: null }, stream: null };
+const NO_LINK: DeepLink = { room: null, spotlight: false, focus: NO_FOCUS, stream: null };
 
 /**
  * What a notification, the native tray or the Alt+Space hotkey asked for when it opened the app: `?room=inbox`,
- * `?spotlight=1`, `?room=liber&panel=activity&job=<uuid>` or `?room=liber&thread=<uuid>`. A link that names a thread or a
- * panel opens the Liber room even if it forgot to say so.
+ * `?spotlight=1`, `?room=liber&panel=activity&job=<uuid>`, `?room=liber&reminder=<uuid>` or `?room=liber&thread=<uuid>`.
+ * A link that names a thread, a panel or an object in one opens the Liber room even if it forgot to say so.
  */
 function readDeepLink(): DeepLink {
   try {
     const link = parseLink(window.location.search);
     const room = isActiveRoom(link.room) ? link.room : null;
-    return { room, spotlight: link.spotlight, focus: { panel: link.panel, job: link.job }, stream: linkStream(link) };
+    return { room, spotlight: link.spotlight, focus: focusOf(link), stream: linkStream(link) };
   } catch {
     return NO_LINK;
   }
 }
 
-/** Drops the deep-link params once read, so a reload lands plainly instead of opening the spotlight again. */
-function clearDeepLink() {
+/**
+ * Keeps the address in step with what is open. An open panel and its object stay in the address, so a reload lands on
+ * the same thing. Everything else is dropped, so a closed panel or a spotlight link never reopens by itself.
+ */
+function writeAddress(open: { readonly focus: LiberFocus; readonly stream: StreamRef } | null) {
   try {
-    const url = new URL(window.location.href);
-    if (!LINK_KEYS.some((key) => url.searchParams.has(key))) return;
-    for (const key of LINK_KEYS) url.searchParams.delete(key);
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    const { pathname, search, hash } = window.location;
+    const next = addressFor(search, open);
+    if (next !== search) window.history.replaceState(window.history.state, "", `${pathname}${next}${hash}`);
   } catch {
-    // Best effort: a link that stays in the bar only reopens the same room.
+    // Best effort: an address left alone only reopens the same room.
   }
 }
 
@@ -259,6 +272,31 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     enterRoom(returnTo === "liber" ? "today" : returnTo);
     setDrawer(true);
   };
+
+  const goRoom = (next: ActiveRoom) => {
+    if (next === "space") setSpaceId(null);
+    enterRoom(next);
+  };
+
+  /** Follows a link in place, with no reload: the conversation, the panel and the object it names, or just the room. */
+  const follow = (link: ShellLink) => {
+    const named = linkStream(link);
+    if (named) {
+      setStream(named);
+      setJump(null);
+    }
+    if (link.panel !== null || named !== null) {
+      setFocus(focusOf(link));
+      setDrawer(false);
+      enterRoom("liber");
+    } else if (isActiveRoom(link.room)) goRoom(link.room);
+    if (link.spotlight) setSpotlight(true);
+  };
+  useLinkListeners(follow);
+
+  const focusObject = useCallback((key: ObjectKey, id: string | null) => {
+    setFocus((now) => (now.panel === OBJECT_PANEL[key] ? { ...now, [key]: id } : now));
+  }, []);
 
   const setSidebarCollapsed = useCallback((collapsed: boolean) => {
     setSidebarCollapsedState(collapsed);
@@ -305,7 +343,9 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  useEffect(clearDeepLink, []);
+  useEffect(() => {
+    writeAddress(room === "liber" ? { focus, stream } : null);
+  }, [room, focus, stream]);
 
   // Global keyboard shortcuts: Ctrl+L / Cmd+L toggles Liber; Ctrl+\ / Cmd+\ toggles Sidebar.
   useEffect(() => {
@@ -343,10 +383,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
   const shell: Shell = {
     room,
-    go(next) {
-      if (next === "space") setSpaceId(null);
-      enterRoom(next);
-    },
+    go: goRoom,
     settingsTab,
     openSettings(tab) {
       if (tab) setSettingsTab(tab);
@@ -378,7 +415,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       const next = streamOfKey(key);
       if (next) setStream(next);
       setJump(jumpTo === null ? null : { key, id: jumpTo });
-      setFocus({ panel: null, job: null });
+      setFocus(NO_FOCUS);
       setDrawer(false);
       enterRoom("liber");
     },
@@ -388,12 +425,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     },
     focus,
     openPanel(page, job = null, prompt = "") {
-      setFocus({ panel: page, job, prompt });
+      setFocus(focusOf({ ...NO_FOCUS, panel: page, job }, prompt));
       setDrawer(false);
       enterRoom("liber");
     },
     closePanel() {
-      setFocus({ panel: null, job: null });
+      setFocus(NO_FOCUS);
     },
     expandLiber() {
       setDrawer(false);
@@ -441,7 +478,11 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     },
   };
 
-  return <ShellContext value={shell}>{children}</ShellContext>;
+  return (
+    <ShellContext value={shell}>
+      <PanelFocusContext value={{ focus, focusObject }}>{children}</PanelFocusContext>
+    </ShellContext>
+  );
 }
 
 export function useShell(): Shell {

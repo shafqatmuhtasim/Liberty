@@ -124,7 +124,7 @@ describe("links into the app", () => {
   it("drops what is malformed instead of guessing", () => {
     expect(parseLink("?room=liber&panel=nonsense&job=not-a-uuid&thread=nope")).toMatchObject({ panel: null, job: null, thread: null });
     expect(parseLink("?spotlight=1")).toMatchObject({ spotlight: true, room: null });
-    expect(parseLink("")).toEqual({ room: null, spotlight: false, panel: null, job: null, thread: null });
+    expect(parseLink("")).toEqual({ room: null, spotlight: false, panel: null, thread: null, job: null, artifact: null, reminder: null, responsibility: null, briefing: null, item: null });
   });
 
   it("builds links that parse back to the same place", () => {

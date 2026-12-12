@@ -6,6 +6,7 @@ import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
 import { ConversationBody, ConversationFooter, ConversationTools, useConversation, useConversationName } from "./conversation";
 import { RoomIcon } from "./icons";
 import { OPERATOR_PAGES, OPERATOR_PAGE_NAME } from "./operator-pages";
+import type { OperatorPage } from "./operator-pages";
 import { useOperatorSlots } from "./operator-slots";
 import { ThreadActions, ThreadNav } from "./thread-nav";
 
@@ -110,6 +111,22 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * Where a panel sits. Beside the conversation on a desktop, and over it on a phone. Library is the wide one: it gets
+ * the room next to the conversation only when there is room for both (2xl), and covers the conversation otherwise.
+ */
+function panelPlace(panel: OperatorPage, phone: boolean): string {
+  if (phone) return "absolute inset-0 z-10 border-s-0";
+  return panel === "library" ? "absolute inset-y-0 start-64 end-0 z-10 2xl:static 2xl:z-auto 2xl:flex-1" : "w-104 shrink-0";
+}
+
+/** Where the conversation sits. Under a panel that covers it, it stays laid out, so closing the panel returns to the same message. */
+function conversationPlace(panel: OperatorPage | null, phone: boolean): string {
+  if (panel === null) return "flex-1";
+  if (phone) return "flex-1 invisible";
+  return panel === "library" ? "flex-1 max-2xl:invisible 2xl:w-104 2xl:flex-none" : "flex-1";
+}
+
 /** The panel for one operator page: beside the conversation on a desktop, over it on a phone, always closable. */
 function PanelColumn() {
   const { focus, closePanel, stream } = useShell();
@@ -117,9 +134,7 @@ function PanelColumn() {
   const { Panel } = useOperatorSlots();
   if (focus.panel === null) return null;
   return (
-    <section
-      aria-label={OPERATOR_PAGE_NAME[focus.panel]}
-      className={cn("flex min-h-0 min-w-0 flex-col bg-canvas border-s border-line", phone ? "absolute inset-0 z-10 border-s-0" : focus.panel === "library" ? "flex-1" : "w-104 shrink-0")}
+    <section aria-label={OPERATOR_PAGE_NAME[focus.panel]} className={cn("flex min-h-0 min-w-0 flex-col bg-canvas border-s border-line", panelPlace(focus.panel, phone))}
     >
       <div className="flex h-12 shrink-0 items-center justify-between ps-4 pe-2 border-b border-line">
         <h2 className="text-section">{OPERATOR_PAGE_NAME[focus.panel]}</h2>
@@ -162,7 +177,7 @@ export function LiberRoom() {
   return (
     <div className="relative flex min-h-0 flex-1">
       <NavColumn />
-      <section aria-label={name} className={cn("min-w-0 flex-1 flex-col", focus.panel === "library" || (phone && focus.panel) ? "hidden" : "flex")}>
+      <section aria-label={name} className={cn("flex min-w-0 flex-col", conversationPlace(focus.panel, phone))}>
         <header className="flex h-14 shrink-0 items-center gap-2 ps-4 pe-2.5 border-b border-line">
           {phone ? (
             <IconButton

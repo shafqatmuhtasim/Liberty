@@ -2,13 +2,14 @@ import type { ArtifactKind, StreamRef } from "@liberty/domain";
 import { ARTIFACT_KIND_LABEL } from "@liberty/domain";
 import { Button, DocIcon, Field, NavItem, PlusIcon, Segmented, Select, SparkIcon, cn } from "@liberty/ds";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePanelFocus } from "../../shell/context";
 import { Empty } from "../../shell/parts";
 import { WorkspacePanel } from "../workspace";
 import { createArtifact, draftNew, listArtifacts } from "../../shell/artifacts/api";
 import { ArtifactDetail } from "../../shell/artifacts/detail";
 import { Editor } from "../../shell/artifacts/editor";
 import type { ArtifactSummaryWire } from "../../shell/artifacts/model";
-import { KIND_FILTERS, artifactFromSearch, conversationKey, importFile, when, withArtifact } from "../../shell/artifacts/model";
+import { KIND_FILTERS, conversationKey, importFile, when } from "../../shell/artifacts/model";
 
 interface NewOutput {
   readonly kind: ArtifactKind;
@@ -148,7 +149,8 @@ export function LibraryPanel({ stream }: { stream: StreamRef }) {
   const [items, setItems] = useState<readonly ArtifactSummaryWire[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(() => (typeof location === "undefined" ? null : artifactFromSearch(location.search)));
+  const { focus, focusObject } = usePanelFocus();
+  const selected = focus.panel === "library" ? focus.artifact : null;
   const [creating, setCreating] = useState<NewOutput | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -168,11 +170,14 @@ export function LibraryPanel({ stream }: { stream: StreamRef }) {
     };
   }, [query, kind, scope, review, stream, tick]);
 
-  const open = useCallback((id: string | null) => {
-    setSelected(id);
-    setCreating(null);
-    history.replaceState(history.state, "", `${location.pathname}${withArtifact(location.search, id)}${location.hash}`);
-  }, []);
+  // The shell holds which output is open and keeps the address in step, so a link, a reload and a click agree.
+  const open = useCallback(
+    (id: string | null) => {
+      focusObject("artifact", id);
+      setCreating(null);
+    },
+    [focusObject],
+  );
 
   const more = async () => {
     if (next === null) return;
@@ -195,7 +200,7 @@ export function LibraryPanel({ stream }: { stream: StreamRef }) {
         <Compose
           onNew={(n) => {
             setCreating(n);
-            setSelected(null);
+            focusObject("artifact", null);
           }}
         />
         <Field

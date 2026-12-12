@@ -160,6 +160,16 @@ export function noticeOf(row: NoticeRow): Notice {
   return kind === 'briefing' ? briefingNotice(row) : decisionNotice(row);
 }
 
+/**
+ * Where a tap lands: the panel that holds the thing, then the thing. The panel is named, so the page never has to guess
+ * it, and an id the row does not have is left out rather than sent empty.
+ */
+function noticeUrl(panel: 'automations' | 'responsibilities', ids: Readonly<Record<string, string | null | undefined>>): string {
+  const params = new URLSearchParams({ room: 'liber', panel });
+  for (const [key, id] of Object.entries(ids)) if (id) params.set(key, id);
+  return `/?${params.toString()}`;
+}
+
 function reminderNotice(row: NoticeRow): Notice {
   const preview = row.payload['preview'] === true;
   const id = row.automation_id ?? row.id;
@@ -168,21 +178,21 @@ function reminderNotice(row: NoticeRow): Notice {
     class: row.class,
     title: preview ? 'Reminder' : 'Liber',
     body: preview ? String(row.payload['title']) : 'A reminder you set is due.',
-    url: `/?room=liber&reminder=${id}`,
+    url: noticeUrl('automations', { reminder: row.automation_id }),
     tag: `reminder-${id}`,
   };
 }
 
-const responsibilityUrl = (row: NoticeRow): string => `/?room=liber&responsibility=${row.responsibility_id ?? ''}`;
-
 function briefingNotice(row: NoticeRow): Notice {
   const id = row.briefing_id ?? row.id;
-  return { id: row.id, class: row.class, title: 'Liber', body: 'Your briefing is ready.', url: `${responsibilityUrl(row)}&briefing=${id}`, tag: `briefing-${id}` };
+  const url = noticeUrl('responsibilities', { responsibility: row.responsibility_id, briefing: row.briefing_id });
+  return { id: row.id, class: row.class, title: 'Liber', body: 'Your briefing is ready.', url, tag: `briefing-${id}` };
 }
 
 function decisionNotice(row: NoticeRow): Notice {
   const id = row.review_item_ids[0] ?? row.id;
-  return { id: row.id, class: row.class, title: 'Liber', body: 'Something needs your decision.', url: `${responsibilityUrl(row)}&item=${id}`, tag: `item-${id}` };
+  const url = noticeUrl('responsibilities', { responsibility: row.responsibility_id, item: row.review_item_ids[0] });
+  return { id: row.id, class: row.class, title: 'Liber', body: 'Something needs your decision.', url, tag: `item-${id}` };
 }
 
 async function decideOne(c: Ctx, tx: Tx, row: NoticeRow, prefs: NotificationPrefs, nowMs: number): Promise<Notice | null> {
