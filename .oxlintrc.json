@@ -1,6 +1,12 @@
 {
   "extends": ["./node_modules/outtrue/configs/all.json"],
   "ignorePatterns": ["**/dist/**", "**/test-results/**", "prototypes/**", "docs/design/**"],
+  "overrides": [
+    {
+      "files": ["apps/server/src/**/*.ts", "packages/engine/src/**/*.ts"],
+      "rules": { "design-system/no-cross-surface-imports": "off" }
+    }
+  ],
   "settings": {
     "design-system": {
       "primitives": ["src/components", "@liberty/ds"],

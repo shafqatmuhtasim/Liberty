@@ -126,7 +126,7 @@ function crmSummary(state: State): string[] {
 function summary(state: State): string[] {
   const c = countVerdicts(state);
   const lines: string[] = [];
-  if (state.items.some((i) => i.kind === 'candidate')) {
+  if (state.discovery.status === 'done') {
     const target = targetOf(state.plan);
     const given = state.plan.target === null ? ` (no number was given, so ${String(target)} was assumed)` : '';
     const short = c.qualified < target ? ` Fewer than requested qualified, so this is the complete set found.` : '';

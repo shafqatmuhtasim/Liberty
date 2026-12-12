@@ -58,7 +58,9 @@ function freshState(input: ResearchStepInput, plan: Plan, now: Date): State {
 }
 
 function sameSearch(a: Plan, b: Plan): boolean {
-  return a.discover === b.discover && a.category?.id === b.category?.id && a.place === b.place && a.query === b.query;
+  if (a.discover !== b.discover || a.category?.id !== b.category?.id || a.place !== b.place) return false;
+  // Both providers search by category and place when known. A filter change only needs re-ranking.
+  return Boolean(a.category && a.place) || a.query === b.query;
 }
 
 function statusMap(state: State): Map<string, Verdict['status']> {
@@ -83,7 +85,8 @@ function replan(state: State, input: ResearchStepInput, plan: Plan): State {
   const kept = keepSearch ? state.items.filter((i) => i.kind === 'candidate') : [];
   const items = [...keptUrls, ...newUrls, ...kept].map((item) => {
     const reset = item.crm === 'unknown' ? { ...item, crm: 'n/a' as const, crmNote: null } : item;
-    return normalizeCrm(reset, plan);
+    const reconsider = reset.read === 'skipped' && !reset.excluded;
+    return normalizeCrm(reconsider ? { ...reset, read: 'queued' } : reset, plan);
   });
   const next: State = { ...state, revision: input.revision, textKey: textKeyOf(input.text), plan, items, discovery: keepSearch ? state.discovery : freshDiscovery(plan) };
   const dropped = keepSearch ? [] : [`Revision ${String(input.revision)}: the search changed, so earlier discovered candidates were set aside and discovery will run again.`];
@@ -128,8 +131,13 @@ async function discoverStep(state: State, deps: Required<Pick<ResearchDeps, 'pro
 type Action = { kind: 'lookup' | 'read'; item: Item } | { kind: 'synthesize' } | { kind: 'finish' };
 
 function skipSurplus(state: State): State {
-  if (!state.items.some((i) => i.kind === 'candidate') || countVerdicts(state).qualified < targetOf(state.plan)) return state;
-  return { ...state, items: state.items.map((i) => (i.kind === 'candidate' && i.read === 'queued' ? { ...i, read: 'skipped' as const } : i)) };
+  const enough = countVerdicts(state).qualified >= targetOf(state.plan);
+  const items = state.items.map((item) => {
+    if (item.kind !== 'candidate' || item.read !== 'queued') return item;
+    if (enough || (item.brand && state.plan.independent)) return { ...item, read: 'skipped' as const };
+    return item;
+  });
+  return { ...state, items };
 }
 
 function nextAction(state: State, canSynthesize: boolean): Action {

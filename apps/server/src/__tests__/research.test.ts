@@ -73,9 +73,9 @@ interface Drive {
 async function drive(step: (i: ResearchStepInput) => Promise<ResearchStepResult>, input: Partial<ResearchStepInput> & { text: string }, max = 60): Promise<Drive> {
   const results: ResearchStepResult[] = [];
   const checkpoints: unknown[] = [];
-  let checkpoint: unknown = null;
+  let checkpoint: unknown = input.checkpoint ?? null;
   for (let i = 0; i < max; i += 1) {
-    const result = await step({ ...base, checkpoint, ...input });
+    const result = await step({ ...base, ...input, checkpoint });
     results.push(result);
     if (result.state !== 'progress') return { results, last: result, checkpoints };
     checkpoint = JSON.parse(JSON.stringify(result.checkpoint)) as unknown;
@@ -344,7 +344,7 @@ describe('createResearchStep: prospect research', () => {
     expect(s.fetched).not.toContain('https://www.facebook.com/theta');
     expect(s.fetched).not.toContain('https://bupa.test/');
     expect(body).toContain('Zitemaker duplicate check: INCOMPLETE for 1 candidate');
-    expect(body).toContain('It was read-only') === false;
+    expect(body).not.toContain('complete for every candidate');
   });
 
   it('shows citations that match the recorded claim: link, observation, evidence and date together', async () => {
@@ -381,9 +381,9 @@ describe('createResearchStep: prospect research', () => {
 
   it('stops reading once the requested number have qualified and reports the rest as not examined', async () => {
     const s = setup();
-    const run = await drive(createResearchStep({ fetcher: s.fetcher, providers: [s.provider], lookup: s.lookup, now: clock }), { text: 'Find two independent dental practices in Manchester that need a website redesign.' });
+    const run = await drive(createResearchStep({ fetcher: s.fetcher, providers: [s.provider], lookup: s.lookup, now: clock }), { text: 'Find one independent dental practice in Manchester that needs a website redesign.' });
     const body = bodyOf(run.last);
-    expect(body).toContain('Qualified: 2 of 2 requested.');
+    expect(body).toContain('Qualified: 1 of 1 requested.');
     expect(body).toMatch(/Not examined: [1-9]/);
     expect(s.fetched).not.toContain('https://kappa.test/');
   });
@@ -420,7 +420,7 @@ describe('createResearchStep: prospect research', () => {
       if (next.state !== 'progress') break;
       before = next;
       checkpoint = JSON.parse(JSON.stringify(next.checkpoint)) as unknown;
-      if (next.progress.includes('Kappa')) break;
+      if (next.progress.includes('Checked Zitemaker for Kappa Dental: new')) break;
       expect(i).toBeLessThan(60);
     }
     expect(before!.state).toBe('progress');

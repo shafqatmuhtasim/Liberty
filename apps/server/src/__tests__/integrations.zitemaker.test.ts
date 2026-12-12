@@ -195,14 +195,14 @@ describe('prospect lookup', () => {
 
   it('follows cursors to find an existing lead that only appears on page two', async () => {
     const { dashboard, integrations } = await setup();
-    // oldest, so it lands after 130 newer leads in the 'studio' search
+    // Only the distinctive "zeta" search matches. Generic words like "studio" are intentionally skipped.
     dashboard.addLead({ business_name: 'Zeta & Dental Studio Ltd', website: null });
-    for (let index = 0; index < 130; index += 1) dashboard.addLead({ business_name: `Bright Studio ${String(index)}`, website: `https://bright${String(index)}.example` });
+    for (let index = 0; index < 130; index += 1) dashboard.addLead({ business_name: `Zeta Enterprises ${String(index)}`, website: `https://bright${String(index)}.example` });
     const verdict = await integrations.lookup(prospect('Zeta Dental Studio', 'https://zeta-studio.example'), signal());
     expect(verdict).toBe('existing');
-    const studioPages = dashboard.calls.filter((call) => call.name === 'find_leads' && call.args['query'] === 'studio');
-    expect(studioPages.length).toBeGreaterThanOrEqual(2);
-    expect(studioPages.some((call) => typeof call.args['cursor'] === 'string')).toBe(true);
+    const pages = dashboard.calls.filter((call) => call.name === 'find_leads' && call.args['query'] === 'zeta');
+    expect(pages.length).toBeGreaterThanOrEqual(2);
+    expect(pages.some((call) => typeof call.args['cursor'] === 'string')).toBe(true);
   });
 
   it('flags an alternative spelling as ambiguous instead of new', async () => {

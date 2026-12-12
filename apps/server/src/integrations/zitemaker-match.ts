@@ -146,7 +146,8 @@ export function searchTerms(candidate: LookupCandidate): string[] {
   const longest = words.toSorted((a, b) => b.length - a.length).find((word) => word.length >= 4);
   const prefix = squish(words).slice(0, 5);
   const label = site && !SHARED_HOSTS.has(site.host) ? (site.host.split('.')[0] ?? '') : '';
-  const terms = [site?.key, label.length >= 4 ? label : undefined, candidate.name.trim(), longest, prefix.length === 5 ? prefix : undefined];
+  const partial = prefix.length === 5 && words.length > 1 ? prefix : undefined;
+  const terms = [site?.key, label.length >= 4 ? label : undefined, candidate.name.trim(), longest, partial];
   return [...new Set(terms.flatMap((term) => (term && term.trim() !== '' ? [term.trim()] : [])))];
 }
 

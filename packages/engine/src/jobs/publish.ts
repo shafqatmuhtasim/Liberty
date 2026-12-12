@@ -22,6 +22,7 @@ async function persistOutput(tx: Tx, lease: JobLease, job: Fenced, done: JobDone
   if (!outputs) return done.artifactId === undefined ? null : 'rejected';
   const saved = await outputs.persist(tx, {
     jobId: lease.job,
+    format: done.format ?? 'document',
     kind: job.kind,
     title: sealExternalText(done.title),
     body: sealExternalText(done.body),
@@ -34,9 +35,8 @@ async function persistOutput(tx: Tx, lease: JobLease, job: Fenced, done: JobDone
 }
 
 /**
- * The single publication: artifact, result, its external conversation row, lineage to every input, and the
- * completion event, in one transaction. The row is labeled external, so whatever the job read stays untrusted
- * for any session that later reads it. A step finished against an older revision is stale and not published.
+ * Store only a fixed receipt in the conversation. The separate sealed result stays out of future model
+ * history. A step finished against an older revision is stale and not published.
  */
 export async function publish(tx: Tx, lease: JobLease, done: JobDone, outputs: JobOutputStore | undefined): Promise<JobWrite> {
   const job = await fence(tx, lease);
@@ -54,7 +54,7 @@ export async function publish(tx: Tx, lease: JobLease, done: JobDone, outputs: J
     return 'rejected_output';
   }
   const session = await openSession(tx, job.stream);
-  const row = await appendLedger(tx, session, job.stream, { principal: 'external', label: 'external', parts: [{ part: 'text', text: `${done.title}\n\n${done.body}` }] });
+  const row = await appendLedger(tx, session, job.stream, { principal: 'os', label: 'os', parts: [{ part: 'text', text: 'Work finished. Open Activity to see the result.' }] });
   await tx.rows(
     `INSERT INTO derives (child_kind, child_id, root_ledger_id)
      SELECT 'ledger', $1, ledger_id FROM job_inputs WHERE job_id = $2 AND ledger_id IS NOT NULL

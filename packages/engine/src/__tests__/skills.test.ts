@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { Instant } from '@liberty/domain';
+import type { Instant, SpaceId } from '@liberty/domain';
 import { findSuggestions, parseBundle, parseDraft, renderSkillBrief, selectSkills, slotsOf } from '../skills';
 import type { Skill, SkillScope } from '../skills';
 import { cadenceOf } from '../skills/suggest';
 import type { Decision, RequestRow } from '../skills/suggest';
 import { toBundle } from '../skills/validate';
 
-const AGENCY = '11111111-1111-4111-8111-111111111111';
-const OTHER = '22222222-2222-4222-8222-222222222222';
+const AGENCY = '11111111-1111-4111-8111-111111111111' as SpaceId;
+const OTHER = '22222222-2222-4222-8222-222222222222' as SpaceId;
 
 const scope = (over: Partial<SkillScope> = {}): SkillScope => ({ global: false, streams: [], spaceIds: [], topics: [], ...over });
 const skill = (over: Partial<Skill> = {}): Skill => ({

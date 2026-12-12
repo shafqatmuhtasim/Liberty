@@ -554,7 +554,7 @@ describe('desktop uplink, system status & bearer auth', () => {
 
   it('stores masked connector credentials, reports honest unconfigured state, and never leaks raw secrets', async () => {
     const before = await get<{ connectors: { id: string; mode: string; fields: { key: string; hasValue: boolean }[] }[] }>('/api/v1/connectors/config');
-    expect(before.connectors).toHaveLength(5);
+    expect(before.connectors.map((entry) => entry.id)).toEqual(expect.arrayContaining(['github', 'gmail', 'gcal', 'discord', 'zitemaker', 'zitemaker-crm', 'mcp']));
     expect(before.connectors.find((c) => c.id === 'github')?.mode).toBe('starter');
 
     const starterTest = await post<{ ok: boolean; mode: string }>('/api/v1/connectors/github/test', {});
@@ -698,7 +698,7 @@ describe('desktop uplink, system status & bearer auth', () => {
     expect(resetRes.status).toBe(200);
     const deltaAfter = (await (await req('/api/v1/changes?since=0')).json()) as Delta;
     expect(deltaAfter.reset).toBe(true);
-    expect(deltaAfter.upserts).toEqual([]);
+    expect(deltaAfter.upserts).toMatchObject([{ e: 'thread', v: { key: 'companion', unread: 0, lastAt: null } }]);
     expect(gSettings.getLockdownConfig().history).toEqual([]);
   });
 

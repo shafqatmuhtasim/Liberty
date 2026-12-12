@@ -1,23 +1,28 @@
+import { validateBody, type ArtifactKind } from '@liberty/domain';
 import type { OperatorCapacity } from './capacity';
-
-type Format = 'html' | 'markdown' | 'csv';
 
 export interface AuthoredOutput {
   readonly title: string;
   readonly body: string;
-  readonly format: Format;
+  readonly format: ArtifactKind;
 }
 
-const directions: Record<Format, string> = {
-  markdown: 'Write a complete Markdown document. Identify estimates and missing facts.',
-  csv: 'Produce valid comma-separated data with a header row. Quote cells containing commas. Do not use formulas or links.',
-  html: 'Create one complete, accessible self-contained HTML document. Include working form controls and calculations as appropriate. Use inline CSS and JavaScript only. No requests, external assets, navigation or storage. It will run in an isolated preview.',
+const directions: Record<ArtifactKind, string> = {
+  document: 'Write a complete Markdown document. Identify estimates and missing facts.',
+  table: 'Produce valid comma-separated data with a header row. Quote cells containing commas. Do not use formulas or links.',
+  prototype: 'Create one complete, accessible self-contained HTML document. Include working form controls and calculations as appropriate. Use inline CSS and JavaScript only. No requests, external assets, navigation or storage. It will run in an isolated preview.',
+  sheet: 'Return JSON with v set to 1 and rows set to a two-dimensional array of strings. Include headers. Formulas may reference cells, for example =B2*C2. Label assumptions.',
+  slides: 'Write a presentation in Markdown. Separate slides with --- on its own line. Use a heading per slide. Speaker notes start with Note: on a new line.',
+  chart: 'Return a JSON object like {"v":1,"type":"bar","title":"","yLabel":"","categories":["A","B"],"series":[{"name":"Count","values":[1,2]}]}. Use only supplied data. Use null for unknown values.',
 };
 
-function formatFor(instruction: string): Format {
-  if (/\b(csv|spreadsheet)\b/i.test(instruction)) return 'csv';
-  if (/\b(calculator|interactive|prototype|landing page|html|slides?|presentation|dashboard)\b/i.test(instruction)) return 'html';
-  return 'markdown';
+function formatFor(instruction: string): ArtifactKind {
+  if (/\b(csv|table)\b/i.test(instruction)) return 'table';
+  if (/\b(spreadsheet|xlsx|workbook)\b/i.test(instruction)) return 'sheet';
+  if (/\b(slides?|presentation|slide deck)\b/i.test(instruction)) return 'slides';
+  if (/\b(calculator|interactive|prototype|landing page|html|dashboard)\b/i.test(instruction)) return 'prototype';
+  if (/\b(chart|graph)\b/i.test(instruction)) return 'chart';
+  return 'document';
 }
 
 function unwrap(text: string) {
@@ -41,7 +46,9 @@ export async function authorOutput(
   const body = unwrap(await capacity.analyze(prompt, prior?.body ?? '', signal));
   signal.throwIfAborted();
   if (!body) throw new Error('No content was returned.');
-  if (format === 'html' && !/<html\b[\s\S]*<\/html>/i.test(body)) throw new Error('The preview was incomplete. Try generating it again.');
+  if (format === 'prototype' && !/<html\b[\s\S]*<\/html>/i.test(body)) throw new Error('The preview was incomplete. Try generating it again.');
+  const verdict = validateBody(format, body);
+  if (!verdict.ok) throw new Error(verdict.error);
   const title = prior?.title ?? instruction.replace(/^(?:build|create|write|design|generate|draft|make)\s+(?:me\s+)?(?:an?\s+)?/i, '').trim().slice(0, 90);
   return { title: title || 'Untitled draft', body, format };
 }

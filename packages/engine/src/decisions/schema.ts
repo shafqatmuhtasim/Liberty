@@ -8,6 +8,7 @@ export type Parse<T> = (raw: unknown) => Parsed<T>;
 const pass = <T>(value: T): Parsed<T> => ({ ok: true, value });
 const fail = (error: string): Parsed<never> => ({ ok: false, error });
 
+// oxlint-disable-next-line no-control-regex -- reject non-printable characters in an approval payload
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const LINE_BREAK = /[\r\n]/;
 const EMAIL = /^[^\s@<>,;]{1,64}@[^\s@<>,;]{1,255}\.[A-Za-z]{2,}$/;

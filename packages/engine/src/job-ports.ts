@@ -5,7 +5,7 @@
  * Every string a step produced (progress, error, title, body) came from material Liber read outside, so it
  * crosses this boundary sealed as `ExternalText` and is never handed back to a model as trusted words.
  */
-import type { ExternalText, Instant, LedgerId, SpaceId, StreamRef } from '@liberty/domain';
+import type { ArtifactKind, ExternalText, Instant, LedgerId, SpaceId, StreamRef } from '@liberty/domain';
 import type { Tx } from './db/pool';
 
 export type JobId = string & { readonly __job: true };
@@ -118,6 +118,7 @@ export type LeaseState = 'held' | 'lost' | 'stopped' | 'forgotten';
 export type JobWrite = 'saved' | 'lost' | 'stopped' | 'forgotten' | 'stale' | 'rejected_output';
 
 export interface JobDone {
+  readonly format?: ArtifactKind;
   readonly title: string;
   readonly body: string;
   /** Must be confirmed by the configured `JobOutputStore`, or the output is rejected. */
@@ -142,6 +143,7 @@ export interface JobsWorkerPort {
 }
 
 export interface JobPublication {
+  readonly format: ArtifactKind;
   readonly jobId: JobId;
   readonly kind: string;
   readonly title: ExternalText;

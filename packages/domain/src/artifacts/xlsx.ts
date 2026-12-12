@@ -83,6 +83,7 @@ const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const text = (value: string) => new TextEncoder().encode(value);
 
 /** Characters XML 1.0 cannot hold would make the file unreadable, so they are dropped. */
+// oxlint-disable-next-line no-control-regex
 const xmlSafe = (s: string) => escapeHtml(s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ''));
 
 const NUMBER = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;

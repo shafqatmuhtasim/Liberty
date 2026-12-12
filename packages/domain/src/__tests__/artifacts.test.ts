@@ -206,7 +206,7 @@ describe('validation and export', () => {
     expect(doc.indexOf('Content-Security-Policy')).toBeLessThan(doc.indexOf('<button'));
   });
   it('exports a spreadsheet as values, with formulas guarded in CSV', () => {
-    const file = exportArtifact('sheet', 'S', JSON.stringify({ v: 1, rows: [['2', '=A1*3'], ['=\"=x\"', '']] }), 'csv');
+    const file = exportArtifact('sheet', 'S', JSON.stringify({ v: 1, rows: [['2', '=A1*3'], ['="=x"', '']] }), 'csv');
     expect(file?.data).toBe("2,6\r\n'=x,\r\n");
   });
 });

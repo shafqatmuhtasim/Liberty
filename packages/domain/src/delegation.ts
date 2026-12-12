@@ -14,7 +14,7 @@ const directSearch = /^(?:do (?:some |a )?(?:deep )?research (?:on|into)|researc
 const prospecting = /^(?:find|source|shortlist|identify)\b.{0,150}\b(?:prospects|leads|potential (?:clients|customers)|businesses|practices|clinics|agencies|competitors|companies)\b/i;
 const readLinks = /^(?:compare|summari[sz]e|review|read|analy[sz]e|check)\b[\s\S]*https?:\/\/\S/i;
 const pipeline = /^(?:how(?:'s| is)|show me|check|review|summari[sz]e)\s+(?:(?:my|our|the|zitemaker(?:'s)?|sales)\s+)*pipeline\b|^who (?:is due|needs a follow[- ]?up)\b/i;
-const artifact = /^(?:build|make|create|generate|write|design|draft)\b.{0,100}\b(?:calculator|spreadsheet|presentation|slide deck|landing page|interactive dashboard|prototype|proposal|html file|csv|report)\b/i;
+const artifact = /^(?:build|make|create|generate|write|design|draft)\b.{0,100}\b(?:calculator|spreadsheet|workbook|xlsx|pdf|chart|table|slides|presentation|slide deck|landing page|interactive dashboard|prototype|proposal|html file|csv|report)\b/i;
 const instructions: readonly [RegExp, DelegationKind][] = [
   [reminder, 'reminder'], [recurring, 'responsibility'], [pipeline, 'pipeline'],
   [directSearch, 'research'], [prospecting, 'research'], [readLinks, 'research'], [artifact, 'artifact'],

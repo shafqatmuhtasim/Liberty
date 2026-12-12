@@ -1,6 +1,6 @@
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
-import { executeRaw, type ExecContext, type RawJob, type RawRun } from './execute';
+import { executeRaw, type ExecContext, type RawJob } from './execute';
 import { probeHost, type HostDeps, type HostProbe } from './host';
 import { sweepStale } from './layout';
 import { toRenderResult, toScriptResult } from './outcome';
