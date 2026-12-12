@@ -20,3 +20,5 @@ export { LearnRoom } from "./learn/learn-room";
 export { InboxRoom } from "./inbox/inbox-room";
 export { LockdownRoom } from "./lockdown/lockdown-room";
 export { SettingsRoom } from "./settings/settings-room";
+export { AutomationsPanel, ResponsibilitiesPanel } from "./liber/responsibilities";
+export type { AutomationsPanelProps, ResponsibilitiesPanelProps } from "./liber/responsibilities";

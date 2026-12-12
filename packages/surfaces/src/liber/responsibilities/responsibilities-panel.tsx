@@ -1,0 +1,224 @@
+import { Button, Card, Field, Switch } from "@liberty/ds";
+import type { StreamRef } from "@liberty/domain";
+import { useId, useRef, useState } from "react";
+import { Tag } from "../../shell/parts";
+import { WorkbenchSection } from "../../shell/workbench";
+import { AgreementDetails, CustomizeForm } from "./agreement";
+import { request, useAction, usePolled } from "./api";
+import { formatWhen, healthWords, localZone, presetPrompt, streamOrigin, usageWords } from "./logic";
+import { BriefingList, ItemRow } from "./review";
+import type { Briefing, Prefs, Responsibility, ReviewItem } from "./wire";
+
+export interface ResponsibilitiesPanelProps {
+  readonly stream: StreamRef;
+}
+
+type Mode = "view" | "customize" | "edit" | "end";
+
+/** Typed in the composer and sent here as `?prompt=`: shown for review. Nothing is proposed until the owner presses the button. */
+function Suggest({ stream, reload }: { stream: StreamRef; reload: () => Promise<void> }) {
+  const id = useId();
+  const [text, setText] = useState(() => (typeof window === "undefined" ? "" : presetPrompt(window.location.search)));
+  const key = useRef(crypto.randomUUID());
+  const { busy, run } = useAction(reload);
+  return (
+    <form
+      aria-label="Suggest an agreement"
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run(async () => {
+          await request("POST", "/api/v1/responsibilities", { tz: localZone(), clientKey: key.current, origin: streamOrigin(stream), ...(text.trim() ? { objective: text.trim() } : {}) });
+          key.current = crypto.randomUUID();
+          setText("");
+        }, "Suggestion ready to review. Nothing runs until you accept.");
+      }}
+    >
+      <label htmlFor={id} className="text-caption text-ink-3">
+        What should Liber keep an eye on? Leave it empty for the sales pipeline.
+      </label>
+      <Field id={id} label="What should Liber keep an eye on" maxLength={400} value={text} placeholder="Keep my pipeline healthy" onChange={(event) => setText(event.target.value)} className="w-full" />
+      <div>
+        <Button type="submit" variant="primary" size="sm" loading={busy}>
+          Suggest an agreement
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+const STATUS_TAG = { proposed: "Suggested", active: "Active", paused: "Paused", ended: "Ended", declined: "Declined" } as const;
+
+function Buttons({ r, busy, post, setMode }: { r: Responsibility; busy: boolean; post: (action: string, body?: unknown, done?: string) => void; setMode: (mode: Mode) => void }) {
+  if (r.status === "proposed") {
+    return (
+      <>
+        <Button variant="primary" size="sm" disabled={busy} onClick={() => post("accept", {}, "Accepted")}>Accept</Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode("customize")}>Customize</Button>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => post("decline", {}, "Declined")}>Decline</Button>
+      </>
+    );
+  }
+  if (r.status === "ended" || r.status === "declined") return null;
+  return (
+    <>
+      {r.status === "active" ? <Button variant="secondary" size="sm" disabled={busy} onClick={() => post("check", {}, "Checking now")}>Check now</Button> : null}
+      {r.status === "active" ? <Button variant="secondary" size="sm" disabled={busy} onClick={() => post("pause", {}, "Paused")}>Pause</Button> : null}
+      {r.status === "paused" ? <Button variant="primary" size="sm" disabled={busy} onClick={() => post("resume", {}, "Resumed. Checking the current state.")}>Resume</Button> : null}
+      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setMode("edit")}>Edit</Button>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setMode("end")}>End</Button>
+    </>
+  );
+}
+
+function Consent({ r, busy, post }: { r: Responsibility; busy: boolean; post: (action: string, body?: unknown, done?: string) => void }) {
+  if (r.pendingTerms === null) return null;
+  const l = r.pendingTerms.limits;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 text-label text-ink-2 max-sheet:px-3.5">
+      <span className="min-w-0 flex-1">{`Waiting for your OK: ${String(l.checksPerDay)} reads, ${String(l.notificationsPerDay)} alerts and ${String(l.followUpsPerDay)} follow-ups a day.`}</span>
+      <Button variant="primary" size="xs" disabled={busy} onClick={() => post("consent", { approve: true }, "Wider terms approved")}>Approve</Button>
+      <Button variant="ghost" size="xs" disabled={busy} onClick={() => post("consent", { approve: false }, "Kept the current terms")}>Keep current</Button>
+    </div>
+  );
+}
+
+function ResponsibilityCard({ r, items, reload }: { r: Responsibility; items: readonly ReviewItem[]; reload: () => Promise<void> }) {
+  const { busy, run } = useAction(reload);
+  const [mode, setMode] = useState<Mode>("view");
+  const now = Date.now();
+  const post = (action: string, body: unknown = {}, done?: string) => {
+    void run(() => request("POST", `/api/v1/responsibilities/${r.id}/${action}`, body), done).then((okay) => {
+      if (okay) setMode("view");
+    });
+  };
+  const edit = (terms: Responsibility["terms"], then: "accept" | "edit") => {
+    void run(() => (then === "accept" ? request("POST", `/api/v1/responsibilities/${r.id}/accept`, { terms }) : request("PUT", `/api/v1/responsibilities/${r.id}`, { terms })), then === "accept" ? "Accepted with your changes" : "Saved").then((okay) => {
+      if (okay) setMode("view");
+    });
+  };
+  const health = healthWords(r.health, now);
+  const mine = items.filter((i) => i.responsibilityId === r.id && i.status === "open");
+  return (
+    <Card padding="none">
+      <header className="flex flex-col gap-2 px-5 pt-4 pb-3 max-sheet:px-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 text-subhead text-ink">{r.terms.objective}</h3>
+          <Tag tone={r.status === "active" ? "accent" : "plain"}>{STATUS_TAG[r.status]}</Tag>
+        </div>
+        {r.tainted && r.status === "proposed" ? <p className="text-label text-attention-text">This suggestion was shaped by text from outside. Read each term before you accept.</p> : null}
+        {r.status === "active" || r.status === "paused" ? (
+          <p className={health.tone === "attention" ? "text-label text-attention-text" : "text-label text-ink-3"}>
+            {health.text}
+            {r.status === "active" && r.nextCheckAt ? ` · next read ${formatWhen(r.nextCheckAt)}` : ""}
+            {` · ${usageWords(r.usage)}`}
+          </p>
+        ) : null}
+        {r.status === "ended" ? <p className="text-label text-ink-3">{`Ended${r.endReason ? `: ${r.endReason}` : ""}. Your history is kept. Reminders you set separately keep running.`}</p> : null}
+      </header>
+      {r.status === "proposed" || mode === "view" ? <AgreementDetails terms={r.terms} /> : null}
+      <Consent r={r} busy={busy} post={post} />
+      {mode === "customize" ? <CustomizeForm terms={r.terms} submitLabel="Accept with changes" busy={busy} onSubmit={(t) => edit(t, "accept")} onCancel={() => setMode("view")} /> : null}
+      {mode === "edit" ? <CustomizeForm terms={r.terms} submitLabel="Save" busy={busy} onSubmit={(t) => edit(t, "edit")} onCancel={() => setMode("view")} /> : null}
+      {mode === "end" ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 text-label text-ink-2 max-sheet:px-3.5">
+          <span className="min-w-0 flex-1">Stop watching, cancel what this owns and keep the history? Your separate reminders are not touched.</span>
+          <Button variant="danger" size="xs" disabled={busy} onClick={() => post("end", {}, "Ended")}>End it</Button>
+          <Button variant="ghost" size="xs" onClick={() => setMode("view")}>Keep it</Button>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3 max-sheet:px-3.5">
+        <Buttons r={r} busy={busy} post={post} setMode={setMode} />
+      </div>
+      {mine.length > 0 ? (
+        <ul aria-label="Needs a look">
+          {mine.slice(0, 10).map((item) => (
+            <ItemRow key={item.id} item={item} reload={reload} />
+          ))}
+        </ul>
+      ) : null}
+    </Card>
+  );
+}
+
+function Notifications({ prefs, reload }: { prefs: Prefs; reload: () => Promise<void> }) {
+  const id = useId();
+  const { busy, run } = useAction(reload);
+  const [from, setFrom] = useState(prefs.quietHours?.from ?? "22:00");
+  const [to, setTo] = useState(prefs.quietHours?.to ?? "07:00");
+  const [on, setOn] = useState(prefs.quietHours !== null);
+  const [reminders, setReminders] = useState(prefs.quietAppliesToReminders);
+  const [cap, setCap] = useState(prefs.globalNotificationsPerDay);
+  const save = () =>
+    run(() => request("PUT", "/api/v1/notification-prefs", { quietHours: on ? { from, to, tz: localZone() } : null, quietAppliesToReminders: reminders, globalNotificationsPerDay: cap }), "Saved");
+  return (
+    <Card padding="none">
+      <form
+        aria-label="Notification settings"
+        className="flex flex-col gap-4 px-5 py-4 max-sheet:px-3.5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-body text-ink">Quiet hours</span>
+          <Switch label="Use quiet hours" checked={on} onCheckedChange={setOn} />
+        </div>
+        {on ? (
+          <div className="grid grid-cols-2 gap-3">
+            <label htmlFor={`${id}-from`} className="flex flex-col gap-1.5 text-caption text-ink-3">From<Field id={`${id}-from`} label="Quiet from" type="time" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label htmlFor={`${id}-to`} className="flex flex-col gap-1.5 text-caption text-ink-3">Until<Field id={`${id}-to`} label="Quiet until" type="time" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+          </div>
+        ) : null}
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-body text-ink">Reminders also wait for quiet hours</span>
+          <Switch label="Reminders wait for quiet hours" checked={reminders} onCheckedChange={setReminders} />
+        </div>
+        <label htmlFor={`${id}-cap`} className="flex flex-col gap-1.5 text-caption text-ink-3">
+          Alerts a day, across everything
+          <Field id={`${id}-cap`} label="Alerts a day" type="number" min={0} max={100} value={String(cap)} onChange={(e) => setCap(Math.max(0, Math.min(100, Math.trunc(Number(e.target.value) || 0))))} />
+        </label>
+        <div>
+          <Button type="submit" variant="secondary" size="sm" loading={busy}>Save</Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+/** Standing responsibilities: the agreement, what changed since the last read, and what needs the owner. */
+export function ResponsibilitiesPanel({ stream }: ResponsibilitiesPanelProps) {
+  const list = usePolled(() => request<{ responsibilities: Responsibility[] }>("GET", "/api/v1/responsibilities").then((r) => r.responsibilities));
+  const items = usePolled(() => request<{ items: ReviewItem[] }>("GET", "/api/v1/review-items").then((r) => r.items));
+  const briefings = usePolled(() => request<{ briefings: Briefing[] }>("GET", "/api/v1/briefings").then((r) => r.briefings), 30_000);
+  const prefs = usePolled(() => request<{ prefs: Prefs }>("GET", "/api/v1/notification-prefs").then((r) => r.prefs), 60_000);
+  const reloadAll = async () => {
+    await Promise.all([list.reload(), items.reload(), briefings.reload(), prefs.reload()]);
+  };
+  const shown = (list.data ?? []).filter((r) => r.status !== "declined");
+  return (
+    <div className="flex flex-col gap-8" data-stream={stream.stream}>
+      <WorkbenchSection title="Responsibilities" description="Ask Liber to keep an outcome healthy. It reads, prepares and tells you where to step in. Nothing runs until you accept.">
+        <Suggest stream={stream} reload={reloadAll} />
+        {list.error ? <p role="alert" className="text-label text-attention-text">{list.error}</p> : null}
+        {list.data !== null && shown.length === 0 ? <p className="text-label text-ink-3">No responsibilities yet.</p> : null}
+        <div className="flex flex-col gap-4">
+          {shown.map((r) => (
+            <ResponsibilityCard key={r.id} r={r} items={items.data ?? []} reload={reloadAll} />
+          ))}
+        </div>
+      </WorkbenchSection>
+      <WorkbenchSection title="Briefings" description="Routine developments merged into one summary, with links to what changed.">
+        <Card padding="none">
+          <BriefingList briefings={briefings.data ?? []} reload={reloadAll} />
+        </Card>
+      </WorkbenchSection>
+      {prefs.data ? (
+        <WorkbenchSection title="Notifications" description="Lock-screen alerts say only that something needs you. Details stay in Liberty.">
+          <Notifications key={JSON.stringify(prefs.data)} prefs={prefs.data} reload={reloadAll} />
+        </WorkbenchSection>
+      ) : null}
+    </div>
+  );
+}
