@@ -106,7 +106,7 @@ function Revise({ art, onDraft }: { art: ArtifactWire; onDraft: (p: Pending) => 
         onChange={(event) => {
           setText(event.target.value);
         }}
-        className="h-8 min-w-48 flex-1 rounded-2xs bg-raised px-3 text-label shadow-field outline-none focus:shadow-field-focus"
+        className="h-8 min-w-48 flex-1 rounded-2xs bg-raised px-3 text-label border border-line focus:border-accent"
       />
       <Button type="submit" variant="primary" size="sm" loading={busy} disabled={text.trim() === ""}>
         Draft revision

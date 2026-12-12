@@ -4,6 +4,7 @@ import type { ThoughtStep } from "@liberty/ds";
 import type { LedgerId, Outcome, TurnEvent } from "@liberty/domain";
 import { useState } from "react";
 import { useOperatorSlots } from "./operator-slots";
+import { useShell } from "./context";
 
 /** Liber's own reasoning, streamed as one step that keeps its id while the latest line of thought replaces its detail. */
 export const isReasoning = (step: Pick<ActiveStep, "id" | "source">): boolean => step.id === "reasoning" || step.id === "thinking" || step.source === "reasoning";
@@ -63,6 +64,7 @@ const interruptedLine = (why: Extract<TurnEvent, { ev: "interrupted" }>["why"]):
 /** Talks to Liber and keeps what each turn produced: its steps, outcomes anchored to its reply, and any failure. */
 export function useTurns(channel: ChatChannel, context: ViewContext) {
   const operator = useOperatorSlots();
+  const { openPanel } = useShell();
   const [thoughts, setThoughts] = useState<ReadonlyMap<LedgerId, FinishedThought>>(new Map());
   const [messageOutcomes, setMessageOutcomes] = useState<ReadonlyMap<LedgerId, readonly KeyedOutcome[]>>(new Map());
   const [pendingOutcomes, setPendingOutcomes] = useState<readonly KeyedOutcome[]>([]);
@@ -134,14 +136,17 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
     }
     if (attempt.mode !== "plan") {
       try {
-        const handled = await operator.submitDelegation({ text: attempt.text, stream: channel.stream, clientMessageId: attempt.clientMessageId });
+        const handled = await operator.submitDelegation({
+          text: attempt.text, stream: channel.stream, clientMessageId: attempt.clientMessageId,
+          openDraft: (page, prompt) => openPanel(page, null, prompt),
+        });
         if (handled) {
           setFailure(null);
           await channel.reload().catch(() => undefined);
           return;
         }
       } catch {
-        setFailure({ attempt, line: "Couldn’t hand that to Liber. Nothing was started." });
+        setFailure({ attempt, line: "Couldn’t confirm the assignment. Retry to check or submit it once." });
         return;
       }
     }

@@ -1,4 +1,5 @@
 export { createStore, sortThreads } from './store';
+export { browserDevice } from './device';
 export type {
   ActiveStep,
   ActiveTurnState,

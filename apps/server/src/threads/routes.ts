@@ -59,13 +59,13 @@ function mountRegistry(app: Hono<Env>, deps: ThreadRoutesDeps): void {
 function mountRecall(app: Hono<Env>, deps: ThreadRoutesDeps): void {
   app.get('/api/v1/recall', async (c) => c.json({ hits: await c.var.user.recall(c.req.query('q') ?? '', streamQuery(c)) }));
 
-  app.post('/api/v1/decisions', async (c) => {
+  app.post('/api/v1/threads/decisions', async (c) => {
     const decision = await c.var.user.saveDecision(decisionOf(await bodyOf(c)));
     deps.poke();
     return c.json({ decision });
   });
 
-  app.delete('/api/v1/decisions/:id', async (c) => {
+  app.delete('/api/v1/threads/decisions/:id', async (c) => {
     await c.var.user.deleteDecision(uuid(c.req.param('id'), 'decision id'));
     deps.poke();
     return c.json({ ok: true });

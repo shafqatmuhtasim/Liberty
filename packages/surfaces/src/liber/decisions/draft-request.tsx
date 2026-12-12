@@ -66,7 +66,7 @@ export function DraftRequest({ accounts, prefill, onSubmit, onSubmitted, onClose
           void submit();
         }}
       >
-        <h3 className="text-body font-medium text-ink">Draft for {prefill?.leadName ?? "a lead"}</h3>
+        <h3 className="text-body text-ink">Draft for {prefill?.leadName ?? "a lead"}</h3>
         <p className="text-caption text-ink-3">This adds the draft to the review queue in {account.label}. You will see it here first and decide before it goes anywhere.</p>
         <Field label="Lead" placeholder="Lead ID" value={form.leadId} onChange={(e) => set("leadId", e.target.value)} />
         <div className="flex gap-2" role="group" aria-label="Type of email">

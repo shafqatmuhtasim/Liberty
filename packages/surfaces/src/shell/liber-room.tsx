@@ -119,13 +119,13 @@ function PanelColumn() {
   return (
     <section
       aria-label={OPERATOR_PAGE_NAME[focus.panel]}
-      className={cn("flex min-h-0 flex-col bg-canvas border-s border-line", phone ? "absolute inset-0 z-10 border-s-0" : "w-104 shrink-0")}
+      className={cn("flex min-h-0 min-w-0 flex-col bg-canvas border-s border-line", phone ? "absolute inset-0 z-10 border-s-0" : focus.panel === "library" ? "flex-1" : "w-104 shrink-0")}
     >
       <div className="flex h-12 shrink-0 items-center justify-between ps-4 pe-2 border-b border-line">
         <h2 className="text-section">{OPERATOR_PAGE_NAME[focus.panel]}</h2>
         <IconButton label={`Close ${OPERATOR_PAGE_NAME[focus.panel]}`} icon={<XIcon />} onClick={closePanel} />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-quiet">
+      <div className={cn("min-h-0 flex-1 overflow-y-auto scrollbar-quiet", focus.panel === "library" && "flex flex-col")}>
         <Panel page={focus.panel} stream={stream} />
       </div>
     </section>
@@ -162,7 +162,7 @@ export function LiberRoom() {
   return (
     <div className="relative flex min-h-0 flex-1">
       <NavColumn />
-      <section aria-label={name} className="flex min-w-0 flex-1 flex-col">
+      <section aria-label={name} className={cn("min-w-0 flex-1 flex-col", focus.panel === "library" || (phone && focus.panel) ? "hidden" : "flex")}>
         <header className="flex h-14 shrink-0 items-center gap-2 ps-4 pe-2.5 border-b border-line">
           {phone ? (
             <IconButton

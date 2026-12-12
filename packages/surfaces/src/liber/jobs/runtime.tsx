@@ -1,5 +1,5 @@
-import { createJobsClient } from "@liberty/client";
-import type { DeviceId, StreamRef } from "@liberty/domain";
+import { browserDevice, createJobsClient } from "@liberty/client";
+import type { StreamRef } from "@liberty/domain";
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { createJobsStore, spaceOfStream } from "./store";
@@ -21,7 +21,7 @@ export interface SubmitJobRequest {
  * Made on first use, so importing this file touches nothing.
  */
 let shared: JobsStore | null = null;
-const sharedStore = (): JobsStore => (shared ??= createJobsStore(createJobsClient({ origin: "", deviceId: "web-local" as DeviceId })));
+const sharedStore = (): JobsStore => (shared ??= createJobsStore(createJobsClient({ origin: "", deviceId: browserDevice() })));
 
 /** Replaces the app-wide store that `submitJob` and the panels use. For tests, and for a host that signs requests differently. */
 export function setAppJobsStore(store: JobsStore | null): void {

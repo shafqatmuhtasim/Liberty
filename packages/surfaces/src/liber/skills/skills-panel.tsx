@@ -30,7 +30,7 @@ function Section({ title, hint, children }: { readonly title: string; readonly h
   return (
     <section className="flex flex-col gap-3" aria-label={title}>
       <div>
-        <h3 className="text-body font-medium text-ink">{title}</h3>
+        <h3 className="text-body text-ink">{title}</h3>
         {hint ? <p className="text-label text-ink-3">{hint}</p> : null}
       </div>
       {children}
@@ -41,7 +41,7 @@ function Section({ title, hint, children }: { readonly title: string; readonly h
 function MatchList({ title, items, empty }: { readonly title: string; readonly items: SkillSelection["applied"]; readonly empty: string }) {
   return (
     <div>
-      <p className="text-label font-medium text-ink">{title}</p>
+      <p className="text-label text-ink">{title}</p>
       {items.length === 0 ? <p className="text-label text-ink-3">{empty}</p> : null}
       <ul className="flex flex-col gap-1">
         {items.map((m) => (
@@ -93,10 +93,10 @@ function SkillRow({ skill, busy, onEdit, actions }: RowProps) {
     if (text) saveFile(bundleFileName(skill), text);
   };
   return (
-    <li className="flex flex-col gap-2 rounded-xs bg-raised p-4 shadow-raised">
+    <li className="flex flex-col gap-2 rounded-xs bg-raised p-4 border border-line">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-body font-medium text-ink">{skill.title}</p>
+          <p className="text-body text-ink">{skill.title}</p>
           <p className="text-label text-ink-3">{skill.kind === "workflow" ? "Workflow" : "Correction"} · {skillState(skill)}</p>
           <p className="text-label text-ink-3">Applies: {scopeSummary(skill.scope)}</p>
         </div>
@@ -144,8 +144,8 @@ const CONFIDENCE: Readonly<Record<Suggestion["confidence"], string>> = { low: "L
 function SuggestionCard({ s, busy, onAccept, onDecline }: { readonly s: Suggestion; readonly busy: boolean; readonly onAccept: () => void; readonly onDecline: () => void }) {
   const what = s.proposes === "skill" ? "a skill" : `a ${s.cadence ?? "regular"} responsibility`;
   return (
-    <li className="flex flex-col gap-2 rounded-xs bg-raised p-4 shadow-raised">
-      <p className="text-body font-medium text-ink">{s.title}</p>
+    <li className="flex flex-col gap-2 rounded-xs bg-raised p-4 border border-line">
+      <p className="text-body text-ink">{s.title}</p>
       <p className="text-label text-ink-3">
         Proposes {what} · {CONFIDENCE[s.confidence]}
         {s.reason === "changed" ? " · Came back after new requests" : ""}
@@ -251,7 +251,7 @@ export function SkillsPanel({ stream, api }: SkillsPanelProps) {
   return (
     <div className="flex flex-col gap-6" aria-label="Skills">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-title font-medium text-ink">Skills</h2>
+        <h2 className="text-title text-ink">Skills</h2>
         <Button variant="primary" onClick={() => { open({ existing: null, draft: emptyDraft(stream), sources: [] }); }}>New skill</Button>
       </div>
       <Status state={state} actions={actions} />

@@ -72,7 +72,7 @@ export interface Shell {
   clearJump(): void;
   /** The operator page open beside the conversation in the Liber room, and the job it was opened on. */
   readonly focus: LiberFocus;
-  openPanel(page: OperatorPage, job?: string | null): void;
+  openPanel(page: OperatorPage, job?: string | null, prompt?: string): void;
   closePanel(): void;
   /** Moves the conversation from the docked column into the Liber room, and back to where you were. */
   expandLiber(): void;
@@ -118,6 +118,7 @@ export interface Jump {
 
 /** Which operator page is open in the Liber room, and which job (from a result link) it should show. */
 export interface LiberFocus {
+  readonly prompt?: string;
   readonly panel: OperatorPage | null;
   readonly job: string | null;
 }
@@ -386,8 +387,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       setJump(null);
     },
     focus,
-    openPanel(page, job = null) {
-      setFocus({ panel: page, job });
+    openPanel(page, job = null, prompt = "") {
+      setFocus({ panel: page, job, prompt });
       setDrawer(false);
       enterRoom("liber");
     },

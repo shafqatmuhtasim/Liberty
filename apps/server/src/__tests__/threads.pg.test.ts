@@ -95,10 +95,10 @@ describe('the thread routes', () => {
     expect(copy.messages).toHaveLength(2);
 
     const decision = { id: randomUUID(), stream: { stream: 'companion' }, title: 'Fixed pricing', body: 'Charge a fixed price per project.', sources: [mine!.id] };
-    await json('/api/v1/decisions', 'POST', decision);
+    await json('/api/v1/threads/decisions', 'POST', decision);
     const found = await json<{ hits: { kind: string }[] }>('/api/v1/recall?q=fixed+pricing+project');
     expect(found.hits.some((h) => h.kind === 'decision')).toBe(true);
-    await json(`/api/v1/decisions/${decision.id}`, 'DELETE');
+    await json(`/api/v1/threads/decisions/${decision.id}`, 'DELETE');
     expect((await json<{ hits: { kind: string }[] }>('/api/v1/recall?q=fixed+pricing+project')).hits.some((h) => h.kind === 'decision')).toBe(false);
   });
 });

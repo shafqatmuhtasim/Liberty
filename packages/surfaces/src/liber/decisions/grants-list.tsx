@@ -17,7 +17,7 @@ export function GrantsList({ grants, now, busy, onRevoke }: GrantsListProps) {
   return (
     <ul className="grid gap-2" aria-label="Standing permissions">
       {active.map((grant) => (
-        <li key={grant.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xs bg-raised p-3 shadow-raised">
+        <li key={grant.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xs bg-raised p-3 border border-line">
           <div className="min-w-0">
             <p className="text-body-sm text-ink">
               {grant.account.label} · {grant.operation}

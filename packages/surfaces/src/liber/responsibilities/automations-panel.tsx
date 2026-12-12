@@ -9,6 +9,7 @@ import { WEEKDAYS, formatWhen, localZone, presetPrompt, ruleOfForm } from "./log
 import type { Automation, Responsibility } from "./wire";
 
 export interface AutomationsPanelProps {
+  readonly prompt?: string;
   readonly stream: StreamRef;
 }
 
@@ -29,11 +30,11 @@ const today = (): string => {
  * A reminder with a typed time. The title may arrive from the composer as `?prompt=`; the time never does, and
  * nothing is set until the owner presses the button.
  */
-function NewReminder({ reload }: { reload: () => Promise<void> }) {
+function NewReminder({ prompt, reload }: { prompt: string; reload: () => Promise<void> }) {
   const id = useId();
   const { busy, run } = useAction(reload);
   const key = useRef(crypto.randomUUID());
-  const [title, setTitle] = useState(() => (typeof window === "undefined" ? "" : presetPrompt(window.location.search)));
+  const [title, setTitle] = useState(() => prompt || (typeof window === "undefined" ? "" : presetPrompt(window.location.search)));
   const [repeat, setRepeat] = useState<Repeat>("once");
   const [date, setDate] = useState(today);
   const [time, setTime] = useState("09:00");
@@ -151,7 +152,7 @@ function Owned({ responsibilities }: { responsibilities: readonly Responsibility
 }
 
 /** Reminders you set yourself, and the rules your responsibilities run on. */
-export function AutomationsPanel({ stream }: AutomationsPanelProps) {
+export function AutomationsPanel({ stream, prompt = "" }: AutomationsPanelProps) {
   const reminders = usePolled(() => request<{ reminders: Automation[] }>("GET", "/api/v1/reminders").then((r) => r.reminders));
   const owned = usePolled(() => request<{ responsibilities: Responsibility[] }>("GET", "/api/v1/responsibilities").then((r) => r.responsibilities), 30_000);
   const reload = async () => {
@@ -160,7 +161,7 @@ export function AutomationsPanel({ stream }: AutomationsPanelProps) {
   return (
     <div className="flex flex-col gap-8" data-stream={stream.stream}>
       <WorkbenchSection title="Reminders" description="One time or repeating. A reminder you set keeps running even when a responsibility ends.">
-        <NewReminder reload={reload} />
+        <NewReminder prompt={prompt} reload={reload} />
         {reminders.error ? <p role="alert" className="text-label text-attention-text">{reminders.error}</p> : null}
         <Card padding="none">
           {(reminders.data ?? []).length === 0 ? <p className="px-5 py-4 text-label text-ink-3">No reminders yet.</p> : <ul>{(reminders.data ?? []).map((r) => <ReminderRow key={r.id} reminder={r} reload={reload} />)}</ul>}

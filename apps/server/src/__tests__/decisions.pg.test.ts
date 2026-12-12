@@ -37,8 +37,8 @@ const remote = {
   drafts: [] as { id: string; status: string }[],
   verdict: 'new' as 'new' | 'existing' | 'ambiguous' | 'unknown',
   brokenAccounts: new Set<string>(),
-  dispatch: (_: EffectRequest): Promise<EffectResult> => Promise.reject(new Error('unset')),
-  reconcile: (_: EffectRequest): Promise<ReconcileResult> => Promise.resolve({ status: 'unknown', message: 'unset', retrySafe: false }),
+  dispatch: (request: EffectRequest): Promise<EffectResult> => Promise.reject(new Error('Unexpected dispatch ' + request.operation)),
+  reconcile: (request: EffectRequest): Promise<ReconcileResult> => Promise.resolve({ status: 'unknown', message: 'Unexpected read ' + request.operation, retrySafe: false }),
 };
 
 const receipt = (req: EffectRequest, id: string, detail: Record<string, string> = {}): EffectResult => ({

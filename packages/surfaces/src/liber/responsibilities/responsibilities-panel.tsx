@@ -10,15 +10,16 @@ import { BriefingList, ItemRow } from "./review";
 import type { Briefing, Prefs, Responsibility, ReviewItem } from "./wire";
 
 export interface ResponsibilitiesPanelProps {
+  readonly prompt?: string;
   readonly stream: StreamRef;
 }
 
 type Mode = "view" | "customize" | "edit" | "end";
 
 /** Typed in the composer and sent here as `?prompt=`: shown for review. Nothing is proposed until the owner presses the button. */
-function Suggest({ stream, reload }: { stream: StreamRef; reload: () => Promise<void> }) {
+function Suggest({ prompt, stream, reload }: { prompt: string; stream: StreamRef; reload: () => Promise<void> }) {
   const id = useId();
-  const [text, setText] = useState(() => (typeof window === "undefined" ? "" : presetPrompt(window.location.search)));
+  const [text, setText] = useState(() => prompt || (typeof window === "undefined" ? "" : presetPrompt(window.location.search)));
   const key = useRef(crypto.randomUUID());
   const { busy, run } = useAction(reload);
   return (
@@ -188,7 +189,7 @@ function Notifications({ prefs, reload }: { prefs: Prefs; reload: () => Promise<
 }
 
 /** Standing responsibilities: the agreement, what changed since the last read, and what needs the owner. */
-export function ResponsibilitiesPanel({ stream }: ResponsibilitiesPanelProps) {
+export function ResponsibilitiesPanel({ stream, prompt = "" }: ResponsibilitiesPanelProps) {
   const list = usePolled(() => request<{ responsibilities: Responsibility[] }>("GET", "/api/v1/responsibilities").then((r) => r.responsibilities));
   const items = usePolled(() => request<{ items: ReviewItem[] }>("GET", "/api/v1/review-items").then((r) => r.items));
   const briefings = usePolled(() => request<{ briefings: Briefing[] }>("GET", "/api/v1/briefings").then((r) => r.briefings), 30_000);
@@ -200,7 +201,7 @@ export function ResponsibilitiesPanel({ stream }: ResponsibilitiesPanelProps) {
   return (
     <div className="flex flex-col gap-8" data-stream={stream.stream}>
       <WorkbenchSection title="Responsibilities" description="Ask Liber to keep an outcome healthy. It reads, prepares and tells you where to step in. Nothing runs until you accept.">
-        <Suggest stream={stream} reload={reloadAll} />
+        <Suggest prompt={prompt} stream={stream} reload={reloadAll} />
         {list.error ? <p role="alert" className="text-label text-attention-text">{list.error}</p> : null}
         {list.data !== null && shown.length === 0 ? <p className="text-label text-ink-3">No responsibilities yet.</p> : null}
         <div className="flex flex-col gap-4">

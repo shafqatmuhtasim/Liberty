@@ -322,10 +322,10 @@ export function createHttpTransport(config: TransportConfig): Transport {
       return (await send<{ hits: readonly RecallHit[] }>('GET', `/api/v1/recall?${qs.toString()}`)).hits;
     },
     async saveDecision(draft) {
-      return (await send<{ decision: DecisionRecord }>('POST', '/api/v1/decisions', draft)).decision;
+      return (await send<{ decision: DecisionRecord }>('POST', '/api/v1/threads/decisions', draft)).decision;
     },
     async deleteDecision(id) {
-      await send('DELETE', `/api/v1/decisions/${encodeURIComponent(id)}`);
+      await send('DELETE', `/api/v1/threads/decisions/${encodeURIComponent(id)}`);
     },
     startPlan(stream, plan, signal) {
       return streamTurn('/api/v1/chat/start', { stream, plan }, signal);

@@ -22,7 +22,7 @@ function ScopeEditor({ scope, onChange }: { readonly scope: SkillScope; readonly
     onChange({ ...scope, streams: scope.streams.includes(stream) ? scope.streams.filter((s) => s !== stream) : [...scope.streams, stream] });
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="text-label font-medium text-ink">Where it applies</legend>
+      <legend className="text-label text-ink">Where it applies</legend>
       <p className="text-label text-ink-3">A skill joins a chat only where every choice below matches. Nothing applies by omission.</p>
       <div className="flex items-center justify-between gap-3">
         <span className="text-body-sm text-ink">Everywhere</span>
@@ -60,7 +60,7 @@ function ScopeEditor({ scope, onChange }: { readonly scope: SkillScope; readonly
 function TemplateRows({ templates, onChange }: { readonly templates: readonly SkillTemplate[]; readonly onChange: (templates: readonly SkillTemplate[]) => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-label font-medium text-ink">Templates</p>
+      <p className="text-label text-ink">Templates</p>
       {templates.map((t, i) => (
         <div key={i} className="flex flex-col gap-2 rounded-xs bg-sunken p-3">
           <Field label={`Template ${String(i + 1)} name`} placeholder="Intro email" value={t.name} onChange={(e) => { onChange(move(templates, i, { ...t, name: e.target.value })); }} />
@@ -78,7 +78,7 @@ function TemplateRows({ templates, onChange }: { readonly templates: readonly Sk
 function ExampleRows({ examples, onChange }: { readonly examples: readonly SkillExample[]; readonly onChange: (examples: readonly SkillExample[]) => void }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-label font-medium text-ink">Examples</p>
+      <p className="text-label text-ink">Examples</p>
       {examples.map((x, i) => (
         <div key={i} className="flex flex-col gap-2 rounded-xs bg-sunken p-3">
           <Textarea label={`Example ${String(i + 1)} input`} rows={2} value={x.input} onChange={(e) => { onChange(move(examples, i, { ...x, input: e.target.value })); }} />
@@ -111,7 +111,7 @@ export function SkillEditor({ initial, existing, busy, lead, onSave, onCancel }:
   const problems = problemsOf(draft);
   return (
     <form
-      className="flex flex-col gap-4 rounded-xs bg-raised p-4 shadow-raised"
+      className="flex flex-col gap-4 rounded-xs bg-raised p-4 border border-line"
       aria-label={existing ? `Edit ${existing.title}` : "New skill"}
       onSubmit={(event) => {
         event.preventDefault();

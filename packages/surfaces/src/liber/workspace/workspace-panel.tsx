@@ -20,7 +20,7 @@ function Section({ title, hint, children }: { readonly title: string; readonly h
   return (
     <section className="flex flex-col gap-3" aria-label={title}>
       <div>
-        <h3 className="text-body font-medium text-ink">{title}</h3>
+        <h3 className="text-body text-ink">{title}</h3>
         {hint ? <p className="text-label text-ink-3">{hint}</p> : null}
       </div>
       {children}
@@ -46,7 +46,7 @@ function StatusSection({ state, actions }: { readonly state: WorkspaceState; rea
       {script ? (
         <>
           <p className="text-body-sm text-ink">
-            <span className="font-medium">{stateWord(script.state)}.</span> {stateHelp(script.state)}
+            {stateWord(script.state)}. {stateHelp(script.state)}
           </p>
           {script.reason && script.state !== "ready" ? <p className="text-label text-ink-3">{script.reason}</p> : null}
           <p className="text-label text-ink-3">
@@ -111,7 +111,7 @@ function RunForm({ view, running, onRun, onCancel }: FormProps) {
         if (allowed && problems.length === 0) onRun(script, files);
       }}
     >
-      <label className="flex flex-col gap-1 text-label font-medium text-ink">
+      <label className="flex flex-col gap-1 text-label text-ink">
         Choose CSV or text files
         <input type="file" multiple accept=".csv,.txt,.tsv,.json,text/*" disabled={!allowed} onChange={(e) => void pick(e.target.files)} />
       </label>
@@ -181,7 +181,7 @@ function Log({ title, text }: { readonly title: string; readonly text: string })
   if (text.trim() === "") return null;
   return (
     <div>
-      <p className="text-label font-medium text-ink">{title}</p>
+      <p className="text-label text-ink">{title}</p>
       <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-label text-ink-2">{text}</pre>
     </div>
   );
@@ -190,7 +190,7 @@ function Log({ title, text }: { readonly title: string; readonly text: string })
 function FailureNote({ failure, kept }: { readonly failure: RunFailure; readonly kept: KeptRun | null }) {
   return (
     <div role="alert" className="flex flex-col gap-1 rounded-xs bg-sunken p-3">
-      <p className="text-body-sm font-medium text-attention-text">{failureWord(failure.code)}</p>
+      <p className="text-body-sm text-attention-text">{failureWord(failure.code)}</p>
       <p className="whitespace-pre-wrap text-label text-ink-2">{failure.message}</p>
       {kept ? <p className="text-label text-ink-3">Your last good result is unchanged and still shown below.</p> : null}
     </div>
@@ -234,7 +234,7 @@ export function WorkspacePanel({ api, attach }: WorkspacePanelProps) {
   const [state, actions] = useWorkspace(api);
   return (
     <div className="flex flex-col gap-6" aria-label="Workspace">
-      <h2 className="text-title font-medium text-ink">Workspace</h2>
+      <h2 className="text-title text-ink">Workspace</h2>
       <StatusSection state={state} actions={actions} />
       <Section title="Run a script" hint="Process a spreadsheet or text file. Attach or download results before leaving this tab.">
         <RunForm view={state.view} running={state.running} onRun={(script, files) => void actions.run(script, files)} onCancel={() => void actions.cancel()} />

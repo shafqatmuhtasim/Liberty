@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import type { OperatorPage } from "./operator-pages";
 
 export interface DelegationRequest {
+  readonly openDraft: (page: "responsibilities" | "automations", prompt: string) => void;
   readonly text: string;
   readonly stream: StreamRef;
   /** The id of this send. A retry carries the same one, so a delegation that already went through is not made twice. */
