@@ -1,10 +1,9 @@
 import { useChat, useItem, useLiberty, useThreads } from "@liberty/client";
-import { Button, Card, ChipButton, Composer, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, segmentsLength, toast } from "@liberty/ds";
+import { Button, Card, ChipButton, Composer, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, hasSubmittableSegments, segmentsLength, toast } from "@liberty/ds";
 import type { ComposerMenuPlacement, EditorSelection, InlineEditorHandle } from "@liberty/ds";
 import { displayChatText } from "@liberty/domain";
 import type { LedgerId, LedgerMessage, Outcome, SerializedChatDocument, SpaceId, StreamRef } from "@liberty/domain";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { FormEvent, RefObject } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
 import { EMPTY_DRAFT, draftToWire } from "./chat-draft";
 import type { ChatDraft, ComposerToken } from "./chat-draft";
@@ -189,6 +188,11 @@ export function useConversation(stream: StreamRef, active: boolean) {
   const { setDraft, requestFocus } = lifecycle;
   const turns = useTurns(channel, shell.viewContext, {
     onRestoreDraft: (restored, mode) => {
+      if (hasSubmittableSegments(lifecycle.draft)) {
+        toast("Send or clear your draft first, then try again.");
+        requestFocus();
+        return;
+      }
       setDraft(restored);
       setPlan(mode === "plan");
       requestFocus();
@@ -538,6 +542,8 @@ function MessageList({ convo }: { convo: Conversation }) {
           outcomes={attached ? filterPending(attached, proposals) : undefined}
           picking={picking ? { checked: picking.has(message.id), toggle: () => convo.setPicking((now) => toggleIn(now, message.id)) } : undefined}
           onStart={activeTurn.running ? undefined : () => void turns.start(message.id)}
+          streamKey={convo.key}
+          onTryAgain={activeTurn.running || message.principal === "user" ? undefined : () => void turns.tryAgain(message.id)}
           marked={jump?.id === message.id}
         />
       </Fragment>
@@ -700,30 +706,6 @@ function useComposerEditor(convo: Conversation) {
   };
 }
 
-/**
- * DS `InlineEditor` leaves a deleted token's empty host behind when the words around it already match, and that host
- * still counts as a character for the caret. Remove any host the draft no longer holds, after the editor has drawn.
- */
-function useTokenHostSweep(frame: RefObject<HTMLElement | null>, draft: ChatDraft) {
-  useLayoutEffect(() => {
-    const held = new Set(draft.flatMap((segment) => (segment.type === "token" ? [segment.key] : [])));
-    for (const host of frame.current?.querySelectorAll("[data-token-key]") ?? []) {
-      if (!held.has(host.getAttribute("data-token-key") ?? "")) host.remove();
-    }
-  }, [frame, draft]);
-}
-
-/**
- * The browser parks a `<br>` of its own at the end of the box, for instance when a mention becomes the last thing in it,
- * and DS `InlineEditor` would read that as a typed new line. Typed new lines never arrive this way, so mark it as layout
- * before the editor reads the box.
- */
-function markPlaceholderBreak(event: FormEvent<HTMLDivElement>) {
-  const nodes = event.target instanceof Element ? Array.from(event.target.childNodes) : [];
-  const last = nodes.findLast((node) => node.textContent !== "" || node.nodeName === "BR" || node instanceof HTMLSpanElement);
-  if (last instanceof HTMLBRElement) last.setAttribute("data-editor-br", "true");
-}
-
 /** The mode that is on, beside the composer's controls: Temporary or Plan, each one press from off. */
 function ComposerMode({ convo }: { convo: Conversation }) {
   const { temporary, setTemporary } = useShell();
@@ -766,11 +748,9 @@ function ChatComposer({ convo, locked, menuPlacement, tall }: Required<Conversat
   const mentions = useComposerMentions({ draft, selection, editorRef, onDraftChange: change, disabled: temporary });
   const mode = temporary ? "temporary" : convo.plan ? "plan" : "chat";
   const busy = temporary ? temporaryChat.state.running : convo.activeTurn.running;
-  const frame = useRef<HTMLDivElement>(null);
-  useTokenHostSweep(frame, draft);
 
   return (
-    <div ref={frame} onInputCapture={markPlaceholderBreak} className="px-4 pt-2 pb-4.5">
+    <div className="px-4 pt-2 pb-4.5">
       <Composer<ComposerToken>
         rich
         label={COMPOSER_LABEL[mode]}

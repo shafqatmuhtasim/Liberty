@@ -1,45 +1,23 @@
-import type { ChatMentionData, LedgerId, LedgerMessage } from "@liberty/domain";
+import type { LedgerId, LedgerMessage } from "@liberty/domain";
 import { Message, Thought } from "@liberty/ds";
 import type { ThoughtStep } from "@liberty/ds";
-import { splitAttached } from "./attachments";
-import { draftFromInline } from "./chat-draft";
 import { UserWords } from "./composer-context";
-import { InlineEntityToken } from "./entity-navigation";
 import { FormattedReply } from "./formatted-reply";
 import { useMessageCitations } from "./reply-citations";
 import type { CitationMap } from "./reply-citations";
 import { groupReplyParts } from "./reply-groups";
 import type { ReplyGroup } from "./reply-groups";
 import { PartView } from "./reply-parts";
-import { useOptionalSplit } from "./split-context";
+import { useSplit } from "./split-context";
 import type { RunTraceStep, SplitController } from "./split-context";
 import type { FinishedThought } from "./turns";
 import { WidgetGrid } from "./widgets/widget-grid";
-
-/** The owner's words, with each @ or / mention drawn as the thing it names. Attached file lines stay underneath. */
-export function UserText({ text, inline }: { readonly text: string; readonly inline?: ChatMentionData | undefined }) {
-  if (!inline || inline.mentions.length === 0) return <UserWords text={text} />;
-  // Mention offsets count from the start of the message, and attached files are only ever appended after the words.
-  const { words, attached } = splitAttached(text);
-  return (
-    <>
-      {draftFromInline(words, inline).map((segment, index) =>
-        segment.type === "text" ? (
-          <span key={`text-${String(index)}`}>{segment.text}</span>
-        ) : (
-          <InlineEntityToken key={segment.key} token={segment.token} variant="link" />
-        ),
-      )}
-      {attached.length > 0 ? <UserWords text={text.slice(words.length)} /> : null}
-    </>
-  );
-}
 
 function TextGroup({ group, from, citations }: { readonly group: Extract<ReplyGroup, { kind: "text" }>; readonly from: "user" | "liber"; readonly citations: CitationMap }) {
   if (group.text.trim() === "") return null;
   return (
     <Message from={from}>
-      {from === "liber" ? <FormattedReply text={group.text} citations={citations} /> : <UserText text={group.text} inline={group.inline} />}
+      {from === "liber" ? <FormattedReply text={group.text} citations={citations} /> : <UserWords text={group.text} {...(group.inline ? { inline: group.inline } : {})} />}
     </Message>
   );
 }
@@ -79,18 +57,28 @@ function traceStep(step: ThoughtStep): RunTraceStep {
   };
 }
 
+/** Opens a turn's trace beside the chat. The trace filed when the turn ran says more than the pill does, so it stays. */
 export function openRunTrace(split: SplitController, streamKey: string, id: LedgerId, thought: FinishedThought): void {
-  split.publishRunTrace({ id, streamKey, seconds: thought.seconds, steps: thought.steps.map(traceStep) });
+  if (!split.getRunTrace(streamKey, id)) split.publishRunTrace({ id, streamKey, seconds: thought.seconds, steps: thought.steps.map(traceStep) });
   split.openSplitTab({ kind: "run", id, streamKey }, "Run trace");
 }
 
+/** The split view, where there is one: a chat drawn outside it has nowhere to put a trace. */
+function useTraceSplit(): SplitController | null {
+  try {
+    return useSplit();
+  } catch {
+    return null;
+  }
+}
+
 /**
- * "Worked for 12s". With a stream to file it under, pressing it opens the run trace beside the chat; without one the
- * steps open in place.
+ * "Worked for 12s". With a split view and a conversation to file it under, pressing it opens the run trace beside the
+ * chat; without them the steps open in place.
  */
 export function ReplyThought({ id, thought, streamKey }: { readonly id: LedgerId; readonly thought: FinishedThought; readonly streamKey: string | undefined }) {
-  const split = useOptionalSplit();
-  const traced = streamKey !== undefined && thought.steps.length > 0;
+  const split = useTraceSplit();
+  const traced = split !== null && streamKey !== undefined && thought.steps.length > 0;
   return (
     <Thought
       seconds={thought.seconds}
