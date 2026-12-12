@@ -1,0 +1,12 @@
+# Ubuntu 24.04 stops unprivileged programs from creating user namespaces unless a profile says they may.
+# This allows exactly one program, /usr/bin/bwrap, to do so. It adds no other permission: bwrap runs unconfined
+# otherwise, as it did before the restriction, and everything inside its sandbox is cut off by bwrap itself
+# (no network, no host files, no capabilities). Local additions go in /etc/apparmor.d/local/bwrap-liberty.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap-liberty /usr/bin/bwrap flags=(unconfined) {
+  userns,
+
+  include if exists <local/bwrap-liberty>
+}
