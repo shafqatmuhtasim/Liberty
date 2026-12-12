@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BackendId, TurnEvent } from '@liberty/domain';
 import type { TurnTicket } from '@liberty/engine/ports';
-import type { ModelBackend, ToolHost } from '../liber';
+import type { ToolHost } from '../index';
+import type { ModelBackend } from '../liber';
 import { createLiber } from '../liber';
 import { buildSystemPrompt } from '../prompt';
 import { fakePort, ticket, world } from './fake-port';

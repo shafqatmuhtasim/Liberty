@@ -3,8 +3,11 @@ import { useSyncExternalStore } from "react";
 
 /** How you answered a proposal in this visit. It only keeps the folded line in view after the server moves on. */
 export type Answer =
+  /** Allowed, and the server has not yet said what happened. */
+  | { readonly state: "saving" }
   | { readonly state: "added"; readonly commandId: CommandId | null }
-  | { readonly state: "dismissed" }
+  /** `final` once the server has it, so there is nothing left to take back. */
+  | { readonly state: "dismissed"; readonly final?: true }
   | { readonly state: "undone" };
 
 export interface Answered {

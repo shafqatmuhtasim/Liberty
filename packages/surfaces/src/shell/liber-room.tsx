@@ -1,6 +1,6 @@
 import { useLiberty, useLockdownStatus, useThreads } from "@liberty/client";
 import { ChatIcon, IconButton, JewelTile, ListIcon, NavItem, NotePencilIcon, Tooltip, XIcon, cn, toast, useSheet } from "@liberty/ds";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
 import { ConversationActions } from "./conversation-menu";
@@ -9,6 +9,8 @@ import { RoomIcon } from "./icons";
 import { OPERATOR_PAGE_NAME } from "./operator-pages";
 import type { OperatorPage } from "./operator-pages";
 import { useOperatorSlots } from "./operator-slots";
+import { useOptionalSplit } from "./split-context";
+import { SplitPane } from "./split-pane";
 import { ChatsGroup } from "./thread-nav";
 
 /** Liber's tools, in the order they are listed. Each wears its glass pictograph on a mesh tile: the one list in this room that does. */
@@ -184,15 +186,18 @@ function RoomBar({ children }: { children: ReactNode }) {
   return <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line ps-5.5 pe-3.5 max-sheet:ps-2 max-sheet:pe-2">{children}</header>;
 }
 
+/** How the main column sits beside the side panel: a narrow share of a wide room, out of sight in a narrow one. */
+const BESIDE_PANEL = "min-liber-split:liber-split-chat max-liber-split:hidden";
+
 /** Full-pane tool page inside the Liber sheet: the same bar as a chat, the page's name in plain text, and a way back. */
-function OperatorFullPane({ onOpenPhoneMenu }: { onOpenPhoneMenu: () => void }) {
+function OperatorFullPane({ onOpenPhoneMenu, beside }: { onOpenPhoneMenu: () => void; beside: boolean }) {
   const { focus, closePanel, stream } = useShell();
   const phone = useSheet();
   const { Panel } = useOperatorSlots();
   if (focus.panel === null) return null;
   const title = OPERATOR_PAGE_NAME[focus.panel];
   return (
-    <section aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas">
+    <section aria-label={title} className={cn("flex min-h-0 min-w-0 flex-1 flex-col bg-canvas", beside && BESIDE_PANEL)}>
       <RoomBar>
         {phone ? <IconButton label="Chats and tools" icon={<ListIcon />} shape="square" onClick={onOpenPhoneMenu} /> : null}
         <h1 className="min-w-0 flex-1 truncate text-subhead text-ink">{title}</h1>
@@ -220,30 +225,47 @@ export function LiberRoom() {
   const lockdown = useLockdownStatus();
   const locked = lockdown !== "pc_offline" && lockdown.lock.state === "locked";
   const [menu, setMenu] = useState(false);
+  const { tabs, activeKey, closeAllSplitTabs } = useOptionalSplit();
+  const split = tabs.length > 0;
 
+  // Escape closes the top layer only: the phone menu, then the side panel, then the tool page.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       if (menu) setMenu(false);
-      else if (focus.panel !== null) closePanel();
+      else if (split) {
+        // Words being typed in the panel are not thrown away by a stray Escape.
+        const at = event.target instanceof Element ? event.target : null;
+        if (!at?.closest('[aria-label="Side panel"] :is(input, textarea, select, [contenteditable="true"])')) closeAllSplitTabs();
+      } else if (focus.panel !== null) closePanel();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [menu, focus.panel, closePanel]);
+  }, [menu, split, focus.panel, closeAllSplitTabs, closePanel]);
+
+  // Choosing a tool while the panel is open shows the tool; a skill may stay open beside the Skills page.
+  const lastPanel = useRef<typeof focus.panel>(null);
+  const activeIsSkill = tabs.find((tab) => tab.key === activeKey)?.target.kind === "skill";
+  useEffect(() => {
+    const changed = lastPanel.current !== focus.panel;
+    lastPanel.current = focus.panel;
+    if (changed && focus.panel !== null && split && !(focus.panel === "skills" && activeIsSkill)) closeAllSplitTabs();
+  }, [focus.panel, split, activeIsSkill, closeAllSplitTabs]);
 
   return (
     <div className="relative flex min-h-0 flex-1">
-      <NavColumn />
+      {split ? null : <NavColumn />}
       {focus.panel !== null ? (
         <OperatorFullPane
+          beside={split}
           onOpenPhoneMenu={() => {
             setMenu(true);
           }}
         />
       ) : (
-        <section aria-label={name} className="flex min-w-0 flex-1 flex-col">
+        <section aria-label={name} className={cn("flex min-w-0 flex-1 flex-col", split && BESIDE_PANEL)}>
           <RoomBar>
             {phone ? (
               <IconButton
@@ -268,6 +290,7 @@ export function LiberRoom() {
           </div>
         </section>
       )}
+      {split ? <SplitPane /> : null}
       {menu ? (
         <PhoneMenu
           onClose={() => {

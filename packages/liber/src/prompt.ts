@@ -31,7 +31,7 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
   },
   draft: {
     description:
-      'Draft either a connected external action approval card (kind:"external_action", provider:"gmail"|"github"|"discord"|"zitemaker"|"mcp", operation, payload, reason?, evidence?) OR a privileged intent (lock.tighten, policy.put). Nothing executes or sends until the owner clicks Allow in the chat approval card.',
+      'Draft either a connected external action approval card (kind:"external_action", provider:"gmail"|"github"|"discord"|"zitemaker"|"mcp", operation, payload, reason?, evidence?) OR a privileged intent (lock.tighten, policy.put). Nothing executes or sends until the owner clicks Allow in the chat approval card. Payload per operation: gmail send_message {to:[email], subject, body, cc?, in_reply_to?}; github create_issue {repo:"owner/name", title, body?}, comment_issue {repo, number, body}; discord post_message {channel_id, content, reply_to?}; zitemaker add_draft {lead_id, kind:"initial"|"follow_up", subject, body}.',
     parameters: {
       type: 'object',
       properties: {

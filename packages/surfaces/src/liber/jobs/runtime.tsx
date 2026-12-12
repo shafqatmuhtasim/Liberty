@@ -1,7 +1,9 @@
 import { browserDevice, createJobsClient } from "@liberty/client";
+import type { JobWrite } from "@liberty/client";
 import type { StreamRef } from "@liberty/domain";
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
+import { JobCompletionWatcher } from "./job-completions";
 import { createJobsStore, spaceOfStream } from "./store";
 import type { JobsSnapshot, JobsStore } from "./store";
 
@@ -49,7 +51,17 @@ export function useJobs(): { readonly store: JobsStore; readonly snapshot: JobsS
  * Starts background work and resolves once the server has accepted it. A lost answer is asked again with the same
  * id, so it can never start twice; a refusal (paused server, bad input) rejects with the reason in plain words.
  */
-export async function submitJob(request: SubmitJobRequest): Promise<void> {
+export async function submitJob(request: SubmitJobRequest): Promise<JobWrite> {
   const { kind, text, stream, clientMessageId } = request;
-  await sharedStore().submit({ kind, text, stream, spaceId: spaceOfStream(stream), clientMessageId });
+  return sharedStore().submit({ kind, text, stream, spaceId: spaceOfStream(stream), clientMessageId });
+}
+
+/** What must stay running for jobs started here, wherever the person goes next. */
+export function JobsRuntime({ children }: { readonly children: ReactNode }) {
+  return (
+    <>
+      {children}
+      <JobCompletionWatcher />
+    </>
+  );
 }

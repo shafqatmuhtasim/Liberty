@@ -1,19 +1,4 @@
-import type { Tone } from "@liberty/ds";
-import type { DecisionWire, GrantWire, StateKey } from "./types";
-
-const WAITING: ReadonlySet<StateKey> = new Set(["needs_decision", "needs_verification"]);
-const BROKEN: ReadonlySet<StateKey> = new Set(["not_applied", "failed"]);
-const SETTLED: ReadonlySet<StateKey> = new Set(["done", "existing"]);
-const HANDED_ON: ReadonlySet<StateKey> = new Set(["awaiting_review", "provider_pending"]);
-
-/** The pastel a decision's state wears: amber waits on you, red did not happen, emerald is done, teal is with someone else. */
-export function toneOf(decision: Pick<DecisionWire, "state">): Tone {
-  const { key } = decision.state;
-  if (WAITING.has(key)) return "amber";
-  if (BROKEN.has(key)) return "red";
-  if (SETTLED.has(key)) return "emerald";
-  return HANDED_ON.has(key) ? "teal" : "neutral";
-}
+import type { DecisionWire, GrantWire } from "./types";
 
 const REFUSALS: Readonly<Record<string, string>> = {
   changed: "It changed after you opened it. Look at the new version before deciding.",
@@ -65,6 +50,56 @@ export function stageNote(decision: Pick<DecisionWire, "account" | "operation" |
   const key = decision.state.key;
   if (key === "needs_decision") return "Allowing this only submits the draft for review. A person approves it, sends it and marks it sent in the dashboard.";
   return key === "awaiting_review" || key === "needs_verification" ? "Liber never approves, sends or marks a draft sent." : null;
+}
+
+/** The line under the question: what pressing Allow will do, and when. */
+export function consequenceWords(decision: Pick<DecisionWire, "account" | "operation" | "risk">): string {
+  const { provider } = decision.account;
+  const effect =
+    provider === "gmail" || provider === "discord" || provider === "github"
+      ? "It goes out as soon as you allow it"
+      : provider === "zitemaker" && decision.operation === "add_draft"
+        ? "Allowing it only submits the draft for review"
+        : "Nothing happens until you allow it";
+  return decision.risk === "fresh" ? `Needs you every time. ${effect}` : effect;
+}
+
+/** One line for a request that has been answered. "Sent" appears only once the server has seen it delivered. */
+export function receiptWords(decision: Pick<DecisionWire, "account" | "operation" | "preview" | "state" | "approval">): string {
+  const { title, recipients } = decision.preview;
+  const mail = decision.account.provider === "gmail" && recipients.length > 0;
+  const to = recipients.join(", ");
+  switch (decision.state.key) {
+    case "needs_decision":
+      return title;
+    case "queued":
+      return mail ? `Queued to send to ${to}` : `Queued: ${title}`;
+    case "sending":
+      return mail ? `Sending to ${to}…` : `Sending: ${title}`;
+    case "done":
+      if (decision.account.provider === "zitemaker") return `${decision.state.label}: ${title}`;
+      return mail ? `Sent to ${to}` : `Done: ${title}`;
+    case "existing":
+      return `Already there: ${title}`;
+    case "awaiting_review":
+      return `${decision.state.label} in ${decision.account.label}`;
+    case "provider_pending":
+      return `${decision.state.label}: ${title}`;
+    case "needs_verification":
+      return `Needs verification: ${title}`;
+    case "not_applied":
+      return mail ? `Not sent to ${to}` : `Not done: ${title}`;
+    case "failed":
+      return `Failed: ${title}`;
+    case "denied":
+      return decision.approval === null ? "Skipped, nothing was sent" : "Cancelled before it was sent";
+    case "expired":
+      return "Expired, nothing was sent";
+    case "stale":
+      return `${decision.state.label}, nothing was sent`;
+    case "cancelled":
+      return "Withdrawn, nothing was sent";
+  }
 }
 
 export const canGrantNote = "A standing permission covers only this account, action and target, expires, and can be revoked at any time.";

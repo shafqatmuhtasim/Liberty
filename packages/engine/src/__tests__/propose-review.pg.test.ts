@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { DeviceId, SpaceId } from '@liberty/domain';
+import type { CommandId, DeviceId, SpaceId } from '@liberty/domain';
 import type { AccountConfig, DecisionsAgentPort, DecisionsOwnerPort, LibertyEngine } from '../index';
 import { createEngine, mintDeviceAuth } from '../index';
 import type { TurnProposalInput } from '../decisions/propose';
@@ -55,7 +55,7 @@ describe('turn-scoped and review-required proposals', () => {
   it('derives origin stream ref and taint from live turn/session and refuses plan or inactive turns', async () => {
     const spaceId = randomUUID() as SpaceId;
     const chatTicket = await h.say('Draft an email to Sam', { stream: 'space', spaceId });
-    const planTicket = await h.user.say({ stream: 'companion' }, { clientMessageId: randomUUID(), text: 'Think through email', mode: 'plan' });
+    const planTicket = await h.user.say({ stream: 'companion' }, { clientMessageId: randomUUID() as CommandId, text: 'Think through email', via: 'typed', mode: 'plan' });
     const endedTicket = await h.say('Old message', { stream: 'companion' });
     await h.q('UPDATE sessions SET ended_at = now() WHERE id = $1', [endedTicket.session]);
 
