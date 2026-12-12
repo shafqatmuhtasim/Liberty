@@ -1,5 +1,6 @@
 import type { StreamRef } from "@liberty/domain";
-import { Button, IconScale, Switch, ToneTag } from "@liberty/ds";
+import { Button, ChatIcon, IconScale, NotePencilIcon, PlusIcon, Switch, ToneTag } from "@liberty/ds";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useOptionalShell } from "../../shell/context";
 import { useOptionalSplit } from "../../shell/split-context";
@@ -9,12 +10,26 @@ import type { SkillsApi } from "./api";
 import { catalogById, skillIcon } from "./catalog";
 import type { CatalogSkill } from "./catalog";
 import { buildCatalogDraft, liveConnectorIds, resolveCatalogAttribution, resolveSkillAttribution, useLiveSpaces } from "./catalog-scope";
-import { bundleFileName, draftOf, scopeSummary, skillInChatDraft } from "./model";
-import type { Skill, SkillDraft } from "./model";
+import type { SkillAttribution } from "./catalog-scope";
+import { bundleFileName, draftOf, skillInChatDraft } from "./model";
+import type { Skill, SkillDraft, SkillScope, StreamKind } from "./model";
 import { SkillEditor } from "./skill-editor";
+import { SkillMarkdown } from "./skill-markdown";
 import { SkillAttributionBadge } from "./skill-tile";
 import { useSkillsSession } from "./skills-runtime";
 import type { SkillsActions, SkillsState } from "./use-skills";
+
+const STREAM_NAMES: Readonly<Record<StreamKind, string>> = {
+  companion: "Companion chat",
+  space: "Space chats",
+  thread: "Threads",
+};
+
+const ORIGIN_DETAIL: Readonly<Record<Skill["origin"], string | null>> = {
+  owner: null,
+  imported: "Imported",
+  suggestion: "Suggested",
+};
 
 function saveBundleFile(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -31,37 +46,139 @@ function skillStatusTag(skill: Skill): { readonly tone: "amber" | "emerald" | "n
   return { tone: "neutral", label: "Disabled", dot: false };
 }
 
+function formatUpdatedDate(iso: string): string {
+  const parsed = Date.parse(iso);
+  if (!Number.isFinite(parsed)) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsed);
+}
+
+function formatAppliesTo(scope: SkillScope, attribution: SkillAttribution): string {
+  if (scope.global) return "All chats";
+  const parts = scope.streams.map((s) => STREAM_NAMES[s]);
+  if (scope.spaceIds.length > 0 && attribution.kind !== "space") {
+    parts.push(scope.spaceIds.length === 1 ? "1 space" : `${String(scope.spaceIds.length)} spaces`);
+  }
+  if (parts.length > 0) return parts.join(" · ");
+  if (scope.topics.length > 0) return "Matching topics";
+  return "Nowhere yet";
+}
+
+function FrontmatterRow({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
+      <dt className="w-24 shrink-0 text-caption text-ink-3 max-sheet:w-20">{label}</dt>
+      <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-body-sm text-ink">{children}</dd>
+    </div>
+  );
+}
+
+interface SkillFrontmatterProps {
+  readonly status: { readonly tone: "amber" | "emerald" | "neutral"; readonly label: string; readonly dot: boolean; readonly detail?: string | null };
+  readonly attribution: SkillAttribution;
+  readonly scope: SkillScope;
+  readonly kindLabel: string;
+  readonly updatedAt?: string;
+  readonly revision?: number;
+}
+
+function SkillFrontmatter({ status, attribution, scope, kindLabel, updatedAt, revision }: SkillFrontmatterProps) {
+  const scopeLabel = formatAppliesTo(scope, attribution);
+  const showAttribution =
+    attribution.kind === "space" ||
+    attribution.kind === "connector" ||
+    (attribution.kind === "area" && attribution.label.toLowerCase() !== scopeLabel.toLowerCase() && scopeLabel === "Matching topics");
+
+  return (
+    <dl className="divide-y divide-line border-y border-line" aria-label="Skill properties">
+      <FrontmatterRow label="Status">
+        <ToneTag size="xs" tone={status.tone} dot={status.dot}>
+          {status.label}
+        </ToneTag>
+        {status.detail ? <span className="text-caption text-ink-3">{status.detail}</span> : null}
+      </FrontmatterRow>
+
+      <FrontmatterRow label="Applies to">
+        {showAttribution ? <SkillAttributionBadge attribution={attribution} /> : null}
+        {attribution.kind === "space" && scope.streams.length === 0 ? null : (
+          <span className={showAttribution ? "text-ink-2" : "text-ink"}>
+            {showAttribution ? `· ${scopeLabel}` : scopeLabel}
+          </span>
+        )}
+      </FrontmatterRow>
+
+      <FrontmatterRow label="Type">
+        <span>{kindLabel}</span>
+      </FrontmatterRow>
+
+      {scope.topics.length > 0 ? (
+        <FrontmatterRow label="Topics">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {scope.topics.map((topic) => (
+              <ToneTag key={topic} size="xs" tone="neutral">
+                {topic}
+              </ToneTag>
+            ))}
+          </div>
+        </FrontmatterRow>
+      ) : null}
+
+      {updatedAt ? (
+        <FrontmatterRow label="Updated">
+          <time dateTime={updatedAt}>{formatUpdatedDate(updatedAt)}</time>
+          {revision !== undefined ? <span className="text-caption text-ink-3 tabular-nums">v{revision}</span> : null}
+        </FrontmatterRow>
+      ) : null}
+    </dl>
+  );
+}
+
 function ExtrasSection({ skill }: { readonly skill: Skill }) {
   if (skill.templates.length === 0 && skill.examples.length === 0) return null;
   return (
-    <div className="flex flex-col gap-5">
-      {skill.templates.length > 0 ? (
-        <section className="flex flex-col gap-2" aria-label="Templates">
-          <h2 className="text-subhead text-ink">Templates</h2>
-          <ul className="flex flex-col gap-2">
-            {skill.templates.map((t) => (
-              <li key={t.name} className="rounded-row bg-sunken px-3.5 py-2.5">
-                <p className="text-label text-ink">{t.name}</p>
-                <p className="mt-1 text-body-sm whitespace-pre-wrap text-ink-2">{t.body}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {skill.examples.length > 0 ? (
-        <section className="flex flex-col gap-2" aria-label="Examples">
-          <h2 className="text-subhead text-ink">Examples</h2>
-          <ul className="flex flex-col gap-2">
-            {skill.examples.map((ex, index) => (
-              <li key={String(index)} className="rounded-row bg-sunken px-3.5 py-2.5 text-body-sm text-ink-2">
-                <p className="whitespace-pre-wrap">Input: {ex.input}</p>
-                <p className="mt-1 whitespace-pre-wrap">Output: {ex.output}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-    </div>
+    <>
+      <hr className="border-0 border-t border-line" />
+      <div className="flex flex-col gap-6">
+        {skill.templates.length > 0 ? (
+          <section className="flex flex-col gap-3" aria-label="Templates">
+            <h2 className="text-title-sm text-ink">Templates</h2>
+            <ul className="flex flex-col gap-3">
+              {skill.templates.map((t) => (
+                <li key={t.name} className="rounded-card bg-sunken px-4 py-3">
+                  <p className="text-subhead text-ink">{t.name}</p>
+                  <div className="mt-2">
+                    <SkillMarkdown text={t.body} compact />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {skill.examples.length > 0 ? (
+          <section className="flex flex-col gap-3" aria-label="Examples">
+            <h2 className="text-title-sm text-ink">Examples</h2>
+            <ul className="flex flex-col gap-3">
+              {skill.examples.map((ex, index) => (
+                <li key={String(index)} className="divide-y divide-line rounded-card bg-sunken px-4">
+                  <div className="py-3">
+                    <p className="mb-1 text-caption text-ink-3">Input</p>
+                    <SkillMarkdown text={ex.input} compact />
+                  </div>
+                  <div className="py-3">
+                    <p className="mb-1 text-caption text-ink-3">Output</p>
+                    <SkillMarkdown text={ex.output} compact />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </>
   );
 }
 
@@ -83,7 +200,11 @@ function ConflictNotice({
   };
   return (
     <div aria-live="polite" className="flex flex-col items-start gap-2">
-      {state.error ? <p role="alert" className="text-body-sm text-attention-text">{state.error}</p> : null}
+      {state.error ? (
+        <p role="alert" className="text-body-sm text-attention-text">
+          {state.error}
+        </p>
+      ) : null}
       {state.conflict ? (
         <Button size="sm" variant="secondary" onClick={reload}>
           Reload the current version
@@ -116,9 +237,6 @@ function InstalledDetail({
   const Icon = skillIcon(skill);
   const status = skillStatusTag(skill);
   const attribution = resolveSkillAttribution(skill, spaces, liveConnectors);
-  const where = scopeSummary(skill.scope);
-  // With no Space or connector to show, the badge already says where it applies.
-  const scopeShown = attribution.label.toLowerCase() === where.toLowerCase();
 
   const handleSave = async (draft: SkillDraft) => {
     if (!base) return;
@@ -148,32 +266,102 @@ function InstalledDetail({
   };
 
   return (
-    <article aria-label={skill.title} className="mx-auto flex w-full max-w-160 flex-col gap-5 px-8 py-8 max-sheet:px-4 max-sheet:py-6">
-      <header className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="inline-flex shrink-0 text-ink-2">
-            <IconScale size={22}>
+    <article aria-label={skill.title} className="mx-auto flex w-full max-w-160 min-w-0 flex-col gap-6 px-8 py-8 max-sheet:px-4 max-sheet:py-6">
+      <header className="flex flex-col gap-4">
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className="inline-grid size-8 shrink-0 place-items-center rounded-row bg-sunken text-ink-2">
+            <IconScale size={18}>
               <Icon />
             </IconScale>
           </span>
           <h1 className="min-w-0 flex-1 text-title text-ink">{skill.title}</h1>
-          <Switch
-            label={`Use ${skill.title}`}
-            checked={skill.enabled}
-            disabled={state.busy || skill.needsReview}
-            onCheckedChange={(on) => void actions.setEnabled(skill, on)}
+          <div className="flex h-8 shrink-0 items-center">
+            <Switch
+              label={`Use ${skill.title}`}
+              checked={skill.enabled}
+              disabled={state.busy || skill.needsReview}
+              onCheckedChange={(on) => void actions.setEnabled(skill, on)}
+            />
+          </div>
+        </div>
+
+        {skill.summary ? <p className="text-body text-pretty text-ink-2">{skill.summary}</p> : null}
+
+        {base ? null : (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<ChatIcon />}
+              disabled={!skill.enabled || skill.needsReview || state.busy}
+              onClick={() => {
+                void shell?.startChatWithDraft(skillInChatDraft(skill));
+              }}
+            >
+              Use in a chat
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<NotePencilIcon />}
+              disabled={state.busy}
+              onClick={() => {
+                setConfirmingDelete(false);
+                setBase(skill);
+              }}
+            >
+              Edit
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={state.busy}
+              onClick={() => {
+                void handleExport();
+              }}
+            >
+              Export
+            </Button>
+            {confirmingDelete ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button variant="danger" size="sm" disabled={state.busy} onClick={() => void handleDelete()}>
+                  Delete for good
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                  }}
+                >
+                  Keep
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={state.busy}
+                onClick={() => {
+                  setConfirmingDelete(true);
+                }}
+              >
+                Delete
+              </Button>
+            )}
+          </div>
+        )}
+
+        {base ? null : (
+          <SkillFrontmatter
+            status={{ ...status, detail: ORIGIN_DETAIL[skill.origin] }}
+            attribution={attribution}
+            scope={skill.scope}
+            kindLabel={skill.kind === "workflow" ? "Workflow" : "Correction"}
+            updatedAt={skill.updatedAt}
+            revision={skill.revision}
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 text-label text-ink-3">
-          <ToneTag size="xs" tone={status.tone} dot={status.dot}>
-            {status.label}
-          </ToneTag>
-          <SkillAttributionBadge attribution={attribution} />
-          <span>
-            {skill.kind === "workflow" ? "Workflow" : "Correction"}
-            {scopeShown ? "" : ` · ${where}`}
-          </span>
-        </div>
+        )}
       </header>
 
       {skill.needsReview ? (
@@ -211,61 +399,14 @@ function InstalledDetail({
         />
       ) : (
         <>
-          {skill.summary ? <p className="text-body text-ink-2">{skill.summary}</p> : null}
-
-          <section className="flex flex-col gap-1.5" aria-label="What Liber follows">
-            <h2 className="text-subhead text-ink">What Liber follows</h2>
-            <p className="text-body whitespace-pre-wrap text-ink-2">{skill.instructions}</p>
+          <section className="flex flex-col gap-3" aria-label="What Liber follows">
+            <SkillMarkdown
+              text={skill.instructions}
+              empty={<p className="text-body-sm text-ink-3">No instructions written yet.</p>}
+            />
           </section>
 
           <ExtrasSection skill={skill} />
-
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            <Button
-              variant="primary"
-              size="md"
-              disabled={!skill.enabled || skill.needsReview || state.busy}
-              onClick={() => {
-                void shell?.startChatWithDraft(skillInChatDraft(skill));
-              }}
-            >
-              Use in a chat
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              disabled={state.busy}
-              onClick={() => {
-                setBase(skill);
-              }}
-            >
-              Edit
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              disabled={state.busy}
-              onClick={() => {
-                void handleExport();
-              }}
-            >
-              Export
-            </Button>
-            {confirmingDelete ? (
-              <>
-                <Button variant="danger" size="md" disabled={state.busy} onClick={() => void handleDelete()}>
-                  Delete for good
-                </Button>
-                <Button variant="ghost" size="md" onClick={() => { setConfirmingDelete(false); }}>
-                  Keep
-                </Button>
-              </>
-            ) : (
-              <Button variant="ghost" size="md" disabled={state.busy} onClick={() => { setConfirmingDelete(true); }}>
-                Delete
-              </Button>
-            )}
-          </div>
         </>
       )}
     </article>
@@ -281,6 +422,7 @@ function CatalogDetail({
   readonly state: SkillsState;
   readonly actions: SkillsActions;
 }) {
+  const shell = useOptionalShell();
   const split = useOptionalSplit();
   const spaces = useLiveSpaces();
   const liveConnectors = liveConnectorIds(useSystemStatus());
@@ -288,47 +430,69 @@ function CatalogDetail({
   const attribution = resolveCatalogAttribution(entry, spaces, liveConnectors);
   const Icon = entry.icon;
 
-  const handleInstall = async () => {
+  const installAndSwap = async (): Promise<Skill | null> => {
     const installed = await actions.installCatalog(draft, entry.id);
-    if (!installed) return;
+    if (!installed) return null;
     split.closeSplitTab(splitTabKey({ kind: "skill", id: entry.id, source: "catalog" }));
     split.openSplitTab({ kind: "skill", id: installed.id, source: "installed" }, installed.title);
+    return installed;
+  };
+
+  const handleTryInChat = async () => {
+    const installed = await installAndSwap();
+    if (!installed) return;
+    void shell?.startChatWithDraft(skillInChatDraft(installed));
   };
 
   return (
-    <article aria-label={entry.title} className="mx-auto flex w-full max-w-160 flex-col gap-5 px-8 py-8 max-sheet:px-4 max-sheet:py-6">
-      <header className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="inline-flex shrink-0 text-ink-2">
-            <IconScale size={22}>
+    <article aria-label={entry.title} className="mx-auto flex w-full max-w-160 min-w-0 flex-col gap-6 px-8 py-8 max-sheet:px-4 max-sheet:py-6">
+      <header className="flex flex-col gap-4">
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className="inline-grid size-8 shrink-0 place-items-center rounded-row bg-sunken text-ink-2">
+            <IconScale size={18}>
               <Icon />
             </IconScale>
           </span>
           <h1 className="min-w-0 flex-1 text-title text-ink">{entry.title}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 text-label text-ink-3">
-          <ToneTag size="xs" tone="neutral">
-            Ready-made
-          </ToneTag>
-          <SkillAttributionBadge attribution={attribution} />
-          <span className="first-letter:uppercase">{scopeSummary(draft.scope)}</span>
+
+        <p className="text-body text-pretty text-ink-2">{entry.summary}</p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<PlusIcon />}
+            loading={state.busy}
+            disabled={state.busy}
+            onClick={() => void installAndSwap()}
+          >
+            Add to Yours
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<ChatIcon />}
+            disabled={state.busy}
+            onClick={() => void handleTryInChat()}
+          >
+            Try in a chat
+          </Button>
         </div>
+
+        <SkillFrontmatter
+          status={{ tone: "neutral", label: "Ready-made", dot: false }}
+          attribution={attribution}
+          scope={draft.scope}
+          kindLabel="Workflow"
+        />
       </header>
 
       <ConflictNotice state={state} actions={actions} />
 
-      <p className="text-body text-ink-2">{entry.summary}</p>
-
-      <section className="flex flex-col gap-1.5" aria-label="What Liber follows">
-        <h2 className="text-subhead text-ink">What Liber follows</h2>
-        <p className="text-body whitespace-pre-wrap text-ink-2">{entry.instructions}</p>
+      <section className="flex flex-col gap-3" aria-label="What Liber follows">
+        <SkillMarkdown text={entry.instructions} />
       </section>
-
-      <div className="flex flex-wrap items-center gap-2 pt-2">
-        <Button variant="primary" size="md" loading={state.busy} disabled={state.busy} onClick={() => void handleInstall()}>
-          Add to Yours
-        </Button>
-      </div>
     </article>
   );
 }

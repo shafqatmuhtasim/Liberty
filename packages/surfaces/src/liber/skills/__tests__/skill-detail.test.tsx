@@ -12,6 +12,7 @@ import { emptyDraft } from "../model";
 import type { Skill } from "../model";
 import { SkillDetail } from "../skill-detail";
 import { SkillDraftCard } from "../skill-draft-card";
+import { SkillMarkdown } from "../skill-markdown";
 import { SkillsPanel } from "../skills-panel";
 import { SkillsRuntimeContext } from "../skills-runtime";
 import type { SkillsActions, SkillsState } from "../use-skills";
@@ -235,6 +236,137 @@ describe("skill in Split View", () => {
   it("says so when the skill is gone", () => {
     const { value } = session();
     expect(render(value, <SkillDetail id="missing" source="installed" stream={stream} />)).toContain("This skill no longer exists.");
+  });
+
+  it("renders frontmatter properties, formatted markdown instructions, templates, and examples", () => {
+    const rich = skill({
+      kind: "correction",
+      origin: "imported",
+      revision: 3,
+      scope: { global: false, streams: ["thread"], spaceIds: [], topics: ["outreach", "follow-up"] },
+      instructions: [
+        "# Main Rule",
+        "",
+        "Keep emails **short** and _focused_ using `plain` prose.",
+        "",
+        "## Steps",
+        "",
+        "- Start with one observation",
+        "- End with one question",
+        "",
+        "> Never invent metrics.",
+        "",
+        "```text",
+        "# literal inside code block",
+        "```",
+      ].join("\n"),
+      templates: [{ name: "Intro note", body: "Hi **there**, quick question on `{{topic}}`." }],
+      examples: [{ input: "Write a 300-word pitch", output: "Trim to **80 words** with one ask." }],
+    });
+    const { html, spies } = pane(rich);
+    expect(html).toContain('aria-label="Outreach length"');
+    expect(html).toContain('aria-label="Skill properties"');
+    expect(html).toContain("Status");
+    expect(html).toContain("Yours");
+    expect(html).toContain("Imported");
+    expect(html).toContain("Applies to");
+    expect(html).toContain("Threads");
+    expect(html).toContain("Type");
+    expect(html).toContain("Correction");
+    expect(html).toContain("Topics");
+    expect(html).toContain("outreach");
+    expect(html).toContain("follow-up");
+    expect(html).toContain("Dec 1, 2026");
+    expect(html).toContain("v3");
+    expect(html).toContain("<h2");
+    expect(html).toContain("Main Rule</h2>");
+    expect(html).toContain("<h3");
+    expect(html).toContain("Steps</h3>");
+    expect(html).toContain("<strong");
+    expect(html).toContain("<em");
+    expect(html).toContain("<code");
+    expect(html).toContain("<blockquote");
+    expect(html).toContain("<pre");
+    expect(html).toContain("# literal inside code block");
+    expect(html).toContain("Templates");
+    expect(html).toContain("Intro note");
+    expect(html).toContain("Examples");
+    expect(html).toContain("80 words");
+    expect(seen.press.has("Edit")).toBe(true);
+    expect(seen.press.has("Delete")).toBe(true);
+    press("Export");
+    expect(spies.exportBundle).toHaveBeenCalledWith(expect.objectContaining({ id: rich.id }));
+    press("Use Outreach length");
+    expect(spies.setEnabled).toHaveBeenCalledWith(expect.objectContaining({ id: rich.id }), false);
+  });
+
+  it("shows All chats when global scope is set and omits Topics when empty", () => {
+    const globalSkill = skill({ scope: { global: true, streams: [], spaceIds: [], topics: [] } });
+    const { html } = pane(globalSkill);
+    expect(html).toContain("All chats");
+    expect(html).not.toContain("<dt class=\"w-24 shrink-0 text-caption text-ink-3 max-sheet:w-20\">Topics</dt>");
+  });
+
+  it("installs a ready-made skill and starts a chat when Try in a chat is pressed", async () => {
+    const { value, spies } = session();
+    const html = render(value, <SkillDetail id="release-checklist" source="catalog" stream={stream} />);
+    expect(html).toContain("Ready-made");
+    expect(html).toContain("Matching topics");
+    expect(html).toContain("Readiness checks");
+    expect(html).toContain("To do: ");
+    press("Try in a chat");
+    await vi.waitFor(() => {
+      expect(seen.startChatWithDraft).toHaveBeenCalledWith([
+        { type: "text", text: "Use " },
+        expect.objectContaining({ type: "token", token: { kind: "skill", id: "new-id", label: "Teach me" } }),
+        { type: "text", text: " to " },
+      ]);
+    });
+    expect(spies.installCatalog).toHaveBeenCalledWith(expect.objectContaining({ title: "Release checklist" }), "release-checklist");
+  });
+});
+
+describe("SkillMarkdown", () => {
+  it("renders headings, lists, checklists, tables, rules, and safe links without raw HTML", () => {
+    const md = [
+      "# Top",
+      "## Mid",
+      "### Sub",
+      "",
+      "Check `foo_bar and baz_qux` with [docs](https://example.com) and [bad](javascript:alert(1)).",
+      "",
+      "1. First item",
+      "2. Second item",
+      "",
+      "- [x] Done task",
+      "- [ ] Open task",
+      "",
+      "| Col A | Col B |",
+      "| --- | --- |",
+      "| **One** | `two` |",
+      "",
+      "---",
+      "",
+      "```ts",
+      "const x = 1;",
+      "```",
+    ].join("\n");
+    const html = renderToStaticMarkup(<SkillMarkdown text={md} />);
+    expect(html).toContain("<h2");
+    expect(html).toContain("<h3");
+    expect(html).toContain("<h4");
+    expect(html).toContain("foo_bar and baz_qux");
+    expect(html).not.toContain("<em");
+    expect(html).toContain('href="https://example.com/"');
+    expect(html).not.toContain("javascript:");
+    expect(html).toContain("<ol");
+    expect(html).toContain("Done: ");
+    expect(html).toContain("To do: ");
+    expect(html).toContain("<table");
+    expect(html).toContain("<th");
+    expect(html).toContain("<hr");
+    expect(html).toContain(">ts</div>");
+    expect(html).toContain("const x = 1;");
   });
 });
 
