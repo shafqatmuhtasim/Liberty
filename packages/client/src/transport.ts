@@ -76,7 +76,7 @@ export interface Transport {
   subscribeDeltas(since: StateVersion, onDelta: (delta: Delta) => void, onStatus: (link: 'live' | 'offline') => void): () => void;
 }
 
-async function* parseSseEvents<T>(body: ReadableStream<Uint8Array>): AsyncIterable<T> {
+export async function* parseSseEvents<T>(body: ReadableStream<Uint8Array>): AsyncIterable<T> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -114,16 +114,21 @@ async function* parseSseEvents<T>(body: ReadableStream<Uint8Array>): AsyncIterab
   }
 }
 
-export function createHttpTransport(config: TransportConfig): Transport {
-  const base = config.origin.replace(/\/+$/, '');
-  const fetchImpl = config.fetchFn ?? fetch;
-
-  const headers = (extra?: Record<string, string>): Record<string, string> => ({
+/** The device and bearer headers every authenticated call carries. Other clients of the same API reuse them. */
+export function authHeaders(config: Pick<TransportConfig, 'deviceId' | 'token'>, extra?: Record<string, string>): Record<string, string> {
+  return {
     'content-type': 'application/json',
     'x-liberty-device': config.deviceId,
     ...(config.token ? { authorization: `Bearer ${config.token}` } : {}),
     ...extra,
-  });
+  };
+}
+
+export function createHttpTransport(config: TransportConfig): Transport {
+  const base = config.origin.replace(/\/+$/, '');
+  const fetchImpl = config.fetchFn ?? fetch;
+
+  const headers = (extra?: Record<string, string>): Record<string, string> => authHeaders(config, extra);
 
   async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetchImpl(`${base}${path}`, {
@@ -299,7 +304,7 @@ export function createHttpTransport(config: TransportConfig): Transport {
   };
 }
 
-function delay(ms: number, signal: AbortSignal): Promise<void> {
+export function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     if (signal.aborted) {
       resolve();
