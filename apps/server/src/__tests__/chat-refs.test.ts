@@ -1,7 +1,7 @@
 /** `@` and `/` on `/chat/say` against a stand-in engine: what is refused, what reaches the model, what is left out. */
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { classifyDelegation, sealExternalText, type ChatRef, type UserInput } from '@liberty/domain';
+import { classifyDelegation, sealExternalText, serializeChatDocument, type ChatRef, type UserInput } from '@liberty/domain';
 import type { ArtifactsService, Engine, Skill, TurnReference } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
 import { createServerApp } from '../app';
@@ -15,6 +15,7 @@ interface Said {
 const skill = (title: string, over: Partial<Skill> = {}): Skill =>
   ({
     id: randomUUID(),
+    catalogId: null,
     kind: 'workflow',
     title,
     summary: '',
@@ -169,5 +170,44 @@ describe('chat input with refs and a skill', () => {
     expect(res.body).toContain(why);
     expect(h.said).toEqual([]);
     expect(h.contexts).toEqual([]);
+  });
+
+  it('validates inline mentions, preserves 1-based [ref:N] ordinals when an earlier ref drops, and blocks malformed inline or disabled skills before storing', async () => {
+    const h = harness();
+    const doc = serializeChatDocument([
+      { kind: 'skill', id: GOOD.id, label: 'Weekly Review' },
+      { kind: 'text', text: ' compare ' },
+      { kind: 'ref', ref: { kind: 'artifact', id: FLAGGED.id, label: 'Flagged' } },
+      { kind: 'text', text: ' with ' },
+      { kind: 'ref', ref: { kind: 'connector', id: 'github', label: 'GitHub' } },
+    ]);
+
+    const ok = await h.say({ text: doc.text, refs: doc.refs, skillId: doc.skillId, inline: doc.inline });
+    expect(ok.status).toBe(200);
+    expect(h.said[0]?.input.inline).toEqual(doc.inline);
+    // ref[1] was unreviewed so omitted, while ref[2] keeps its canonical [ref:2] ordinal!
+    expect(h.contexts[0]?.referenceContext).toContain('### [ref:2] Connector github: connected');
+    expect(h.contexts[0]?.referenceContext).not.toContain('[ref:1]');
+
+    const badInline = await h.say({
+      text: doc.text,
+      refs: doc.refs,
+      skillId: doc.skillId,
+      inline: { version: 1, mentions: [{ start: 0, end: 5, target: { kind: 'skill', id: GOOD.id, label: 'Bad' } }] },
+    });
+    expect(badInline.status).toBe(400);
+    expect(h.said).toHaveLength(1);
+
+    const disabledSkillDoc = serializeChatDocument([
+      { kind: 'skill', id: OFF.id, label: 'Cold Email' },
+      { kind: 'text', text: ' write' },
+    ]);
+    const refused = await h.say({
+      text: disabledSkillDoc.text,
+      skillId: disabledSkillDoc.skillId,
+      inline: disabledSkillDoc.inline,
+    });
+    expect(refused.status).toBe(403);
+    expect(h.said).toHaveLength(1);
   });
 });

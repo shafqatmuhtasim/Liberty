@@ -163,6 +163,16 @@ export const PART_VIEWS: PartViews = {
   block: ({ part }) => <BlockView block={part.block} />,
   confirm: ConfirmPart,
   quoted: ({ part }) => <InertText text={part.text} source="Quoted from an inbox card" />,
+  external_decision: ({ part }) => (
+    <BlockCard title="External approval">
+      <p className="text-caption text-ink-3">Decision {part.id}</p>
+    </BlockCard>
+  ),
+  skill_draft: ({ part }) => (
+    <BlockCard title={part.draft.title || "Skill draft"}>
+      {part.draft.summary ? <p className="text-body-sm text-ink-2">{part.draft.summary}</p> : null}
+    </BlockCard>
+  ),
 };
 
 export function PartView({ part }: { part: ReplyPart }) {
@@ -175,6 +185,10 @@ export function PartView({ part }: { part: ReplyPart }) {
       return <PART_VIEWS.confirm part={part} />;
     case "quoted":
       return <PART_VIEWS.quoted part={part} />;
+    case "external_decision":
+      return <PART_VIEWS.external_decision part={part} />;
+    case "skill_draft":
+      return <PART_VIEWS.skill_draft part={part} />;
   }
 }
 

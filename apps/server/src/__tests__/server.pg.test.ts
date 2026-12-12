@@ -813,3 +813,83 @@ describe('desktop uplink, system status & bearer auth', () => {
   });
 });
 
+describe('durable confirm and skip resolution', () => {
+  it('makes confirmed actions idempotent across retries and persists skipped dispositions across reload', async () => {
+    const confirmEvents = await say('lock me in for 45 minutes');
+    const confirmMsg = of(confirmEvents, 'done')[0]?.message;
+    expect(confirmMsg).toBeDefined();
+    const confirmPart = confirmMsg!.parts[0];
+    expect(confirmPart).toMatchObject({ part: 'confirm', intent: { do: 'lock.tighten' } });
+
+    const confirmRef = { ledgerId: confirmMsg!.id, partIndex: 0 };
+    const first = await post<{ applied: boolean; status: string; alreadyResolved: boolean }>('/api/v1/confirm', {
+      intent: (confirmPart as { intent: unknown }).intent,
+      confirmRef,
+      summary: 'Locked for 45m',
+    });
+    expect(first).toEqual({ applied: true, status: 'confirmed', alreadyResolved: false });
+    const statusAfterFirst = await get<LockdownStatus>('/api/v1/lockdown/status');
+    expect(statusAfterFirst.lock.state).toBe('locked');
+    const firstUntil = statusAfterFirst.lock.state === 'locked' ? statusAfterFirst.lock.until : '';
+
+    // Retrying with the same confirmRef must be idempotent and never repeat the lock extension.
+    const second = await post<{ applied: boolean; status: string; alreadyResolved: boolean }>('/api/v1/confirm', {
+      intent: {
+        do: 'lock.tighten',
+        edits: [{ edit: 'lock.extend', until: new Date(Date.now() + 2 * 3_600_000).toISOString() }],
+      },
+      confirmRef,
+      summary: 'Duplicate retry',
+    });
+    expect(second).toEqual({ applied: true, status: 'confirmed', alreadyResolved: true });
+    const statusAfterSecond = await get<LockdownStatus>('/api/v1/lockdown/status');
+    expect(statusAfterSecond.lock.state === 'locked' ? statusAfterSecond.lock.until : '').toBe(firstUntil);
+
+    const histAfterConfirm = await get<{ messages: LedgerMessage[] }>('/api/v1/history?stream=companion');
+    const confirmedRow = histAfterConfirm.messages.find((m) => m.id === confirmMsg!.id);
+    expect(confirmedRow?.parts[0]).toMatchObject({
+      part: 'confirm',
+      status: 'confirmed',
+      summary: 'Locked for 45m',
+    });
+    expect((confirmedRow?.parts[0] as { resolvedAt?: string } | undefined)?.resolvedAt).toBeTruthy();
+
+    // Verify durable skip persists across reload and blocks subsequent confirm on that card.
+    const skipEvents = await say('lock me in for 45 minutes');
+    const skipMsg = of(skipEvents, 'done')[0]?.message;
+    expect(skipMsg).toBeDefined();
+    const skipRef = { ledgerId: skipMsg!.id, partIndex: 0 };
+
+    const skipped = await post<{ skipped: boolean; status: string; alreadyResolved: boolean }>('/api/v1/confirm/skip', {
+      confirmRef: skipRef,
+      summary: 'Dismissed by owner',
+    });
+    expect(skipped).toEqual({ skipped: true, status: 'skipped', alreadyResolved: false });
+
+    const skippedRetry = await post<{ skipped: boolean; status: string; alreadyResolved: boolean }>('/api/v1/confirm/skip', {
+      confirmRef: skipRef,
+      summary: 'Ignored second skip',
+    });
+    expect(skippedRetry).toEqual({ skipped: true, status: 'skipped', alreadyResolved: true });
+
+    const histAfterSkip = await get<{ messages: LedgerMessage[] }>('/api/v1/history?stream=companion');
+    const skippedRow = histAfterSkip.messages.find((m) => m.id === skipMsg!.id);
+    expect(skippedRow?.parts[0]).toMatchObject({
+      part: 'confirm',
+      status: 'skipped',
+      summary: 'Dismissed by owner',
+    });
+
+    const confirmAfterSkip = await post<{ why: string; issues: string[] }>('/api/v1/confirm', {
+      intent: {
+        do: 'lock.tighten',
+        edits: [{ edit: 'lock.extend', until: new Date(Date.now() + 3 * 3_600_000).toISOString() }],
+      },
+      confirmRef: skipRef,
+    });
+    expect(confirmAfterSkip.why).toBe('invalid');
+    const statusAfterSkippedConfirm = await get<LockdownStatus>('/api/v1/lockdown/status');
+    expect(statusAfterSkippedConfirm.lock.state === 'locked' ? statusAfterSkippedConfirm.lock.until : '').toBe(firstUntil);
+  });
+});
+

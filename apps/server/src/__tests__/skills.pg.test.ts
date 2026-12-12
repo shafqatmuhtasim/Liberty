@@ -43,6 +43,7 @@ const read = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 interface SkillWire {
   id: string;
+  catalogId: string | null;
   title: string;
   enabled: boolean;
   origin: string;
@@ -143,6 +144,44 @@ describe('skills API', () => {
     expect(resumed.report.state).toBe('ready');
     expect((await post(`/api/v1/skills/suggestions/${randomUUID()}/answer`, { answer: 'accept' })).status).toBe(404);
     expect((await post(`/api/v1/skills/suggestions/${randomUUID()}/answer`, { answer: 'later' })).status).toBe(400);
+  });
+
+  it('validates ready-made catalogId, enforces 409 uniqueness across renames, omits it from bundles, and allows re-install after delete', async () => {
+    const unknown = await post('/api/v1/skills', { skill: { ...draft, catalogId: 'not-in-catalog' } });
+    expect(unknown.status).toBe(400);
+
+    const installedRes = await post('/api/v1/skills', { skill: { ...draft, title: 'Weekly Review', catalogId: 'weekly-review' } });
+    expect(installedRes.status).toBe(200);
+    const installed = (await read<{ skill: SkillWire }>(installedRes)).skill;
+    expect(installed.catalogId).toBe('weekly-review');
+
+    // Also supports top-level `catalogId` beside `skill`.
+    const topLevelRes = await post('/api/v1/skills', { skill: { ...draft, title: 'Teach Me' }, catalogId: 'teach-me' });
+    expect(topLevelRes.status).toBe(200);
+    const topLevel = (await read<{ skill: SkillWire }>(topLevelRes)).skill;
+    expect(topLevel.catalogId).toBe('teach-me');
+    expect((await post(`/api/v1/skills/${topLevel.id}/delete`, {})).status).toBe(200);
+
+    const renamed = await read<{ skill: SkillWire }>(
+      await put(`/api/v1/skills/${installed.id}`, { skill: { ...draft, title: 'Custom Weekly Review' }, revision: installed.revision }),
+    );
+    expect(renamed.skill.catalogId).toBe('weekly-review');
+
+    const dup = await post('/api/v1/skills', { skill: { ...draft, title: 'Weekly Review 2', catalogId: 'weekly-review' } });
+    expect(dup.status).toBe(409);
+    const dupBody = await read<{ error: string; current: SkillWire }>(dup);
+    expect(dupBody.error).toBe('conflict');
+    expect(dupBody.current.id).toBe(installed.id);
+
+    const exported = await read<{ bundle: { skill: Record<string, unknown> } }>(await call(`/api/v1/skills/${installed.id}/export`));
+    expect(Object.keys(exported.bundle.skill)).not.toContain('catalogId');
+
+    expect((await post(`/api/v1/skills/${installed.id}/delete`, {})).status).toBe(200);
+    const reinstalled = await post('/api/v1/skills', { skill: { ...draft, title: 'Weekly Review Reinstalled', catalogId: 'weekly-review' } });
+    expect(reinstalled.status).toBe(200);
+    const reinstalledBody = await read<{ skill: SkillWire }>(reinstalled);
+    expect(reinstalledBody.skill.catalogId).toBe('weekly-review');
+    expect((await post(`/api/v1/skills/${reinstalledBody.skill.id}/delete`, {})).status).toBe(200);
   });
 
   it('requires the shared token when one is configured', async () => {

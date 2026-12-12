@@ -2,7 +2,8 @@
  * The only door into the skills table. Every field is read by name, trimmed and bounded, and any key it does
  * not know is refused, so a pasted bundle cannot smuggle in a grant, a tool, a schedule or a hidden switch.
  */
-import type { SkillBundle, SkillDraft, SkillExample, SkillKind, SkillScope, SkillTemplate, SkillStreamKind } from './types';
+import type { SkillBundle, SkillCatalogId, SkillDraft, SkillExample, SkillKind, SkillScope, SkillTemplate, SkillStreamKind } from './types';
+import { SKILL_CATALOG_IDS } from './types';
 
 export const LIMITS = {
   raw: 64_000,
@@ -208,6 +209,16 @@ export function parseBundle(raw: unknown): Parsed<SkillDraft> {
   if (o['version'] !== 1) issues.push('bundle.version must be 1');
   if (issues.length > 0) return { ok: false, issues };
   return parseDraft(o['skill']);
+}
+
+const CATALOG_SET: ReadonlySet<string> = new Set(SKILL_CATALOG_IDS);
+
+export function parseCatalogId(raw: unknown): Parsed<SkillCatalogId | null> {
+  if (raw === undefined || raw === null) return { ok: true, value: null };
+  if (typeof raw !== 'string' || !CATALOG_SET.has(raw)) {
+    return { ok: false, issues: ['catalogId must be a known catalog skill'] };
+  }
+  return { ok: true, value: raw as SkillCatalogId };
 }
 
 export const toBundle = (skill: SkillDraft): SkillBundle => ({

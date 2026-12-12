@@ -6,7 +6,7 @@ const sqlFile = (name: string) => readFileSync(new URL(`./${name}`, import.meta.
 
 const MIGRATIONS: readonly string[] = [
   '001_core.sql', '002_card_facts.sql', '003_threads.sql', '004_jobs.sql', '005_responsibilities.sql',
-  '006_decisions.sql', '007_artifacts.sql', '008_skills.sql',
+  '006_decisions.sql', '007_artifacts.sql', '008_skills.sql', '009_liber_v4.sql',
 ];
 
 /** Role creation is cluster-wide, so concurrent migrations of sibling databases may race on it. */

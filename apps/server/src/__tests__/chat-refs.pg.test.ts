@@ -1,7 +1,16 @@
 /** `@` refs against the real engine: what resolves, and that external reference data taints the session. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { create, type ChatRef, type CommandId, type DeviceId, type LedgerMessage, type StreamRef } from '@liberty/domain';
+import {
+  create,
+  serializeChatDocument,
+  type ChatMentionData,
+  type ChatRef,
+  type CommandId,
+  type DeviceId,
+  type LedgerMessage,
+  type StreamRef,
+} from '@liberty/domain';
 import type { LibertyEngine } from '@liberty/engine';
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
 import { createLiber, type ModelBackend, type ModelRequest } from '@liberty/liber';
@@ -40,11 +49,16 @@ const chat = () => {
   return { stream: 'thread', threadId, spaceId: null } as const satisfies StreamRef;
 };
 
-async function say(stream: StreamRef, text: string, refs: readonly ChatRef[] = []): Promise<ModelRequest> {
+async function say(
+  stream: StreamRef,
+  text: string,
+  refs: readonly ChatRef[] = [],
+  extras: { readonly skillId?: string; readonly inline?: ChatMentionData } = {},
+): Promise<ModelRequest> {
   const res = await app.request('/api/v1/chat/say', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ stream, input: { text, via: 'typed', clientMessageId: randomUUID(), refs } }),
+    body: JSON.stringify({ stream, input: { text, via: 'typed', clientMessageId: randomUUID(), refs, ...extras } }),
   });
   expect(res.status).toBe(200);
   await res.text();
@@ -116,5 +130,85 @@ describe('owner-selected references', () => {
     await engine.user(auth).deleteThread(key);
     const request = await say(chat(), 'what was it', [{ kind: 'thread', id: key }]);
     expect(request.referenceContext).toBeUndefined();
+  });
+
+  it('persists inline mentions across reload, preserves [ref:N] ordinals, and rejects malformed inline or disabled skills before storing', async () => {
+    const space = create('space', null, { name: 'Studio Ops', accentHue: 20, texture: 'plain', icon: null, effect: null, layout: [] });
+    const committed = await engine.user(auth).submit({ commandId: randomUUID() as CommandId, ops: [space] as never });
+    expect(committed.kind).toBe('committed');
+
+    const skillRes = await engine.skills(auth).create({
+      kind: 'workflow',
+      title: 'Inline Smoke Skill',
+      instructions: 'Stay concise.',
+      scope: { global: true },
+    });
+    if (!skillRes.ok) throw new Error(skillRes.why);
+    const offRes = await engine.skills(auth).create({
+      kind: 'workflow',
+      title: 'Turned Off Skill',
+      instructions: 'Never run.',
+      scope: { global: true },
+    });
+    if (!offRes.ok) throw new Error(offRes.why);
+    await engine.skills(auth).setEnabled(offRes.value.id, false);
+
+    const doc = serializeChatDocument([
+      { kind: 'skill', id: skillRes.value.id, label: 'Inline Smoke Skill' },
+      { kind: 'text', text: ' check ' },
+      { kind: 'ref', ref: { kind: 'space', id: randomUUID(), label: 'Missing' } },
+      { kind: 'text', text: ' and ' },
+      { kind: 'ref', ref: { kind: 'space', id: space.id, label: 'Studio Ops' } },
+    ]);
+
+    const stream = chat();
+    const request = await say(stream, doc.text, doc.refs ?? [], { skillId: doc.skillId, inline: doc.inline });
+    expect(request.referenceContext).toContain(`### [ref:2] Space ${space.id}: Studio Ops`);
+    expect(request.referenceContext).not.toContain('[ref:1]');
+
+    const httpHistRes = await app.request(`/api/v1/history?stream=thread&threadId=${stream.threadId}`);
+    expect(httpHistRes.status).toBe(200);
+    const httpHist = (await httpHistRes.json()) as { messages: LedgerMessage[] };
+    expect(httpHist.messages[0]?.parts).toEqual([{ part: 'text', text: doc.text, inline: doc.inline }]);
+
+    const cleanStream = chat();
+    const badInlineRes = await app.request('/api/v1/chat/say', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        stream: cleanStream,
+        input: {
+          text: doc.text,
+          via: 'typed',
+          clientMessageId: randomUUID(),
+          refs: doc.refs,
+          skillId: doc.skillId,
+          inline: { version: 1, mentions: [{ start: 999, end: 1005, target: { kind: 'skill', id: skillRes.value.id, label: 'X' } }] },
+        },
+      }),
+    });
+    expect(badInlineRes.status).toBe(400);
+    expect(await history(cleanStream)).toEqual([]);
+
+    const offDoc = serializeChatDocument([
+      { kind: 'skill', id: offRes.value.id, label: 'Turned Off Skill' },
+      { kind: 'text', text: ' go' },
+    ]);
+    const disabledRes = await app.request('/api/v1/chat/say', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        stream: cleanStream,
+        input: {
+          text: offDoc.text,
+          via: 'typed',
+          clientMessageId: randomUUID(),
+          skillId: offDoc.skillId,
+          inline: offDoc.inline,
+        },
+      }),
+    });
+    expect(disabledRes.status).toBe(403);
+    expect(await history(cleanStream)).toEqual([]);
   });
 });

@@ -1,10 +1,11 @@
 /** SQL for skills. Callers pass the Sql of a mutate() transaction to write and of a read() snapshot to read. */
 import type { Instant } from '@liberty/domain';
 import type { Sql } from '../db/pool';
-import type { Skill, SkillDraft, SkillOrigin } from './types';
+import type { Skill, SkillCatalogId, SkillDraft, SkillOrigin } from './types';
 
 interface SkillRow {
   id: string;
+  catalog_id: SkillCatalogId | null;
   kind: Skill['kind'];
   title: string;
   summary: string;
@@ -20,13 +21,14 @@ interface SkillRow {
   updated_at: string;
 }
 
-const COLUMNS = 'id, kind, title, summary, instructions, templates, examples, scope, enabled, origin, revision, needs_review, created_at, updated_at';
+const COLUMNS = 'id, catalog_id, kind, title, summary, instructions, templates, examples, scope, enabled, origin, revision, needs_review, created_at, updated_at';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isId = (id: string): boolean => UUID.test(id);
 
 export const toSkill = (r: SkillRow): Skill => ({
   id: r.id,
+  catalogId: r.catalog_id ?? null,
   kind: r.kind,
   title: r.title,
   summary: r.summary,
@@ -53,13 +55,26 @@ export async function getSkill(sql: Sql, id: string): Promise<Skill | null> {
   return row ? toSkill(row) : null;
 }
 
-export async function insertSkill(sql: Sql, draft: SkillDraft, origin: SkillOrigin, enabled: boolean): Promise<Skill> {
+export async function getSkillByCatalogId(sql: Sql, catalogId: SkillCatalogId): Promise<Skill | null> {
+  const [row] = await sql.rows<SkillRow>(`SELECT ${COLUMNS} FROM skills WHERE catalog_id = $1`, [catalogId]);
+  return row ? toSkill(row) : null;
+}
+
+export async function insertSkill(
+  sql: Sql,
+  draft: SkillDraft,
+  origin: SkillOrigin,
+  enabled: boolean,
+  catalogId: SkillCatalogId | null = null,
+): Promise<Skill | null> {
   const [row] = await sql.rows<SkillRow>(
-    `INSERT INTO skills (kind, title, summary, instructions, templates, examples, scope, enabled, origin)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${COLUMNS}`,
-    [draft.kind, draft.title, draft.summary, draft.instructions, JSON.stringify(draft.templates), JSON.stringify(draft.examples), JSON.stringify(draft.scope), enabled, origin],
+    `INSERT INTO skills (catalog_id, kind, title, summary, instructions, templates, examples, scope, enabled, origin)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+     ON CONFLICT (catalog_id) WHERE catalog_id IS NOT NULL DO NOTHING
+     RETURNING ${COLUMNS}`,
+    [catalogId, draft.kind, draft.title, draft.summary, draft.instructions, JSON.stringify(draft.templates), JSON.stringify(draft.examples), JSON.stringify(draft.scope), enabled, origin],
   );
-  return toSkill(row!);
+  return row ? toSkill(row) : null;
 }
 
 /** Replaces the owner's writing, but only if nobody edited since `expected`. Null means the revision moved or the skill is gone. */

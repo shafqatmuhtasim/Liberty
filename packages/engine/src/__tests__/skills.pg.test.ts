@@ -78,6 +78,70 @@ describe('skill lifecycle', () => {
     expect(await skills().list()).toEqual([]);
   });
 
+  it('enforces unique ready-made catalogId, preserves it across edits, omits it from bundles, and frees it on delete', async () => {
+    const installed = valid(
+      await skills().create(
+        {
+          kind: 'workflow',
+          title: 'Weekly Review',
+          instructions: 'Walk through open loops and plan next week.',
+          scope: { global: true },
+        },
+        undefined,
+        'weekly-review',
+      ),
+    );
+    expect(installed.catalogId).toBe('weekly-review');
+
+    const dup = await skills().create(
+      {
+        kind: 'workflow',
+        title: 'Duplicate Weekly Review',
+        instructions: 'Other body',
+        scope: { global: true },
+      },
+      undefined,
+      'weekly-review',
+    );
+    expect(dup).toMatchObject({ ok: false, why: 'conflict', current: { id: installed.id, catalogId: 'weekly-review' } });
+
+    const renamed = valid(
+      await skills().update(
+        installed.id,
+        {
+          kind: 'workflow',
+          title: 'Renamed Weekly Review',
+          instructions: 'Updated instructions',
+          scope: { global: true },
+        },
+        installed.revision,
+      ),
+    );
+    expect(renamed.catalogId).toBe('weekly-review');
+
+    const bundle = valid(await skills().exportBundle(installed.id));
+    expect(JSON.stringify(bundle)).not.toContain('catalogId');
+    const imported = valid(await skills().importBundle(bundle));
+    expect(imported.catalogId).toBeNull();
+    expect(await skills().remove(imported.id)).toBe(true);
+
+    expect(await skills().remove(installed.id)).toBe(true);
+    const reinstalled = valid(
+      await skills().create(
+        {
+          kind: 'workflow',
+          title: 'Weekly Review Again',
+          instructions: 'Walk through open loops.',
+          scope: { global: true },
+        },
+        undefined,
+        'weekly-review',
+      ),
+    );
+    expect(reinstalled.catalogId).toBe('weekly-review');
+    expect(await skills().remove(reinstalled.id)).toBe(true);
+  });
+
   it('refuses a bundle that carries a grant, and stores nothing', async () => {
     const before = (await skills().list()).length;
     const bundle = { format: 'liberty.skill', version: 1, skill: { ...outreachDraft, permissions: ['gmail.send'] } };

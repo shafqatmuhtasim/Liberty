@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { IsoDate, Item, LiberDraftable, PresetId } from '@liberty/domain';
+import type { ConnectorId, IsoDate, Item, LiberDraftable, PresetId } from '@liberty/domain';
 import { create, edit } from '@liberty/domain';
 import type { TurnTicket } from '../index';
 import { cmd, committed, ingestCard, itemOf, proposed, useEngine } from './harness';
@@ -157,5 +157,57 @@ describe('ports cannot be forged', () => {
     const connector = { do: 'connector.put', connector: 'gmail', config: {} } as unknown as LiberDraftable;
     expect(await port.draft(connector, [])).toMatchObject({ why: 'invalid' });
     expect(await port.draft({ do: 'lock.tighten', edits: [{ edit: 'block.add', preset: 'focus' as PresetId, rule: { kind: 'domain', value: 'x.com' } }] }, [])).toMatchObject({ part: 'confirm' });
+  });
+});
+
+describe('durable confirm resolution on outbox and skip', () => {
+  it('executes privileged side effects at most once per (ledgerId, partIndex) and hydrates status on history', async () => {
+    const outboxIntent: LiberDraftable = {
+      do: 'outbox.send',
+      message: { connector: 'gmail' as ConnectorId, replyTo: null, text: 'Quarterly update' },
+    };
+    const ticket = await h.say('draft the email');
+    const port = h.engine.liber(ticket);
+    const drafted = await port.draft(outboxIntent, []);
+    if (!('part' in drafted)) throw new Error('expected drafted confirm part');
+    const msg = await port.finish({ parts: [drafted], cites: [], interrupted: false });
+    if (!('id' in msg)) throw new Error('turn was cut');
+
+    const ref = { ledgerId: msg.id, partIndex: 0 };
+    const first = await h.user.confirm(outboxIntent, ref, 'Sent email');
+    expect(first).toEqual({ applied: true, status: 'confirmed', alreadyResolved: false });
+    expect(await h.q<{ n: string }>('SELECT count(*)::text AS n FROM outbox')).toEqual([{ n: '1' }]);
+
+    const second = await h.user.confirm(outboxIntent, ref, 'Duplicate click');
+    expect(second).toEqual({ applied: true, status: 'confirmed', alreadyResolved: true });
+    expect(await h.q<{ n: string }>('SELECT count(*)::text AS n FROM outbox')).toEqual([{ n: '1' }]);
+
+    // Omitting confirmRef preserves legacy replay behavior (creates a second outbox row).
+    expect(await h.user.confirm(outboxIntent)).toEqual({ applied: true });
+    expect(await h.q<{ n: string }>('SELECT count(*)::text AS n FROM outbox')).toEqual([{ n: '2' }]);
+
+    const hist = await h.user.history({ stream: 'companion' }, null);
+    const loaded = hist.find((m) => m.id === msg.id);
+    expect(loaded?.parts[0]).toMatchObject({ part: 'confirm', status: 'confirmed', summary: 'Sent email' });
+
+    // Second drafted card skipped -> persists across history reload and blocks confirm().
+    const ticket2 = await h.say('draft another email');
+    const port2 = h.engine.liber(ticket2);
+    const drafted2 = await port2.draft(outboxIntent, []);
+    if (!('part' in drafted2)) throw new Error('expected drafted confirm part');
+    const msg2 = await port2.finish({ parts: [drafted2], cites: [], interrupted: false });
+    if (!('id' in msg2)) throw new Error('turn was cut');
+
+    const ref2 = { ledgerId: msg2.id, partIndex: 0 };
+    expect(await h.user.skipConfirm(ref2, 'Not needed')).toEqual({ skipped: true, status: 'skipped', alreadyResolved: false });
+    expect(await h.user.confirm(outboxIntent, ref2)).toMatchObject({ why: 'invalid' });
+    expect(await h.q<{ n: string }>('SELECT count(*)::text AS n FROM outbox')).toEqual([{ n: '2' }]);
+
+    const hist2 = await h.user.history({ stream: 'companion' }, null);
+    expect(hist2.find((m) => m.id === msg2.id)?.parts[0]).toMatchObject({
+      part: 'confirm',
+      status: 'skipped',
+      summary: 'Not needed',
+    });
   });
 });

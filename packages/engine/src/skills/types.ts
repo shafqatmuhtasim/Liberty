@@ -4,6 +4,16 @@
  */
 import type { Instant, StreamRef } from '@liberty/domain';
 
+export const SKILL_CATALOG_IDS = [
+  'weekly-review',
+  'teach-me',
+  'cold-outreach',
+  'release-checklist',
+  'redstone-helper',
+  'meeting-prep',
+] as const;
+export type SkillCatalogId = (typeof SKILL_CATALOG_IDS)[number];
+
 export type SkillKind = 'workflow' | 'correction';
 export type SkillOrigin = 'owner' | 'imported' | 'suggestion';
 export type SkillStreamKind = StreamRef['stream'];
@@ -44,6 +54,7 @@ export interface SkillDraft {
 
 export interface Skill extends SkillDraft {
   readonly id: string;
+  readonly catalogId: SkillCatalogId | null;
   readonly enabled: boolean;
   readonly origin: SkillOrigin;
   /** Bumped by every edit; an edit made against an older revision is refused. */
@@ -130,8 +141,8 @@ export type SuggestionAnswer = 'accept' | 'decline';
 export interface SkillsPort {
   list(): Promise<readonly Skill[]>;
   get(id: string): Promise<Skill | null>;
-  /** `raw` is untrusted JSON. `sources` are the messages a suggestion was built from. */
-  create(raw: unknown, sources?: readonly string[]): Promise<SkillResult<Skill>>;
+  /** `raw` is untrusted JSON. `sources` are the messages a suggestion was built from. `catalogId` marks a ready-made install. */
+  create(raw: unknown, sources?: readonly string[], catalogId?: unknown): Promise<SkillResult<Skill>>;
   update(id: string, raw: unknown, expectedRevision: number): Promise<SkillResult<Skill>>;
   setEnabled(id: string, enabled: boolean): Promise<SkillResult<Skill>>;
   remove(id: string): Promise<boolean>;

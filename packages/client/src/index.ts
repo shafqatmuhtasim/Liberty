@@ -33,4 +33,4 @@ export type { Job, JobChanges, JobResult, JobSteering, JobSubmission, JobsClient
 export { createTemporaryChat, recentLines } from './temporary';
 export type { TemporaryChat, TemporaryState } from './temporary';
 export { createHttpTransport } from './transport';
-export type { FetchLike, Transport, TransportConfig, ViewContext } from './transport';
+export type { ConfirmOutcome, DraftHandler, FetchLike, JobStartedHandler, SkipConfirmResult, Transport, TransportConfig, ViewContext } from './transport';

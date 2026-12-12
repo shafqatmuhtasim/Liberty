@@ -3,11 +3,11 @@ import type { Instant } from '@liberty/domain';
 import { downgradeByHedgeLexicon } from '@liberty/domain';
 import type { Db, Sql } from '../db/pool';
 import { selectSkills } from './select';
-import { deleteSkill, getSkill, insertSkill, linkSources, listSkills, ownerMessages, patchSkill, replaceSkill } from './store';
+import { deleteSkill, getSkill, getSkillByCatalogId, insertSkill, linkSources, listSkills, ownerMessages, patchSkill, replaceSkill } from './store';
 import type { Decision, RequestRow } from './suggest';
 import { findSuggestions } from './suggest';
-import type { Skill, SkillDraft, SkillFailure, SkillOrigin, SkillResult, SkillsPort, Suggestion, SuggestionReport } from './types';
-import { parseBundle, parseDraft, toBundle } from './validate';
+import type { Skill, SkillCatalogId, SkillDraft, SkillFailure, SkillOrigin, SkillResult, SkillsPort, Suggestion, SuggestionReport } from './types';
+import { parseBundle, parseCatalogId, parseDraft, toBundle } from './validate';
 
 const LOOKBACK = "interval '60 days'";
 const MAX_REQUESTS = 600;
@@ -52,10 +52,22 @@ async function report(sql: Sql, autoMemory: boolean): Promise<SuggestionReport> 
   return { state: 'ready', pausedUntil: null, suggestions: findSuggestions(await loadRequests(sql), await loadDecisions(sql)) };
 }
 
-async function create(sql: Sql, draft: SkillDraft, origin: SkillOrigin, enabled: boolean, sources: readonly string[]): Promise<SkillResult<Skill>> {
+async function create(
+  sql: Sql,
+  draft: SkillDraft,
+  origin: SkillOrigin,
+  enabled: boolean,
+  sources: readonly string[],
+  catalogId: SkillCatalogId | null = null,
+): Promise<SkillResult<Skill>> {
   const owned = await ownerMessages(sql, sources);
   if (owned.length !== new Set(sources).size) return invalid(['a source message is gone or was not written by you']);
-  const skill = await insertSkill(sql, draft, origin, enabled);
+  const skill = await insertSkill(sql, draft, origin, enabled, catalogId);
+  if (!skill) {
+    const existing = catalogId ? await getSkillByCatalogId(sql, catalogId) : null;
+    if (existing) return { ok: false, why: 'conflict', current: existing };
+    return invalid(['catalog skill could not be created']);
+  }
   await linkSources(sql, skill.id, owned);
   return ok(skill);
 }
@@ -89,10 +101,12 @@ export function skillsPort(db: Db): SkillsPort {
     list: () => db.read((sql) => listSkills(sql)),
     get: (id) => db.read((sql) => getSkill(sql, id)),
 
-    create: async (raw, sources = []) => {
+    create: async (raw, sources = [], rawCatalogId) => {
+      const parsedCatalog = parseCatalogId(rawCatalogId);
+      if (!parsedCatalog.ok) return invalid(parsedCatalog.issues);
       const parsed = parseDraft(raw);
       if (!parsed.ok) return invalid(parsed.issues);
-      return db.mutate((tx) => create(tx, parsed.value, 'owner', true, sources));
+      return db.mutate((tx) => create(tx, parsed.value, 'owner', true, sources, parsedCatalog.value));
     },
 
     update: (id, raw, expected) => db.mutate((tx) => replace(tx, id, raw, expected)),

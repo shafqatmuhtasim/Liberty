@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type {
   AnyItem,
+  ConfirmDisposition,
   EvidenceRef,
   FieldSpec,
   Instant,
@@ -98,11 +99,32 @@ export function deepEqual(x: unknown, y: unknown): boolean {
 /** ExternalText serializes to a placeholder by design; the engine is the one place that stores its content. */
 type StoredPart = Exclude<ReplyPart, { part: 'quoted' }> | { readonly part: 'quoted'; readonly card: string; readonly text: string };
 
+export interface ConfirmResolutionRow {
+  readonly part_index: number;
+  readonly status: ConfirmDisposition;
+  readonly summary: string | null;
+  readonly resolved_at: string;
+}
+
 export const storeParts = (parts: readonly ReplyPart[]): StoredPart[] =>
   parts.map((p) => (p.part === 'quoted' ? { part: 'quoted', card: p.card, text: unsealExternalText(p.text) } : p));
 
-export const loadParts = (parts: readonly StoredPart[]): ReplyPart[] =>
-  parts.map((p) => (p.part === 'quoted' ? ({ part: 'quoted', card: p.card, text: sealExternalText(p.text) } as ReplyPart) : p));
+export const loadParts = (parts: readonly StoredPart[], resolutions?: ReadonlyMap<number, ConfirmResolutionRow>): ReplyPart[] =>
+  parts.map((p, index) => {
+    if (p.part === 'quoted') return { part: 'quoted', card: p.card, text: sealExternalText(p.text) } as ReplyPart;
+    if (p.part === 'confirm') {
+      const resolved = resolutions?.get(index);
+      if (resolved) {
+        return {
+          ...p,
+          status: resolved.status,
+          resolvedAt: resolved.resolved_at as Instant,
+          ...(resolved.summary !== null ? { summary: resolved.summary } : {}),
+        };
+      }
+    }
+    return p;
+  });
 
 /** The searchable plaintext of a row: what `rg` and the n-gram lineage guard see. */
 export function partsText(parts: readonly ReplyPart[]): string {
@@ -116,6 +138,8 @@ export function partsText(parts: readonly ReplyPart[]): string {
         case 'block':
           return 'params' in p.block ? JSON.stringify(p.block.params) : '';
         case 'confirm':
+        case 'external_decision':
+        case 'skill_draft':
           return '';
       }
     })
@@ -136,12 +160,12 @@ export interface LedgerRow {
 }
 export const LEDGER_COLUMNS = 'id, principal, label, at, parts, evidence, interrupted';
 
-export const toMessage = (r: LedgerRow): LedgerMessage => ({
+export const toMessage = (r: LedgerRow, resolutions?: ReadonlyMap<number, ConfirmResolutionRow>): LedgerMessage => ({
   id: r.id as LedgerId,
   principal: r.principal,
   label: r.label,
   at: r.at as Instant,
-  parts: loadParts(r.parts),
+  parts: loadParts(r.parts, resolutions),
   evidence: r.evidence,
   interrupted: r.interrupted,
   ...(r.plan ? { plan: r.plan } : {}),

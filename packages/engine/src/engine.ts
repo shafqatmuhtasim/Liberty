@@ -1,9 +1,12 @@
-import { hasAttachedContext } from '@liberty/domain';
+import { hasAttachedContext, validateChatMentions } from '@liberty/domain';
 import type {
   CalendarSpan,
   CardId,
   CardView,
   CommandId,
+  ConfirmDisposition,
+  ConfirmRef,
+  Confirmable,
   ConnectorId,
   DeviceId,
   EvidenceRef,
@@ -14,6 +17,7 @@ import type {
   Label,
   LedgerMessage,
   LiberDraftable,
+  PrivilegedIntent,
   Rejection,
   SessionId,
   SourceRef,
@@ -27,7 +31,7 @@ import type {
 import { clampRemoteTighten, nudgeGate, parseTighteningEdits, scoreUrgency, sealExternalText, unsealExternalText } from '@liberty/domain';
 import type { ModuleContract } from '@liberty/module-sdk';
 import { compileBrief } from './brief';
-import type { ItemRow, KindRegistry, LedgerRow } from './codec';
+import type { ConfirmResolutionRow, ItemRow, KindRegistry, LedgerRow } from './codec';
 import { ITEM_COLUMNS, kindRegistry, LEDGER_COLUMNS, modelText, partsText, streamKey, toItem, toMessage, uuidv5 } from './codec';
 import { commit, decideProposal, undo } from './commit';
 import { Db } from './db/pool';
@@ -166,10 +170,61 @@ async function noteReference(tx: Tx, session: SessionId, reference: TurnReferenc
   await recordRead(tx, session, rows);
 }
 
+async function applyPrivilegedIntent(tx: Tx, intent: PrivilegedIntent): Promise<void> {
+  switch (intent.do) {
+    case 'trigger.put':
+      await tx.rows('INSERT INTO triggers (id, spec) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET spec = EXCLUDED.spec', [intent.trigger.id, intent.trigger]);
+      break;
+    case 'trigger.remove':
+      await tx.rows('DELETE FROM triggers WHERE id = $1', [intent.id]);
+      break;
+    case 'outbox.send':
+      await tx.rows('INSERT INTO outbox (connector, reply_to, text) VALUES ($1, $2, $3)', [intent.message.connector, intent.message.replyTo, intent.message.text]);
+      break;
+    case 'policy.put':
+      await tx.rows('INSERT INTO policy (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [intent.key, JSON.stringify(intent.value)]);
+      break;
+    case 'connector.put':
+      await tx.rows(
+        'INSERT INTO connector_state (connector, config) VALUES ($1, $2) ON CONFLICT (connector) DO UPDATE SET config = EXCLUDED.config',
+        [intent.connector, JSON.stringify(intent.config)],
+      );
+      break;
+  }
+}
+
+async function verifyConfirmPart(tx: Tx, confirmRef: ConfirmRef, expectedDo?: Confirmable['do']): Promise<{ readonly streamKey: string }> {
+  if (!Number.isSafeInteger(confirmRef.partIndex) || confirmRef.partIndex < 0) {
+    throw new TypeError('confirmRef.partIndex must be a non-negative integer');
+  }
+  const [msg] = await tx.rows<{ stream_key: string; parts: LedgerRow['parts'] }>(
+    'SELECT stream_key, parts FROM ledger_active WHERE id = $1 FOR UPDATE',
+    [confirmRef.ledgerId],
+  );
+  if (!msg) throw new Error(`no such ledger message: ${confirmRef.ledgerId}`);
+  const part = msg.parts[confirmRef.partIndex];
+  if (!part || part.part !== 'confirm') {
+    throw new TypeError('confirmRef does not reference a confirm part');
+  }
+  if (expectedDo !== undefined && part.intent.do !== expectedDo) {
+    throw new TypeError('intent does not match the referenced confirm card');
+  }
+  return { streamKey: msg.stream_key };
+}
+
+const cleanConfirmSummary = (summary: string | undefined): string | null => {
+  if (summary === undefined) return null;
+  const trimmed = summary.trim().slice(0, 500);
+  return trimmed === '' ? null : trimmed;
+};
+
 function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
   return {
     say: (stream, input, reference) =>
       db.mutate(async (tx) => {
+        const inlineResult = validateChatMentions(input.inline, input.text, input.refs, input.skillId);
+        if (!inlineResult.ok) throw new TypeError(inlineResult.error);
+        const inline = inlineResult.value;
         const turnId = input.clientMessageId as unknown as TurnId;
         const [replay] = await tx.rows<{ session_id: SessionId; mode: 'chat' | 'plan' }>('SELECT session_id, mode FROM turns WHERE id = $1', [turnId]);
         if (replay) {
@@ -181,8 +236,16 @@ function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
         await noteReference(tx, session, reference);
         const attached = hasAttachedContext(input.text);
         if (attached) await taintSession(tx, session);
-        const row = await appendLedger(tx, session, stream, { principal: 'user', label: attached ? 'external' : 'user', parts: [{ part: 'text', text: input.text }] });
-        await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause, mode) VALUES ($1, $2, $3, $4, $5)', [turnId, session, row.id, JSON.stringify('user'), mode]);
+        const row = await appendLedger(tx, session, stream, {
+          principal: 'user',
+          label: attached ? 'external' : 'user',
+          parts: [{ part: 'text', text: input.text, ...(inline ? { inline } : {}) }],
+        });
+        const hasStructured = Boolean(input.skillId || input.refs?.length || inline?.mentions.length);
+        await tx.rows(
+          'INSERT INTO turns (id, session_id, user_ledger_id, cause, mode, has_structured_input) VALUES ($1, $2, $3, $4, $5, $6)',
+          [turnId, session, row.id, JSON.stringify('user'), mode, hasStructured],
+        );
         tx.feed('ledger', row.id, 'upsert');
         return mintTicket(turnId, session, 'user', mode);
       }),
@@ -249,29 +312,68 @@ function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
         return openSession(tx, stream);
       }),
 
-    confirm: (intent) =>
+    confirm: (intent, confirmRef, summary) =>
       db.mutate(async (tx) => {
-        switch (intent.do) {
-          case 'trigger.put':
-            await tx.rows('INSERT INTO triggers (id, spec) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET spec = EXCLUDED.spec', [intent.trigger.id, intent.trigger]);
-            break;
-          case 'trigger.remove':
-            await tx.rows('DELETE FROM triggers WHERE id = $1', [intent.id]);
-            break;
-          case 'outbox.send':
-            await tx.rows('INSERT INTO outbox (connector, reply_to, text) VALUES ($1, $2, $3)', [intent.message.connector, intent.message.replyTo, intent.message.text]);
-            break;
-          case 'policy.put':
-            await tx.rows('INSERT INTO policy (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [intent.key, JSON.stringify(intent.value)]);
-            break;
-          case 'connector.put':
-            await tx.rows(
-              'INSERT INTO connector_state (connector, config) VALUES ($1, $2) ON CONFLICT (connector) DO UPDATE SET config = EXCLUDED.config',
-              [intent.connector, JSON.stringify(intent.config)],
-            );
-            break;
+        if (!confirmRef) {
+          await applyPrivilegedIntent(tx, intent);
+          return { applied: true } as const;
         }
-        return { applied: true } as const;
+        const target = await verifyConfirmPart(tx, confirmRef, intent.do);
+        const [existing] = await tx.rows<{ status: ConfirmDisposition }>(
+          'SELECT status FROM confirm_resolutions WHERE ledger_id = $1 AND part_index = $2 FOR UPDATE',
+          [confirmRef.ledgerId, confirmRef.partIndex],
+        );
+        if (existing) {
+          if (existing.status === 'skipped') {
+            return { why: 'invalid', issues: ['This action was already skipped.'] } as const;
+          }
+          return { applied: true, status: 'confirmed', alreadyResolved: true } as const;
+        }
+        await applyPrivilegedIntent(tx, intent);
+        await tx.rows(
+          'INSERT INTO confirm_resolutions (ledger_id, part_index, status, summary) VALUES ($1, $2, $3, $4)',
+          [confirmRef.ledgerId, confirmRef.partIndex, 'confirmed', cleanConfirmSummary(summary)],
+        );
+        tx.feed('thread', target.streamKey, 'upsert');
+        return { applied: true, status: 'confirmed', alreadyResolved: false } as const;
+      }),
+
+    skipConfirm: (confirmRef, summary) =>
+      confirmRef
+        ? db.mutate(async (tx) => {
+            const target = await verifyConfirmPart(tx, confirmRef);
+            const [existing] = await tx.rows<{ status: ConfirmDisposition }>(
+              'SELECT status FROM confirm_resolutions WHERE ledger_id = $1 AND part_index = $2 FOR UPDATE',
+              [confirmRef.ledgerId, confirmRef.partIndex],
+            );
+            if (existing) {
+              return { skipped: existing.status === 'skipped', status: existing.status, alreadyResolved: true };
+            }
+            await tx.rows(
+              'INSERT INTO confirm_resolutions (ledger_id, part_index, status, summary) VALUES ($1, $2, $3, $4)',
+              [confirmRef.ledgerId, confirmRef.partIndex, 'skipped', cleanConfirmSummary(summary)],
+            );
+            tx.feed('thread', target.streamKey, 'upsert');
+            return { skipped: true, status: 'skipped', alreadyResolved: false };
+          })
+        : Promise.resolve({ skipped: true, status: 'skipped', alreadyResolved: false }),
+
+    resolveConfirm: (confirmRef, status, summary, expectedDo) =>
+      db.mutate(async (tx) => {
+        const target = await verifyConfirmPart(tx, confirmRef, expectedDo);
+        const [existing] = await tx.rows<{ status: ConfirmDisposition }>(
+          'SELECT status FROM confirm_resolutions WHERE ledger_id = $1 AND part_index = $2 FOR UPDATE',
+          [confirmRef.ledgerId, confirmRef.partIndex],
+        );
+        if (existing) {
+          return { status: existing.status, alreadyResolved: true };
+        }
+        await tx.rows(
+          'INSERT INTO confirm_resolutions (ledger_id, part_index, status, summary) VALUES ($1, $2, $3, $4)',
+          [confirmRef.ledgerId, confirmRef.partIndex, status, cleanConfirmSummary(summary)],
+        );
+        tx.feed('thread', target.streamKey, 'upsert');
+        return { status, alreadyResolved: false };
       }),
 
     relayTighten: (edits) =>
@@ -294,7 +396,23 @@ function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
            ORDER BY at DESC, id DESC LIMIT ${HISTORY_PAGE}`,
           [streamKey(stream), before],
         );
-        return rows.reverse().map(toMessage);
+        const confirmIds = rows.filter((r) => r.parts.some((p) => p.part === 'confirm')).map((r) => r.id);
+        const byLedger = new Map<string, Map<number, ConfirmResolutionRow>>();
+        if (confirmIds.length > 0) {
+          const resolutions = await sql.rows<ConfirmResolutionRow & { ledger_id: string }>(
+            'SELECT ledger_id, part_index, status, summary, resolved_at FROM confirm_resolutions WHERE ledger_id = ANY($1::uuid[])',
+            [confirmIds],
+          );
+          for (const res of resolutions) {
+            let perPart = byLedger.get(res.ledger_id);
+            if (!perPart) {
+              perPart = new Map();
+              byLedger.set(res.ledger_id, perPart);
+            }
+            perPart.set(res.part_index, res);
+          }
+        }
+        return rows.reverse().map((r) => toMessage(r, byLedger.get(r.id)));
       }),
 
     cards: (spaceId) =>
@@ -602,6 +720,7 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
                     sessions, mirror_raw, mirror_cards, mirror_suppressions, connector_state, items,
                     change_feed, trigger_fire, outbox, lockdown_relay, day_aggregates, lockdown_replica,
                     threads, thread_reads, thread_devices, plan_starts, thread_decisions, thread_decision_sources,
+                    confirm_resolutions,
                     jobs, job_inputs, job_results, job_events,
                     responsibilities, automations, automation_fires, responsibility_state, checks, review_items, briefings,
                     notifications, budget_usage, notification_prefs, decisions, decision_events, decision_grants, decision_grant_uses,

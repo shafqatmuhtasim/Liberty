@@ -1,5 +1,5 @@
 import { sealExternalText } from '@liberty/domain';
-import type { ExternalText, SpaceId, StreamRef, ThreadId } from '@liberty/domain';
+import type { ExternalText, LedgerId, SpaceId, StreamRef, ThreadId } from '@liberty/domain';
 import { authHeaders, delay, parseSseEvents } from './transport';
 import type { TransportConfig } from './transport';
 
@@ -19,6 +19,7 @@ export interface JobResult {
   /** A saved output in the Library, or null when the result is words only. */
   readonly artifactId: string | null;
   readonly spaceId: string | null;
+  readonly ledgerId?: LedgerId;
   readonly revision: number;
   readonly at: string;
 }
@@ -36,6 +37,7 @@ export interface Job {
   readonly stepsDone: number;
   readonly progress: ExternalText;
   readonly error: ExternalText | null;
+  readonly requestLedgerId?: LedgerId | null;
   readonly result: JobResult | null;
   readonly seen: boolean;
   readonly createdAt: string;
@@ -131,12 +133,14 @@ function parseResult(v: unknown): JobResult | null {
   const id = strOf(v['id']);
   const at = strOf(v['at']);
   if (!id || !at) return null;
+  const ledgerId = nullableStr(v['ledgerId']) as LedgerId | null;
   return {
     id,
     title: sealExternalText(strOf(v['title']) ?? ''),
     body: sealExternalText(strOf(v['body']) ?? ''),
     artifactId: nullableStr(v['artifactId']),
     spaceId: nullableStr(v['spaceId']),
+    ...(ledgerId ? { ledgerId } : {}),
     revision: intOf(v['revision'], 0),
     at,
   };
@@ -168,6 +172,7 @@ export function parseJob(raw: unknown): Job | null {
     stepsDone: intOf(raw['stepsDone'], 0),
     progress: sealExternalText(strOf(raw['progress']) ?? ''),
     error: error === null ? null : sealExternalText(error),
+    requestLedgerId: (nullableStr(raw['requestLedgerId']) ?? null) as LedgerId | null,
     result: parseResult(raw['result']),
     seen: raw['seen'] === true,
     finishedAt: nullableStr(raw['finishedAt']),

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { DeviceId, LedgerId, LedgerMessage, SpaceId, StateVersion, StreamRef, ThreadId, ThreadSummary } from '@liberty/domain';
-import { ATTACHED_MARK, create } from '@liberty/domain';
+import { ATTACHED_MARK, create, serializeChatDocument } from '@liberty/domain';
 import type { TurnTicket } from '../index';
 import { mintDeviceAuth } from '../index';
 import { cmd, committed, useEngine } from './harness';
@@ -372,6 +372,43 @@ describe('Plan mode', () => {
     expect(await jobs()).toEqual([{ kind: 'research' }]);
     expect(await h.q('SELECT content FROM job_inputs i JOIN ledger_active l ON i.ledger_id=l.id WHERE l.stream_key=$1', [t.key]))
       .toEqual([{ content: 'Read https://example.org' }]);
+  });
+
+  it('stays in chat without creating a background job when the plan turn has refs, inline mentions, or skillId', async () => {
+    const t = await pc().createThread(newThread('Structured plan'));
+    const stream = streamOf(t);
+    const doc = serializeChatDocument([
+      { kind: 'text', text: 'Research https://example.org for ' },
+      { kind: 'ref', ref: { kind: 'space', id: randomUUID(), label: 'Focus' } },
+    ]);
+    const ticket = await h.user.say(stream, {
+      text: doc.text,
+      via: 'typed',
+      clientMessageId: cmd(),
+      mode: 'plan',
+      refs: doc.refs,
+      inline: doc.inline,
+    });
+    const planReply = await h.engine.liber(ticket).finish({ parts: [{ part: 'text', text: 'Plan ready' }], cites: [], interrupted: false });
+    if (!('id' in planReply)) throw new Error('turn was cut');
+
+    const startedRef = await pc().startPlan(stream, planReply.id, ['research', 'artifact']);
+    expect(startedRef).toMatchObject({ mode: 'chat' });
+    expect(await h.q('SELECT kind FROM jobs WHERE stream_key = $1', [t.key])).toEqual([]);
+
+    const skillTicket = await h.user.say(stream, {
+      text: 'Do https://example.org with [skill]',
+      via: 'typed',
+      clientMessageId: cmd(),
+      mode: 'plan',
+      skillId: 'weekly-review',
+    });
+    const skillReply = await h.engine.liber(skillTicket).finish({ parts: [{ part: 'text', text: 'Skill plan ready' }], cites: [], interrupted: false });
+    if (!('id' in skillReply)) throw new Error('turn was cut');
+
+    const startedSkill = await pc().startPlan(stream, skillReply.id, ['research', 'artifact']);
+    expect(startedSkill).toMatchObject({ mode: 'chat' });
+    expect(await h.q('SELECT kind FROM jobs WHERE stream_key = $1', [t.key])).toEqual([]);
   });
 
   it('refuses Start on a reply that was not a plan, or that is not in this conversation', async () => {
