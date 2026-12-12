@@ -1,27 +1,33 @@
-import { browserDevice, useItems, useThreads } from "@liberty/client";
+import { browserDevice, useLiberty } from "@liberty/client";
+import type { LibertyStore } from "@liberty/client";
+import { MAX_CHAT_MENTIONS, MAX_CHAT_REFS } from "@liberty/domain";
+import type { Item, SpaceId, ThreadSummary } from "@liberty/domain";
 import {
-  Card,
+  ChatIcon,
   ClockIcon,
   DocIcon,
-  FilePdfIcon,
-  FolderIcon,
-  IconButton,
-  PlugIcon,
   PulseIcon,
   SearchIcon,
   ShieldIcon,
   SpaceMark,
-  TableIcon,
-  ToneTag,
+  SuggestionList,
   WandIcon,
-  XIcon,
-  cn,
+  replaceSegments,
+  segmentsLength,
+  suggestionOptionId,
+  toast,
+  tokenBeforeOffset,
 } from "@liberty/ds";
-import { useEffect, useId, useMemo, useState } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { EditorSelection, InlineEditorHandle, InlineSegment, SuggestionOption } from "@liberty/ds";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { listArtifacts } from "./artifacts/api";
 import type { ArtifactSummaryWire } from "./artifacts/model";
+import { tokenKey } from "./chat-draft";
+import type { ChatDraft, ComposerToken } from "./chat-draft";
 import { threadName } from "./conversation-model";
+import { ArtifactMiniBadge, artifactBadgeAppearance } from "./entity-navigation";
+import { sourceLook } from "./signals";
 import { spaceHue, spaceIcon } from "./space-look";
 import { CONNECTOR_NAME, useSystemStatus } from "./system";
 
@@ -41,7 +47,15 @@ export interface SelectedSkill {
   readonly slug?: string;
 }
 
-interface SkillWire {
+/** Active `/` or `@` trigger detected immediately before a collapsed caret. */
+export interface TriggerMatch {
+  readonly mode: "/" | "@";
+  readonly query: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface SkillWire {
   readonly id: string;
   readonly title: string;
   readonly summary?: string;
@@ -71,251 +85,529 @@ const SLASH_COMMANDS: readonly { readonly cmd: string; readonly label: string; r
   { cmd: "/pipeline", label: "/pipeline", description: "Review sales pipeline and follow-ups", icon: <PulseIcon /> },
 ];
 
-function artifactAppearance(kind: string): { readonly icon: ReactNode; readonly label: string } {
-  switch (kind) {
-    case "sheet":
-    case "spreadsheet":
-    case "csv":
-      return { icon: <TableIcon />, label: "Sheet" };
-    case "pdf":
-      return { icon: <FilePdfIcon />, label: "PDF" };
-    case "html":
-    case "slides":
-    case "deck":
-      return { icon: <FolderIcon />, label: "Page" };
-    default:
-      return { icon: <DocIcon />, label: "Doc" };
+const TRIGGER_RE = /(?:^|\s)([/@])([^\s/@]*)$/;
+
+function matchTrailingTrigger(text: string): { readonly mode: "/" | "@"; readonly query: string; readonly offsetInText: number } | null {
+  const normalized = text.replace(/\u00a0/g, " ");
+  const nl = normalized.lastIndexOf("\n");
+  const lineStart = nl >= 0 ? nl + 1 : 0;
+  const line = normalized.slice(lineStart);
+  const match = TRIGGER_RE.exec(line);
+  if (!match) return null;
+  const mode = match[1] as "/" | "@";
+  const query = match[2] ?? "";
+  return { mode, query, offsetInText: lineStart + match.index + match[0].indexOf(mode) };
+}
+
+/** Detects an active trailing `/query` or `@query` trigger at the end of a plain text draft. */
+export function detectTrigger(draft: string): { readonly mode: "/" | "@"; readonly query: string; readonly start: number } | null {
+  const matched = matchTrailingTrigger(draft);
+  return matched ? { mode: matched.mode, query: matched.query, start: matched.offsetInText } : null;
+}
+
+/**
+ * Inspects ONLY contiguous text immediately before a collapsed caret, stopping at token boundaries and
+ * newlines, and requiring start-of-text or whitespace before `/` or `@`.
+ */
+export function detectTriggerAtCaret(segments: ChatDraft, selection: EditorSelection): TriggerMatch | null {
+  if (selection.start !== selection.end) return null;
+  const caret = selection.start;
+  if (caret <= 0) return null;
+
+  let cursor = 0;
+  let runStart = 0;
+  let runParts: string[] = [];
+
+  for (const segment of segments) {
+    if (segment.type === "token") {
+      const next = cursor + 1;
+      if (caret <= next) return null;
+      cursor = next;
+      runStart = cursor;
+      runParts = [];
+      continue;
+    }
+    const segEnd = cursor + segment.text.length;
+    if (caret <= segEnd) {
+      runParts.push(segment.text.slice(0, caret - cursor));
+      const matched = matchTrailingTrigger(runParts.join(""));
+      if (!matched) return null;
+      return { mode: matched.mode, query: matched.query, start: runStart + matched.offsetInText, end: caret };
+    }
+    runParts.push(segment.text);
+    cursor = segEnd;
+  }
+  return null;
+}
+
+function charAtOffset(segments: ChatDraft, offset: number): string | null {
+  if (offset < 0) return null;
+  let cursor = 0;
+  for (const segment of segments) {
+    if (segment.type === "token") {
+      if (offset === cursor) return null;
+      cursor += 1;
+      continue;
+    }
+    const end = cursor + segment.text.length;
+    if (offset < end) return segment.text.charAt(offset - cursor);
+    cursor = end;
+  }
+  return null;
+}
+
+function findOtherSkillOffset(segments: ChatDraft, keepKey: string): number | null {
+  let cursor = 0;
+  for (const segment of segments) {
+    if (segment.type === "token") {
+      if (segment.token.kind === "skill" && segment.key !== keepKey) return cursor;
+      cursor += 1;
+    } else {
+      cursor += segment.text.length;
+    }
+  }
+  return null;
+}
+
+function skillRemovalRange(segments: ChatDraft, oldStart: number): EditorSelection {
+  const total = segmentsLength(segments);
+  const atStart = oldStart === 0;
+  const atEnd = oldStart + 1 === total;
+  const spaceBefore = !atStart && charAtOffset(segments, oldStart - 1) === " ";
+  const spaceAfter = !atEnd && charAtOffset(segments, oldStart + 1) === " ";
+  if (atStart && spaceAfter) return { start: 0, end: 2 };
+  if (atEnd && spaceBefore) return { start: oldStart - 1, end: oldStart + 1 };
+  if (spaceBefore && spaceAfter) return { start: oldStart, end: oldStart + 2 };
+  return { start: oldStart, end: oldStart + 1 };
+}
+
+/**
+ * Replaces `[range.start, range.end]` with `[tokenSegment, " "]`. When inserting a `/skill`, cleanly
+ * removes any prior `/skill` token (preserving single-skill semantics) without mangling surrounding text.
+ */
+export function applyMentionToken(
+  segments: ChatDraft,
+  range: EditorSelection,
+  token: ComposerToken,
+): { readonly segments: ChatDraft; readonly selection: EditorSelection } {
+  const tokenSeg: InlineSegment<ComposerToken> = { type: "token", key: tokenKey(token.kind), token };
+  const step1 = replaceSegments(segments, range, [tokenSeg, { type: "text", text: " " }]);
+  if (token.kind !== "skill") return step1;
+
+  const oldStart = findOtherSkillOffset(step1.segments, tokenSeg.key);
+  if (oldStart === null) return step1;
+
+  const remove = skillRemovalRange(step1.segments, oldStart);
+  const cleaned = replaceSegments(step1.segments, remove, []);
+  const removedLen = remove.end - remove.start;
+  const caret = remove.start < step1.selection.start ? Math.max(remove.start, step1.selection.start - removedLen) : step1.selection.start;
+  return { segments: cleaned.segments, selection: { start: caret, end: caret } };
+}
+
+/** Computes the trigger insertion (`/` or `@`) at `selection`, adding a leading space when adjacent text/token needs separation. */
+export function buildTriggerInsertion(segments: ChatDraft, selection: EditorSelection, mode: "/" | "@"): string {
+  const pos = Math.max(0, Math.min(segmentsLength(segments), selection.start));
+  if (pos === 0) return mode;
+  if (tokenBeforeOffset(segments, pos) !== null) return ` ${mode}`;
+  const prevChar = charAtOffset(segments, pos - 1);
+  return prevChar !== null && !/\s/.test(prevChar) ? ` ${mode}` : mode;
+}
+
+/** Checks domain mention limits (max 8 distinct refs, max 32 total inline mentions) before inserting a token. */
+export function canInsertMention(segments: ChatDraft, token: ComposerToken): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+  let totalTokens = 0;
+  const distinctRefs = new Set<string>();
+  for (const segment of segments) {
+    if (segment.type !== "token") continue;
+    totalTokens += 1;
+    if (segment.token.kind === "ref") distinctRefs.add(`${segment.token.ref.kind}:${segment.token.ref.id}`);
+  }
+  if (token.kind === "skill") {
+    const hasSkill = segments.some((segment) => segment.type === "token" && segment.token.kind === "skill");
+    if (!hasSkill && totalTokens >= MAX_CHAT_MENTIONS) {
+      return { ok: false, reason: `A message can include up to ${String(MAX_CHAT_MENTIONS)} inline mentions.` };
+    }
+    return { ok: true };
+  }
+  if (totalTokens >= MAX_CHAT_MENTIONS) {
+    return { ok: false, reason: `A message can include up to ${String(MAX_CHAT_MENTIONS)} inline mentions.` };
+  }
+  const key = `${token.ref.kind}:${token.ref.id}`;
+  if (!distinctRefs.has(key) && distinctRefs.size >= MAX_CHAT_REFS) {
+    return { ok: false, reason: `A message can reference up to ${String(MAX_CHAT_REFS)} items.` };
+  }
+  return { ok: true };
+}
+
+function isUsableSkill(skill: SkillWire): boolean {
+  if (skill.enabled === false) return false;
+  if (skill.state === "disabled" || skill.state === "quarantined" || skill.state === "unreviewed") return false;
+  if (skill.status === "disabled" || skill.status === "pending_review") return false;
+  if (skill.trust === "unreviewed" || skill.trust === "blocked") return false;
+  return true;
+}
+
+export interface LiveSkillsSnapshot {
+  readonly status: "idle" | "loading" | "ready" | "error";
+  readonly all: readonly SkillWire[];
+  readonly usable: readonly SkillWire[];
+}
+
+export interface LiveArtifactsSnapshot {
+  readonly status: "idle" | "loading" | "ready" | "error";
+  readonly items: readonly ArtifactSummaryWire[];
+  readonly complete: boolean;
+}
+
+let skillsSnap: LiveSkillsSnapshot = { status: "idle", all: [], usable: [] };
+let skillsInflight: Promise<void> | null = null;
+const skillsListeners = new Set<() => void>();
+
+function notifySkills() {
+  for (const listener of skillsListeners) listener();
+}
+
+export function refreshLiveSkills(): void {
+  if (skillsInflight || typeof fetch !== "function") return;
+  skillsSnap = { ...skillsSnap, status: "loading" };
+  notifySkills();
+  skillsInflight = fetch("/api/v1/skills", {
+    headers: { "x-liberty-device": browserDevice(), accept: "application/json" },
+    cache: "no-store",
+  })
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error("skills"))))
+    .then((data: unknown) => {
+      const raw = data && typeof data === "object" && Array.isArray((data as { skills?: unknown }).skills) ? (data as { skills: SkillWire[] }).skills : [];
+      skillsSnap = { status: "ready", all: raw, usable: raw.filter(isUsableSkill) };
+    })
+    .catch(() => {
+      skillsSnap = { ...skillsSnap, status: "error" };
+    })
+    .finally(() => {
+      skillsInflight = null;
+      notifySkills();
+    });
+}
+
+const subscribeSkills = (listener: () => void) => {
+  skillsListeners.add(listener);
+  return () => {
+    skillsListeners.delete(listener);
+  };
+};
+const getSkillsSnapshot = () => skillsSnap;
+
+/** Shared reactive skills list, fetched once when demanded by `/` menu or persisted skill links. */
+export function useLiveSkills(active: boolean): LiveSkillsSnapshot {
+  const snap = useSyncExternalStore(subscribeSkills, getSkillsSnapshot, getSkillsSnapshot);
+  useEffect(() => {
+    if (active && snap.status === "idle") refreshLiveSkills();
+  }, [active, snap.status]);
+  return snap;
+}
+
+let artifactsSnap: LiveArtifactsSnapshot = { status: "idle", items: [], complete: false };
+let artifactsInflight: Promise<void> | null = null;
+const artifactsListeners = new Set<() => void>();
+
+function notifyArtifacts() {
+  for (const listener of artifactsListeners) listener();
+}
+
+export function refreshLiveArtifacts(): void {
+  if (artifactsInflight || typeof fetch !== "function") return;
+  artifactsSnap = { ...artifactsSnap, status: "loading" };
+  notifyArtifacts();
+  artifactsInflight = listArtifacts({ state: "live" })
+    .then((out) => {
+      if (out.ok) {
+        artifactsSnap = { status: "ready", items: out.value.items, complete: out.value.next === null };
+      } else {
+        artifactsSnap = { ...artifactsSnap, status: "error" };
+      }
+    })
+    .catch(() => {
+      artifactsSnap = { ...artifactsSnap, status: "error" };
+    })
+    .finally(() => {
+      artifactsInflight = null;
+      notifyArtifacts();
+    });
+}
+
+const subscribeArtifacts = (listener: () => void) => {
+  artifactsListeners.add(listener);
+  return () => {
+    artifactsListeners.delete(listener);
+  };
+};
+const getArtifactsSnapshot = () => artifactsSnap;
+
+/** Shared reactive live artifacts list, fetched once when demanded by `@` menu or persisted artifact links. */
+export function useLiveArtifacts(active: boolean): LiveArtifactsSnapshot {
+  const snap = useSyncExternalStore(subscribeArtifacts, getArtifactsSnapshot, getArtifactsSnapshot);
+  useEffect(() => {
+    if (active && snap.status === "idle") refreshLiveArtifacts();
+  }, [active, snap.status]);
+  return snap;
+}
+
+const subscribeNoop = () => () => undefined;
+const EMPTY_SPACES: readonly Item<"space">[] = [];
+const EMPTY_THREADS: readonly ThreadSummary[] = [];
+
+function useOptionalLiberty(): LibertyStore | null {
+  try {
+    return useLiberty();
+  } catch {
+    return null;
   }
 }
 
-/** Detects an active trailing `/query` or `@query` trigger at the end of the draft. */
-export function detectTrigger(draft: string): { readonly mode: "/" | "@"; readonly query: string; readonly start: number } | null {
-  const match = /(?:^|\s)([/@])([^\s/@]*)$/.exec(draft);
-  if (!match) return null;
-  const symbol = match[1] as "/" | "@";
-  const query = match[2] ?? "";
-  const start = match.index + match[0].indexOf(symbol);
-  return { mode: symbol, query, start };
+function useOptionalSpaces(): readonly Item<"space">[] {
+  const store = useOptionalLiberty();
+  return useSyncExternalStore(
+    store ? store.subscribe : subscribeNoop,
+    () => (store ? store.list("space") : EMPTY_SPACES),
+    () => (store ? store.list("space") : EMPTY_SPACES),
+  );
 }
 
-/** Fetches enabled, trusted skills once while the slash menu is opened. */
-function useMenuSkills(active: boolean): readonly SkillWire[] {
-  const [skills, setSkills] = useState<readonly SkillWire[]>([]);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (!active || loaded) return;
-    let live = true;
-    fetch("/api/v1/skills", {
-      headers: { "x-liberty-device": browserDevice(), accept: "application/json" },
-      cache: "no-store",
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: unknown) => {
-        if (!live) return;
-        const raw = data && typeof data === "object" && Array.isArray((data as { skills?: unknown }).skills)
-          ? ((data as { skills: SkillWire[] }).skills)
-          : [];
-        const usable = raw.filter((s) => {
-          if (s.enabled === false) return false;
-          if (s.state === "disabled" || s.state === "quarantined" || s.state === "unreviewed") return false;
-          if (s.status === "disabled" || s.status === "pending_review") return false;
-          if (s.trust === "unreviewed" || s.trust === "blocked") return false;
-          return true;
-        });
-        setSkills(usable);
-        setLoaded(true);
-      })
-      .catch(() => {
-        if (live) setLoaded(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [active, loaded]);
-
-  return skills;
+function useOptionalThreads(): readonly ThreadSummary[] {
+  const store = useOptionalLiberty();
+  return useSyncExternalStore(
+    store ? store.subscribe : subscribeNoop,
+    () => (store ? store.threads() : EMPTY_THREADS),
+    () => (store ? store.threads() : EMPTY_THREADS),
+  );
 }
 
-/** Fetches live artifacts once while the @ mention menu is opened. */
-function useMenuArtifacts(active: boolean): readonly ArtifactSummaryWire[] {
-  const [items, setItems] = useState<readonly ArtifactSummaryWire[]>([]);
-  const [loaded, setLoaded] = useState(false);
+function ConnectorMenuIcon({ id }: { readonly id: string }) {
+  const Glyph = sourceLook(id).icon;
+  return <Glyph />;
+}
 
-  useEffect(() => {
-    if (!active || loaded) return;
-    let live = true;
-    void listArtifacts({ state: "live" }).then((out) => {
-      if (!live) return;
-      if (out.ok) setItems(out.value.items.slice(0, 12));
-      setLoaded(true);
+function buildSlashOptions(skills: readonly SkillWire[], query: string): readonly MenuOption[] {
+  const skillOpts: MenuOption[] = skills.map((s) => ({
+    id: `skill:${s.id}`,
+    kind: "skill",
+    name: `/${s.title}`,
+    description: s.summary ?? s.description ?? "Saved Liber skill",
+    icon: <WandIcon />,
+    skill: { id: s.id, title: s.title },
+  }));
+  const cmdOpts: MenuOption[] = SLASH_COMMANDS.map((c) => ({
+    id: `cmd:${c.label}`,
+    kind: "command",
+    name: c.label,
+    description: c.description,
+    icon: c.icon,
+    commandText: c.cmd,
+  }));
+  const all = [...skillOpts, ...cmdOpts];
+  return query ? all.filter((o) => o.name.toLowerCase().includes(query) || o.description.toLowerCase().includes(query)) : all;
+}
+
+function buildMentionOptions(
+  spaces: readonly Item<"space">[],
+  artifacts: readonly ArtifactSummaryWire[],
+  threads: readonly ThreadSummary[],
+  connectors: readonly { readonly id: string; readonly mode: "live" | "starter" }[],
+  query: string,
+): readonly MenuOption[] {
+  const spaceOpts: MenuOption[] = spaces.map((s) => ({
+    id: `space:${s.id}`,
+    kind: "ref",
+    name: s.fields.name,
+    description: "Space",
+    icon: <SpaceMark name={s.fields.name} icon={spaceIcon(s)} hue={spaceHue(s)} size="xs" />,
+    ref: { kind: "space", id: s.id, label: s.fields.name },
+  }));
+  const artifactOpts: MenuOption[] = artifacts.slice(0, 12).map((a) => ({
+    id: `artifact:${a.id}`,
+    kind: "ref",
+    name: a.title,
+    description: artifactBadgeAppearance(a.kind).label,
+    icon: <ArtifactMiniBadge kind={a.kind} />,
+    ref: { kind: "artifact", id: a.id, label: a.title },
+  }));
+  const connectorOpts: MenuOption[] = connectors
+    .filter((c) => c.mode === "live")
+    .map((c) => {
+      const title = CONNECTOR_NAME[c.id] ?? c.id;
+      return {
+        id: `connector:${c.id}`,
+        kind: "ref",
+        name: title,
+        description: "Connected source",
+        icon: <ConnectorMenuIcon id={c.id} />,
+        ref: { kind: "connector", id: c.id, label: title },
+      };
     });
-    return () => {
-      live = false;
-    };
-  }, [active, loaded]);
+  const threadOpts: MenuOption[] = threads
+    .filter((t) => t.kind !== "main" && !t.archived)
+    .slice(0, 6)
+    .map((t) => {
+      const title = threadName(t);
+      return {
+        id: `thread:${t.key}`,
+        kind: "ref",
+        name: title,
+        description: "Chat",
+        icon: <ChatIcon />,
+        ref: { kind: "thread", id: t.key, label: title },
+      };
+    });
+  const all = [...spaceOpts, ...artifactOpts, ...connectorOpts, ...threadOpts];
+  return query ? all.filter((o) => o.name.toLowerCase().includes(query) || o.description.toLowerCase().includes(query)) : all.slice(0, 10);
+}
 
-  return items;
+export interface UseComposerMentionsOptions {
+  readonly draft: ChatDraft;
+  readonly selection: EditorSelection;
+  readonly editorRef: RefObject<InlineEditorHandle<ComposerToken> | null>;
+  readonly onDraftChange: (next: ChatDraft, selection: EditorSelection, focus?: boolean) => void;
+  readonly disabled?: boolean;
 }
 
 export interface ComposerMentionsState {
   readonly menuOpen: boolean;
   readonly mode: "/" | "@" | null;
+  readonly listboxId: string | undefined;
   readonly activeOptionId: string | undefined;
-  readonly refs: readonly MentionRef[];
-  readonly skill: SelectedSkill | null;
-  openMenu(mode: "/" | "@"): void;
+  readonly artifactKinds: ReadonlyMap<string, string>;
+  insertTrigger(mode: "/" | "@"): void;
   closeMenu(): void;
-  removeRef(kind: MentionRefKind, id: string): void;
-  clearSkill(): void;
-  takeSelection(): { readonly refs: readonly MentionRef[]; readonly skill: SelectedSkill | null };
-  onTextareaKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void;
+  onEditorKeyDown(event: KeyboardEvent<HTMLDivElement>): void;
   readonly menuElement: ReactNode;
-  readonly tokenElements: ReactNode;
+}
+
+interface DismissedTrigger {
+  readonly draft: ChatDraft;
+  readonly start: number;
+  readonly end: number;
 }
 
 /**
- * Coordinates the Ref 3 floating `/` Skills & Commands and `@` Mentions popup above the composer,
- * inline pastel token chips, and full keyboard navigation (Up/Down/Enter/Tab/Escape + aria-activedescendant).
+ * Coordinates selection-aware `/` Skills & Commands and `@` Mentions inside the rich `InlineEditor`,
+ * rendering DS `SuggestionList` and inserting/replacing inline tokens right at the caret.
  */
-export function useComposerMentions(draft: string, setDraft: (next: string) => void): ComposerMentionsState {
+export function useComposerMentions({
+  draft,
+  selection,
+  editorRef,
+  onDraftChange,
+  disabled = false,
+}: UseComposerMentionsOptions): ComposerMentionsState {
   const listboxId = useId();
-  const [manualMode, setManualMode] = useState<"/" | "@" | null>(null);
-  const [dismissedAt, setDismissedAt] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<DismissedTrigger | null>(null);
   const [cursor, setCursor] = useState(0);
-  const [refs, setRefs] = useState<readonly MentionRef[]>([]);
-  const [skill, setSkill] = useState<SelectedSkill | null>(null);
 
-  const detected = useMemo(() => detectTrigger(draft), [draft]);
-  const triggerSuppressed = detected !== null && dismissedAt === draft;
-  const mode: "/" | "@" | null = manualMode ?? (triggerSuppressed ? null : detected?.mode ?? null);
-  const query = (manualMode ? "" : detected?.query ?? "").trim().toLowerCase();
+  const detected = useMemo(() => (disabled ? null : detectTriggerAtCaret(draft, selection)), [disabled, draft, selection]);
+  const triggerSuppressed =
+    detected !== null && dismissed !== null && dismissed.draft === draft && dismissed.start === detected.start && dismissed.end === detected.end;
+  const mode: "/" | "@" | null = triggerSuppressed ? null : (detected?.mode ?? null);
+  const query = (detected?.query ?? "").trim().toLowerCase();
 
-  const spaces = useItems("space");
-  const threads = useThreads();
+  const spaces = useOptionalSpaces();
+  const threads = useOptionalThreads();
   const system = useSystemStatus();
-  const skills = useMenuSkills(mode === "/");
-  const artifacts = useMenuArtifacts(mode === "@");
+  const skillsSnap = useLiveSkills(mode === "/");
+  const artifactsSnap = useLiveArtifacts(mode === "@");
+
+  const artifactKinds = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of artifactsSnap.items) map.set(item.id, item.kind);
+    return map;
+  }, [artifactsSnap.items]);
 
   const options = useMemo<readonly MenuOption[]>(() => {
-    if (mode === "/") {
-      const skillOpts: MenuOption[] = skills.map((s) => ({
-        id: `skill:${s.id}`,
-        kind: "skill",
-        name: `/${s.title}`,
-        description: s.summary ?? s.description ?? "Saved Liber skill",
-        icon: <WandIcon />,
-        skill: { id: s.id, title: s.title },
-      }));
-      const cmdOpts: MenuOption[] = SLASH_COMMANDS.map((c) => ({
-        id: `cmd:${c.label}`,
-        kind: "command",
-        name: c.label,
-        description: c.description,
-        icon: c.icon,
-        commandText: c.cmd,
-      }));
-      const all = [...skillOpts, ...cmdOpts];
-      return query ? all.filter((o) => o.name.toLowerCase().includes(query) || o.description.toLowerCase().includes(query)) : all;
-    }
-    if (mode === "@") {
-      const spaceOpts: MenuOption[] = spaces.map((s) => ({
-        id: `space:${s.id}`,
-        kind: "ref",
-        name: s.fields.name,
-        description: "Space",
-        icon: <SpaceMark name={s.fields.name} icon={spaceIcon(s)} hue={spaceHue(s)} size="xs" />,
-        ref: { kind: "space", id: s.id, label: s.fields.name },
-      }));
-      const artifactOpts: MenuOption[] = artifacts.map((a) => {
-        const look = artifactAppearance(a.kind);
-        return {
-          id: `artifact:${a.id}`,
-          kind: "ref",
-          name: a.title,
-          description: look.label,
-          icon: look.icon,
-          ref: { kind: "artifact", id: a.id, label: a.title },
-        };
-      });
-      const threadOpts: MenuOption[] = threads
-        .filter((t) => t.kind !== "main" && !t.archived)
-        .slice(0, 6)
-        .map((t) => {
-          const title = threadName(t);
-          return {
-            id: `thread:${t.key}`,
-            kind: "ref",
-            name: title,
-            description: "Chat",
-            icon: <DocIcon />,
-            ref: { kind: "thread", id: t.key, label: title },
-          };
-        });
-      // Only show actually connected live connectors — never leak disconnected ones.
-      const connectorOpts: MenuOption[] = (system?.connectors ?? [])
-        .filter((c) => c.mode === "live")
-        .map((c) => {
-          const title = CONNECTOR_NAME[c.id] ?? c.id;
-          return {
-            id: `connector:${c.id}`,
-            kind: "ref",
-            name: title,
-            description: "Connected source",
-            icon: <PlugIcon />,
-            ref: { kind: "connector", id: c.id, label: title },
-          };
-        });
-      const all = [...spaceOpts, ...artifactOpts, ...connectorOpts, ...threadOpts];
-      return query ? all.filter((o) => o.name.toLowerCase().includes(query) || o.description.toLowerCase().includes(query)) : all.slice(0, 10);
-    }
+    if (mode === "/") return buildSlashOptions(skillsSnap.usable, query);
+    if (mode === "@") return buildMentionOptions(spaces, artifactsSnap.items, threads, system?.connectors ?? [], query);
     return [];
-  }, [mode, query, skills, spaces, artifacts, threads, system]);
+  }, [mode, query, skillsSnap.usable, spaces, artifactsSnap.items, threads, system]);
 
   const safeIndex = options.length > 0 ? Math.min(cursor, options.length - 1) : 0;
   const menuOpen = mode !== null;
 
-  const stripTrigger = (source: string): string => {
-    if (!detected) return source;
-    return `${source.slice(0, detected.start)}${source.slice(detected.start + 1 + detected.query.length)}`.replace(/\s{2,}/g, " ");
+  const replaceRange = (range: EditorSelection, replacement: readonly InlineSegment<ComposerToken>[], suppressAfter = false) => {
+    const editor = editorRef.current;
+    if (editor) {
+      editor.replace(range, replacement);
+      editor.focus();
+    } else {
+      const next = replaceSegments(draft, range, replacement);
+      onDraftChange(next.segments, next.selection, true);
+    }
+    if (!suppressAfter) setDismissed(null);
   };
 
-  const pick = (option: MenuOption) => {
+  const pickOption = (option: MenuOption) => {
+    const range: EditorSelection = detected ? { start: detected.start, end: detected.end } : selection;
     if (option.kind === "command" && option.commandText) {
-      const base = detected ? draft.slice(0, detected.start) : draft;
-      setDraft(`${base}${option.commandText}`);
-    } else if (option.kind === "skill" && option.skill) {
-      setSkill(option.skill);
-      setDraft(stripTrigger(draft).trimStart());
-    } else if (option.kind === "ref" && option.ref) {
-      const chosen = option.ref;
-      setRefs((prev) => (prev.some((r) => r.kind === chosen.kind && r.id === chosen.id) || prev.length >= 8 ? prev : [...prev, chosen]));
-      setDraft(stripTrigger(draft));
+      const next = replaceSegments(draft, range, [{ type: "text", text: option.commandText }]);
+      const suppress = !option.commandText.endsWith(" ");
+      setDismissed(suppress ? { draft: next.segments, start: range.start, end: next.selection.end } : null);
+      replaceRange(range, [{ type: "text", text: option.commandText }], suppress);
+      setCursor(0);
+      return;
     }
-    setManualMode(null);
-    setDismissedAt(null);
+
+    const token: ComposerToken | null =
+      option.kind === "skill" && option.skill
+        ? { kind: "skill", id: option.skill.id, label: option.skill.title }
+        : option.kind === "ref" && option.ref
+          ? { kind: "ref", ref: { kind: option.ref.kind, id: option.ref.id, label: option.ref.label } }
+          : null;
+    if (!token) return;
+
+    const verdict = canInsertMention(draft, token);
+    if (!verdict.ok) {
+      toast(verdict.reason);
+      return;
+    }
+
+    const hasPriorSkill = token.kind === "skill" && draft.some((segment) => segment.type === "token" && segment.token.kind === "skill");
+    if (hasPriorSkill || !editorRef.current) {
+      const applied = applyMentionToken(draft, range, token);
+      onDraftChange(applied.segments, applied.selection, true);
+    } else {
+      const tokenSeg: InlineSegment<ComposerToken> = { type: "token", key: tokenKey(token.kind), token };
+      editorRef.current.replace(range, [tokenSeg, { type: "text", text: " " }]);
+      editorRef.current.focus();
+    }
+    setDismissed(null);
     setCursor(0);
   };
 
   const closeMenu = () => {
-    setManualMode(null);
-    if (detected) setDismissedAt(draft);
+    if (detected) setDismissed({ draft, start: detected.start, end: detected.end });
   };
 
-  const openMenu = (nextMode: "/" | "@") => {
-    setDismissedAt(null);
+  const insertTrigger = (nextMode: "/" | "@") => {
+    if (disabled) return;
+    const editor = editorRef.current;
+    const currentSel = editor?.getSelection() ?? selection;
+    const text = buildTriggerInsertion(draft, currentSel, nextMode);
+    setDismissed(null);
     setCursor(0);
-    setManualMode((prev) => (prev === nextMode ? null : nextMode));
+    if (editor) {
+      editor.replace(currentSel, [{ type: "text", text }]);
+      editor.focus();
+    } else {
+      const next = replaceSegments(draft, currentSel, [{ type: "text", text }]);
+      onDraftChange(next.segments, next.selection, true);
+    }
   };
 
-  const onTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!menuOpen || options.length === 0) {
-      if (menuOpen && event.key === "Escape") {
-        event.preventDefault();
-        closeMenu();
-      }
+  const onEditorKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!menuOpen) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu();
       return;
     }
+    if (options.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setCursor((prev) => (prev + 1) % options.length);
@@ -326,127 +618,46 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
       const chosen = options[safeIndex];
       if (chosen) {
         event.preventDefault();
-        pick(chosen);
+        pickOption(chosen);
       }
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      closeMenu();
     }
   };
 
   const activeOption = options[safeIndex];
-  const activeOptionId = menuOpen && activeOption ? `${listboxId}-${activeOption.id}` : undefined;
+  const activeOptionId = menuOpen && activeOption ? suggestionOptionId(listboxId, activeOption.id) : undefined;
+  const suggestionOptions: readonly SuggestionOption[] = options.map((option) => ({
+    id: option.id,
+    label: option.name,
+    description: option.description,
+    icon: option.icon,
+  }));
 
   const menuElement = menuOpen ? (
-    <Card variant="floating" padding="sm">
-      <div className="max-h-72 overflow-y-auto scrollbar-quiet">
-        <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
-          <p className="text-caption text-ink-3">{mode === "/" ? "Skills & commands" : "Mention context"}</p>
-          <IconButton label="Close menu" icon={<XIcon size={13} />} shape="square" className="size-6" onClick={closeMenu} />
-        </div>
-        {options.length === 0 ? (
-          <p className="px-2.5 py-2 text-caption text-ink-3">
-            {mode === "/" ? "No matching commands or skills." : "No matching spaces, docs, chats or connected sources."}
-          </p>
-        ) : (
-          <div role="listbox" id={listboxId} aria-label={mode === "/" ? "Skills and commands" : "Mention context"} className="flex flex-col gap-0.5">
-            {options.map((option, index) => {
-              const highlighted = index === safeIndex;
-              return (
-                <div
-                  key={option.id}
-                  id={`${listboxId}-${option.id}`}
-                  role="option"
-                  aria-selected={highlighted}
-                  tabIndex={-1}
-                  onMouseEnter={() => {
-                    setCursor(index);
-                  }}
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                    pick(option);
-                  }}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-2.5 rounded-row px-2.5 py-2 text-label select-none",
-                    highlighted ? "bg-sunken-active" : "hover-fine:bg-sunken",
-                  )}
-                >
-                  <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center text-ink-3">
-                    {option.icon}
-                  </span>
-                  <span className="max-w-3/5 shrink-0 truncate text-ink">{option.name}</span>
-                  <span className="min-w-0 flex-1 truncate text-caption text-ink-3">{option.description}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </Card>
-  ) : null;
-
-  const hasTokens = skill !== null || refs.length > 0;
-  const tokenElements = hasTokens ? (
-    <>
-      {skill ? (
-        <span className="inline-flex items-center gap-0.5">
-          <ToneTag tone="blue" size="sm">
-            /{skill.title}
-          </ToneTag>
-          <IconButton
-            label={`Remove skill ${skill.title}`}
-            icon={<XIcon size={11} />}
-            shape="square"
-            className="size-5"
-            onClick={() => {
-              setSkill(null);
-            }}
-          />
-        </span>
-      ) : null}
-      {refs.map((ref) => (
-        <span key={`${ref.kind}:${ref.id}`} className="inline-flex items-center gap-0.5">
-          <ToneTag tone="blue" size="sm">
-            @{ref.label}
-          </ToneTag>
-          <IconButton
-            label={`Remove mention ${ref.label}`}
-            icon={<XIcon size={11} />}
-            shape="square"
-            className="size-5"
-            onClick={() => {
-              setRefs((prev) => prev.filter((item) => !(item.kind === ref.kind && item.id === ref.id)));
-            }}
-          />
-        </span>
-      ))}
-    </>
+    <SuggestionList
+      id={listboxId}
+      label={mode === "/" ? "Skills and commands" : "Mention context"}
+      heading={mode === "/" ? "Skills & commands" : "Mention"}
+      options={suggestionOptions}
+      {...(activeOptionId ? { activeId: activeOptionId } : {})}
+      emptyText={mode === "/" ? "No matching commands or skills." : "No matching spaces, docs, chats or connected sources."}
+      onPick={(id) => {
+        const found = options.find((option) => option.id === id);
+        if (found) pickOption(found);
+      }}
+      onHover={setCursor}
+      onClose={closeMenu}
+    />
   ) : null;
 
   return {
     menuOpen,
     mode,
+    listboxId: menuOpen && options.length > 0 ? listboxId : undefined,
     activeOptionId,
-    refs,
-    skill,
-    openMenu,
+    artifactKinds,
+    insertTrigger,
     closeMenu,
-    removeRef(kind, id) {
-      setRefs((prev) => prev.filter((item) => !(item.kind === kind && item.id === id)));
-    },
-    clearSkill() {
-      setSkill(null);
-    },
-    takeSelection() {
-      const taken = { refs, skill };
-      setRefs([]);
-      setSkill(null);
-      setManualMode(null);
-      setDismissedAt(null);
-      return taken;
-    },
-    onTextareaKeyDown,
+    onEditorKeyDown,
     menuElement,
-    tokenElements,
   };
 }

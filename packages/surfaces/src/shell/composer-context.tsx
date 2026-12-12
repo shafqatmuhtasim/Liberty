@@ -1,13 +1,18 @@
-import { useItem } from "@liberty/client";
-import type { ViewContext } from "@liberty/client";
+import { useItem, useLiberty } from "@liberty/client";
+import type { LibertyStore, ViewContext } from "@liberty/client";
 import { Button, ChipButton, DocIcon, ImageIcon, XIcon } from "@liberty/ds";
-import type { SpaceId } from "@liberty/domain";
-import { useRef, useState } from "react";
+import type { ChatMentionData, SpaceId } from "@liberty/domain";
+import { Fragment, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { ACCEPT, IMAGE_NOTE, LIMITS, applyContext, composeMessage, contextChips, crumbWords, honestLine, readAttachment, remainingChars, sizeWords, splitAttached } from "./attachments";
 import type { Attachment, ContextPart, PickedFile } from "./attachments";
+import { draftFromInline } from "./chat-draft";
+import type { ComposerToken } from "./chat-draft";
+import { useLiveArtifacts, useLiveSkills } from "./composer-mentions";
+import type { LiveArtifactsSnapshot, LiveSkillsSnapshot } from "./composer-mentions";
 import { ROOM_NAME, useShell } from "./context";
 import type { ActiveRoom } from "./context";
+import { InlineEntityToken } from "./entity-navigation";
 
 const NONE: ReadonlySet<ContextPart> = new Set();
 
@@ -273,20 +278,137 @@ export function useFilePicker(compose: Compose): { readonly open: () => void; re
   };
 }
 
-/** A sent message's words with what was attached under them as one quiet line each, in place of the attached text itself. */
-export function UserWords({ text }: { text: string }) {
+const subscribeNoop = () => () => undefined;
+
+function useOptionalLiberty(): LibertyStore | null {
+  try {
+    return useLiberty();
+  } catch {
+    return null;
+  }
+}
+
+function normalizeThreadKey(id: string): string {
+  if (id === "companion" || id.startsWith("space:") || id.startsWith("thread:")) return id;
+  return `thread:${id}`;
+}
+
+function isSkillDisabled(skill: LiveSkillsSnapshot["all"][number]): boolean {
+  if (skill.enabled === false) return true;
+  if (skill.state === "disabled" || skill.state === "quarantined" || skill.state === "unreviewed") return true;
+  if (skill.status === "disabled" || skill.status === "pending_review") return true;
+  return skill.trust === "unreviewed" || skill.trust === "blocked";
+}
+
+function resolveSpaceVariant(id: string, store: LibertyStore | null): "link" | "unavailable" {
+  if (!store) return "link";
+  const space = typeof store.get === "function" ? store.get(id as SpaceId) : undefined;
+  if (space) return space.lifecycle === "live" ? "link" : "unavailable";
+  const populated =
+    (typeof store.status === "function" && store.status().at > 0) ||
+    (typeof store.list === "function" && store.list("space").length > 0);
+  return populated ? "unavailable" : "link";
+}
+
+function resolveThreadVariant(id: string, store: LibertyStore | null): "link" | "unavailable" {
+  if (!store) return "link";
+  const thread = typeof store.thread === "function" ? store.thread(normalizeThreadKey(id)) : undefined;
+  if (thread) return thread.archived ? "unavailable" : "link";
+  const populated = typeof store.threads === "function" && store.threads().length > 0;
+  return populated ? "unavailable" : "link";
+}
+
+function resolveArtifactState(
+  id: string,
+  artifactsSnap: LiveArtifactsSnapshot,
+): { readonly variant: "link" | "unavailable"; readonly artifactKind?: string } {
+  const art = artifactsSnap.items.find((each) => each.id === id);
+  if (art) return { variant: art.lifecycle === "live" ? "link" : "unavailable", artifactKind: art.kind };
+  if (artifactsSnap.status === "ready" && artifactsSnap.complete) return { variant: "unavailable" };
+  return { variant: "link" };
+}
+
+function resolveTokenState(
+  token: ComposerToken,
+  store: LibertyStore | null,
+  skillsSnap: LiveSkillsSnapshot,
+  artifactsSnap: LiveArtifactsSnapshot,
+): { readonly variant: "link" | "unavailable"; readonly artifactKind?: string } {
+  if (token.kind === "skill") {
+    if (skillsSnap.status !== "ready") return { variant: "link" };
+    const found = skillsSnap.all.find((each) => each.id === token.id);
+    return !found || isSkillDisabled(found) ? { variant: "unavailable" } : { variant: "link" };
+  }
+  switch (token.ref.kind) {
+    case "space":
+      return { variant: resolveSpaceVariant(token.ref.id, store) };
+    case "thread":
+      return { variant: resolveThreadVariant(token.ref.id, store) };
+    case "artifact":
+      return resolveArtifactState(token.ref.id, artifactsSnap);
+    case "connector":
+      return { variant: "link" };
+  }
+}
+
+function AttachedLines({ attached }: { readonly attached: readonly string[] }) {
+  if (attached.length === 0) return null;
+  return (
+    <span className="mt-2 flex flex-col gap-0.5 text-caption text-ink-3">
+      {attached.map((line, index) => (
+        <span key={`${String(index)}-${line}`} className="truncate" translate="no">
+          {line}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A sent message's words with inline skill/entity mention links hydrated from `inline` metadata and
+ * any attached file summary lines rendered quietly underneath.
+ */
+export function UserWords({ text, inline }: { readonly text: string; readonly inline?: ChatMentionData }) {
+  const store = useOptionalLiberty();
+  useSyncExternalStore(
+    store ? store.subscribe : subscribeNoop,
+    () => (store && typeof store.status === "function" ? store.status().at : 0),
+    () => 0,
+  );
+  const mentions = inline?.mentions ?? [];
+  const hasSkill = mentions.some((m) => m.target.kind === "skill");
+  const hasArtifact = mentions.some((m) => m.target.kind === "ref" && m.target.ref.kind === "artifact");
+  const skillsSnap = useLiveSkills(hasSkill);
+  const artifactsSnap = useLiveArtifacts(hasArtifact);
   const { words, attached } = splitAttached(text);
-  if (attached.length === 0) return text;
+
+  if (mentions.length === 0) {
+    if (attached.length === 0) return text;
+    return (
+      <>
+        {words}
+        <AttachedLines attached={attached} />
+      </>
+    );
+  }
+
+  const segments = draftFromInline(words, inline);
   return (
     <>
-      {words}
-      <span className="mt-2 flex flex-col gap-0.5 text-caption text-ink-3">
-        {attached.map((line, index) => (
-          <span key={`${String(index)}-${line}`} className="truncate" translate="no">
-            {line}
-          </span>
-        ))}
-      </span>
+      {segments.map((segment, index) => {
+        if (segment.type === "text") return <Fragment key={`t-${String(index)}`}>{segment.text}</Fragment>;
+        const resolved = resolveTokenState(segment.token, store, skillsSnap, artifactsSnap);
+        return (
+          <InlineEntityToken
+            key={segment.key}
+            token={segment.token}
+            variant={resolved.variant}
+            {...(resolved.artifactKind ? { artifactKind: resolved.artifactKind } : {})}
+            className="mx-px"
+          />
+        );
+      })}
+      <AttachedLines attached={attached} />
     </>
   );
 }

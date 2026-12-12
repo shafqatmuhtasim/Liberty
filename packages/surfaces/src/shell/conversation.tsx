@@ -1,14 +1,20 @@
 import { useChat, useItem, useLiberty, useThreads } from "@liberty/client";
-import { Button, Card, ChipButton, Composer, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, toast } from "@liberty/ds";
-import type { LedgerId, Outcome, SpaceId, StreamRef } from "@liberty/domain";
+import { Button, Card, ChipButton, Composer, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, segmentsLength, toast } from "@liberty/ds";
+import type { EditorSelection, InlineEditorHandle } from "@liberty/ds";
+import { displayChatText } from "@liberty/domain";
+import type { LedgerId, LedgerMessage, Outcome, SerializedChatDocument, SpaceId, StreamRef } from "@liberty/domain";
 import { Fragment, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { EMPTY_DRAFT, draftToWire } from "./chat-draft";
+import type { ChatDraft, ComposerToken } from "./chat-draft";
 import { useShell } from "./context";
 import type { Asked } from "./context";
 import { newestReadable, unreadAnchor, withSeparators } from "./conversation-model";
 import { ComposerContext, useComposerContext } from "./composer-context";
+import type { Compose } from "./composer-context";
 import { ModeChip, PlusMenu } from "./composer-plus";
 import { useComposerMentions } from "./composer-mentions";
-import type { MentionRef, SelectedSkill } from "./composer-mentions";
+import { InlineEntityToken } from "./entity-navigation";
 import { FormattedReply } from "./formatted-reply";
 import { MessageRow } from "./message-row";
 import { ModelPicker } from "./model-picker";
@@ -18,6 +24,7 @@ import { ProposalView, useProposalFeed } from "./proposals";
 import { SelectionBar } from "./selection-bar";
 import { TemporaryPane } from "./temporary-pane";
 import { isReasoning, thoughtStep, useTurns } from "./turns";
+import type { Composed } from "./turns";
 
 export const streamKey = (stream: StreamRef): string =>
   stream.stream === "companion" ? "companion" : stream.stream === "space" ? `space:${stream.spaceId}` : `thread:${stream.threadId}`;
@@ -62,29 +69,126 @@ function useHiddenHistory(key: string): readonly [string | null, (at: string | n
 const SCROLLED = new Map<string, number>();
 const NEAR_BOTTOM = 160;
 
+/**
+ * Whether each stream's history has arrived. It loads once, the first time the stream is opened, and counts as ready
+ * only after that load resolves or messages exist, so a long conversation never flashes as a new chat while it loads.
+ */
+function useHistoryReady(key: string, active: boolean, channel: { loadOlder(): Promise<unknown> }, messageCount: number): boolean {
+  const loaded = useRef(new Set<string>());
+  const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!active || loaded.current.has(key)) return;
+    loaded.current.add(key);
+    void channel
+      .loadOlder()
+      .then(() => {
+        setReady((now) => new Set(now).add(key));
+      })
+      .catch(() => undefined);
+  }, [active, key, channel]);
+  return messageCount > 0 || ready.has(key);
+}
+
+/** The composer's own draft: it lives with the conversation, so moving between New Chat and the docked chat keeps it. */
+function useDraftLifecycle(key: string, active: boolean, setPlan: (plan: boolean) => void) {
+  const { draftPrefill, consumeDraftPrefill } = useShell();
+  const [draft, setDraft] = useState<ChatDraft>(EMPTY_DRAFT);
+  const [focusPending, setFocusPending] = useState(false);
+  const editorRef = useRef<InlineEditorHandle<ComposerToken> | null>(null);
+
+  // A draft handed over from elsewhere is applied once, to the conversation it was made for, and left editable.
+  useEffect(() => {
+    if (!active || !draftPrefill || draftPrefill.streamKey !== key) return;
+    setDraft(draftPrefill.value);
+    if (draftPrefill.mode === "plan") setPlan(true);
+    consumeDraftPrefill(draftPrefill.id);
+    if (draftPrefill.focus) setFocusPending(true);
+  }, [active, key, draftPrefill, consumeDraftPrefill, setPlan]);
+
+  return {
+    draft,
+    setDraft,
+    editorRef,
+    focusPending,
+    requestFocus: () => {
+      setFocusPending(true);
+    },
+    clearFocus: () => {
+      setFocusPending(false);
+    },
+  };
+}
+
+export interface EmptyChatState {
+  readonly historyReady: boolean;
+  readonly visibleCount: number;
+  readonly hiddenCount: number;
+  readonly running: boolean;
+  readonly temporary: boolean;
+  readonly proposalCount: number;
+  readonly pendingCount: number;
+  readonly picking: boolean;
+  readonly failed: boolean;
+  readonly tainted: boolean;
+  readonly lineage: boolean;
+}
+
+/**
+ * Whether this is a chat with nothing in it yet: history has loaded and is empty, and nothing else wants the body
+ * (a running turn, a proposal, a failed send, a hide notice, a branch's lineage).
+ */
+export function isEmptyChat(state: EmptyChatState): boolean {
+  return [
+    state.historyReady,
+    state.visibleCount === 0,
+    state.hiddenCount === 0,
+    !state.running,
+    !state.temporary,
+    state.proposalCount === 0,
+    state.pendingCount === 0,
+    !state.picking,
+    !state.failed,
+    !state.tainted,
+    !state.lineage,
+  ].every(Boolean);
+}
+
+/** The wire form of one composed message: what you typed with its inline mentions, the chosen context and attached files. */
+export function composedOf(wire: SerializedChatDocument, chosen: ReturnType<Compose["take"]>): Composed {
+  return {
+    text: chosen.text,
+    context: chosen.context ?? null,
+    attached: chosen.attached,
+    ...(wire.refs && wire.refs.length > 0 ? { refs: wire.refs } : {}),
+    ...(wire.skillId ? { skillId: wire.skillId } : {}),
+    ...(wire.inline ? { inline: wire.inline } : {}),
+  };
+}
+
 /** Everything one conversation view needs: its messages, turns, plan and selection state, and where it is scrolled. */
 export function useConversation(stream: StreamRef, active: boolean) {
   const shell = useShell();
   const store = useLiberty();
   const { asked, takeAsked, temporary, temporaryChat } = shell;
   const { channel, messages, activeTurn, taint } = useChat(stream);
-  const turns = useTurns(channel, shell.viewContext);
-  const proposals = useProposalFeed((proposal) => sameStream(proposal.stream, stream));
   const key = streamKey(stream);
+  const [plan, setPlan] = useState(false);
+  const lifecycle = useDraftLifecycle(key, active, setPlan);
+  const { draft, setDraft, requestFocus } = lifecycle;
+  const turns = useTurns(channel, shell.viewContext, {
+    onRestoreDraft: (restored, mode) => {
+      setDraft(restored);
+      setPlan(mode === "plan");
+      requestFocus();
+    },
+  });
+  const proposals = useProposalFeed((proposal) => sameStream(proposal.stream, stream));
   const thread = useThreads().find((t) => t.key === key);
   const [hiddenBefore, setHiddenBefore] = useHiddenHistory(key);
-  const [plan, setPlan] = useState(false);
   const [picking, setPicking] = useState<ReadonlySet<LedgerId> | null>(null);
-  const loaded = useRef(new Set<string>());
+  const historyReady = useHistoryReady(key, active, channel, messages.length);
   const [anchor, setAnchor] = useState<{ readonly key: string; readonly id: LedgerId | null }>({ key, id: null });
   const anchored = useRef(new Set<string>());
-
-  // Each stream's history loads once, the first time it is opened.
-  useEffect(() => {
-    if (!active || loaded.current.has(key)) return;
-    loaded.current.add(key);
-    void channel.loadOlder().catch(() => undefined);
-  }, [active, key, channel]);
 
   // The oldest unread message of a conversation is where coming back to it lands. It is fixed when the history first
   // arrives, so the divider stays put after the read mark moves.
@@ -112,21 +216,25 @@ export function useConversation(stream: StreamRef, active: boolean) {
     if (temporary && temporaryChat.chat) void temporaryChat.chat.send(text);
     else void turns.send(text, plan ? "plan" : undefined);
   };
-  /** What you typed in the composer, with structured @refs, explicit /skill, context chips and attached files. */
-  const sendComposed = (typed: string, extra?: { readonly refs?: readonly MentionRef[]; readonly skill?: SelectedSkill | null }) => {
-    const chosen = compose.take(typed);
-    const refs = extra?.refs?.map((ref) => ({ kind: ref.kind, id: ref.id, label: ref.label }));
-    const skillId = extra?.skill?.id;
-    if (temporary && temporaryChat.chat) void temporaryChat.chat.send(chosen.text);
-    else {
-      void turns.send(typed, plan ? "plan" : undefined, {
-        text: chosen.text,
-        context: chosen.context ?? null,
-        attached: chosen.attached,
-        ...(refs && refs.length > 0 ? { refs } : {}),
-        ...(skillId ? { skillId } : {}),
-      });
+  /**
+   * What you wrote in the composer, with its inline `/skill` and `@` mentions where you typed them, the context chips
+   * and attached files. A temporary chat gets plain words only.
+   */
+  const sendComposed = (source: ChatDraft) => {
+    const wire = draftToWire(source);
+    const shown = displayChatText(wire.text, wire.inline);
+    setDraft(EMPTY_DRAFT);
+    if (temporary && temporaryChat.chat) {
+      void temporaryChat.chat.send(compose.take(shown).text);
+      return;
     }
+    void turns.send(shown, plan ? "plan" : undefined, composedOf(wire, compose.take(wire.text)), source);
+  };
+
+  /** Puts words in the composer for you to finish: nothing is sent. */
+  const prefill = (value: ChatDraft) => {
+    setDraft(value);
+    requestFocus();
   };
 
   // Words handed over from elsewhere, such as the spotlight's "Ask Liber", go out once, when Liber is free.
@@ -140,6 +248,19 @@ export function useConversation(stream: StreamRef, active: boolean) {
 
   // Instants are ISO strings, so they sort as text.
   const visible = hiddenBefore === null ? messages : messages.filter((message) => message.at > hiddenBefore);
+  const empty = isEmptyChat({
+    historyReady,
+    visibleCount: visible.length,
+    hiddenCount: messages.length - visible.length,
+    running: activeTurn.running,
+    temporary,
+    proposalCount: proposals.length,
+    pendingCount: turns.pendingOutcomes.length,
+    picking: picking !== null,
+    failed: turns.failure !== null,
+    tainted: taint === "tainted",
+    lineage: Boolean(thread?.parentKey),
+  });
 
   return {
     stream,
@@ -163,6 +284,10 @@ export function useConversation(stream: StreamRef, active: boolean) {
     compose,
     send,
     sendComposed,
+    prefill,
+    historyReady,
+    isEmptyChat: empty,
+    ...lifecycle,
   };
 }
 
