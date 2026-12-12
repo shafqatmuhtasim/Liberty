@@ -74,7 +74,7 @@ export function WorkbenchHeader({ title, icon, mark, back, chip = false, menu, m
   return (
     <header className={cn("sticky top-0 z-10 shrink-0 bg-glass border-b border-line backdrop-blur-glass", className)}>
       <div className="mx-auto w-full max-w-workbench px-8 @max-room-narrow/horizon:px-4">
-        <div className="flex h-14 items-center gap-4">
+        <div className="flex h-12 items-center gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {back ? <IconButton label={back.label} icon={<ArrowLeftIcon />} onClick={back.onClick} className="-ms-2.5" /> : null}
             {chip ? <span className="flex h-8 min-w-0 items-center gap-2 rounded-full bg-wash ps-2 pe-3">{name}</span> : name}
@@ -96,6 +96,15 @@ export function WorkbenchHeader({ title, icon, mark, back, chip = false, menu, m
                 setSpotlight(true);
               }}
             />
+            {room !== "lockdown" ? (
+              <IconButton
+                label="Lockdown"
+                icon={<RoomIcon room="lockdown" />}
+                onClick={() => {
+                  go("lockdown");
+                }}
+              />
+            ) : null}
             {room !== "settings" ? (
               <IconButton
                 label="Settings"
@@ -140,7 +149,7 @@ export function HeaderAction({ label, icon, pressed, onClick }: { label: string;
  */
 export function WorkbenchBody({ flush = false, children, className }: { flush?: boolean; children: ReactNode; className?: string }) {
   if (flush) return <div className={cn("flex min-h-0 w-full flex-1", className)}>{children}</div>;
-  return <div className={cn("mx-auto w-full max-w-workbench px-8 pt-8 pb-24 @max-room-narrow/horizon:px-4 max-sheet:pb-56", className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full max-w-workbench px-8 pt-6 pb-20 @max-room-narrow/horizon:px-4 max-sheet:pb-24", className)}>{children}</div>;
 }
 
 export interface WorkbenchSectionProps {

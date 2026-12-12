@@ -86,21 +86,26 @@ function Screen() {
     >
       <div className="flex h-full">
         <Sidebar presence={presence} />
-        <main className="relative flex min-w-0 flex-1 overflow-hidden border-s border-line bg-canvas max-sheet:border-s-0">
-          {/* The room: every pixel the frame can spare, scrolling on its own. A workbench can fill it exactly instead. */}
-          <div key={`${room}:${spaceId ?? ""}`} className="scenery-in @container/horizon flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet">
+        <main className="inset-pane relative my-2 me-2 flex min-w-0 flex-1 overflow-hidden rounded-pane max-sheet:m-0 max-sheet:rounded-none">
+          {/* The room: full height inside the rounded inset sheet, scrolling independently. */}
+          <div key={`${room}:${spaceId ?? ""}`} className="@container/horizon flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet">
             <RoomScreen />
           </div>
-          {/* Liber's column: it glides open to the width you last dragged it to (never so wide the room is crowded out), and
-              follows the hand exactly while you drag. */}
+          {/* Liber's mini quick-chat drawer: composited transform slide along the right edge (zero layout width animation). */}
           <div
             data-resizing={resizing ? "" : undefined}
-            style={{ "--drawer-width": `min(${String(drawerWidth)}px, max(${String(MIN_DRAWER_WIDTH)}px, 100vw - 40rem))` } as CSSProperties}
-            className={cn("shrink-0 overflow-hidden layout-glide max-sheet:contents", drawer ? "w-[var(--drawer-width)]" : "w-0")}
+            aria-hidden={!drawer && !phone ? true : undefined}
+            style={{ "--drawer-width": `min(${String(drawerWidth)}px, max(${String(MIN_DRAWER_WIDTH)}px, 100vw - 26rem))` } as CSSProperties}
+            className={cn(
+              "absolute inset-y-0 end-0 z-20 w-[var(--drawer-width)] border-s border-line bg-drawer",
+              "transition-[transform,opacity] duration-drawer ease-drawer data-resizing:transition-none",
+              "max-sheet:contents",
+              drawer ? "translate-x-0 opacity-100" : "pointer-events-none translate-x-full opacity-0",
+            )}
           >
             <LiberCompanion onResizingChange={setResizing} />
           </div>
-          {phone && room !== "liber" && !keyboardOpen ? <PhoneDock presence={presence} locked={locked} /> : null}
+          {phone && room !== "liber" && !keyboardOpen ? <PhoneDock locked={locked} /> : null}
         </main>
       </div>
       <Spotlight />

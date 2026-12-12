@@ -115,6 +115,18 @@ export function TopBar({ room, title }: { room: RailRoom; title?: string }) {
           <Pill
             variant="glass"
             as="button"
+            leading={<RoomIcon room="lockdown" size={15} />}
+            onClick={() => {
+              go("lockdown");
+            }}
+          >
+            <span className="sr-only">Lockdown</span>
+          </Pill>
+        ) : null}
+        {phone ? (
+          <Pill
+            variant="glass"
+            as="button"
             leading={<RoomIcon room="settings" size={15} />}
             onClick={() => {
               go("settings");

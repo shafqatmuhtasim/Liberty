@@ -64,7 +64,7 @@ function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeo
  * open a place through the shell, so the choice here is the shell's own.
  */
 export function SettingsRoom() {
-  const { settingsTab, openSettings, setViewContext } = useShell();
+  const { settingsTab, openSettings, setViewContext, innerSidebarOpen } = useShell();
   // Loaded once for the room, so moving between places never flashes a loading state.
   const state = useLibertySettings();
   const section = SECTIONS.find((each) => each.id === settingsTab) ?? SECTIONS[0];
@@ -81,20 +81,22 @@ export function SettingsRoom() {
         actions={<SyncPill />}
       />
       <WorkbenchBody>
-        <div className="grid grid-cols-[12.25rem_minmax(0,44rem)] gap-x-12 @max-split/horizon:grid-cols-1 @max-split/horizon:gap-y-7">
-          <nav aria-label="Settings" className="sticky top-22 -ms-2.5 flex flex-col gap-0.5 self-start @max-split/horizon:hidden">
-            {SECTIONS.map((each) => (
-              <NavItem
-                key={each.id}
-                label={each.label}
-                icon={each.icon}
-                current={each.id === settingsTab}
-                onClick={() => {
-                  openSettings(each.id);
-                }}
-              />
-            ))}
-          </nav>
+        <div className={innerSidebarOpen ? "grid grid-cols-[12.25rem_minmax(0,44rem)] gap-x-12 @max-split/horizon:grid-cols-1 @max-split/horizon:gap-y-7" : "mx-auto max-w-176"}>
+          {innerSidebarOpen ? (
+            <nav aria-label="Settings" className="sticky top-20 -ms-2.5 flex flex-col gap-0.5 self-start @max-split/horizon:hidden">
+              {SECTIONS.map((each) => (
+                <NavItem
+                  key={each.id}
+                  label={each.label}
+                  icon={each.icon}
+                  current={each.id === settingsTab}
+                  onClick={() => {
+                    openSettings(each.id);
+                  }}
+                />
+              ))}
+            </nav>
+          ) : null}
           <div className="hidden overflow-x-auto pb-0.5 scrollbar-quiet @max-split/horizon:block">
             <Segmented
               label="Settings section"

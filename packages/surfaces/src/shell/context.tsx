@@ -45,7 +45,10 @@ export type SettingsTab = "brain" | "persona" | "memories" | "connectors" | "wor
 
 export const MIN_DRAWER_WIDTH = 340;
 export const MAX_DRAWER_WIDTH = 680;
-export const DEFAULT_DRAWER_WIDTH = 420;
+export const DEFAULT_DRAWER_WIDTH = 400;
+
+/** Rooms that own a contextual inner sidebar and therefore auto-fold the outer rail to 56px on entry. */
+const MULTI_PANE_ROOMS: ReadonlySet<ActiveRoom> = new Set(["liber", "settings"]);
 
 export interface Shell {
   readonly room: ActiveRoom;
@@ -62,10 +65,15 @@ export interface Shell {
   readonly trackId: ItemId<"skill_track"> | null;
   /** Opens Learn on this track, from anywhere, such as a card in Liber's chat. */
   openTrack(id: ItemId<"skill_track">): void;
-  /** Collapsible left navigation rail. */
+  /** Persisted preference for the outer navigation rail. */
   readonly sidebarCollapsed: boolean;
+  /** Effective outer rail state: auto-folds to 56px in multi-pane rooms (Liber, Settings) without mutating the preference. */
+  readonly effectiveSidebarCollapsed: boolean;
   setSidebarCollapsed(collapsed: boolean): void;
   toggleSidebar(): void;
+  /** Contextual inner sidebar visibility in multi-pane rooms (Liber, Settings), toggled by Ctrl+\. */
+  readonly innerSidebarOpen: boolean;
+  toggleInnerSidebar(): void;
   /** Where Liber's conversation goes: Main chat, a Space's own chat, or a thread. The drawer and the Liber room share it. */
   readonly stream: StreamRef;
   talkIn(stream: StreamRef): void;
@@ -242,6 +250,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [spaceId, setSpaceId] = useState<SpaceId | null>(null);
   const [trackId, setTrackId] = useState<ItemId<"skill_track"> | null>(null);
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(readSidebarCollapsed);
+  const [railOverrideExpanded, setRailOverrideExpanded] = useState(false);
+  const [innerSidebarOpen, setInnerSidebarOpen] = useState(true);
   const [stream, setStream] = useState<StreamRef>(deepLink.stream ?? COMPANION_STREAM);
   // Full-bleed canvas by default: Liber stays tucked away until summoned with Ctrl+L or click.
   const [drawer, setDrawer] = useState(false);
@@ -261,6 +271,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     // Leaving for the Liber room remembers where you were, so folding it away goes back there.
     if (next === "liber" && roomRef.current !== "liber") setReturnTo(roomRef.current);
     roomRef.current = next;
+    setRailOverrideExpanded(false);
     setExtraContext({});
     setRoom(next);
   }, []);
@@ -296,6 +307,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setSidebarCollapsed = useCallback((collapsed: boolean) => {
+    if (MULTI_PANE_ROOMS.has(roomRef.current)) {
+      setRailOverrideExpanded(!collapsed);
+      return;
+    }
     setSidebarCollapsedState(collapsed);
     try {
       window.localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0");
@@ -305,6 +320,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleSidebar = useCallback(() => {
+    if (MULTI_PANE_ROOMS.has(roomRef.current)) {
+      setRailOverrideExpanded((prev) => !prev);
+      return;
+    }
     setSidebarCollapsedState((prev) => {
       const next = !prev;
       try {
@@ -314,6 +333,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       }
       return next;
     });
+  }, []);
+
+  const toggleInnerSidebar = useCallback(() => {
+    setInnerSidebarOpen((prev) => !prev);
   }, []);
 
   const toggleDrawer = useCallback(() => {
@@ -356,16 +379,16 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         toggleDrawer();
       } else if (key === "\\" && !event.shiftKey) {
         event.preventDefault();
-        toggleSidebar();
+        if (MULTI_PANE_ROOMS.has(roomRef.current)) toggleInnerSidebar();
+        else toggleSidebar();
       } else if (key === "," && !event.shiftKey) {
         event.preventDefault();
-        setExtraContext({});
-        setRoom("settings");
+        enterRoom("settings");
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [toggleSidebar, toggleDrawer]);
+  }, [enterRoom, toggleInnerSidebar, toggleSidebar, toggleDrawer]);
 
   const changeScenes = (next: Scenes) => {
     setScenes(next);
@@ -378,20 +401,20 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     ...extraContext,
   };
 
+  const effectiveSidebarCollapsed = MULTI_PANE_ROOMS.has(room) ? !railOverrideExpanded : sidebarCollapsed;
+
   const shell: Shell = {
     room,
     go: goRoom,
     settingsTab,
     openSettings(tab) {
       if (tab) setSettingsTab(tab);
-      setExtraContext({});
-      setRoom("settings");
+      enterRoom("settings");
     },
     spaceId,
     openSpace(id) {
       setSpaceId(id);
-      setExtraContext({});
-      setRoom("space");
+      enterRoom("space");
     },
     closeSpace() {
       setSpaceId(null);
@@ -400,12 +423,14 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     trackId,
     openTrack(id) {
       setTrackId(id);
-      setExtraContext({});
-      setRoom("learn");
+      enterRoom("learn");
     },
     sidebarCollapsed,
+    effectiveSidebarCollapsed,
     setSidebarCollapsed,
     toggleSidebar,
+    innerSidebarOpen,
+    toggleInnerSidebar,
     stream,
     talkIn: setStream,
     openThread(key, jumpTo = null) {

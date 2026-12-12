@@ -74,10 +74,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Desktop's left column: conversations, the operator pages and Settings. */
+/** Desktop's left column: conversations, the operator pages and Settings. Toggled by Ctrl+\. */
 function NavColumn() {
+  const { innerSidebarOpen } = useShell();
+  if (!innerSidebarOpen) return null;
   return (
-    <aside aria-label="Liber navigation" className="flex w-64 shrink-0 flex-col gap-4 overflow-hidden px-2 pt-3 pb-3 border-e border-line max-sheet:hidden">
+    <aside aria-label="Liber navigation" className="flex w-(--container-subsidebar) shrink-0 flex-col gap-4 overflow-hidden px-2.5 pt-3 pb-3 border-e border-line max-sheet:hidden">
       <ThreadNav />
       <Section title="Liber">
         <PageLinks />
