@@ -225,6 +225,18 @@
   --color-danger: var(--color-red-600);
   --color-danger-hover: var(--color-red-700);
   --color-danger-soft: var(--color-red-100);
+  --color-danger-text: var(--color-red-600);
+  /* Score meter fills, file kind badges, citation pill and stat bar off fill. */
+  --color-score-high: var(--color-emerald-600);
+  --color-score-mid: var(--color-blue-600);
+  --color-score-low: oklch(0.61 0.145 68);
+  --color-score-empty: var(--color-zinc-200);
+  --color-file-doc: var(--color-blue-600);
+  --color-file-sheet: var(--color-emerald-600);
+  --color-file-violet: var(--color-tone-violet-fg);
+  --color-cite-bg: var(--color-sunken);
+  --color-cite-fg: var(--color-ink-2);
+  --color-bar-empty: var(--color-zinc-200);
   /* The count that asks for you (Inbox): a livelier red than the last-confirm danger, still 4.5:1 under white 12px type. */
   --color-alert: #dc3235;
 
@@ -394,6 +406,9 @@
   --shadow-led-on: 0 0 0 1px rgb(0 0 0 / 0.5), 0 0 8px 1px rgb(240 122 80 / 0.55), 0 0 18px 2px rgb(240 122 80 / 0.22);
   /* The accent dot of a mirror card and the lamp of a presence. */
   --shadow-dot-soft: 0 0 0 3px var(--color-accent-soft);
+  /* Entity reference inline underline: subtle at rest, sharp on fine-pointer hover. */
+  --shadow-entity-underline: 0 1px 0 rgb(0 0 0 / 0.2);
+  --shadow-entity-underline-hover: 0 1px 0 var(--color-ink);
   /* Soft glow behind white type over a picture. */
   --glow-title: 0 1px 18px rgb(0 0 0 / 0.25);
   --glow-subtitle: 0 1px 10px rgb(0 0 0 / 0.35);
@@ -409,6 +424,8 @@
   --radius-3xl: 1.75rem;
   --radius-full: 9999px;
   --radius-tag: 0.375rem;
+  --radius-micro: 0.25rem;
+  --radius-score: 0.21875rem;
   --radius-row: 0.5rem;
   --radius-control: 0.625rem;
   --radius-pane: 0.75rem;
@@ -469,6 +486,8 @@
   --transition-duration-enter: 480ms;
   --transition-duration-ring: 400ms;
   --transition-duration-swell: 220ms;
+  --transition-duration-bar-grow: 420ms;
+  --transition-duration-pane-in: 260ms;
   /* 4 · Quiet ambient presence. */
   --transition-duration-fade: 520ms;
   --transition-duration-breathe: 4200ms;
@@ -574,6 +593,17 @@
 
   /* The window under which the drawer becomes a bottom sheet: 640px and below. */
   --breakpoint-sheet: 40.0625rem;
+  /* Liber v4 split-pane workbench breakpoint (761px) and layout containers. */
+  --breakpoint-liber-split: 47.5625rem;
+  --container-liber-chat: 45rem;
+  --container-liber-starters: 44rem;
+  --container-liber-page: 65rem;
+  --container-liber-split-min: 26.25rem;
+  --container-widget-three: 32.5rem;
+  --container-widget-two: 25rem;
+  --container-skill-card: 16.875rem;
+  --container-permission: 35rem;
+  --size-permission-label: 4rem;
 
   /* The banner height follows its container: 30% of the width, between 326 and 430px. */
   --scenery-min: 20.375rem;
@@ -641,6 +671,22 @@
   --animate-caret: caret 1100ms steps(1) infinite;
   --animate-stream-chunk: stream-chunk 260ms var(--ease-out) both;
   --animate-stream-block: stream-block 240ms var(--ease-out) both;
+  --animate-bar-grow: bar-grow var(--transition-duration-bar-grow) var(--ease-out) backwards;
+  --animate-pane-in: pane-in var(--transition-duration-pane-in) var(--ease-out) both;
+
+  @keyframes bar-grow {
+    from {
+      opacity: 0;
+      scale: 1 0.2;
+    }
+  }
+
+  @keyframes pane-in {
+    from {
+      opacity: 0;
+      translate: 1rem 0;
+    }
+  }
 
   @keyframes stream-chunk {
     from {
@@ -912,6 +958,15 @@
   --text-counter-xl--line-height: 0.92;
   --text-counter-xl--letter-spacing: -0.045em;
   --text-counter-xl--font-weight: 200;
+  /* Miniature document tile preview text (FileTile). */
+  --text-preview-heading: 0.65625rem;
+  --text-preview-heading--line-height: 1.35;
+  --text-preview-heading--letter-spacing: 0em;
+  --text-preview-heading--font-weight: 500;
+  --text-preview-body: 0.5rem;
+  --text-preview-body--line-height: 1.55;
+  --text-preview-body--letter-spacing: 0em;
+  --text-preview-body--font-weight: 400;
 }
 
 /* Increased contrast: a card and a button get a stronger outline. */
@@ -1029,6 +1084,17 @@
   --color-danger: oklch(0.52 0.18 28.7);
   --color-danger-hover: oklch(0.57 0.18 28.7);
   --color-danger-soft: oklch(0.3 0.06 28.7);
+  --color-danger-text: var(--color-tone-red-fg);
+  --color-score-high: oklch(0.73 0.13 158.5);
+  --color-score-mid: var(--color-blue-400);
+  --color-score-low: oklch(0.76 0.14 75);
+  --color-score-empty: var(--color-obsidian-600);
+  --color-file-doc: var(--color-blue-500);
+  --color-file-sheet: var(--color-emerald-500);
+  --color-file-violet: oklch(0.62 0.14 290);
+  --color-cite-bg: var(--color-sunken);
+  --color-cite-fg: var(--color-ink-2);
+  --color-bar-empty: var(--color-obsidian-600);
 
   --color-glass: rgb(20 20 21 / 0.7);
   --color-glass-strong: rgb(23 23 25 / 0.86);
@@ -1128,5 +1194,7 @@
   --shadow-composer: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -8px rgb(0 0 0 / 0.5);
   --shadow-plate: inset 0 0 0 1px rgb(255 255 255 / 0.1);
   --shadow-dot-soft: 0 0 0 3px var(--color-accent-soft);
+  --shadow-entity-underline: 0 1px 0 rgb(255 255 255 / 0.26);
+  --shadow-entity-underline-hover: 0 1px 0 var(--color-ink);
   --shadow-ok: inset 0 0 0 1px rgb(0 0 0 / 0.3);
 }

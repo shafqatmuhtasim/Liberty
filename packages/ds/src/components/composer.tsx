@@ -2,8 +2,13 @@ import { ArrowUpIcon, StopIcon } from "../icons/glyphs";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, KeyboardEvent, ReactNode, Ref } from "react";
 import { cn } from "../lib/cn";
+import { hasSubmittableSegments, InlineEditor, segmentsToPlainText } from "./inline-editor";
+import type { EditorSelection, InlineEditorHandle, InlineSegment } from "./inline-editor";
 
-export interface ComposerProps extends Omit<ComponentProps<"form">, "onSubmit" | "children" | "aria-label" | "onKeyDown"> {
+export type ComposerMenuPlacement = "top" | "bottom";
+
+export interface ComposerProps<T = unknown>
+  extends Omit<ComponentProps<"form">, "onSubmit" | "children" | "aria-label" | "onKeyDown"> {
   /** Names the text field for screen readers, for example "Message Liber". */
   label: string;
   placeholder?: string;
@@ -17,8 +22,12 @@ export interface ComposerProps extends Omit<ComponentProps<"form">, "onSubmit" |
   onStop?: () => void;
   disabled?: boolean;
   sendLabel?: string;
-  /** Floating menu (such as / skills or @ mentions) anchored directly above the composer. */
+  /** Floating menu (such as / skills or @ mentions) anchored directly to the composer. */
   menu?: ReactNode;
+  /** Anchor floating menu above (docked chat) or below (centered New Chat). */
+  menuPlacement?: ComposerMenuPlacement;
+  /** Taller 52px minimum height for the centered New Chat composer. */
+  tall?: boolean;
   /** Context that goes with the message, shown inside the box above the field: chips for attached context or files. */
   above?: ReactNode;
   /** Inline tinted tokens (such as active /skill or @mention chips) rendered inline before the text area. */
@@ -33,6 +42,16 @@ export interface ComposerProps extends Omit<ComponentProps<"form">, "onSubmit" |
   activeDescendant?: string;
   /** Ref forwarded to the underlying textarea for focus/cursor control. */
   textareaRef?: Ref<HTMLTextAreaElement>;
+  /** Enable rich inline-token contenteditable mode via InlineEditor. */
+  rich?: boolean;
+  segments?: readonly InlineSegment<T>[];
+  onSegmentsChange?: (segments: readonly InlineSegment<T>[], selection: EditorSelection) => void;
+  onSelectionChange?: (selection: EditorSelection) => void;
+  renderToken?: (token: T, key: string) => ReactNode;
+  editorRef?: Ref<InlineEditorHandle<T>>;
+  onEditorKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
+  /** ID of the popup SuggestionList listbox paired with aria-controls in rich mode. */
+  controlsId?: string;
 }
 
 const MAX_HEIGHT_PX = 192;
@@ -41,18 +60,22 @@ function isCoarsePointer(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
 }
 
-function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
+function assignRef<R>(ref: Ref<R> | undefined, node: R | null) {
   if (typeof ref === "function") ref(node);
-  else if (ref) (ref as { current: T | null }).current = node;
+  else if (ref) (ref as { current: R | null }).current = node;
 }
 
+function defaultRenderToken<T>(token: T): ReactNode {
+  return String(token);
+}
+
+const noopSegmentsChange = () => undefined;
+
 /**
- * One white box: a hairline, one soft lift, an auto-growing multiline field on top and, under it, a quiet row of controls
- * (the + menu, the model, mode chips) with the send key at the end. Tokens and context chips sit above the field inside
- * the box. On desktop Enter sends and Shift+Enter adds a line; on touch screens Enter adds a line and the send key sends.
- * Text stays at 16px on coarse pointers so iOS Safari never auto-zooms on focus.
+ * One white box: a hairline, one soft lift, an auto-growing multiline field (or rich InlineEditor) on top and,
+ * under it, a quiet row of controls (the + menu, the model, mode chips) with the send key at the end.
  */
-export function Composer({
+export function Composer<T = unknown>({
   label,
   placeholder = "Message Liber",
   value,
@@ -64,6 +87,8 @@ export function Composer({
   disabled = false,
   sendLabel = "Send",
   menu,
+  menuPlacement = "top",
+  tall = false,
   above,
   tokens,
   controls,
@@ -71,13 +96,23 @@ export function Composer({
   onTextareaKeyDown,
   activeDescendant,
   textareaRef,
+  rich = false,
+  segments,
+  onSegmentsChange,
+  onSelectionChange,
+  renderToken,
+  editorRef,
+  onEditorKeyDown,
+  controlsId,
   className,
   ...props
-}: ComposerProps) {
+}: ComposerProps<T>) {
   const [inner, setInner] = useState(defaultValue);
   const area = useRef<HTMLTextAreaElement | null>(null);
+  const innerEditor = useRef<InlineEditorHandle<T> | null>(null);
   const draft = value ?? inner;
-  const canSend = draft.trim().length > 0;
+  const activeSegments = segments ?? [];
+  const canSend = rich ? hasSubmittableSegments(activeSegments) : draft.trim().length > 0;
 
   const changeText = (next: string) => {
     setInner(next);
@@ -86,24 +121,36 @@ export function Composer({
 
   const fit = useCallback(() => {
     const node = area.current;
-    if (!node) return;
+    if (!node || rich) return;
     node.style.height = "auto";
     const viewportCap = typeof window !== "undefined" ? Math.round((window.visualViewport?.height ?? window.innerHeight) * 0.4) : MAX_HEIGHT_PX;
     const cap = Math.max(88, Math.min(MAX_HEIGHT_PX, viewportCap));
     const next = Math.min(cap, node.scrollHeight);
     node.style.height = `${String(next)}px`;
     node.style.overflowY = node.scrollHeight > cap ? "auto" : "hidden";
-  }, []);
+  }, [rich]);
 
   useLayoutEffect(fit, [fit, draft]);
 
   const submitDraft = () => {
-    if (disabled || running) return;
+    if (disabled || running || !canSend) return;
+    if (rich) {
+      const text = segmentsToPlainText(activeSegments).trim();
+      onSend(text);
+      if (innerEditor.current) innerEditor.current.clear();
+      else onSegmentsChange?.([], { start: 0, end: 0 });
+      return;
+    }
     const sent = draft.trim();
     if (!sent) return;
     onSend(sent);
     changeText("");
   };
+
+  const menuAnchorClass =
+    menuPlacement === "bottom"
+      ? "absolute inset-x-0 top-full z-(--z-popover) mt-2"
+      : "absolute inset-x-0 bottom-full z-(--z-popover) mb-2";
 
   return (
     <form
@@ -114,46 +161,68 @@ export function Composer({
       className={cn(
         "relative flex flex-col rounded-composer bg-raised pt-3.5 pe-2.5 pb-2 ps-4 shadow-composer",
         "transition-[box-shadow] duration-hover ease-out",
-        "has-[textarea:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus data-[force=focus]:outline-none",
+        "has-[textarea:focus]:shadow-composer-focus has-[[contenteditable=true]:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus data-[force=focus]:outline-none",
         className,
       )}
       {...props}
     >
-      {menu ? <div className="absolute inset-x-0 bottom-full z-(--z-popover) mb-2">{menu}</div> : null}
+      {menu ? <div className={menuAnchorClass}>{menu}</div> : null}
 
       {above}
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 pb-3">
         {tokens}
-        <textarea
-          ref={(node) => {
-            area.current = node;
-            assignRef(textareaRef, node);
-          }}
-          rows={1}
-          aria-label={label}
-          aria-activedescendant={activeDescendant}
-          autoComplete="off"
-          placeholder={placeholder}
-          value={draft}
-          disabled={disabled}
-          onChange={(event) => {
-            changeText(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            onTextareaKeyDown?.(event);
-            if (event.defaultPrevented) return;
-            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-            if (event.key === "Enter" && !event.shiftKey && !event.altKey && !isCoarsePointer()) {
-              event.preventDefault();
-              submitDraft();
-            }
-          }}
-          className={cn(
-            "min-h-6 w-full min-w-30 flex-1 resize-none bg-transparent py-px text-body text-ink caret-accent outline-none scrollbar-quiet",
-            "placeholder:text-ink-3 focus-visible:outline-none disabled:opacity-50",
-            "pointer-coarse:text-body-lg",
-          )}
-        />
+        {rich ? (
+          <InlineEditor<T>
+            label={label}
+            placeholder={placeholder}
+            segments={activeSegments}
+            onSegmentsChange={onSegmentsChange ?? noopSegmentsChange}
+            {...(onSelectionChange ? { onSelectionChange } : {})}
+            onSubmit={submitDraft}
+            renderToken={renderToken ?? defaultRenderToken}
+            disabled={disabled}
+            {...(controlsId ? { controlsId } : {})}
+            {...(activeDescendant ? { activeDescendant } : {})}
+            {...(onEditorKeyDown ? { onKeyDown: onEditorKeyDown } : {})}
+            editorRef={(handle) => {
+              innerEditor.current = handle;
+              assignRef(editorRef, handle);
+            }}
+            className={tall ? "min-h-13 flex-1" : "flex-1"}
+          />
+        ) : (
+          <textarea
+            ref={(node) => {
+              area.current = node;
+              assignRef(textareaRef, node);
+            }}
+            rows={1}
+            aria-label={label}
+            aria-activedescendant={activeDescendant}
+            autoComplete="off"
+            placeholder={placeholder}
+            value={draft}
+            disabled={disabled}
+            onChange={(event) => {
+              changeText(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              onTextareaKeyDown?.(event);
+              if (event.defaultPrevented) return;
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === "Enter" && !event.shiftKey && !event.altKey && !isCoarsePointer()) {
+                event.preventDefault();
+                submitDraft();
+              }
+            }}
+            className={cn(
+              "w-full min-w-30 flex-1 resize-none bg-transparent py-px text-body text-ink caret-accent outline-none scrollbar-quiet",
+              tall ? "min-h-13" : "min-h-6",
+              "placeholder:text-ink-3 focus-visible:outline-none disabled:opacity-50",
+              "pointer-coarse:text-body-lg",
+            )}
+          />
+        )}
       </div>
 
       <div className="-ms-2 flex items-center gap-0.5">

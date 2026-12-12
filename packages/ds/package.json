@@ -9,7 +9,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "contrast": "node scripts/contrast.mjs"
+    "contrast": "node scripts/contrast.mjs",
+    "test": "node --import ../../apps/server/node_modules/tsx/dist/loader.mjs --test src/components/__tests__/*.test.mjs"
   },
   "peerDependencies": {
     "react": "19.3.1",

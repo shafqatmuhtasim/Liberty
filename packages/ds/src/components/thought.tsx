@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon } from "../icons/glyphs";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from "../icons/glyphs";
 import { useId, useState } from "react";
 import type { ComponentProps, CSSProperties } from "react";
 import { cn } from "../lib/cn";
@@ -64,6 +64,12 @@ interface ThoughtCommon extends Omit<ComponentProps<"div">, "children"> {
   steps?: readonly ThoughtStep[];
   /** When the steps show before you have chosen. Once you press the summary, your choice holds. */
   reveal?: ThoughtReveal;
+  /** Opens the full Run Trace tab in Split View when pressed after completion. */
+  onOpenTrace?: () => void;
+  /** Accessible name for the Run Trace trigger button when onOpenTrace is provided. */
+  traceLabel?: string;
+  /** Override text shown while working (e.g. "Checking 24 websites"). */
+  workingLabel?: string;
 }
 
 export type ThoughtProps = ThoughtCommon &
@@ -97,12 +103,24 @@ function formatWorkedDuration(seconds: number): string {
  * transition, so a change of mind mid-way retargets instead of restarting. Open, the light moves to the step under way,
  * so only one line shimmers at a time.
  */
-export function Thought({ status = "done", seconds, label = "Working…", steps = [], reveal = "closed", className, ...props }: ThoughtProps) {
+export function Thought({
+  status = "done",
+  seconds,
+  label = "Working…",
+  workingLabel,
+  steps = [],
+  reveal = "closed",
+  onOpenTrace,
+  traceLabel,
+  className,
+  ...props
+}: ThoughtProps) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const panel = useId();
   const working = status === "working";
-  const expandable = steps.length > 0;
+  const expandable = !onOpenTrace && steps.length > 0;
   const open = expandable && (chosen ?? (reveal === "open" || (reveal === "while-working" && working)));
+  const activeText = workingLabel ?? label;
 
   const line = "flex w-fit max-w-full items-center gap-2.5 text-start text-body-sm text-ink-3";
   const summary = (
@@ -111,7 +129,7 @@ export function Thought({ status = "done", seconds, label = "Working…", steps 
         {working ? <Mark brand="liber" motion="bloom" /> : <Mark brand="liber" />}
       </span>
       {working ? (
-        <TextShimmer active={!open}>{label}</TextShimmer>
+        <TextShimmer active={!open}>{activeText}</TextShimmer>
       ) : (
         <span className="tabular-nums">
           Worked for {formatWorkedDuration(seconds ?? 0)}
@@ -123,7 +141,17 @@ export function Thought({ status = "done", seconds, label = "Working…", steps 
 
   return (
     <div data-status={status} className={cn("arrive flex min-w-0 flex-col items-start", className)} {...props}>
-      {expandable ? (
+      {!working && onOpenTrace ? (
+        <button
+          type="button"
+          aria-label={traceLabel}
+          onClick={onOpenTrace}
+          className={cn(line, "relative detent-card hover-fine:text-ink-2 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-1.75")}
+        >
+          {summary}
+          <ChevronRightIcon size={14} aria-hidden="true" className="-ms-1 text-ink-3" />
+        </button>
+      ) : expandable ? (
         <button
           type="button"
           aria-expanded={open}

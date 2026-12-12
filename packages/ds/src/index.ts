@@ -61,7 +61,7 @@ export type { RailItemProps } from "./components/rail-item";
 export { AddRow, PlusRow, ROW_EXTRA, Row, Rows } from "./components/rows";
 export type { AddRowProps, PlusRowProps, RowProps, RowsProps } from "./components/rows";
 export { Ring } from "./components/ring";
-export type { RingProps, RingSize } from "./components/ring";
+export type { RingProps, RingSize, RingVariant } from "./components/ring";
 export { Square } from "./components/square";
 export type { SquareProps, SquareTone } from "./components/square";
 export { Segmented } from "./components/segmented";
@@ -83,28 +83,60 @@ export type { TabItem, TabPanelProps, TabsProps, TabsVariant } from "./component
 export { Textarea } from "./components/textarea";
 export type { TextareaProps, TextareaVariant } from "./components/textarea";
 export { Tile } from "./components/tile";
-export type { TileProps } from "./components/tile";
+export type { TileProps, TileVariant } from "./components/tile";
 export { Timeline, TimelineItem } from "./components/timeline";
 export type { TimelineItemProps, TimelineProps, TimelineState, TimelineSurface } from "./components/timeline";
 export { Tooltip, TooltipProvider } from "./components/tooltip";
 export type { TooltipProps, TooltipSide } from "./components/tooltip";
 
 export { ChipButton } from "./components/chip-button";
-export type { ChipButtonProps } from "./components/chip-button";
+export type { ChipButtonProps, ChipButtonVariant } from "./components/chip-button";
 export { Composer } from "./components/composer";
-export type { ComposerProps } from "./components/composer";
+export type { ComposerMenuPlacement, ComposerProps } from "./components/composer";
+export { DayTrack, normalizeDayTrackEvent, resolveDayTrackLanes } from "./components/day-track";
+export type { DayTrackEvent, DayTrackProps, DayTrackTone } from "./components/day-track";
 export { Drawer } from "./components/drawer";
 export type { DrawerProps } from "./components/drawer";
+export { EntityLink } from "./components/entity-link";
+export type { EntityLinkProps, EntityLinkVariant } from "./components/entity-link";
+export { FileDrop } from "./components/file-drop";
+export type { FileDropHandle, FileDropProps } from "./components/file-drop";
+export { FileTile } from "./components/file-tile";
+export type { FileTileProps, FileTileTone } from "./components/file-tile";
+export {
+  InlineEditor,
+  clampSelection,
+  hasSubmittableSegments,
+  isSegmentsEmpty,
+  normalizeSegments,
+  replaceSegments,
+  segmentsLength,
+  segmentsToPlainText,
+  sliceSegments,
+  tokenAtOffset,
+  tokenBeforeOffset,
+} from "./components/inline-editor";
+export type { EditorSelection, InlineEditorHandle, InlineEditorProps, InlineSegment } from "./components/inline-editor";
 export { Message } from "./components/message";
 export type { MessageFrom, MessageProps } from "./components/message";
 export { Popover, PopoverPanel } from "./components/popover";
 export type { PopoverAlign, PopoverHeaderProps, PopoverOrigin, PopoverPanelProps, PopoverProps, PopoverSide, PopoverSize } from "./components/popover";
+export { PermissionCard, PermissionReceipt } from "./components/permission-card";
+export type { PermissionCardProps, PermissionField, PermissionReceiptProps, PermissionReceiptTone } from "./components/permission-card";
 export { Presence } from "./components/presence";
 export type { PresenceProps, PresenceSize, PresenceState } from "./components/presence";
 export { ProposalCard } from "./components/proposal-card";
 export type { ProposalCardProps, ProposalState } from "./components/proposal-card";
 export { Receipt } from "./components/receipt";
 export type { ReceiptProps, ReceiptState, ReceiptTone } from "./components/receipt";
+export { ScoreMeter, normalizeScoreMeter } from "./components/score-meter";
+export type { ScoreBand, ScoreMeterProps } from "./components/score-meter";
+export { StatBars, normalizeStatBar } from "./components/stat-bars";
+export type { StatBarItem, StatBarsDetailTone, StatBarsProps } from "./components/stat-bars";
+export { SuggestionList, suggestionOptionId } from "./components/suggestion-list";
+export type { SuggestionListProps, SuggestionOption } from "./components/suggestion-list";
+export { WorkspaceTabs } from "./components/workspace-tabs";
+export type { WorkspaceTab, WorkspaceTabsProps } from "./components/workspace-tabs";
 export { Scenery, SceneryPicker, SceneryTitle } from "./components/scenery";
 export type { SceneryChoice, SceneryGroup, SceneryInk, SceneryPickerProps, SceneryProps, SceneryTitleProps } from "./components/scenery";
 export { TextShimmer } from "./components/text-shimmer";

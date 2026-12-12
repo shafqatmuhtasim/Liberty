@@ -7,6 +7,7 @@ import HugeArrowUp02 from "@hugeicons/core-free-icons/ArrowUp02Icon";
 import HugeAt from "@hugeicons/core-free-icons/AtIcon";
 import HugeNotification03 from "@hugeicons/core-free-icons/Notification03Icon";
 import HugeCalendar03 from "@hugeicons/core-free-icons/Calendar03Icon";
+import HugeChartColumn from "@hugeicons/core-free-icons/ChartColumnIcon";
 import HugeBubbleChat from "@hugeicons/core-free-icons/BubbleChatIcon";
 import HugeBubbleChatTemporary from "@hugeicons/core-free-icons/BubbleChatTemporaryIcon";
 import HugeTick02 from "@hugeicons/core-free-icons/Tick02Icon";
@@ -38,6 +39,7 @@ import HugeBookOpen01 from "@hugeicons/core-free-icons/BookOpen01Icon";
 import HugeLink01 from "@hugeicons/core-free-icons/Link01Icon";
 import HugeLeftToRightListBullet from "@hugeicons/core-free-icons/LeftToRightListBulletIcon";
 import HugeSquareLock02 from "@hugeicons/core-free-icons/SquareLock02Icon";
+import HugeMail01 from "@hugeicons/core-free-icons/Mail01Icon";
 import HugeMic01 from "@hugeicons/core-free-icons/Mic01Icon";
 import HugeMoreHorizontal from "@hugeicons/core-free-icons/MoreHorizontalIcon";
 import HugePencilEdit02 from "@hugeicons/core-free-icons/PencilEdit02Icon";
@@ -67,6 +69,7 @@ import HugeComputerTerminal01 from "@hugeicons/core-free-icons/ComputerTerminal0
 import HugeHome03 from "@hugeicons/core-free-icons/Home03Icon";
 import HugeDelete02 from "@hugeicons/core-free-icons/Delete02Icon";
 import HugeUndo02 from "@hugeicons/core-free-icons/Undo02Icon";
+import HugeUpload01 from "@hugeicons/core-free-icons/Upload01Icon";
 import HugeUser from "@hugeicons/core-free-icons/UserIcon";
 import HugeMagicWand01 from "@hugeicons/core-free-icons/MagicWand01Icon";
 import HugeCancel01 from "@hugeicons/core-free-icons/Cancel01Icon";
@@ -80,6 +83,7 @@ export const ArrowUpIcon = /* @__PURE__ */ icon("arrow-up", HugeArrowUp02);
 export const AtIcon = /* @__PURE__ */ icon("at", HugeAt);
 export const BellIcon = /* @__PURE__ */ icon("bell", HugeNotification03);
 export const CalendarIcon = /* @__PURE__ */ icon("calendar", HugeCalendar03);
+export const ChartColumnIcon = /* @__PURE__ */ icon("chart-column", HugeChartColumn);
 export const ChatIcon = /* @__PURE__ */ icon("chat", HugeBubbleChat);
 export const CheckIcon = /* @__PURE__ */ icon("check", HugeTick02);
 export const CheckCircleIcon = /* @__PURE__ */ icon("check-circle", HugeCheckmarkCircle02);
@@ -110,6 +114,7 @@ export const LearnIcon = /* @__PURE__ */ icon("learn", HugeBookOpen01);
 export const LinkIcon = /* @__PURE__ */ icon("link", HugeLink01);
 export const ListIcon = /* @__PURE__ */ icon("list", HugeLeftToRightListBullet);
 export const LockdownIcon = /* @__PURE__ */ icon("lockdown", HugeSquareLock02);
+export const MailIcon = /* @__PURE__ */ icon("mail", HugeMail01);
 export const MicIcon = /* @__PURE__ */ icon("mic", HugeMic01);
 export const MoreIcon = /* @__PURE__ */ icon("more", HugeMoreHorizontal);
 export const NotePencilIcon = /* @__PURE__ */ icon("note-pencil", HugePencilEdit02);
@@ -140,6 +145,7 @@ export const TerminalIcon = /* @__PURE__ */ icon("terminal", HugeComputerTermina
 export const TodayIcon = /* @__PURE__ */ icon("today", HugeHome03);
 export const TrashIcon = /* @__PURE__ */ icon("trash", HugeDelete02);
 export const UndoIcon = /* @__PURE__ */ icon("undo", HugeUndo02);
+export const UploadIcon = /* @__PURE__ */ icon("upload", HugeUpload01);
 export const UserIcon = /* @__PURE__ */ icon("user", HugeUser);
 export const WandIcon = /* @__PURE__ */ icon("wand", HugeMagicWand01);
 export const XIcon = /* @__PURE__ */ icon("x", HugeCancel01);
@@ -154,6 +160,7 @@ export const ICONS = {
   at: AtIcon,
   bell: BellIcon,
   calendar: CalendarIcon,
+  "chart-column": ChartColumnIcon,
   chat: ChatIcon,
   check: CheckIcon,
   "check-circle": CheckCircleIcon,
@@ -184,6 +191,7 @@ export const ICONS = {
   link: LinkIcon,
   list: ListIcon,
   lockdown: LockdownIcon,
+  mail: MailIcon,
   mic: MicIcon,
   more: MoreIcon,
   "note-pencil": NotePencilIcon,
@@ -214,6 +222,7 @@ export const ICONS = {
   today: TodayIcon,
   trash: TrashIcon,
   undo: UndoIcon,
+  upload: UploadIcon,
   user: UserIcon,
   wand: WandIcon,
   x: XIcon,

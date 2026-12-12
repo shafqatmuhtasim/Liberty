@@ -1,13 +1,13 @@
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
-export type TileVariant = "card" | "row";
+export type TileVariant = "card" | "row" | "starter";
 
 export interface TileProps extends ComponentProps<"button"> {
   /**
    * card is a white surface with a hairline and a contact drop, for a thing you can pick up. row is flat on its
    * ground, a line in a hairline-divided list that fades a sunken fill in under the pointer: a Space in the
-   * directory, a result. Default card.
+   * directory, a result. starter is a crisp New Chat starter card with subtle hover fill and detent. Default card.
    */
   variant?: TileVariant;
   /**
@@ -21,6 +21,7 @@ export interface TileProps extends ComponentProps<"button"> {
 const VARIANT: Readonly<Record<TileVariant, string>> = {
   card: "cursor-grab rounded-card bg-raised p-3.5 shadow-card hover-fine:shadow-lifted",
   row: "px-4 py-3 hover-fine:bg-sunken",
+  starter: "rounded-card bg-raised px-4 pt-3.5 pb-3.75 shadow-control hover-fine:bg-rail",
 };
 
 /**
