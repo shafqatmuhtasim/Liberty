@@ -1,5 +1,6 @@
 import type { Item, IsoDate, SpaceId } from "@liberty/domain";
 import type { DayTrackEvent, DayTrackTone } from "@liberty/ds";
+import { orbOf } from "../space-look";
 import { hhmm, localDay } from "../time";
 
 const MINUTE_MS = 60_000;
@@ -52,20 +53,20 @@ function formatFreeDuration(minutes: number): string {
   return m === 0 ? `${String(h)}h free` : `${String(h)}h ${String(m)}m free`;
 }
 
-/** Maps a Space's built-in identity or accent hue onto the four accessible DayTrack tones. */
-export function toneForSpace(space: Item<"space"> | undefined): DayTrackTone {
-  if (!space) return "blue";
-  const name = space.fields.name.trim().toLowerCase();
-  if (name === "zitemaker") return "blue";
-  if (name === "startup") return "terra";
-  if (name === "life") return "pink";
-  if (name === "minecraft") return "blue";
+const ORB_TONE: Readonly<Record<string, DayTrackTone>> = { zitemaker: "blue", startup: "terra", life: "pink", minecraft: "blue" };
 
-  const hue = ((space.fields.accentHue % 360) + 360) % 360;
+function toneForHue(value: number): DayTrackTone {
+  const hue = ((value % 360) + 360) % 360;
   if (hue >= 20 && hue < 100) return "terra";
   if (hue >= 260 && hue < 310) return "violet";
-  if (hue >= 310 || hue < 20) return "pink";
-  return "blue";
+  return hue >= 310 || hue < 20 ? "pink" : "blue";
+}
+
+/** Maps the orb a Space already wears (built-in identity or accent hue) onto the four DayTrack tones. */
+export function toneForSpace(space: Item<"space"> | undefined): DayTrackTone {
+  if (!space) return "blue";
+  const orb = orbOf(space);
+  return typeof orb === "number" ? toneForHue(orb) : (ORB_TONE[orb] ?? "blue");
 }
 
 function clipEvents(events: readonly Item<"event">[], windowStart: number, windowEnd: number): readonly ClippedEvent[] {

@@ -44,9 +44,9 @@ export function HabitStatWidget({ block }: { readonly block: BlockOf<"habit_rhyt
         bars={model.bars}
         summary={model.summary}
       />
-      <div className="flex items-center justify-between px-1">
+      <div className="flex min-h-7.5 items-center">
         {model.doneToday ? (
-          <p className="flex items-center gap-1.5 text-caption text-positive-text">
+          <p className="flex items-center gap-1.5 px-1 text-caption text-positive-text">
             <CheckCircleIcon size={14} filled />
             {model.verb}
           </p>

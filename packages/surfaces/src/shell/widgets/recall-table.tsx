@@ -1,6 +1,7 @@
 import { DAY_MS, DESIRED_RETENTION, deriveMastery, frontier, instantMs } from "@liberty/domain";
 import type { Instant, Item, SubskillId } from "@liberty/domain";
 import { Button, CalendarIcon, Card, ChartColumnIcon, LearnIcon, ScoreMeter, cn } from "@liberty/ds";
+import { useOptionalShell } from "../context";
 import { useOptionalSplit } from "../split-context";
 import { dueLabel, localDay, nowInstant } from "../time";
 import type { BlockOf } from "./hydration";
@@ -83,6 +84,7 @@ export function buildRecallTableModel(
 
 /** Live FSRS recall table for a skill track with Split View drill navigation. */
 export function RecallTableWidget({ block }: { readonly block: BlockOf<"skill_graph"> }) {
+  const shell = useOptionalShell();
   const split = useOptionalSplit();
   const items = useHydratedBlock(block);
   const track = ofKind(items, "skill_track")[0];
@@ -105,6 +107,13 @@ export function RecallTableWidget({ block }: { readonly block: BlockOf<"skill_gr
     );
   };
 
+  const next = model.rows.find((row) => row.id === model.nextSubskillId);
+  const startDrill = () => {
+    if (!next) return;
+    openSubskill(next.id);
+    shell?.ask(`Drill me on ${next.name} for my "${track.fields.goal}" track for 10 minutes. One sharp question at a time.`);
+  };
+
   if (model.rows.length === 0) {
     return (
       <WidgetCard title={track.fields.goal}>
@@ -117,22 +126,22 @@ export function RecallTableWidget({ block }: { readonly block: BlockOf<"skill_gr
     <div className="arrive @container flex flex-col gap-3">
       <Card variant="raised" padding="none" clip>
         <div className="overflow-x-auto scrollbar-quiet">
-          <table aria-label={`${track.fields.goal} recall`} className="w-full min-w-max border-collapse text-body-sm">
+          <table aria-label={`${track.fields.goal} recall`} className="w-full border-collapse text-body-sm">
             <thead>
               <tr className="bg-rail text-ink-3">
-                <th scope="col" className="h-10.5 px-4 text-start text-body-sm">
+                <th scope="col" className="h-10.5 px-4 text-start text-body-sm @max-widget-three:px-3">
                   <span className="inline-flex items-center gap-2">
                     <LearnIcon size={16} aria-hidden="true" />
                     Topic
                   </span>
                 </th>
-                <th scope="col" className="h-10.5 px-4 text-start text-body-sm">
+                <th scope="col" className="h-10.5 px-4 text-start text-body-sm @max-widget-three:px-3">
                   <span className="inline-flex items-center gap-2">
                     <ChartColumnIcon size={16} aria-hidden="true" />
                     Recall
                   </span>
                 </th>
-                <th scope="col" className="h-10.5 px-4 text-start text-body-sm @max-widget-three:hidden">
+                <th scope="col" className="h-10.5 px-4 text-start text-body-sm @max-widget-three:px-3 @max-widget-three:hidden">
                   <span className="inline-flex items-center gap-2">
                     <CalendarIcon size={16} aria-hidden="true" />
                     Next practice
@@ -149,7 +158,7 @@ export function RecallTableWidget({ block }: { readonly block: BlockOf<"skill_gr
                   }}
                   className="cursor-pointer border-t border-line hover-fine:bg-rail"
                 >
-                  <td className="h-11.5 px-4 text-start">
+                  <td className="h-11.5 px-4 py-1.5 text-start @max-widget-three:px-3">
                     <Button
                       variant="text"
                       size="xs"
@@ -157,15 +166,19 @@ export function RecallTableWidget({ block }: { readonly block: BlockOf<"skill_gr
                         event.stopPropagation();
                         openSubskill(row.id);
                       }}
-                      className="-ms-2.5"
+                      className="-ms-2.5 h-auto"
                     >
-                      <span className="text-section text-ink">{row.name}</span>
+                      <span className="block py-1 text-start text-section text-pretty whitespace-normal text-ink">{row.name}</span>
                     </Button>
                   </td>
-                  <td className="h-11.5 px-4 text-start">
-                    <ScoreMeter value={row.recall} emptyLabel="No attempts" label={`${row.name} recall`} />
+                  <td className="h-11.5 px-4 py-1.5 text-start @max-widget-three:px-3">
+                    {row.recall === null ? (
+                      <span className="whitespace-nowrap text-ink-3">No attempts</span>
+                    ) : (
+                      <ScoreMeter value={row.recall} label={`${row.name} recall`} />
+                    )}
                   </td>
-                  <td className={cn("h-11.5 px-4 text-start tabular-nums @max-widget-three:hidden", row.due ? "text-attention-text" : "text-ink-3")}>
+                  <td className={cn("h-11.5 px-4 text-start whitespace-nowrap tabular-nums @max-widget-three:hidden", row.due ? "text-attention-text" : "text-ink-3")}>
                     {row.nextPractice}
                   </td>
                 </tr>
@@ -174,15 +187,9 @@ export function RecallTableWidget({ block }: { readonly block: BlockOf<"skill_gr
           </table>
         </div>
       </Card>
-      {model.nextSubskillId ? (
+      {next ? (
         <div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              openSubskill(model.nextSubskillId ?? undefined);
-            }}
-          >
+          <Button variant="primary" size="sm" onClick={startDrill}>
             Start 10 minutes
           </Button>
         </div>

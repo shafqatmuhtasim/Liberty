@@ -151,7 +151,6 @@ export function useMessageCitations(
     }),
   );
 
-  const hasVerifiedEvidence = message.evidence.some((entry) => entry.verified);
   const boundKey = boundIds.join("|");
 
   useEffect(() => {
@@ -168,10 +167,12 @@ export function useMessageCitations(
 
   return useMemo(() => {
     if (explicit) return buildCitationMap(explicit);
-    if (!hasVerifiedEvidence && artifacts.length === 0) return EMPTY_CITATIONS;
-    const all = artifacts.flatMap(extractArtifactCitations);
-    return buildCitationMap(all);
-  }, [explicit, hasVerifiedEvidence, artifacts]);
+    // Two bound outputs would each have their own [1], so a number would be a guess.
+    const [only, ...others] = boundIds;
+    if (!only || others.length > 0) return EMPTY_CITATIONS;
+    const artifact = artifacts.find((each) => each.id === only);
+    return artifact ? buildCitationMap(extractArtifactCitations(artifact)) : EMPTY_CITATIONS;
+  }, [explicit, boundIds, artifacts]);
 }
 
 const EMPTY_IDS: readonly string[] = [];

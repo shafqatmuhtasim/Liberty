@@ -36,7 +36,7 @@ export const EMPTY_ENTITY_INDEX: EntityIndex = {
 
 const MIN_NAME_LENGTH = 2;
 const WORD_CHAR = /[\p{L}\p{N}\p{M}_]/u;
-const PROTECTED_SPAN = /(?:https?:\/\/|mailto:)[^\s<>()]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const PROTECTED_SPAN = /(?:https?:\/\/|mailto:)[^\s<>()]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|\b(?:[A-Za-z0-9-]+\.)+[a-z]{2,}\b(?:\/[^\s<>()]*)?/g;
 const CACHE_TTL_MS = 30_000;
 
 let artifactCache: { items: readonly ArtifactSummaryWire[]; fetchedAt: number } | null = null;
@@ -104,27 +104,12 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function firstChar(text: string): string {
-  const code = text.codePointAt(0);
-  return code === undefined ? "" : String.fromCodePoint(code);
-}
-
-function lastChar(text: string): string {
-  return [...text].at(-1) ?? "";
-}
-
-function hasWordBoundary(span: string, start: number, end: number, matched: string): boolean {
-  const first = firstChar(matched);
-  const last = lastChar(matched);
-  if (WORD_CHAR.test(first) && start > 0) {
-    const before = [...span.slice(Math.max(0, start - 2), start)].at(-1) ?? "";
-    if (WORD_CHAR.test(before)) return false;
-  }
-  if (WORD_CHAR.test(last) && end < span.length) {
-    const after = firstChar(span.slice(end, end + 2));
-    if (WORD_CHAR.test(after)) return false;
-  }
-  return true;
+/** One name as a pattern that only matches whole words. A side that starts or ends in punctuation needs no boundary. */
+function boundedName(name: string): string {
+  const chars = [...name];
+  const before = WORD_CHAR.test(chars[0] ?? "") ? `(?<!${WORD_CHAR.source})` : "";
+  const after = WORD_CHAR.test(chars.at(-1) ?? "") ? `(?!${WORD_CHAR.source})` : "";
+  return `${before}${escapeRegExp(name)}${after}`;
 }
 
 function collectCandidates(sources: EntityIndexSources): readonly ReplyEntityEntry[] {
@@ -167,7 +152,7 @@ export function buildEntityIndex(sources: EntityIndexSources): EntityIndex {
   if (unique.length === 0) return EMPTY_ENTITY_INDEX;
 
   const byName = new Map<string, ReplyEntityEntry>(unique.map((entry) => [entry.name, entry]));
-  const pattern = new RegExp(unique.map((entry) => escapeRegExp(entry.name)).join("|"), "g");
+  const pattern = new RegExp(unique.map((entry) => boundedName(entry.name)).join("|"), "gu");
   return { entries: unique, byName, pattern };
 }
 
@@ -186,22 +171,18 @@ function matchSpanEntities(span: string, index: EntityIndex, out: EntitySegment[
     appendTextSegment(out, span);
     return;
   }
-  const pattern = new RegExp(index.pattern.source, "g");
+  const pattern = new RegExp(index.pattern.source, "gu");
   let cursor = 0;
   let match: RegExpExecArray | null;
 
   while ((match = pattern.exec(span)) !== null) {
     const start = match.index;
     const matched = match[0];
-    const end = start + matched.length;
     const entry = index.byName.get(matched);
-    if (!entry || !hasWordBoundary(span, start, end, matched)) {
-      pattern.lastIndex = start + 1;
-      continue;
-    }
+    if (!entry) continue;
     if (start > cursor) appendTextSegment(out, span.slice(cursor, start));
     out.push({ kind: "entity", entity: entry });
-    cursor = end;
+    cursor = start + matched.length;
   }
 
   if (cursor < span.length) appendTextSegment(out, span.slice(cursor));

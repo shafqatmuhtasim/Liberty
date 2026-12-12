@@ -36,14 +36,16 @@ function indexLogsByDay(habitId: string, logs: readonly Item<"habit_log">[]): Re
   const byDay = new Map<IsoDate, HabitResult>();
   for (const log of logs) {
     if (log.lifecycle !== "live" || log.fields.habit !== habitId) continue;
-    byDay.set(log.fields.on, log.fields.result);
+    // Logs are append-only, so a day can hold several. A logged "done" stands.
+    if (byDay.get(log.fields.on) !== "done") byDay.set(log.fields.on, log.fields.result);
   }
   return byDay;
 }
 
 function computeHabitStreak(byDay: ReadonlyMap<IsoDate, HabitResult>, today: IsoDate): number {
   const todayResult = byDay.get(today);
-  if (todayResult === "slipped") return 0;
+  if (todayResult !== undefined && todayResult !== "done") return 0;
+  // An unlogged today is still open, so it neither extends nor breaks the run.
   let cursor: IsoDate = todayResult === "done" ? today : shiftDay(today, -1);
   let streak = 0;
   while (byDay.get(cursor) === "done") {
@@ -135,10 +137,6 @@ function formatSignedNumber(delta: number, unit: string): string {
   return `${sign}${String(Math.abs(rounded))}${unit}`;
 }
 
-function normalizeRatePct(value: number): number {
-  return Math.round(value <= 1 && value >= 0 ? value * 100 : value);
-}
-
 const METRIC_META: Readonly<Record<MetricName, MetricFormat>> = {
   sleep_hours: {
     label: "Sleep",
@@ -167,8 +165,9 @@ const METRIC_META: Readonly<Record<MetricName, MetricFormat>> = {
   habit_hit_rate: {
     label: "Habit hit rate",
     lowerIsBetter: false,
-    formatValue: (v) => `${String(normalizeRatePct(v))}%`,
-    formatDelta: (d) => formatSignedNumber(Math.abs(d) <= 1 ? d * 100 : d, "%"),
+    // The server reports the rate as a 0 to 1 fraction.
+    formatValue: (v) => `${String(Math.round(v * 100))}%`,
+    formatDelta: (d) => formatSignedNumber(Math.round(d * 100), "%"),
   },
   tasks_done: {
     label: "Tasks done",
@@ -193,8 +192,11 @@ function barForMetricPoint(
   return { key: point.day, label: `${point.day}: ${meta.formatValue(point.value)}`, value: scaled, active: true };
 }
 
-function deltaTone(delta: number, lowerIsBetter: boolean): StatBarsDetailTone {
-  if (delta === 0) return "neutral";
+/** How many days of bars fit a narrow card. The headline and delta still read the whole series. */
+const MAX_BARS = 14;
+
+function deltaTone(delta: number, lowerIsBetter: boolean, words: string): StatBarsDetailTone {
+  if (delta === 0 || /^0\D*$/.test(words)) return "neutral";
   const improved = lowerIsBetter ? delta < 0 : delta > 0;
   return improved ? "positive" : "danger";
 }
@@ -219,7 +221,7 @@ export function buildMetricStatModel(metric: MetricName, series: MetricSeries | 
 
   const observed = series.points.filter((point): point is { readonly day: IsoDate; readonly value: number } => point.value !== null && Number.isFinite(point.value));
   if (observed.length === 0) {
-    const bars = series.points.map((point) => ({ key: point.day, label: `${point.day}: no data`, value: null }));
+    const bars = series.points.slice(-MAX_BARS).map((point) => ({ key: point.day, label: `${point.day}: no data`, value: null }));
     const detail = series.missingDays > 0 ? `${String(series.missingDays)} missing` : "No readings";
     return {
       label: meta.label,
@@ -233,7 +235,7 @@ export function buildMetricStatModel(metric: MetricName, series: MetricSeries | 
   }
 
   const maxObserved = Math.max(0, ...observed.map((point) => point.value));
-  const bars = series.points.map((point) => barForMetricPoint(point, maxObserved, meta));
+  const bars = series.points.slice(-MAX_BARS).map((point) => barForMetricPoint(point, maxObserved, meta));
   const latest = observed[observed.length - 1]!.value;
   const previous = observed.length >= 2 ? observed[observed.length - 2]!.value : null;
   const value = meta.formatValue(latest);
@@ -253,7 +255,7 @@ export function buildMetricStatModel(metric: MetricName, series: MetricSeries | 
 
   const delta = latest - previous;
   const detail = meta.formatDelta(delta);
-  const tone = deltaTone(delta, meta.lowerIsBetter);
+  const tone = deltaTone(delta, meta.lowerIsBetter, detail);
   return {
     label: meta.label,
     value,

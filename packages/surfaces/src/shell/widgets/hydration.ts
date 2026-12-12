@@ -35,7 +35,7 @@ export const BLOCK_NAME: Readonly<Record<CoreBlockName, string>> = {
 };
 
 const subscribeNoop = () => () => undefined;
-const SYNC_OFFLINE: SyncStatus = { at: -1, state: "offline", pending: 0, error: null };
+const SYNC_OFFLINE: SyncStatus = { link: "offline", unsent: 0, at: -1 as SyncStatus["at"] };
 
 /** Safe Liberty store accessor that returns null outside `<LibertyProvider>`. */
 export function useOptionalLiberty(): LibertyStore | null {
@@ -67,7 +67,7 @@ export function useOptionalItem<K extends CoreKindName>(id: ItemId<K> | null): I
   );
 }
 
-function useOptionalSyncStatus(): SyncStatus {
+export function useOptionalSyncStatus(): SyncStatus {
   const store = useOptionalLiberty();
   return useSyncExternalStore(
     store ? store.subscribe : subscribeNoop,

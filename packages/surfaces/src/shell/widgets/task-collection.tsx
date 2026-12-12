@@ -11,6 +11,8 @@ import { Jump, Quiet, WidgetCard } from "./widget-grid";
 
 type Task = Item<"task">;
 
+const counted = (tasks: readonly Task[]): readonly Task[] => tasks.filter((task) => task.fields.state !== "dropped");
+
 /** Live tasks rendered as plain rows with real check commits, due tones, and hover actions. */
 export function TaskLines({
   tasks,
@@ -50,7 +52,7 @@ function Tally({ done, total }: { readonly done: number; readonly total: number 
 
 /** Daily priorities stack with DS arc Ring and live `d of N` counter matching `day.png`. */
 export function PriorityStackWidget({ block }: { readonly block: BlockOf<"priority_stack"> }) {
-  const tasks = ofKind(useHydratedBlock(block), "task");
+  const tasks = counted(ofKind(useHydratedBlock(block), "task"));
   const done = tasks.filter((task) => task.fields.state === "done").length;
   const total = tasks.length;
   const pct = total > 0 ? (done / total) * 100 : 0;
@@ -76,7 +78,7 @@ export function TaskBoardWidget({ block }: { readonly block: BlockOf<"task_board
   const split = useOptionalSplit();
   const shell = useOptionalShell();
   const space = useOptionalItem<"space">(block.params.spaceId);
-  const tasks = ofKind(useHydratedBlock(block), "task");
+  const tasks = counted(ofKind(useHydratedBlock(block), "task"));
   const open = tasks.filter(isOpenTask).toSorted(byFocus);
   const done = tasks.filter((task) => task.fields.state === "done").length;
   const total = tasks.length;
@@ -111,7 +113,7 @@ export function TaskBoardWidget({ block }: { readonly block: BlockOf<"task_board
 
 /** General task list or micro task card with arc completion ring and live `TaskRow`s. */
 export function TaskListWidget({ block }: { readonly block: BlockOf<"task_list"> | BlockOf<"micro_task"> }) {
-  const tasks = ofKind(useHydratedBlock(block), "task");
+  const tasks = counted(ofKind(useHydratedBlock(block), "task"));
   const micro = block.type === "micro_task";
   const done = tasks.filter((task) => task.fields.state === "done").length;
   const total = tasks.length;

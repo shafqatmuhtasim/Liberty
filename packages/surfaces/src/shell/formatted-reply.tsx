@@ -82,7 +82,7 @@ function renderInlineToken(match: RegExpExecArray, id: number, ctx: InlineContex
   if (token.startsWith("**") && token.endsWith("**")) {
     return (
       <strong key={String(id)} className="text-ink">
-        {renderAnimatedRun(token.slice(2, -2), `b${String(id)}`, ctx.streaming)}
+        {renderPlainRun(token.slice(2, -2), `b${String(id)}`, ctx)}
       </strong>
     );
   }
@@ -272,6 +272,19 @@ export function parseScoreCell(cell: string): number | null {
   return Number.isFinite(num) && num >= 0 && num <= 100 ? num : null;
 }
 
+/**
+ * A column gets meters only when its header names a score, every filled cell is a 0-100 number, and the scale is
+ * plainly out of 100: a lone column of small numbers might be out of 5 or 10.
+ */
+export function isScoredColumn(header: string, cells: readonly string[]): boolean {
+  if (!isScoredColumnHeader(header)) return false;
+  const filled = cells.filter((cell) => stripInlineWrapper(cell) !== "" && !/^[-\u2013\u2014]$/.test(stripInlineWrapper(cell)));
+  const scores = filled.map(parseScoreCell);
+  if (filled.length === 0 || scores.includes(null)) return false;
+  if (stripInlineWrapper(header) === "%" || filled.some((cell) => cell.includes("%"))) return true;
+  return scores.some((score) => (score ?? 0) > 10);
+}
+
 function MarkdownTable({
   block,
   ctx,
@@ -281,16 +294,16 @@ function MarkdownTable({
   readonly ctx: InlineContext;
   readonly blockClass: string | undefined;
 }) {
-  const scoredCols = block.head.map(isScoredColumnHeader);
+  const scoredCols = block.head.map((header, column) => isScoredColumn(header, block.rows.map((row) => row[column] ?? "")));
   return (
-    <div className={blockClass}>
+    <div className={cn("@container", blockClass)}>
       <Card variant="raised" padding="none" clip>
         <div className="overflow-x-auto scrollbar-quiet">
-          <table className="w-full min-w-max border-collapse text-body-sm">
+          <table className="w-full border-collapse text-body-sm">
             <thead>
               <tr className="bg-rail text-ink-3">
                 {block.head.map((cell, cellIdx) => (
-                  <th key={String(cellIdx)} scope="col" className="h-10.5 px-4 text-start text-body-sm">
+                  <th key={String(cellIdx)} scope="col" className="h-10.5 px-4 text-start text-body-sm @max-widget-three:px-3">
                     {renderInline(cell, ctx)}
                   </th>
                 ))}
@@ -303,7 +316,7 @@ function MarkdownTable({
                     const headerLabel = stripInlineWrapper(block.head[cellIdx] ?? "Score") || "Score";
                     const score = scoredCols[cellIdx] ? parseScoreCell(cell) : null;
                     return (
-                      <td key={String(cellIdx)} className={cn("h-11.5 px-4 text-start tabular-nums", cellIdx === 0 && "text-section text-ink")}>
+                      <td key={String(cellIdx)} className={cn("h-11.5 px-4 py-2 text-start tabular-nums @max-widget-three:px-3", cellIdx === 0 && "text-section text-ink")}>
                         {score !== null ? <ScoreMeter value={score} label={`${headerLabel}: ${String(score)}`} /> : renderInline(cell, ctx)}
                       </td>
                     );

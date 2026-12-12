@@ -1,12 +1,13 @@
 import type { ItemId } from "@liberty/domain";
-import { DayTrack } from "@liberty/ds";
+import { DayTrack, Row, Rows } from "@liberty/ds";
 import { useEffect, useState } from "react";
 import { useOptionalShell } from "../context";
 import { useOptionalSplit } from "../split-context";
 import { localDay } from "../time";
-import { useOptionalItems } from "./hydration";
+import { BLOCK_NAME, useOptionalItems, useOptionalSyncStatus } from "./hydration";
 import type { BlockOf } from "./hydration";
 import { buildDayTimelineModel } from "./timeline-model";
+import { Quiet, WidgetCard } from "./widget-grid";
 
 const TICK_MS = 60_000;
 
@@ -30,6 +31,7 @@ export function DayTimelineWidget({ block }: { readonly block: BlockOf<"day_time
   const split = useOptionalSplit();
   const events = useOptionalItems("event");
   const spaces = useOptionalItems("space");
+  const synced = useOptionalSyncStatus().at >= 0;
   const isToday = block.params.on === localDay();
   const nowMs = useMinuteClock(isToday);
 
@@ -39,6 +41,14 @@ export function DayTimelineWidget({ block }: { readonly block: BlockOf<"day_time
     spaces,
     nowMs,
   });
+
+  if (!synced) {
+    return (
+      <WidgetCard title={BLOCK_NAME.day_timeline}>
+        <Quiet>Reading your schedule.</Quiet>
+      </WidgetCard>
+    );
+  }
 
   const handleEvent = (id: string) => {
     const match = events.find((event) => event.id === id);
@@ -54,7 +64,7 @@ export function DayTimelineWidget({ block }: { readonly block: BlockOf<"day_time
   };
 
   return (
-    <div className="arrive">
+    <div className="arrive @container flex flex-col gap-1">
       <DayTrack
         freeLabel={model.freeLabel}
         dayLabel={model.dayLabel}
@@ -63,6 +73,22 @@ export function DayTimelineWidget({ block }: { readonly block: BlockOf<"day_time
         nowPct={model.nowPct}
         onEvent={handleEvent}
       />
+      {model.events.length > 0 ? (
+        <div className="hidden @max-widget-three:block">
+          <Rows label={`${model.dayLabel} blocks`}>
+            {model.events.map((event) => (
+              <Row
+                key={event.id}
+                leading={<span className="text-ink-3 tabular-nums">{event.timeLabel}</span>}
+                title={event.title}
+                onPress={() => {
+                  handleEvent(event.id);
+                }}
+              />
+            ))}
+          </Rows>
+        </div>
+      ) : null}
     </div>
   );
 }

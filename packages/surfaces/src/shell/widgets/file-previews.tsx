@@ -22,7 +22,8 @@ export interface FilePreviewModel {
 
 export type ArtifactCacheEntry =
   | { readonly status: "ready"; readonly artifact: ArtifactWire }
-  | { readonly status: "unavailable" };
+  | { readonly status: "unavailable" }
+  | { readonly status: "unreachable" };
 
 const cache = new Map<string, ArtifactCacheEntry>();
 const inflight = new Map<string, Promise<ArtifactCacheEntry>>();
@@ -162,20 +163,22 @@ export function extractFilePreview(artifact: ArtifactWire): FilePreviewModel {
   }
 }
 
-async function fetchArtifactEntry(id: string): Promise<ArtifactCacheEntry> {
-  const cached = cache.get(id);
-  if (cached) return cached;
+/** Only "not found" and "archived" mean gone. A failed request says nothing about the file, so it is not cached. */
+async function requestArtifact(id: string): Promise<ArtifactCacheEntry> {
+  const res = await getArtifact(id);
+  if (!res.ok && res.status !== 404 && res.status !== 410) return cache.get(id) ?? { status: "unreachable" };
+  const entry: ArtifactCacheEntry =
+    res.ok && res.value.artifact.lifecycle === "live" ? { status: "ready", artifact: res.value.artifact } : { status: "unavailable" };
+  cache.set(id, entry);
+  return entry;
+}
+
+/** One request at a time per artifact. The cache only paints the last revision while the next one is on its way. */
+function fetchArtifactEntry(id: string): Promise<ArtifactCacheEntry> {
   let pending = inflight.get(id);
   if (!pending) {
-    pending = getArtifact(id)
-      .then((res): ArtifactCacheEntry => {
-        const entry: ArtifactCacheEntry = res.ok && res.value.artifact.lifecycle === "live"
-          ? { status: "ready", artifact: res.value.artifact }
-          : { status: "unavailable" };
-        cache.set(id, entry);
-        return entry;
-      })
-      .catch((): ArtifactCacheEntry => ({ status: "unavailable" }))
+    pending = requestArtifact(id)
+      .catch((): ArtifactCacheEntry => cache.get(id) ?? { status: "unreachable" })
       .finally(() => {
         inflight.delete(id);
       });
@@ -184,17 +187,26 @@ async function fetchArtifactEntry(id: string): Promise<ArtifactCacheEntry> {
   return pending;
 }
 
+const PLACEHOLDER = {
+  loading: { title: "Loading output…", kindLabel: "Preparing preview", line: "Loading…" },
+  unavailable: { title: "Unavailable output", kindLabel: "Deleted or archived", line: "This output is no longer available." },
+  unreachable: { title: "Couldn’t load output", kindLabel: "Not reached", line: "Liberty could not be reached." },
+} as const;
+
+function PlaceholderTile({ state }: { readonly state: keyof typeof PLACEHOLDER }) {
+  const words = PLACEHOLDER[state];
+  return (
+    <FileTile title={words.title} kindLabel={words.kindLabel} kindTone="neutral" icon={<DocIcon />} previewLines={[words.line]} unavailable onOpen={() => undefined} />
+  );
+}
+
 function ArtifactPreviewTile({ id }: { readonly id: string }) {
   const split = useOptionalSplit();
   const [entry, setEntry] = useState<ArtifactCacheEntry | null>(() => cache.get(id) ?? null);
 
   useEffect(() => {
-    const cached = cache.get(id);
-    if (cached) {
-      setEntry(cached);
-      return;
-    }
     let live = true;
+    setEntry(cache.get(id) ?? null);
     void fetchArtifactEntry(id).then((next) => {
       if (live) setEntry(next);
     });
@@ -203,33 +215,8 @@ function ArtifactPreviewTile({ id }: { readonly id: string }) {
     };
   }, [id]);
 
-  if (entry === null) {
-    return (
-      <FileTile
-        title="Loading output…"
-        kindLabel="Preparing preview"
-        kindTone="neutral"
-        icon={<DocIcon />}
-        previewLines={["Loading…"]}
-        unavailable
-        onOpen={() => undefined}
-      />
-    );
-  }
-
-  if (entry.status === "unavailable") {
-    return (
-      <FileTile
-        title="Unavailable output"
-        kindLabel="Deleted or unreadable"
-        kindTone="neutral"
-        icon={<DocIcon />}
-        previewLines={["This output is no longer available."]}
-        unavailable
-        onOpen={() => undefined}
-      />
-    );
-  }
+  if (entry === null) return <PlaceholderTile state="loading" />;
+  if (entry.status !== "ready") return <PlaceholderTile state={entry.status} />;
 
   const preview = extractFilePreview(entry.artifact);
   return (
