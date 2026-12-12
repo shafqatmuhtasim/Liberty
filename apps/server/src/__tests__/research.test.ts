@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { sourcesFromMarkdown } from '@liberty/engine';
 import { extractPage } from '../research/html';
 import { createPublicFetcher, FetchError } from '../research/net';
 import type { FetchedPage, PageFetcher } from '../research/net';
@@ -110,8 +111,36 @@ describe('parseRequest', () => {
     expect(plan.discover).toBe(false);
   });
 
+  it('keeps an apostrophe inside an address and drops the quotes and punctuation around it', () => {
+    const full = "https://example.org/o'brien";
+    for (const text of [full, `Read ${full}.`, `Read '${full}'`, `Read ('${full}'), please`, `Read "${full}"!`]) {
+      expect(parseRequest(text).urls, text).toEqual([full]);
+    }
+    expect(parseRequest(`Compare 'https://a.test/x','${full}'`).urls).toEqual(['https://a.test/x', full]);
+    expect(parseRequest("Check https://a.test's prices").urls).toEqual(['https://a.test']);
+  });
+
+  it('takes the whole of an address out of the search query', () => {
+    for (const url of ["https://example.org/o'brien/booking", "'https://example.org/o'brien/booking'"]) {
+      expect(parseRequest(`Check ${url} today`), url).toMatchObject({ query: 'Check today', criteria: [] });
+    }
+  });
+
   it('turns a steering sentence into an additional criterion', () => {
     expect(parseRequest(`${REQUEST} Only include practices with online booking problems.`).criteria).toEqual(['redesign', 'booking']);
+  });
+});
+
+describe('a supplied address with an apostrophe', () => {
+  it('is read in full and saved as a source that points to the same page', async () => {
+    const url = "https://example.org/o'brien";
+    const calls: string[] = [];
+    const step = createResearchStep({ now: clock, providers: [], fetcher: fakeFetcher({ [url]: oldSite('O’Brien Dental') }, calls) });
+    const body = bodyOf((await drive(step, { text: `Read '${url}'.` })).last);
+    expect(calls).toEqual([url]);
+    const sources = sourcesFromMarkdown(body);
+    expect(sources.map((source) => [source.status, source.url])).toEqual([['read', 'https://example.org/o%27brien']]);
+    expect(decodeURIComponent(sources[0]!.url)).toBe(url);
   });
 });
 

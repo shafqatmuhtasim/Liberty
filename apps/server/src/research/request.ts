@@ -61,13 +61,19 @@ const NUMBER_WORDS: Readonly<Record<string, number>> = {
 
 const NOT_PLACES = new Set(['zitemaker', 'liberty', 'liber', 'crm', 'zoho', 'the', 'my', 'a', 'an', 'plan', 'mode']);
 
+/**
+ * An address in the request (group 1) and any single quotes around it. An apostrophe belongs to the path or query, never
+ * to the host. After an opening quote, the first quote the address does not plainly carry on from closes it.
+ */
+const URL_IN_TEXT = /'?((?<=')https?:\/\/[^\s<>"'`/?#]+(?:[/?#](?:[^\s<>"'`]|'(?=[\p{L}\p{N}_%/-]))*)?|https?:\/\/[^\s<>"'`/?#]+(?:[/?#][^\s<>"`]*)?)'?/giu;
+
 function trimUrl(raw: string): string {
   return raw.replace(/[.,;:!?'"”’)\]}>]+$/, '');
 }
 
 function readUrls(text: string): { urls: string[]; dropped: number } {
   const seen = new Set<string>();
-  for (const m of text.matchAll(/https?:\/\/[^\s<>"'`]+/gi)) seen.add(trimUrl(m[0]));
+  for (const m of text.matchAll(URL_IN_TEXT)) seen.add(trimUrl(m[1]!));
   const all = [...seen];
   return { urls: all.slice(0, MAX_SUPPLIED_URLS), dropped: Math.max(0, all.length - MAX_SUPPLIED_URLS) };
 }
@@ -97,7 +103,7 @@ export function parseRequest(text: string): Plan {
   const place = readPlace(text);
   const wantsSearch = /\b(find|search|identify|research|shortlist|source|look up|look for|prospects?)\b/i.test(text);
   const discover = (category !== null && place !== null) || (urls.length === 0 && wantsSearch);
-  const query = text.replace(/https?:\/\/[^\s<>"'`]+/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const query = text.replace(URL_IN_TEXT, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
   const criteria = CRITERIA.filter(([, pattern]) => pattern.test(query)).map(([id]) => id);
   const stripped = category ? { id: category.id, label: category.label, osm: category.osm } : null;
   return {
