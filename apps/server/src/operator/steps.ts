@@ -1,0 +1,44 @@
+import type { Integrations } from '../integrations';
+import type { JobStep, JobSteps } from '../jobs';
+import { braveSearchProvider, createResearchStep, openStreetMapProvider, type ResearchDeps } from '../research';
+import { authorOutput } from './author';
+import { CapacityPause, type OperatorCapacity } from './capacity';
+import { pipelineSnapshot } from './pipeline';
+
+interface StepDependencies {
+  readonly integrations: Pick<Integrations, 'lookup' | 'read'>;
+  readonly capacity: Pick<OperatorCapacity, 'enabled' | 'analyze'>;
+  /** Optional search is enabled only by the owner configuring a key for this purpose. */
+  readonly searchKey?: string;
+  readonly research?: Pick<ResearchDeps, 'fetcher' | 'providers' | 'now'>;
+}
+
+function researchRunner({ integrations, capacity, searchKey, research }: StepDependencies): JobStep {
+  const providers = [openStreetMapProvider()];
+  if (searchKey) providers.push(braveSearchProvider({ apiKey: searchKey }));
+  const common = { providers, lookup: integrations.lookup, ...research };
+  const read = createResearchStep(common);
+  const analyze = createResearchStep({ ...common, synthesize: (goal, pages, signal) => capacity.analyze(goal, pages, signal) });
+  return (input) => capacity.enabled() ? analyze(input) : read(input);
+}
+
+function artifactRunner(capacity: StepDependencies['capacity']): JobStep {
+  return async ({ text, signal }) => {
+    try {
+      return { state: 'done', ...await authorOutput(capacity, text, signal) };
+    } catch (error) {
+      signal.throwIfAborted();
+      if (error instanceof CapacityPause) return { state: 'waiting_capacity', progress: error.message };
+      throw error;
+    }
+  };
+}
+
+/** No connector dispatch or mutation port is available to the model or to a research job. */
+export function operatorSteps(deps: StepDependencies) {
+  return {
+    research: researchRunner(deps),
+    artifact: artifactRunner(deps.capacity),
+    pipeline: ({ signal }) => pipelineSnapshot(deps.integrations.read, signal),
+  } satisfies JobSteps;
+}

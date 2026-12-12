@@ -1,0 +1,65 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createIntegrations } from '../integrations';
+import type { JobStepInput } from '../jobs';
+import { CapacityPause } from '../operator/capacity';
+import { operatorSteps } from '../operator/steps';
+
+const input: JobStepInput = {
+  id: 'fixture', text: 'Read https://example.org/report', stream: { stream: 'companion' }, spaceId: null,
+  checkpoint: null, checkpointRevision: null, revision: 1, signal: new AbortController().signal,
+};
+
+function harness() {
+  const integrations = createIntegrations({ getConnectorSecret: () => '' });
+  const analyze = vi.fn(async (_instruction: string, _material: string, _signal: AbortSignal) => 'A reading of the evidence.');
+  const enabled = vi.fn(() => true);
+  const fetchPage = vi.fn(async (url: string) => ({
+    requestedUrl: url, finalUrl: url, status: 200, contentType: 'text/html', body: '<title>Report</title><p>Quarterly visitor numbers doubled.</p>',
+    truncated: false, redirects: [], observedAt: '2026-12-12T00:00:00Z',
+  }));
+  const steps = operatorSteps({ integrations, capacity: { analyze, enabled }, research: { fetcher: { fetchPage } } });
+  return { steps, analyze, enabled, fetchPage };
+}
+
+describe('operator step registry', () => {
+  it('pauses synthesis for live chat and resumes from the read without re-fetching', async () => {
+    const { steps, analyze, fetchPage } = harness();
+    analyze.mockRejectedValueOnce(new CapacityPause('Live chat'));
+    const read = await steps.research(input);
+    if (read.state !== 'progress') throw new Error('Expected a saved page');
+    const next = { ...input, checkpoint: read.checkpoint, checkpointRevision: 1 };
+    expect(await steps.research(next)).toMatchObject({ state: 'waiting_capacity' });
+    const summary = await steps.research(next);
+    if (summary.state !== 'progress') throw new Error('Expected a saved analysis');
+    expect(await steps.research({ ...next, checkpoint: summary.checkpoint })).toMatchObject({
+      state: 'done', body: expect.stringContaining('A reading of the evidence.'),
+    });
+    expect(analyze.mock.calls[0]?.[1]).toContain('Quarterly visitor numbers doubled');
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps supplied page research available with background reasoning off', async () => {
+    const { steps, analyze, enabled } = harness();
+    enabled.mockReturnValue(false);
+    const read = await steps.research(input);
+    if (read.state !== 'progress') throw new Error('Expected a saved page');
+    expect(await steps.research({ ...input, checkpoint: read.checkpoint })).toMatchObject({ state: 'done' });
+    expect(analyze).not.toHaveBeenCalled();
+  });
+
+  it('never reports success for a missing dashboard connection', async () => {
+    const { steps, analyze } = harness();
+    await expect(steps.pipeline(input)).rejects.toMatchObject({ code: 'not_configured' });
+    expect(analyze).not.toHaveBeenCalled();
+  });
+
+  it('keeps the format with the output, defers on low quota and honors cancellation', async () => {
+    const { steps, analyze } = harness();
+    const ask = { ...input, text: 'Build a pricing calculator' };
+    analyze.mockRejectedValueOnce(new CapacityPause('Reserved')).mockResolvedValueOnce('<html>Quote</html>');
+    expect(await steps.artifact(ask)).toEqual({ state: 'waiting_capacity', progress: 'Reserved' });
+    expect(await steps.artifact(ask)).toMatchObject({ state: 'done', format: 'prototype', body: '<html>Quote</html>' });
+    await expect(steps.artifact({ ...ask, signal: AbortSignal.abort(new Error('Stop')) })).rejects.toThrow('Stop');
+    expect(analyze).toHaveBeenCalledTimes(2);
+  });
+});

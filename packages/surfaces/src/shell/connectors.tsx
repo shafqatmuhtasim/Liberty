@@ -44,7 +44,9 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
 /** What each connector brings into Liberty, in one line. */
 const BRINGS: Readonly<Record<string, string>> = {
   github: "Issues, pull requests and review requests from your repos.",
-  zitemaker: "Work items and updates from your Zitemaker workspace.",
+  "zitemaker-crm": "Read the pipeline and submit approved leads and drafts to the dashboard.",
+  mcp: "Run approved actions from a connected MCP server.",
+  zitemaker: "Optional event feed for dashboards with a separate events endpoint.",
   discord: "Messages and mentions from the servers you follow.",
   gmail: "Email that needs you, read and sealed as cards.",
   gcal: "Events and invites from your Google Calendar.",
@@ -203,6 +205,7 @@ function ConnectorDetail({
   const store = useLiberty();
   const look = sourceLook(id);
   const name = CONNECTOR_NAME[id] ?? look.name;
+  const direct = id === "zitemaker-crm" || id === "mcp";
   const live = (config?.mode ?? status?.mode) === "live";
   const mine = signals.filter((signal) => sourceLook(signal.source).name === look.name);
   const routed = [...new Set(mine.map((signal) => signal.spaceId))];
@@ -253,7 +256,7 @@ function ConnectorDetail({
         <div className="min-w-0 flex-1">
           <h3 className="flex items-center gap-2 text-subhead text-ink">
             <span className="truncate">{name}</span>
-            {live ? <Dot variant="positive" label="Live" /> : null}
+            {live ? <Dot variant="positive" label={direct ? "Configured" : "Live"} /> : null}
           </h3>
           <p className="mt-0.5 truncate text-caption text-ink-3">{BRINGS[id] ?? `Cards from ${name}.`}</p>
         </div>
@@ -265,9 +268,9 @@ function ConnectorDetail({
             Test
           </Button>
         ) : null}
-        <Button variant="secondary" size="sm" icon={<RefreshIcon />} loading={syncing} onClick={sync}>
+        {direct ? null : <Button variant="secondary" size="sm" icon={<RefreshIcon />} loading={syncing} onClick={sync}>
           Sync now
-        </Button>
+        </Button>}
         <p role="status" aria-live="polite" className="flex min-w-0 flex-1 items-center gap-2 ps-1 text-caption">
           {result ? (
             <>
@@ -280,11 +283,15 @@ function ConnectorDetail({
               </span>
             </>
           ) : (
-            <span className="text-ink-3">{live ? "Connected" : "Not connected"}</span>
+            <span className="text-ink-3">{live ? "Configured" : "Not connected"}</span>
           )}
         </p>
       </div>
-      <dl className="flex flex-col">
+      {direct ? (
+        <p className="border-t border-line px-5 py-3 text-caption text-ink-2 max-sheet:px-3.5">
+          {id === "zitemaker-crm" ? "Use your dashboard’s /mcp address and a dedicated agent key. Give it CRM read access for research and write access for submitting drafts. Approve drafts in Zitemaker and send them in Zoho." : "List the tools Liber may request, separated by commas. Review each action in Activity."}
+        </p>
+      ) : <dl className="flex flex-col">
         <Row term="Last sync">
           <span className="tabular-nums">{status ? syncWords(status.lastSyncAt, now) : "Offline"}</span>
         </Row>
@@ -324,7 +331,7 @@ function ConnectorDetail({
             </span>
           )}
         </Row>
-      </dl>
+      </dl>}
       {config ? (
         fields.map((field) => (
           <div key={field.key} className="border-t border-line px-5 py-3.5 max-sheet:px-3.5">

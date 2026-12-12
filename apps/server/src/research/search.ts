@@ -67,7 +67,7 @@ async function request(fetchImpl: FetchLike, url: string, init: RequestInit, sig
   const merged = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
   let res: Response;
   try {
-    res = await fetchImpl(url, { ...init, signal: merged, headers: { 'user-agent': USER_AGENT, ...init.headers } });
+    res = await fetchImpl(url, { ...init, redirect: 'error', signal: merged, headers: { 'user-agent': USER_AGENT, ...init.headers } });
   } catch (err) {
     if (signal.aborted) throw err;
     throw new DiscoveryError('capacity', `${what} did not answer in time or could not be reached`);
@@ -106,9 +106,9 @@ export function normalizeWebsite(raw: string | null): string | null {
   }
 }
 
-// ── OpenStreetMap: Nominatim (place) + Overpass (businesses). Free, no account, ODbL licensed. ──
+// Only the place name goes to Photon. Repeated lookups reuse the place locally.
 
-const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
+const PHOTON = 'https://photon.komoot.io/api/';
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const OSM_ATTRIBUTION = '© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)';
 const MAX_PLACE_SPAN_DEGREES = 1.0;
@@ -118,32 +118,31 @@ interface Place {
   readonly area: string;
 }
 
-/** Nominatim bounding boxes are [south, north, west, east]. Null unless all four are finite numbers. */
+/** Photon lists west, north, east, south. Keep only finite, ordered coordinates. */
 function boxOf(value: unknown): [number, number, number, number] | null {
-  const box = Array.isArray(value) ? value.map((n) => Number.parseFloat(String(n))) : [];
-  const [south, north, west, east] = box;
-  if (box.length !== 4 || south === undefined || north === undefined || west === undefined || east === undefined) return null;
-  return [south, north, west, east].every(Number.isFinite) ? [south, north, west, east] : null;
+  if (!Array.isArray(value) || value.length !== 4 || !value.every(Number.isFinite)) return null;
+  const [west, north, east, south] = value as [number, number, number, number];
+  if (south >= north || west >= east || south < -90 || north > 90 || west < -180 || east > 180) return null;
+  return [south, north, west, east];
 }
 
 function areaClause(result: Record<string, unknown>, [south, north, west, east]: [number, number, number, number]): string {
-  const bases: Record<string, number> = { relation: 3_600_000_000, way: 2_400_000_000 };
-  const base = bases[String(result.osm_type)];
   const id = Number(result.osm_id);
-  if (base !== undefined && Number.isFinite(id)) return `area(id:${String(base + id)})->.a;`;
+  if (result.osm_type === 'R' && Number.isSafeInteger(id) && id > 0) return `area(id:${String(3_600_000_000 + id)})->.a;`;
   return `(${String(south)},${String(west)},${String(north)},${String(east)})`;
 }
 
 function placeFrom(result: unknown): Place | null {
-  if (!isRecord(result)) return null;
-  const box = boxOf(result.boundingbox);
-  const label = str(result.display_name);
+  if (!isRecord(result) || !isRecord(result.properties)) return null;
+  const props = result.properties;
+  const box = boxOf(props.extent);
+  const label = [str(props.name), str(props.state), str(props.country)].filter(Boolean).join(', ');
   if (!box || !label) return null;
   const [south, north, west, east] = box;
   if (north - south > MAX_PLACE_SPAN_DEGREES || east - west > MAX_PLACE_SPAN_DEGREES) {
     throw new DiscoveryError('unsupported', `“${label}” is too large to search at once; name a city or town`);
   }
-  return { label, area: areaClause(result, box) };
+  return { label, area: areaClause(props, box) };
 }
 
 function overpassQuery(place: Place, tag: string, limit: number): string {
@@ -173,18 +172,28 @@ export function openStreetMapProvider(options: ProviderOptions = {}): SearchProv
   const now = options.now ?? (() => new Date());
   const timeoutMs = options.timeoutMs ?? 20_000;
 
+  const places = new Map<string, Place>();
+  let lastLookup = -Infinity;
   async function geocode(placeName: string, signal: AbortSignal): Promise<Place> {
-    const url = `${NOMINATIM}?q=${encodeURIComponent(placeName)}&format=jsonv2&limit=1`;
+    signal.throwIfAborted();
+    const key = placeName.trim().toLowerCase();
+    const cached = places.get(key);
+    if (cached) return cached;
+    if (now().getTime() - lastLookup < 10_000) throw new DiscoveryError('capacity', 'Waiting between place searches');
+    lastLookup = now().getTime();
+    const url = `${PHOTON}?q=${encodeURIComponent(placeName)}&limit=1&lang=en`;
     const res = await request(fetchImpl, url, { headers: { accept: 'application/json' } }, signal, timeoutMs, 'OpenStreetMap place search');
     const body = await jsonOf(res, 'OpenStreetMap place search');
-    const place = Array.isArray(body) ? placeFrom(body[0]) : null;
+    const place = isRecord(body) && Array.isArray(body.features) ? placeFrom(body.features[0]) : null;
     if (!place) throw new DiscoveryError('unsupported', `OpenStreetMap does not know a place called “${placeName}”`);
+    if (places.size >= 100) places.clear();
+    places.set(key, place);
     return place;
   }
 
   return {
     id: 'openstreetmap',
-    label: 'OpenStreetMap (Nominatim and Overpass)',
+    label: 'OpenStreetMap (Photon and Overpass)',
     supports(query) {
       if (!query.category) return 'OpenStreetMap discovery needs a known type of business, such as dentists, opticians or solicitors';
       return query.place ? null : 'OpenStreetMap discovery needs a place, such as “in Manchester”';

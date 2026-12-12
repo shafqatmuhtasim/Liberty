@@ -132,6 +132,7 @@ export async function readItem(item: Item, fetcher: PageFetcher, plan: Plan, sig
     const extracted = extractPage(page.body, new URL(page.finalUrl));
     if (needsBrowser(extracted)) return failed(item, 'The page needs a browser (JavaScript) to show its content, so it was not read');
     const record: PageRecord = {
+      ...(item.kind === 'url' ? { excerpt: extracted.text.replace(/\s+/g, ' ').trim().slice(0, 1200) } : {}),
       requestedUrl: page.requestedUrl,
       url: page.finalUrl,
       observedAt: page.observedAt,

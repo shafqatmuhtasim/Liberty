@@ -10,7 +10,10 @@ import { contract as agentsContract } from '@liberty/module-agents';
 import { contract as releasesContract } from '@liberty/module-releases';
 import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
 import { compileInboxRules } from './inbox-rules';
-import { createJobNotifier, createJobRunner, JobHub, type JobSteps } from './jobs';
+import { createJobNotifier, createJobRunner, JobHub } from './jobs';
+import { createIntegrations } from './integrations';
+import { OperatorCapacity } from './operator/capacity';
+import { operatorSteps } from './operator/steps';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { briefNotice, createPushStore, dueBriefs, localDay, type BriefSlot } from './push';
@@ -92,9 +95,10 @@ if (staticDir) log(`serving built web app from ${staticDir}`);
 const authToken = env['LIBERTY_AUTH_TOKEN']?.trim() || undefined;
 if (authToken) log('bearer auth enabled (LIBERTY_AUTH_TOKEN)');
 
-// Background jobs. Steps are supplied per kind; a kind with no step cannot be submitted, so this build accepts none
-// until research or artifact steps are registered here. Admission, the runner and delivery switch off separately.
-const jobSteps: JobSteps = {};
+// The live chat and background queue share one capacity gate and one authorized account.
+const integrations = createIntegrations(settings);
+const capacity = new OperatorCapacity(settings);
+const jobSteps = operatorSteps({ integrations, capacity, searchKey: env['LIBERTY_BRAVE_SEARCH_KEY']?.trim() ?? '' });
 const jobsOn = (name: string) => env[name] !== '0';
 const jobHub = new JobHub();
 const jobNotifier = createJobNotifier({ worker: engine.jobs.worker(), push, enabled: () => jobsOn('LIBERTY_JOBS_PUSH'), log });
@@ -121,11 +125,12 @@ const app = createServerApp({
     moduleBlocks: MODULE_BLOCKS,
   }),
   settings,
+  capacity,
   syncMirror: async () => {
     const res = await mirror.syncAll();
     return { synced: res.synced, summarized: res.summarized };
   },
-  testConnector: (id) => mirror.testConnector(id),
+  testConnector: async (id) => (await integrations.testConnector(id)) ?? mirror.testConnector(id),
   handleWebhook: async (connector, req) => {
     const res = await mirror.handleWebhook(connector, req);
     return { ingested: res.ingested, summarized: res.summarized };

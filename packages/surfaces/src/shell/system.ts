@@ -215,7 +215,9 @@ export function agentName(agent: string): string {
 
 export const CONNECTOR_NAME: Readonly<Record<string, string>> = {
   github: "GitHub",
-  zitemaker: "Zitemaker",
+  "zitemaker-crm": "Zitemaker Dashboard",
+  mcp: "MCP server",
+  zitemaker: "Zitemaker events",
   discord: "Discord",
   gmail: "Gmail",
   gcal: "Google Calendar",

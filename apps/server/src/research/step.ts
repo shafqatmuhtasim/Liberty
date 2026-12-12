@@ -2,10 +2,10 @@ import type { StreamRef } from '@liberty/domain';
 import { createPublicFetcher } from './net';
 import type { FetchLimits, PageFetcher } from './net';
 import { renderReport } from './report';
-import { parseRequest } from './request';
+import { MAX_SUPPLIED_URLS, parseRequest, prospectSearch } from './request';
 import type { Plan } from './request';
 import { openStreetMapProvider } from './search';
-import type { SearchProvider } from './search';
+import type { DiscoveryResult, SearchProvider } from './search';
 import { buildMaterial, buildInstruction } from './synth';
 import { candidatesFrom, discoveryFrom, lookupItem, readItem, requireFallback, runDiscovery } from './work';
 import type { CrmLookup } from './work';
@@ -80,7 +80,7 @@ function describeChanges(before: Map<string, Verdict['status']>, after: State, r
 function replan(state: State, input: ResearchStepInput, plan: Plan): State {
   const before = statusMap(state);
   const keepSearch = sameSearch(state.plan, plan);
-  const keptUrls = state.items.filter((i) => i.kind === 'url' && plan.urls.includes(i.url));
+  const keptUrls = state.items.filter((i) => i.kind === 'url' && (plan.urls.includes(i.url) || (keepSearch && i.listing)));
   const newUrls = plan.urls.filter((u) => !keptUrls.some((i) => i.url === u)).map(urlItem);
   const kept = keepSearch ? state.items.filter((i) => i.kind === 'candidate') : [];
   const items = [...keptUrls, ...newUrls, ...kept].map((item) => {
@@ -122,10 +122,18 @@ async function discoverStep(state: State, deps: Required<Pick<ResearchDeps, 'pro
     requireFallback(state.plan, outcome.note);
     return progress({ ...state, discovery: { ...freshDiscovery(state.plan), status: 'unavailable', note: outcome.note } }, 'Discovery is unavailable; continuing with the supplied pages.');
   }
-  const found = candidatesFrom(outcome.result);
+  const found = prospectSearch(state.plan) ? candidatesFrom(outcome.result) : pagesFromSearch(outcome.result, state.plan);
   const known = new Set(state.items.map((i) => i.url));
-  const added = found.filter((i) => i.kind === 'candidate' && !known.has(i.url));
+  const added = found.filter((i) => !known.has(i.url));
   return progress({ ...state, items: [...state.items, ...added], discovery: discoveryFrom(outcome.result, added.length) }, `Found ${String(added.length)} entries via ${outcome.result.providerLabel}.`);
+}
+
+function pagesFromSearch(result: DiscoveryResult, plan: Plan): Item[] {
+  const links = [...new Set(result.hits.map((hit) => hit.sourceUrl))];
+  return links.slice(0, Math.min(targetOf(plan), MAX_SUPPLIED_URLS)).map((url) => ({
+    ...urlItem(url),
+    listing: { label: result.sourceLabel, url, observedAt: result.observedAt },
+  }));
 }
 
 type Action = { kind: 'lookup' | 'read'; item: Item } | { kind: 'synthesize' } | { kind: 'finish' };

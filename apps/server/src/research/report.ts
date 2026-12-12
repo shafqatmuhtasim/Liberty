@@ -1,5 +1,6 @@
 import { criterionLabel, suggestApproach } from './observe';
 import type { Observation } from './observe';
+import { prospectSearch } from './request';
 import type { Item, State, Verdict } from './state';
 import { countVerdicts, targetOf, verdictOf } from './state';
 
@@ -79,8 +80,10 @@ function judgmentLine(verdict: Verdict, state: State): string[] {
 
 function observationLines(item: Item): string[] {
   const page = item.page;
-  if (!page || page.observations.length === 0) return [];
-  return ['- What the page shows:', ...page.observations.map((o) => observationLine(o, page.observedAt))];
+  if (!page) return [];
+  const excerpt = page.excerpt ? [`- Page excerpt: ${plain(page.excerpt, 300)}`] : [];
+  if (!page.observations.length) return excerpt;
+  return [...excerpt, '- What the page shows:', ...page.observations.map((o) => observationLine(o, page.observedAt))];
 }
 
 function conclusionLines(verdict: Verdict): string[] {
@@ -126,14 +129,17 @@ function crmSummary(state: State): string[] {
 function summary(state: State): string[] {
   const c = countVerdicts(state);
   const lines: string[] = [];
-  if (state.discovery.status === 'done') {
+  if (state.discovery.status === 'done' && prospectSearch(state.plan)) {
     const target = targetOf(state.plan);
     const given = state.plan.target === null ? ` (no number was given, so ${String(target)} was assumed)` : '';
     const short = c.qualified < target ? ` Fewer than requested qualified, so this is the complete set found.` : '';
     lines.push(`- Qualified: ${String(c.qualified)} of ${String(target)} requested${given}.${short}`);
     lines.push(`- Excluded: ${String(c.excluded)} · Unresolved: ${String(c.unresolved)} · Not examined: ${String(c.not_examined)}`);
   }
-  if (state.items.some((i) => i.kind === 'url')) lines.push(`- Supplied pages: ${String(c.read)} read, ${String(c.unread)} not read.`);
+  if (state.items.some((i) => i.kind === 'url')) {
+    const label = state.items.some((i) => i.kind === 'url' && i.listing) ? 'Search results' : 'Supplied pages';
+    lines.push(`- ${label}: ${String(c.read)} read, ${String(c.unread)} not read.`);
+  }
   if (state.plan.droppedUrls > 0) lines.push(`- ${String(state.plan.droppedUrls)} supplied URL${state.plan.droppedUrls === 1 ? ' was' : 's were'} not read because only the first 10 are taken.`);
   return [...lines, ...discoveryLines(state), ...crmSummary(state)];
 }

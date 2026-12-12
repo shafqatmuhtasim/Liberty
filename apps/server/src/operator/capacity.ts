@@ -16,7 +16,9 @@ export function quotaForModel(groups: readonly AgyQuotaGroup[] | null | undefine
   return Math.min(...matches.flatMap((group) => group.buckets.map((bucket) => bucket.remaining)));
 }
 
-export class CapacityPause extends Error {}
+export class CapacityPause extends Error {
+  readonly code = 'capacity';
+}
 
 const noTools = {
   async call(): Promise<never> {

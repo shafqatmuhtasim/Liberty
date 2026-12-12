@@ -24,6 +24,9 @@ export interface Plan {
 
 export const MAX_SUPPLIED_URLS = 10;
 export const DEFAULT_TARGET = 5;
+export function prospectSearch(plan: Plan): boolean {
+  return Boolean(plan.category && plan.place) || /\b(prospects?|leads|businesses|practices|clinics|agencies|companies|zitemaker)\b/i.test(plan.query);
+}
 const MAX_TARGET = 20;
 
 const CATEGORIES: readonly (Category & { readonly pattern: RegExp })[] = [
@@ -92,10 +95,10 @@ export function parseRequest(text: string): Plan {
   const { urls, dropped } = readUrls(text);
   const category = CATEGORIES.find((c) => c.pattern.test(text)) ?? null;
   const place = readPlace(text);
-  const wantsSearch = /\b(find|search|identify|research|shortlist|look for|prospects?)\b/i.test(text);
+  const wantsSearch = /\b(find|search|identify|research|shortlist|source|look up|look for|prospects?)\b/i.test(text);
   const discover = (category !== null && place !== null) || (urls.length === 0 && wantsSearch);
-  const criteria = CRITERIA.filter(([, pattern]) => pattern.test(text)).map(([id]) => id);
   const query = text.replace(/https?:\/\/[^\s<>"'`]+/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const criteria = CRITERIA.filter(([, pattern]) => pattern.test(query)).map(([id]) => id);
   const stripped = category ? { id: category.id, label: category.label, osm: category.osm } : null;
   return {
     urls,

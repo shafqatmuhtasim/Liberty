@@ -8,7 +8,7 @@ import { useInboxRules } from "../shell/settings-api";
 import { useSignals } from "../shell/signals";
 import { syncConnectors, useSystemStatus } from "../shell/system";
 import { HeaderAction, Workbench, WorkbenchBody, WorkbenchHeader } from "../shell/workbench";
-import { ConnectorsTab } from "./connectors";
+import { ConnectorsTab } from "../shell/connectors";
 import { RulesTab } from "./rules";
 import { Triage } from "./triage";
 

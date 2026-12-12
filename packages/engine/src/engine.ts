@@ -561,7 +561,10 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
                     sessions, mirror_raw, mirror_cards, mirror_suppressions, connector_state, items,
                     change_feed, trigger_fire, outbox, lockdown_relay, day_aggregates, lockdown_replica,
                     threads, thread_reads, thread_devices, plan_starts, thread_decisions, thread_decision_sources,
-                    jobs, job_inputs, job_results, job_events CASCADE`,
+                    jobs, job_inputs, job_results, job_events,
+                    responsibilities, automations, automation_fires, responsibility_state, checks, review_items, briefings,
+                    notifications, budget_usage, notification_prefs, decisions, decision_events, decision_grants, decision_grant_uses,
+                    artifacts, artifact_revisions, artifact_streams, artifact_tombstones, artifact_files CASCADE`,
         );
         await wipeSkills(tx);
         await tx.rows('UPDATE state_clock SET version = $1, feed_floor = $1', [tx.next]);

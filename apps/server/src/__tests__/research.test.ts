@@ -153,13 +153,13 @@ describe('search providers', () => {
     return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
   }
   const query = { query: '', category: { id: 'dentist', label: 'dental practice', osm: 'amenity=dentist' }, place: 'Manchester', limit: 50 };
-  const nominatim = [{ display_name: 'Manchester, Greater Manchester, England, United Kingdom', osm_type: 'relation', osm_id: 146656, boundingbox: ['53.34', '53.54', '-2.31', '-2.14'] }];
+  const photon = { features: [{ properties: { name: 'Manchester', state: 'England', country: 'United Kingdom', osm_type: 'R', osm_id: 146656, extent: [-2.31, 53.54, -2.14, 53.34] } }] };
 
-  it('maps Nominatim and Overpass answers to dated, linkable entries', async () => {
+  it('maps Photon and Overpass answers to dated, linkable entries and caches the city', async () => {
     const seen: { url: string; body?: string }[] = [];
     const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
       seen.push({ url, body: typeof init?.body === 'string' ? init.body : undefined });
-      if (url.includes('nominatim')) return jsonResponse(nominatim);
+      if (url.includes('photon')) return jsonResponse(photon);
       return jsonResponse({
         osm3s: { timestamp_osm_base: '2026-12-11T22:21:19Z' },
         elements: [
@@ -170,7 +170,10 @@ describe('search providers', () => {
         ],
       });
     });
-    const result = await openStreetMapProvider({ fetchImpl, now: clock }).discover(query, new AbortController().signal);
+    const provider = openStreetMapProvider({ fetchImpl, now: clock });
+    const result = await provider.discover(query, new AbortController().signal);
+    await provider.discover(query, new AbortController().signal);
+    expect(seen.filter(({ url }) => url.includes('photon'))).toHaveLength(1);
     expect(decodeURIComponent(seen[1]?.body ?? '')).toContain('area(id:3600146656)');
     expect(decodeURIComponent(seen[1]?.body ?? '')).toContain('["amenity"="dentist"]');
     expect(result.resolvedPlace).toContain('Manchester');
@@ -183,7 +186,7 @@ describe('search providers', () => {
   });
 
   it('refuses a place too large to search and an unknown place', async () => {
-    const huge = [{ display_name: 'England, United Kingdom', osm_type: 'relation', osm_id: 58447, boundingbox: ['49.8', '55.8', '-6.4', '1.8'] }];
+    const huge = { features: [{ properties: { name: 'England', extent: [-6.4, 55.8, 1.8, 49.8] } }] };
     const big = openStreetMapProvider({ fetchImpl: async () => jsonResponse(huge), now: clock });
     await expect(big.discover({ ...query, place: 'England' }, new AbortController().signal)).rejects.toMatchObject({ kind: 'unsupported' });
     const none = openStreetMapProvider({ fetchImpl: async () => jsonResponse([]), now: clock });
@@ -193,7 +196,7 @@ describe('search providers', () => {
   it('reports a busy or erroring source as capacity, not as an empty result', async () => {
     const busy = openStreetMapProvider({ fetchImpl: async () => jsonResponse('busy', 502), now: clock });
     await expect(busy.discover(query, new AbortController().signal)).rejects.toMatchObject({ kind: 'capacity' });
-    const htmlError = openStreetMapProvider({ fetchImpl: async (url) => (url.includes('nominatim') ? jsonResponse(nominatim) : jsonResponse('<html>at capacity</html>')), now: clock });
+    const htmlError = openStreetMapProvider({ fetchImpl: async (url) => (url.includes('photon') ? jsonResponse(photon) : jsonResponse('<html>at capacity</html>')), now: clock });
     await expect(htmlError.discover(query, new AbortController().signal)).rejects.toBeInstanceOf(DiscoveryError);
     const timedOut = openStreetMapProvider({ fetchImpl: async () => Promise.reject(new Error('socket hang up')), now: clock });
     await expect(timedOut.discover(query, new AbortController().signal)).rejects.toMatchObject({ kind: 'capacity' });
@@ -435,8 +438,9 @@ describe('createResearchStep: prospect research', () => {
     expect(body).toContain('## Changes while this ran');
     expect(body).toContain('Revision 2: “Kappa Dental” changed from qualified to excluded.');
     expect(body).toMatch(/Requested criteria not observed: booking/);
-    expect(body.split('## Unresolved')[0]).toContain('[Alpha Dental]');
-    expect(body.split('## Unresolved')[0]).not.toContain('Kappa Dental');
+    const shortlist = body.split('## Qualified')[1]!.split('## Unresolved')[0]!;
+    expect(shortlist).toContain('[Alpha Dental]');
+    expect(shortlist).not.toContain('Kappa Dental');
   });
 
   it('runs discovery again, and sets old candidates aside, when steering changes the place', async () => {
@@ -528,6 +532,19 @@ describe('createResearchStep: discovery limits', () => {
     const busy: SearchProvider = { id: 'x', label: 'Busy source', supports: () => null, discover: async () => { throw new DiscoveryError('capacity', 'busy (HTTP 502)'); } };
     const result = await createResearchStep({ providers: [busy], now: clock })({ ...base, text: REQUEST, checkpoint: null });
     expect(result).toMatchObject({ state: 'waiting_capacity', progress: expect.stringContaining('busy (HTTP 502)') });
+  });
+
+  it('reads the actual search result page for general research without CRM lookups', async () => {
+    const url = 'https://guide.test/uk/agency-sales';
+    const hits = [hit(1, 'Agency sales guide', 'https://guide.test/', { sourceUrl: url })];
+    const lookup = vi.fn();
+    const fetcher = fakeFetcher({ [url]: oldSite('Sales guide', '<p>Focus on renewals.</p>') });
+    const step = createResearchStep({ providers: [fakeProvider(hits)], lookup, fetcher, now: clock });
+    const body = bodyOf((await drive(step, { text: 'Research agency sales strategies' })).last);
+    expect(body).toContain('[Sales guide](https://guide.test/uk/agency-sales)');
+    expect(body).toContain('Search results: 1 read');
+    expect(body).not.toContain('Qualified:');
+    expect(lookup).not.toHaveBeenCalled();
   });
 
   it('reports a run with an empty result set honestly', async () => {

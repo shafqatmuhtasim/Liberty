@@ -68,26 +68,40 @@ const withChart = (body: string, make: (c: Extract<ReturnType<typeof parseChart>
 };
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-const MAKERS: Readonly<Record<string, Maker>> = {
-  'document.md': (_t, b) => TEXT('md', 'text/markdown', b),
-  'document.txt': (_t, b) => TEXT('txt', 'text/plain', b),
-  'document.html': (t, b) => TEXT('html', 'text/html', renderDocument('document', t, b)),
-  'table.csv': (_t, b) => TEXT('csv', 'text/csv', toCsv(parseCsv(b), true)),
-  'table.xlsx': (t, b) => ({ ext: 'xlsx', mime: XLSX_MIME, data: buildXlsx(tableSheet(b), t, false) }),
-  'table.html': (t, b) => TEXT('html', 'text/html', renderDocument('table', t, b)),
-  'sheet.xlsx': (t, b) => withSheet(b, (s) => ({ ext: 'xlsx', mime: XLSX_MIME, data: buildXlsx(s, t, true) })),
-  'sheet.csv': (_t, b) => withSheet(b, (s) => TEXT('csv', 'text/csv', toCsv(displayGrid(s), true))),
-  'sheet.json': (_t, b) => TEXT('json', 'application/json', b),
-  'slides.html': (t, b) => TEXT('html', 'text/html', renderDocument('slides', t, b)),
-  'slides.md': (_t, b) => TEXT('md', 'text/markdown', b),
-  'chart.svg': (t, b) => withChart(b, (c) => TEXT('svg', 'image/svg+xml', renderChartSvg(c, t))),
-  'chart.csv': (_t, b) => withChart(b, (c) => TEXT('csv', 'text/csv', toCsv(chartRows(c), true))),
-  'chart.json': (_t, b) => TEXT('json', 'application/json', b),
-  'prototype.html': (t, b) => TEXT('html', 'text/html', renderDocument('prototype', t, b)),
+const MAKERS: Readonly<Record<ArtifactKind, Readonly<Record<string, Maker>>>> = {
+  document: {
+    md: (_t, b) => TEXT('md', 'text/markdown', b),
+    txt: (_t, b) => TEXT('txt', 'text/plain', b),
+    html: (t, b) => TEXT('html', 'text/html', renderDocument('document', t, b)),
+  },
+  table: {
+    csv: (_t, b) => TEXT('csv', 'text/csv', toCsv(parseCsv(b), true)),
+    xlsx: (t, b) => ({ ext: 'xlsx', mime: XLSX_MIME, data: buildXlsx(tableSheet(b), t, false) }),
+    html: (t, b) => TEXT('html', 'text/html', renderDocument('table', t, b)),
+  },
+  sheet: {
+    xlsx: (t, b) => withSheet(b, (s) => ({ ext: 'xlsx', mime: XLSX_MIME, data: buildXlsx(s, t, true) })),
+    csv: (_t, b) => withSheet(b, (s) => TEXT('csv', 'text/csv', toCsv(displayGrid(s), true))),
+    json: (_t, b) => TEXT('json', 'application/json', b),
+  },
+  slides: {
+    html: (t, b) => TEXT('html', 'text/html', renderDocument('slides', t, b)),
+    md: (_t, b) => TEXT('md', 'text/markdown', b),
+  },
+  chart: {
+    svg: (t, b) => withChart(b, (c) => TEXT('svg', 'image/svg+xml', renderChartSvg(c, t))),
+    csv: (_t, b) => withChart(b, (c) => TEXT('csv', 'text/csv', toCsv(chartRows(c), true))),
+    json: (_t, b) => TEXT('json', 'application/json', b),
+  },
+  prototype: {
+    html: (t, b) => TEXT('html', 'text/html', renderDocument('prototype', t, b)),
+  },
 };
 
 export function exportArtifact(kind: ArtifactKind, title: string, body: string, format: string): ExportFile | null {
-  const made = MAKERS[`${kind}.${format}`]?.(title, body);
+  const makers = MAKERS[kind];
+  if (!Object.hasOwn(makers, format)) return null;
+  const made = makers[format]?.(title, body);
   return made ? { filename: `${slugify(title)}.${made.ext}`, mime: made.mime, data: made.data } : null;
 }
 

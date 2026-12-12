@@ -2,6 +2,8 @@ import { Button, DocIcon, LayersIcon, NavItem, RefreshIcon, Segmented, SlidersIc
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { SyncPill } from "../shell/chrome";
+import { ConnectorsTab } from "../shell/connectors";
+import { useSignals } from "../shell/signals";
 import { useShell } from "../shell/context";
 import type { SettingsTab } from "../shell/context";
 import { RoomIcon } from "../shell/icons";
@@ -18,15 +20,22 @@ const SECTIONS: readonly { readonly id: SettingsTab; readonly label: string; rea
   { id: "brain", label: "Models", icon: <SparkIcon size={18} /> },
   { id: "persona", label: "Persona", icon: <SlidersIcon size={18} /> },
   { id: "memories", label: "Memories", icon: <DocIcon size={18} /> },
+  { id: "connectors", label: "Connectors", icon: <RefreshIcon size={18} /> },
   { id: "workspace", label: "Workspace", icon: <LayersIcon size={18} /> },
 ];
 
 const isSettingsTab = (id: string): id is SettingsTab => SECTIONS.some((section) => section.id === id);
 
+function ConnectorSettings() {
+  const signals = useSignals();
+  return <ConnectorsTab signals={signals} />;
+}
+
 /** The open section, or a calm state while the server's half of Settings loads or can't be reached. */
 function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeof useLibertySettings> }) {
   const { settings, loading, saving, error, reload, update } = state;
   if (tab === "workspace") return <WorkspaceTab />;
+  if (tab === "connectors") return <ConnectorSettings />;
   // The saved list is the live notes, so Memories opens at once; only its auto-save switch waits for the server.
   if (tab === "memories") return <MemoriesTab settings={settings} saving={saving} update={update} />;
   if (settings === null) {

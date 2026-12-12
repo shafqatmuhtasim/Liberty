@@ -29,6 +29,7 @@ export function buildMaterial(state: State): string {
     const verdict = verdictOf(item, state.plan);
     const lines = [`Source ${String(index + 1)}: ${oneLine(item.name, 100)} (${verdict.status})`, `Page title: ${oneLine(item.page.title ?? 'none', 140)}`];
     if (item.page.description) lines.push(`Page description: ${oneLine(item.page.description, 240)}`);
+    if (item.page.excerpt) lines.push(`Page excerpt: ${oneLine(item.page.excerpt, 1200)}`);
     for (const o of item.page.observations) lines.push(`Observed: ${oneLine(o.claim, 200)}${o.evidence ? ` | evidence: ${oneLine(o.evidence, 200)}` : ''}`);
     blocks.push(lines.join('\n'));
   });
