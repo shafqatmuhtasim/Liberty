@@ -115,11 +115,21 @@ describe("skills screen", () => {
     expect(html).toContain("A title is required");
     expect(html).toMatch(/type="submit" disabled=""/);
     expect(html).toContain("Create skill");
+    // scripts/check-liber.mjs drives the form by these names.
+    expect(html).toContain('aria-label="New skill"');
+    expect(html).toContain('placeholder="Outreach length"');
+    expect(html).toContain('placeholder="One line on what it does"');
+    expect(html).toContain("Instructions");
     expect(html).toContain("cannot grant a tool, a connector, a permission or a schedule");
   });
 
   it("renders the panel's first paint with a way to add a skill and its sections", () => {
     const html = renderToStaticMarkup(<SkillsPanel stream={space} />);
-    for (const text of ["New skill", "In this chat", "Your skills", "Suggestions", "Import", "Loading"]) expect(html).toContain(text);
+    for (const text of ["Upload", "Create with Liber", "Yours", "Loading", "Upload skill file", "Ready-made", "New skill", "Paste JSON bundle", "In this chat", "Try a message", "Suggestions"]) {
+      expect(html).toContain(text);
+    }
+    for (const title of ["Weekly review", "Teach me", "Cold outreach", "Release checklist", "Redstone helper", "Meeting prep"]) {
+      expect(html).toContain(`aria-label="Add ${title}"`);
+    }
   });
 });

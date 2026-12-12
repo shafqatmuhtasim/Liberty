@@ -9,7 +9,7 @@ import type { SkillsApi } from "./api";
 import { catalogById, skillIcon } from "./catalog";
 import type { CatalogSkill } from "./catalog";
 import { buildCatalogDraft, liveConnectorIds, resolveCatalogAttribution, resolveSkillAttribution, useLiveSpaces } from "./catalog-scope";
-import { bundleFileName, draftOf, scopeSummary, useSkillInChatDraft } from "./model";
+import { bundleFileName, draftOf, scopeSummary, skillInChatDraft } from "./model";
 import type { Skill, SkillDraft } from "./model";
 import { SkillEditor } from "./skill-editor";
 import { SkillAttributionBadge } from "./skill-tile";
@@ -65,13 +65,27 @@ function ExtrasSection({ skill }: { readonly skill: Skill }) {
   );
 }
 
-function ConflictNotice({ state, actions }: { readonly state: SkillsState; readonly actions: SkillsActions }) {
+function ConflictNotice({
+  state,
+  actions,
+  onReload,
+}: {
+  readonly state: SkillsState;
+  readonly actions: SkillsActions;
+  readonly onReload?: () => void;
+}) {
   if (!state.error && !state.conflict && !state.notice) return null;
+  const reload = () => {
+    void actions.reload().then(() => {
+      actions.clearConflict();
+      onReload?.();
+    });
+  };
   return (
     <div aria-live="polite" className="flex flex-col items-start gap-2">
       {state.error ? <p role="alert" className="text-body-sm text-attention-text">{state.error}</p> : null}
       {state.conflict ? (
-        <Button size="sm" variant="secondary" onClick={() => void actions.reload().then(actions.clearConflict)}>
+        <Button size="sm" variant="secondary" onClick={reload}>
           Reload the current version
         </Button>
       ) : null}
@@ -79,6 +93,8 @@ function ConflictNotice({ state, actions }: { readonly state: SkillsState; reado
     </div>
   );
 }
+
+const sameWriting = (a: Skill, b: Skill): boolean => JSON.stringify(draftOf(a)) === JSON.stringify(draftOf(b));
 
 function InstalledDetail({
   skill,
@@ -93,7 +109,8 @@ function InstalledDetail({
   const split = useOptionalSplit();
   const spaces = useLiveSpaces();
   const liveConnectors = liveConnectorIds(useSystemStatus());
-  const [editing, setEditing] = useState(false);
+  /** The version the open editor started from; null while reading. */
+  const [base, setBase] = useState<Skill | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const Icon = skillIcon(skill);
@@ -101,9 +118,12 @@ function InstalledDetail({
   const attribution = resolveSkillAttribution(skill, spaces, liveConnectors);
 
   const handleSave = async (draft: SkillDraft) => {
-    const updated = await actions.saveSkill(draft, skill);
+    if (!base) return;
+    // A switch flip bumps the revision without touching the writing, so save over the newest one.
+    // If the writing itself moved, keep the old revision and let the server refuse the overwrite.
+    const updated = await actions.saveSkill(draft, sameWriting(skill, base) ? skill : base);
     if (!updated) return;
-    setEditing(false);
+    setBase(null);
     if (updated.title !== skill.title) {
       split.openSplitTab({ kind: "skill", id: updated.id, source: "installed" }, updated.title);
     }
@@ -162,19 +182,25 @@ function InstalledDetail({
         </div>
       ) : null}
 
-      <ConflictNotice state={state} actions={actions} />
+      <ConflictNotice
+        state={state}
+        actions={actions}
+        onReload={() => {
+          setBase(null);
+        }}
+      />
 
-      {editing ? (
+      {base ? (
         <SkillEditor
-          key={`${skill.id}:${String(skill.revision)}`}
+          key={`${base.id}:${String(base.revision)}`}
           bare
-          initial={draftOf(skill)}
-          existing={skill}
+          initial={draftOf(base)}
+          existing={base}
           busy={state.busy}
           onSave={(draft) => void handleSave(draft)}
           onCancel={() => {
             actions.clearConflict();
-            setEditing(false);
+            setBase(null);
           }}
         />
       ) : (
@@ -194,7 +220,7 @@ function InstalledDetail({
               size="md"
               disabled={!skill.enabled || skill.needsReview || state.busy}
               onClick={() => {
-                void shell?.startChatWithDraft(useSkillInChatDraft(skill));
+                void shell?.startChatWithDraft(skillInChatDraft(skill));
               }}
             >
               Use in a chat
@@ -204,7 +230,7 @@ function InstalledDetail({
               size="md"
               disabled={state.busy}
               onClick={() => {
-                setEditing(true);
+                setBase(skill);
               }}
             >
               Edit
@@ -327,7 +353,7 @@ export function SkillDetail({ id, source, stream, api }: SkillDetailProps) {
       );
     }
     const already = state.skills.find((s) => s.catalogId === entry.id);
-    if (already) return <InstalledDetail skill={already} state={state} actions={actions} />;
+    if (already) return <InstalledDetail key={already.id} skill={already} state={state} actions={actions} />;
     return <CatalogDetail entry={entry} state={state} actions={actions} />;
   }
 
@@ -343,5 +369,5 @@ export function SkillDetail({ id, source, stream, api }: SkillDetailProps) {
       </div>
     );
   }
-  return <InstalledDetail skill={skill} state={state} actions={actions} />;
+  return <InstalledDetail key={skill.id} skill={skill} state={state} actions={actions} />;
 }

@@ -1,5 +1,5 @@
 import type { StreamRef } from "@liberty/domain";
-import { createContext, use } from "react";
+import { createContext, use, useEffect } from "react";
 import type { ReactNode } from "react";
 import { COMPANION_STREAM, useOptionalShell } from "../../shell/context";
 import type { SkillsApi } from "./api";
@@ -34,4 +34,12 @@ export function useSkillsSession(stream: StreamRef, apiOverride?: SkillsApi): Sk
   const useLocal = shared === null || apiOverride !== undefined;
   const local = useSkills(stream, apiOverride, !useLocal);
   return useLocal ? local : shared;
+}
+
+/** The shared session outlives the page, so the page asks the server again each time it opens. */
+export function useReloadSharedOnOpen(reload: () => Promise<void>, apiOverride?: SkillsApi): void {
+  const shared = use(SkillsRuntimeContext) !== null && apiOverride === undefined;
+  useEffect(() => {
+    if (shared) void reload();
+  }, [reload, shared]);
 }

@@ -54,9 +54,8 @@ export function matchPreferredSpace(preferredSpace: string | undefined, spaces: 
 export function buildCatalogDraft(
   entry: CatalogSkill,
   spaces: readonly Item<"space">[],
-  liveConnectors: ReadonlySet<string>,
+  _liveConnectors: ReadonlySet<string>,
 ): SkillDraft {
-  void liveConnectors;
   const space = matchPreferredSpace(entry.preferredSpace, spaces);
   return {
     kind: "workflow",
@@ -114,5 +113,6 @@ export function resolveSkillAttribution(
     }
     return { kind: "area", label: skill.scope.global ? "Everywhere" : catalog.area };
   }
-  return { kind: "area", label: scopeSummary(skill.scope) };
+  const where = scopeSummary(skill.scope);
+  return { kind: "area", label: where.charAt(0).toUpperCase() + where.slice(1) };
 }

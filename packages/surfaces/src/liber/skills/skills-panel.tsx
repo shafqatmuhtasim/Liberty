@@ -11,25 +11,32 @@ import { availableCatalogSkills, skillIcon } from "./catalog";
 import type { CatalogSkill } from "./catalog";
 import { buildCatalogDraft, liveConnectorIds, resolveCatalogAttribution, resolveSkillAttribution, useLiveSpaces } from "./catalog-scope";
 import { createWithLiberDraft, draftFromSuggestion, emptyDraft } from "./model";
-import type { Skill, SkillDraft, Suggestion } from "./model";
+import type { SkillDraft, Suggestion } from "./model";
 import { SkillEditor } from "./skill-editor";
 import { SkillTile } from "./skill-tile";
 import { SkillTools } from "./skill-tools";
 import { SkillUploadDrop, readSkillUpload } from "./skill-upload";
-import { useSkillsSession } from "./skills-runtime";
+import { useReloadSharedOnOpen, useSkillsSession } from "./skills-runtime";
 import type { SkillsActions, SkillsState } from "./use-skills";
 
+/** A new skill being written, typed from scratch or started from a suggestion. */
 interface EditorTarget {
-  readonly existing: Skill | null;
   readonly draft: SkillDraft;
   readonly sources: readonly string[];
   readonly suggestion?: string;
   readonly lead?: string;
 }
 
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--container-skill-card)),1fr))] gap-3.5";
+
+/** The form opens far below the button that asked for it when a suggestion does the asking. */
+const reveal = (node: HTMLElement | null) => {
+  node?.scrollIntoView?.({ block: "nearest" });
+};
+
 function Status({ state, actions }: { readonly state: SkillsState; readonly actions: SkillsActions }) {
   return (
-    <div aria-live="polite" className="mt-4 flex flex-col items-start gap-2 empty:hidden">
+    <div aria-live="polite" className="flex flex-col items-start gap-2 empty:hidden">
       {state.error ? <p role="alert" className="text-body-sm text-attention-text">{state.error}</p> : null}
       {state.conflict ? (
         <Button size="sm" onClick={() => void actions.reload().then(actions.clearConflict)}>
@@ -62,21 +69,17 @@ export function SkillsPanel({ stream, api, onResponsibility }: SkillsPanelProps)
   const liveConnectors = liveConnectorIds(systemStatus);
   const pickerRef = useRef<FileDropHandle>(null);
   const [target, setTarget] = useState<EditorTarget | null>(null);
-
-  const openEditor = (next: EditorTarget) => {
-    setTarget(next);
-  };
+  useReloadSharedOnOpen(actions.reload, api);
 
   const saveEditor = async (draft: SkillDraft) => {
-    if (target && (await actions.save(draft, target.existing, target.sources, target.suggestion))) {
+    if (target && (await actions.save(draft, null, target.sources, target.suggestion))) {
       setTarget(null);
     }
   };
 
   const acceptSuggestion = (s: Suggestion) => {
     if (s.proposes === "skill") {
-      openEditor({
-        existing: null,
+      setTarget({
         draft: draftFromSuggestion(s, stream),
         sources: s.memberIds,
         suggestion: s.id,
@@ -107,24 +110,28 @@ export function SkillsPanel({ stream, api, onResponsibility }: SkillsPanelProps)
 
   const remainingCatalog = availableCatalogSkills(state.skills);
 
+  const status = <Status state={state} actions={actions} />;
+  // While the form is open, a refused save is reported beside it rather than at the top of the page.
   const editorElement = target ? (
-    <SkillEditor
-      key={target.existing?.id ?? target.suggestion ?? "new"}
-      initial={target.draft}
-      existing={target.existing}
-      lead={target.lead}
-      busy={state.busy}
-      onSave={(d) => void saveEditor(d)}
-      onCancel={() => {
-        setTarget(null);
-      }}
-    />
+    <div key={target.suggestion ?? "new"} ref={reveal} className="flex flex-col gap-3">
+      {status}
+      <SkillEditor
+        initial={target.draft}
+        existing={null}
+        lead={target.lead}
+        busy={state.busy}
+        onSave={(d) => void saveEditor(d)}
+        onCancel={() => {
+          setTarget(null);
+        }}
+      />
+    </div>
   ) : null;
 
   return (
     <section className="mx-auto flex w-full max-w-(--container-liber-page) min-w-0 flex-col px-12 pt-11 pb-20 max-sheet:px-4 max-sheet:pt-6" aria-label="Skills">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="me-auto text-title text-ink">Skills</h1>
+        <h1 className="me-auto text-title text-ink max-sheet:mb-2 max-sheet:w-full">Skills</h1>
         <Button
           size="sm"
           variant="secondary"
@@ -147,9 +154,9 @@ export function SkillsPanel({ stream, api, onResponsibility }: SkillsPanelProps)
           Create with Liber
         </Button>
       </header>
-      <p className="mt-1 text-body text-ink-2">Teach Liber how you like things done. Type / in a chat to use one.</p>
+      <p className="mt-1 text-body text-ink-2 max-sheet:mt-3">Teach Liber how you like things done. Type / in a chat to use one.</p>
 
-      <Status state={state} actions={actions} />
+      {target ? null : <div className="mt-4 empty:hidden">{status}</div>}
 
       <section aria-label="Yours" className="mt-8">
         <h2 className="mb-3 text-section text-ink-3">Yours</h2>
@@ -158,7 +165,7 @@ export function SkillsPanel({ stream, api, onResponsibility }: SkillsPanelProps)
             <Well>Loading…</Well>
           </div>
         ) : null}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--container-skill-card),1fr))] gap-3.5">
+        <div className={GRID}>
           {state.skills.map((skill) => {
             const Icon = skillIcon(skill);
             const attribution = resolveSkillAttribution(skill, spaces, liveConnectors);
@@ -197,7 +204,7 @@ export function SkillsPanel({ stream, api, onResponsibility }: SkillsPanelProps)
       {remainingCatalog.length > 0 ? (
         <section aria-label="Ready-made" className="mt-8">
           <h2 className="mb-3 text-section text-ink-3">Ready-made</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--container-skill-card),1fr))] gap-3.5">
+          <div className={GRID}>
             {remainingCatalog.map((entry) => {
               const draft = buildCatalogDraft(entry, spaces, liveConnectors);
               const attribution = resolveCatalogAttribution(entry, spaces, liveConnectors);
@@ -239,7 +246,7 @@ export function SkillsPanel({ stream, api, onResponsibility }: SkillsPanelProps)
         actions={actions}
         editor={editorElement}
         onNewSkill={() => {
-          openEditor({ existing: null, draft: emptyDraft(stream), sources: [] });
+          setTarget({ draft: emptyDraft(stream), sources: [] });
         }}
         onAcceptSuggestion={acceptSuggestion}
         onTryMessage={(text) => {

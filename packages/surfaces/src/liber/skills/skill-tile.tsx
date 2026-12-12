@@ -1,4 +1,4 @@
-import { Card, IconScale, SpaceMark, SparkIcon, Tile } from "@liberty/ds";
+import { IconScale, SpaceMark, SparkIcon, Tile } from "@liberty/ds";
 import type { ReactNode } from "react";
 import { GmailLogo, GoogleCalendarLogo } from "../../shell/brand-logos";
 import { spaceHue, spaceIcon } from "../../shell/space-look";
@@ -50,9 +50,11 @@ export interface SkillTileProps {
  */
 export function SkillTile({ icon, title, description, attribution, control, badge, onOpen }: SkillTileProps) {
   return (
-    <Card variant="raised" padding="none" clip className="relative flex min-h-37.5 flex-col">
+    // The open button is the card's own surface, under the text: its focus ring follows the corners and
+    // the switch or add button stays its sibling rather than its child.
+    <div className="relative flex min-h-37.5 min-w-0 flex-col">
       <div className="absolute inset-0">
-        <Tile variant="row" aria-label={`Open ${title}`} onClick={onOpen} className="h-full" />
+        <Tile variant="starter" aria-label={`Open ${title}`} onClick={onOpen} className="h-full" />
       </div>
       <div className="pointer-events-none relative flex flex-1 flex-col px-4 pt-4 pb-3.5">
         <div className="flex min-h-7.5 items-center gap-2.5">
@@ -68,6 +70,6 @@ export function SkillTile({ icon, title, description, attribution, control, badg
           {badge}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

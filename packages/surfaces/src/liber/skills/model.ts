@@ -177,7 +177,7 @@ export function createWithLiberDraft(): ChatDraft {
 }
 
 /** Inline skill token draft queued when clicking "Use in a chat". */
-export function useSkillInChatDraft(skill: Pick<Skill, "id" | "title">): ChatDraft {
+export function skillInChatDraft(skill: Pick<Skill, "id" | "title">): ChatDraft {
   return [
     { type: "text", text: "Use " },
     { type: "token", key: tokenKey("skill"), token: { kind: "skill", id: skill.id, label: skill.title } },

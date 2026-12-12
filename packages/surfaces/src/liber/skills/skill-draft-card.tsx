@@ -5,8 +5,8 @@ import { useOptionalShell } from "../../shell/context";
 import { useOptionalSplit } from "../../shell/split-context";
 import type { SkillsApi } from "./api";
 import { useLiveSpaces } from "./catalog-scope";
-import { draftFromPayload, scopeSummary, useSkillInChatDraft } from "./model";
-import type { Skill, SkillDraft } from "./model";
+import { draftFromPayload, scopeSummary, skillInChatDraft } from "./model";
+import type { SkillDraft, SkillScope } from "./model";
 import { SkillEditor } from "./skill-editor";
 import { useSkillsSession } from "./skills-runtime";
 
@@ -15,6 +15,13 @@ export interface SkillDraftCardProps {
   readonly stream: StreamRef;
   /** Optional API override for tests. */
   readonly api?: SkillsApi;
+}
+
+/** Where the draft applies, naming the real Space instead of counting it. */
+function appliesTo(scope: SkillScope, spaceName: string | undefined): string {
+  if (!spaceName) return scopeSummary(scope);
+  const rest = { ...scope, spaceIds: [] };
+  return rest.streams.length + rest.topics.length > 0 ? `${spaceName} · ${scopeSummary(rest)}` : spaceName;
 }
 
 /**
@@ -27,15 +34,20 @@ export function SkillDraftCard({ draft, stream, api }: SkillDraftCardProps) {
   const split = useOptionalSplit();
   const spaces = useLiveSpaces();
   const [reviewing, setReviewing] = useState(false);
-  const [savedSkill, setSavedSkill] = useState<Skill | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   const initial = draftFromPayload(draft, stream);
+  // Read from the session, so a later toggle, rename or delete shows here too. Matching the writing
+  // keeps a card that was scrolled away and back from offering a second save.
+  const savedSkill = state.skills.find((s) =>
+    savedId ? s.id === savedId : s.title === initial.title && s.instructions === initial.instructions,
+  );
   const matchedSpace = draft.spaceId ? spaces.find((s) => s.id === draft.spaceId && s.lifecycle === "live") : undefined;
 
   const handleSave = async (edited: SkillDraft) => {
     const created = await actions.saveSkill(edited, null);
     if (!created) return;
-    setSavedSkill(created);
+    setSavedId(created.id);
     setReviewing(false);
   };
 
@@ -62,7 +74,7 @@ export function SkillDraftCard({ draft, stream, api }: SkillDraftCardProps) {
               variant="primary"
               disabled={!savedSkill.enabled || savedSkill.needsReview}
               onClick={() => {
-                void shell?.startChatWithDraft(useSkillInChatDraft(savedSkill));
+                void shell?.startChatWithDraft(skillInChatDraft(savedSkill));
               }}
             >
               Use in a chat
@@ -113,7 +125,7 @@ export function SkillDraftCard({ draft, stream, api }: SkillDraftCardProps) {
           </p>
         ) : null}
         <p className="text-caption text-ink-3">
-          Applies: {matchedSpace ? `${matchedSpace.fields.name} · ` : ""}{scopeSummary(initial.scope)}
+          Applies: {appliesTo(initial.scope, matchedSpace?.fields.name)}
         </p>
         <div>
           <Button
