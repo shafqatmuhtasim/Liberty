@@ -209,4 +209,11 @@ describe('validation and export', () => {
     const file = exportArtifact('sheet', 'S', JSON.stringify({ v: 1, rows: [['2', '=A1*3'], ['="=x"', '']] }), 'csv');
     expect(file?.data).toBe("2,6\r\n'=x,\r\n");
   });
+  it('renders document HTML with refined typography, 550/600 headings, -0.015em tracking, and #f3f4f6 dividers', () => {
+    const html = renderDocument('document', 'Brief', '# Brief\n\n| A | B |\n| - | - |\n| 1 | 2 |');
+    expect(html).toContain('-apple-system');
+    expect(html).toContain('font-weight:550');
+    expect(html).toContain('letter-spacing:-0.015em');
+    expect(html).toContain('#f3f4f6');
+  });
 });

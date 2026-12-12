@@ -18,16 +18,16 @@ export const INTERACTIVE_CSP = "default-src 'none'; script-src 'unsafe-inline' '
 const BASE_CSS = `
 :root{color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#191919;background:#fff}
-main{max-width:46rem;margin:0 auto;padding:2rem 1.5rem}
-h1,h2,h3,h4{line-height:1.2;margin:1.6em 0 .5em;font-weight:600}h1{font-size:1.8rem;margin-top:0}h2{font-size:1.4rem}h3{font-size:1.15rem}
-p,ul,ol,pre,table,blockquote{margin:.7em 0}li{margin:.2em 0}em{font-style:normal;font-weight:550}
-a{color:#191919;text-decoration:underline}
-code{font-family:inherit;background:#f4f4f5;border-radius:4px;padding:.1em .3em}
-pre{background:#f4f4f5;border-radius:6px;padding:.8em 1em;overflow:auto}pre code{background:none;padding:0}
-blockquote{border-inline-start:3px solid #d4d4d8;padding-inline-start:1em;color:#52525b}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border:1px solid #d4d4d8;padding:.35em .6em;text-align:start}th{background:#f4f4f5;font-weight:600}
-hr{border:0;border-top:1px solid #d4d4d8;margin:1.5em 0}
+body{margin:0;font:15px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:-0.004em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;color:#18181b;background:#fff}
+main{max-width:44rem;margin:0 auto;padding:2rem 1.5rem}
+h1,h2,h3,h4{line-height:1.25;letter-spacing:-0.015em;margin:1.5em 0 .45em;font-weight:550;color:#18181b}h1{font-size:1.45rem;font-weight:600;letter-spacing:-0.02em;margin-top:0}h2{font-size:1.15rem}h3{font-size:1rem}h4{font-size:.9375rem}
+p,ul,ol,pre,table,blockquote{margin:.75em 0;color:#3f3f46}li{margin:.25em 0}strong{font-weight:550;color:#18181b}em{font-style:normal;font-weight:550;color:#18181b}
+a{color:#18181b;text-decoration:underline;text-decoration-color:#d4d4d8;text-underline-offset:3px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.875em;background:#f4f4f5;border-radius:4px;padding:.12em .35em;color:#18181b}
+pre{background:#f7f7f8;border-radius:8px;padding:.9em 1.1em;overflow:auto;line-height:1.55}pre code{background:none;padding:0;font-size:.8125rem}
+blockquote{border-inline-start:2px solid #e4e4e7;padding-inline-start:1em;color:#52525b}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.875rem}th,td{border-bottom:1px solid #f3f4f6;padding:.5em .75em;text-align:start}th{border-bottom-color:#e5e7eb;background:transparent;font-weight:550;color:#18181b}
+hr{border:0;border-top:1px solid #f3f4f6;margin:1.75em 0}
 @page{margin:16mm}
 @media print{main{max-width:none;padding:0}a{text-decoration:none}tr,img,svg{break-inside:avoid}h1,h2,h3{break-after:avoid}}
 `;
