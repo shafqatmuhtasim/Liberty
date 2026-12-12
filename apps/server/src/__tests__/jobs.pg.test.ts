@@ -148,7 +148,7 @@ describe('running', () => {
     expect(await runner.runOnce()).toBe(true);
     const done = await getJob(job.id);
     expect(done).toMatchObject({ status: 'done', result: { title: 'Brief', body: 'from {"pages":1}' } });
-    expect(sent).toEqual([{ title: 'Liber', body: 'Your background work is ready.', url: `/?room=liber&thread=${threadId}&job=${job.id}`, tag: `job-${job.id}` }]);
+    expect(sent).toEqual([{ title: 'Liber', body: 'Your background work is ready.', url: `/?room=liber&panel=activity&job=${job.id}&thread=${threadId}`, tag: `job-${job.id}` }]);
     expect(await notifier.drain()).toBe(0);
     expect(sent).toHaveLength(1);
   });
