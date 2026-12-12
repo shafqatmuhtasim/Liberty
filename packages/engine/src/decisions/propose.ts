@@ -11,6 +11,7 @@ import { firstCovering } from './grants';
 import type { ProposalInput, ProposeResult, Refusal } from './model';
 import type { OperationSpec } from './operations';
 import { resolveOperation } from './operations';
+import { pipelineReady } from './pipeline';
 import type { DecisionRow } from './present';
 import { activeGrants, findByRequest, insertDecision, patchDecision, useGrant } from './store';
 import { grantRecord } from './core';
@@ -103,6 +104,7 @@ export async function proposeIn(c: Ctx, tx: Tx, input: ProposalInput): Promise<P
     return existing.request_hash === requestHash ? { kind: 'replayed', decision: await viewOf(c, tx, existing) } : refused('conflict', ['requestId was already used for different content']);
   }
   const at = iso(c.now());
+  if (!(await pipelineReady(tx, input.origin, input.requestId))) return refused('invalid', ['The pipeline check is no longer current.']);
   const inserted = await insertDecision(tx, buildRow(c, input, checked, requestHash), at);
   await record(tx, inserted.id, 'proposed', `${input.origin.kind}${input.origin.ref ? `:${input.origin.ref}` : ''}`, { hash: inserted.payload_hash, taint: inserted.taint });
   const settled = await approveByGrant(c, tx, inserted, checked.spec);

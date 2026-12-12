@@ -1,4 +1,4 @@
-import type { Integrations } from '../integrations';
+import type { Integrations, ZmLeadDetail } from '../integrations';
 import type { FollowUpHandoff } from '../responsibilities/routes';
 import type { DecisionAccounts } from './accounts';
 import { revisionForLead } from './observe';
@@ -10,6 +10,18 @@ const starter = {
 };
 
 export class FollowUpError extends Error {}
+
+function checkLead(lead: ZmLeadDetail, proposal: Parameters<FollowUpHandoff['propose']>[0]['proposal']) {
+  if (lead.id !== proposal.leadId || lead.next_follow_up_at !== proposal.followUpAt || lead.business_name !== proposal.leadName) {
+    throw new FollowUpError('The lead changed. Refresh the pipeline before proposing a follow-up.');
+  }
+  if (['replied', 'won', 'lost', 'call_booked'].includes(lead.stage)) {
+    throw new FollowUpError('Review the latest conversation in Zitemaker before following up.');
+  }
+  if (lead.drafts.some(d => d.status === 'pending' || d.status === 'approved')) {
+    throw new FollowUpError('This lead already has a draft waiting in Zitemaker.');
+  }
+}
 
 /** A review item may request one pending decision. Only a subsequent owner action can deliver it. */
 export function createFollowUpHandoff(
@@ -28,9 +40,7 @@ export function createFollowUpHandoff(
       if (!account) throw new FollowUpError('Connect Zitemaker with CRM draft access.');
       const lead = await integrations.read('get_lead', { lead_id: proposal.leadId }, signal);
       signal.throwIfAborted();
-      if (lead.id !== proposal.leadId || lead.next_follow_up_at !== proposal.followUpAt || lead.business_name !== proposal.leadName) {
-        throw new FollowUpError('The lead changed. Refresh the pipeline before proposing a follow-up.');
-      }
+      checkLead(lead, proposal);
       const result = await decisions.agentPropose({
         requestId: proposal.operationKey, account: account.id, operation: 'add_draft',
         payload: { lead_id: lead.id, kind: 'follow_up', ...(draft ?? starter) },

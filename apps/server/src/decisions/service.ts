@@ -31,7 +31,7 @@ export interface DecisionService {
   revokeGrant(auth: DeviceAuth, id: string): Promise<GrantView | null>;
   /** What a target is right now, for a proposer that must state what it read. */
   revisionOf(item: Parameters<Observer>[0]): Promise<string | undefined>;
-  tick(): Promise<TickReport | null>;
+  tick(): Promise<TickReport>;
   /** Asks for a delivery pass soon, without waiting for the next interval. */
   poke(): void;
   start(intervalMs: number): void;
@@ -70,8 +70,8 @@ export function createDecisionService(deps: DecisionServiceDeps): DecisionServic
     return observe({ provider: account.provider, operation: input.operation, target, payload: input.payload }, AbortSignal.timeout(READ_MS)).catch(() => undefined);
   }
 
-  const tick = async (): Promise<TickReport | null> => {
-    if (running !== null) return null;
+  const tick = async (): Promise<TickReport> => {
+    if (running !== null) return running;
     running = delivery.tick();
     try {
       return await running;
@@ -80,7 +80,11 @@ export function createDecisionService(deps: DecisionServiceDeps): DecisionServic
     }
   };
   const poke = (): void => {
-    setImmediate(() => void tick().catch((error: unknown) => log(`decision delivery failed: ${error instanceof Error ? error.message : String(error)}`)));
+    // Approval may be recorded with dispatch disabled. Respect stop() even between turns of the event loop.
+    if (timer === null) return;
+    setImmediate(() => {
+      if (timer !== null) void tick().catch((error: unknown) => log(`decision delivery failed: ${error instanceof Error ? error.message : String(error)}`));
+    });
   };
 
   return {

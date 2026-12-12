@@ -13,6 +13,7 @@ import type {
 import { grantStillCovers, returnToOwner } from './owner';
 import type { OperationSpec } from './operations';
 import type { DecisionRow } from './present';
+import { pipelineReady } from './pipeline';
 import type { DecisionPatch } from './store';
 import { patchDecision, rowsWhere } from './store';
 
@@ -45,6 +46,7 @@ function identityRefusal(c: Ctx, row: DecisionRow, hash: string): ClaimRefusal |
 
 /** Stage two: is the authority behind it still standing? A lapsed approval goes back to the owner. */
 async function authorityRefusal(c: Ctx, tx: Tx, row: DecisionRow): Promise<ClaimRefusal | null> {
+  if (!(await pipelineReady(tx, row.origin, row.request_id))) return 'unavailable';
   if (row.approval?.kind === 'grant') {
     if (await grantStillCovers(c, tx, row)) return null;
     await returnToOwner(c, tx, row, 'grant_revoked', { grantId: row.approval.grantId ?? null });

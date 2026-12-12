@@ -9,8 +9,9 @@ const digest = (value: unknown): string => createHash('sha256').update(JSON.stri
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 export function revisionForLead(lead: ZmLeadDetail): string {
-  const drafts = lead.drafts.map((d) => [d.id, d.status] as const);
-  return `lead:${digest({ id: lead.id, name: lead.business_name, email: lead.email, stage: lead.stage, flagged: lead.flagged, owner: lead.owner_id, followUp: lead.next_follow_up_at, drafts })}`;
+  const drafts = lead.drafts.map(d => [d.id, d.status] as const).sort(([a], [b]) => a.localeCompare(b));
+  const activities = lead.activities.map(a => [a.id, a.kind, a.occurred_at] as const).sort(([a], [b]) => a.localeCompare(b));
+  return `lead:${digest({ id: lead.id, name: lead.business_name, email: lead.email, stage: lead.stage, flagged: lead.flagged, owner: lead.owner_id, followUp: lead.next_follow_up_at, drafts, activities })}`;
 }
 
 async function leadRevision(integrations: Pick<Integrations, 'read'>, leadId: string, signal: AbortSignal): Promise<string | undefined> {

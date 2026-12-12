@@ -9,6 +9,7 @@ import { iso, ok, refuse } from './model';
 import type { OwnedRuleSpec, Terms } from './terms';
 import { consentChanged, parseTerms } from './terms';
 import { canonicalJson } from '../decisions/canonical';
+import { cancelPipelineDecisions } from '../decisions/pipeline';
 import { nextOccurrence } from './time-rule';
 import type { ProposeInput } from './types';
 import type { Ctx } from './views';
@@ -153,6 +154,7 @@ export function end(c: Ctx, id: string, reason: string): Promise<Result<Responsi
     );
     await retireRules(tx, id, 'cancelled', nowMs);
     await voidInFlight(tx, id, 'ended', nowMs);
+    await cancelPipelineDecisions(tx, id, iso(nowMs));
     await tx.rows("UPDATE review_items SET status = 'dismissed', resolution = 'responsibility_ended', resolved_at = $2 WHERE responsibility_id = $1 AND status = 'open'", [id, iso(nowMs)]);
     return null;
   });

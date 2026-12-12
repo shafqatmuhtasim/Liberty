@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import type { DeviceId } from '@liberty/domain';
 import type { DecisionView, LibertyEngine, ProposalInput } from '@liberty/engine';
-import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
+import { createEngine, migrate, mintDeviceAuth, pipelineTerms } from '@liberty/engine';
 import { createLiber, createLocalCompanionBackend } from '@liberty/liber';
 import { createServerApp } from '../app';
 import { createFollowUpHandoff } from '../decisions/follow-up';
@@ -34,7 +34,9 @@ const remote = {
   dispatches: [] as EffectRequest[],
   reconciles: [] as EffectRequest[],
   stage: 'qualified',
+  due: null as string | null,
   drafts: [] as { id: string; status: string }[],
+  activities: [] as { id: string; kind: string; occurred_at: string }[],
   verdict: 'new' as 'new' | 'existing' | 'ambiguous' | 'unknown',
   brokenAccounts: new Set<string>(),
   dispatch: (request: EffectRequest): Promise<EffectResult> => Promise.reject(new Error('Unexpected dispatch ' + request.operation)),
@@ -69,7 +71,7 @@ const integrations = {
   lookup: async () => remote.verdict,
   read: async (name: string) => {
     if (name !== 'get_lead') throw new Error(`unexpected read ${name}`);
-    return { id: 'lead-1', business_name: 'Test clinic', stage: remote.stage, flagged: false, owner_id: 'o1', next_follow_up_at: null, drafts: remote.drafts, activities: [] };
+    return { id: 'lead-1', business_name: 'Test clinic', stage: remote.stage, flagged: false, owner_id: 'o1', next_follow_up_at: remote.due, drafts: remote.drafts, activities: remote.activities };
   },
 } as unknown as Integrations;
 
@@ -94,7 +96,9 @@ beforeEach(async () => {
   remote.dispatches.length = 0;
   remote.reconciles.length = 0;
   remote.stage = 'qualified';
+  remote.due = null;
   remote.drafts = [];
+  remote.activities = [];
   remote.verdict = 'new';
   remote.brokenAccounts.clear();
   remote.dispatch = (req) => {
@@ -129,15 +133,70 @@ async function propose(over: Partial<ProposalInput> = {}): Promise<DecisionView>
 }
 const approve = (view: DecisionView, status = 200) => post<{ result?: string; error?: string; decision?: DecisionView }>(`/api/v1/decisions/${view.id}/approve`, { hash: view.hash }, status);
 
+async function valueOf<T>(result: Promise<{ ok: true; value: T } | { ok: false; why: string }>) {
+  const response = await result;
+  if (!response.ok) throw new Error(response.why);
+  return response.value;
+}
+
+async function dueFollowUp() {
+  const owner = engine.responsibilities.user(mintDeviceAuth('pc' as DeviceId));
+  const worker = engine.responsibilities.worker();
+  const suggested = await valueOf(owner.propose({ terms: pipelineTerms('UTC'), proposedBy: 'owner' }));
+  const { id } = await valueOf(owner.accept(suggested.id));
+  await valueOf(owner.checkNow(id));
+  await worker.tick();
+  const check = (await worker.claimChecks(100)).find(c => c.responsibilityId === id)!;
+  const lead = { id: 'lead-1', business_name: 'Test clinic', next_follow_up_at: remote.due };
+  await worker.completeCheck(check.id, { ok: true, read: { crm: { drafts_to_approve: 0, drafts_to_send: 0, follow_ups_due: [lead], calls_today: [] } } });
+  const [item] = await owner.items({ responsibilityId: id, status: 'open' });
+  const proposal = await valueOf(owner.beginFollowUp(item!.id));
+  const request = { proposal, lead: { id: proposal.leadId, name: proposal.leadName }, draft: null, signal: new AbortController().signal };
+  const accounts = createDecisionAccounts(integrations, { getConnectorSecret: () => '' });
+  return { request, owner, id, handoff: createFollowUpHandoff(service, accounts, integrations) };
+}
+
 describe('approval, then exactly one delivery', () => {
+  it('submits a current follow-up once when the owner approves it under an active agreement', async () => {
+    remote.due = '2026-01-02T08:00:00Z';
+    const { request, owner, handoff } = await dueFollowUp();
+    const { ref } = await handoff.propose(request);
+    await valueOf(owner.finishFollowUp(request.proposal.itemId, { ok: true, ref }));
+    await approve(await get(ref));
+    await Promise.all([service.tick(), service.tick()]);
+    expect(remote.dispatches).toHaveLength(1);
+    expect((await get(ref)).effect).toBe('awaiting_review');
+  });
+
+  it('freezes approved drafts on pause, requires reconciliation on resume and cancels them on end', async () => {
+    remote.due = '2026-01-01T08:00:00Z';
+    const { request, owner, id, handoff } = await dueFollowUp();
+    const { ref } = await handoff.propose(request);
+    await valueOf(owner.finishFollowUp(request.proposal.itemId, { ok: true, ref }));
+    await approve(await get(ref));
+    await new Promise<void>(resolve => setImmediate(resolve));
+    expect((await get(ref)).effect).toBe('none');
+    await valueOf(owner.pause(id));
+    await service.tick();
+    await valueOf(owner.resume(id));
+    await service.tick();
+    expect(remote.dispatches).toHaveLength(0);
+    await valueOf(owner.end(id, 'Stop managing sales'));
+    expect((await get(ref)).status).toBe('cancelled');
+    await service.tick();
+    expect(remote.dispatches).toHaveLength(0);
+  });
+
   it('keeps a pipeline follow-up pending across retries and blocks it after a lead changes', async () => {
-    const accounts = createDecisionAccounts(integrations, { getConnectorSecret: () => '' });
-    const handoff = createFollowUpHandoff(service, accounts, integrations);
-    const proposal = {
-      kind: 'follow_up' as const, operationKey: randomUUID(), responsibilityId: randomUUID(), itemId: randomUUID(),
-      leadId: 'lead-1', leadName: 'Test clinic', followUpAt: null, sources: [], reason: 'Due for follow-up',
-    };
-    const request = { proposal, lead: { id: proposal.leadId, name: proposal.leadName }, draft: null, signal: new AbortController().signal };
+    const { request, handoff } = await dueFollowUp();
+    for (const status of ['pending', 'approved']) {
+      remote.drafts = [{ id: 'already', status }];
+      await expect(handoff.propose(request)).rejects.toThrow(/already has a draft/);
+    }
+    remote.drafts = [];
+    remote.stage = 'replied';
+    await expect(handoff.propose(request)).rejects.toThrow(/latest conversation/);
+    remote.stage = 'emailed';
     const first = await handoff.propose(request);
     expect(await handoff.propose(request)).toEqual(first);
     expect(await handoff.propose({ ...request, draft: { subject: 'Edited', body: 'Different text' } })).toEqual(first);
@@ -145,7 +204,7 @@ describe('approval, then exactly one delivery', () => {
     expect(view.status).toBe('pending');
     await service.tick();
     expect(remote.dispatches).toHaveLength(0);
-    remote.stage = 'won';
+    remote.activities = [{ id: 'new', kind: 'reply_received', occurred_at: new Date().toISOString() }];
     expect(await approve(view, 409)).toMatchObject({ error: 'retarget' });
     await service.tick();
     expect(remote.dispatches).toHaveLength(0);
