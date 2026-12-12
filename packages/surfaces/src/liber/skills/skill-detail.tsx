@@ -116,6 +116,9 @@ function InstalledDetail({
   const Icon = skillIcon(skill);
   const status = skillStatusTag(skill);
   const attribution = resolveSkillAttribution(skill, spaces, liveConnectors);
+  const where = scopeSummary(skill.scope);
+  // With no Space or connector to show, the badge already says where it applies.
+  const scopeShown = attribution.label.toLowerCase() === where.toLowerCase();
 
   const handleSave = async (draft: SkillDraft) => {
     if (!base) return;
@@ -166,7 +169,10 @@ function InstalledDetail({
             {status.label}
           </ToneTag>
           <SkillAttributionBadge attribution={attribution} />
-          <span>{skill.kind === "workflow" ? "Workflow" : "Correction"} · {scopeSummary(skill.scope)}</span>
+          <span>
+            {skill.kind === "workflow" ? "Workflow" : "Correction"}
+            {scopeShown ? "" : ` · ${where}`}
+          </span>
         </div>
       </header>
 
@@ -305,7 +311,7 @@ function CatalogDetail({
             Ready-made
           </ToneTag>
           <SkillAttributionBadge attribution={attribution} />
-          <span>{scopeSummary(draft.scope)}</span>
+          <span className="first-letter:uppercase">{scopeSummary(draft.scope)}</span>
         </div>
       </header>
 
