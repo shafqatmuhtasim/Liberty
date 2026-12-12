@@ -82,6 +82,10 @@ async function checkLibrary(page, origin, completed) {
   await page.goto(origin + '/?room=liber&panel=library&artifact=' + id);
   const article = page.getByRole('article', { name: completed.result.title });
   await expect(article).toBeVisible();
+  await page.reload();
+  await expect(article).toBeVisible();
+  assert.equal(new URL(page.url()).searchParams.get('artifact'), id);
+  await expect(page.getByPlaceholder('Ask Liber…').filter({ visible: true })).toHaveCount(page.viewportSize().width >= 1536 ? 1 : 0);
   await article.getByText('Edit', { exact: true }).click();
   const text = article.getByLabel('Content', { exact: true });
   await text.fill('Revision by the owner');
@@ -94,6 +98,9 @@ async function checkLibrary(page, origin, completed) {
   await article.getByText('Files', { exact: true }).click();
   await visible(page, 'Process files in Workspace').click();
   await expect(visible(page, 'Run a script')).toBeVisible();
+  await page.getByRole('button', { name: 'Close Library' }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('artifact')).toBeNull();
+  await expect(page.getByPlaceholder('Ask Liber…').filter({ visible: true })).toHaveCount(1);
   console.log('PASS   Linked research output, edit, restore and workspace at ' + page.viewportSize().width + 'px');
 }
 
@@ -101,6 +108,24 @@ async function send(page, text) {
   const input = page.getByPlaceholder('Ask Liber…').filter({ visible: true }).first();
   await input.fill(text);
   await input.press('Enter');
+}
+
+async function checkSkills(page, origin) {
+  await page.goto(origin + '/?room=liber&panel=skills');
+  await visible(page, 'New skill').click();
+  const form = page.getByRole('form', { name: 'New skill' });
+  const title = 'Weekly review ' + page.viewportSize().width;
+  await form.getByPlaceholder('Outreach length').fill(title);
+  await form.getByPlaceholder('One line on what it does').fill('Format the weekly review');
+  await form.getByRole('textbox', { name: 'Instructions' }).fill('Start weekly reviews with three short bullets.');
+  await form.getByRole('button', { name: 'Create skill' }).click();
+  await expect(visible(page, title)).toBeVisible();
+  const toggle = page.getByRole('switch', { name: 'Use ' + title });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  console.log('PASS   Created a scoped skill and kept it disabled after reload');
 }
 
 async function checkPlan(page, origin) {
@@ -136,6 +161,48 @@ async function checkPlan(page, origin) {
   console.log('PASS   Plan waited for Start. Activity steered research to a supplied URL and stopped a queued artifact.');
 }
 
+async function checkAgreements(mobile, origin) {
+  const read = api(origin, 'pc');
+  const button = name => mobile.getByRole('button', { name, exact: true }).filter({ visible: true });
+  const responsibilities = async () => (await read('/responsibilities')).responsibilities;
+  await send(mobile, 'Keep my pipeline healthy');
+  await expect(mobile.getByPlaceholder('Keep my pipeline healthy')).toHaveValue('Keep my pipeline healthy');
+  assert.equal((await responsibilities()).length, 0);
+  await button('Suggest an agreement').click();
+  await button('Accept').waitFor();
+  assert.equal((await responsibilities())[0].status, 'proposed');
+  await button('Accept').click();
+  await button('Pause').click();
+  await button('Resume').waitFor();
+  assert.equal((await responsibilities())[0].status, 'paused');
+  await button('Close Responsibilities').click();
+  await send(mobile, 'Remind me tomorrow at 3 pm to review quotes');
+  await expect(mobile.getByPlaceholder('Review my week')).toHaveValue('review quotes');
+  assert.equal((await read('/reminders')).reminders.length, 0);
+  await button('Set reminder').click();
+  await button('Cancel').waitFor();
+  const [reminder] = (await read('/reminders')).reminders;
+  assert.equal(reminder.rule.time, '15:00');
+  await button('Close Automations').click();
+  await send(mobile, 'Stop managing sales');
+  await button('End it').waitFor();
+  assert.equal((await responsibilities())[0].status, 'paused');
+  await button('End it').click();
+  await expect.poll(async () => (await responsibilities())[0].status).toBe('ended');
+  assert.equal((await read('/reminders')).reminders[0].status, 'active');
+  await button('Close Responsibilities').click();
+  // Use the same event boundary as the worker. No live push subscription or permission is needed.
+  await mobile.evaluate(id => {
+    navigator.serviceWorker.dispatchEvent(new MessageEvent('message', {
+      data: { type: 'liberty:open', url: '/?room=liber&panel=automations&reminder=' + id },
+    }));
+  }, reminder.id);
+  await button('Cancel').click();
+  await expect.poll(async () => (await read('/reminders')).reminders.some(item => item.status === 'active')).toBe(false);
+  await button('Close Automations').click();
+  console.log('PASS   Accepted, paused and ended an agreement. An independent reminder survived, opened via a simulated notification and was cancelled.');
+}
+
 async function checkChats(browser, origin, errors) {
   const pc = await openPage(browser, origin, desktop, errors);
   const mobile = await openPage(browser, origin, phone, errors);
@@ -147,15 +214,7 @@ async function checkChats(browser, origin, errors) {
     await expect(mobile.getByText(line, { exact: true }).filter({ visible: true })).toHaveCount(1);
     await expect(pc.getByText(line, { exact: true }).filter({ visible: true })).toHaveCount(1);
     console.log('PASS   One copy of a desktop chat message in the open phone view');
-    await send(mobile, 'Keep my pipeline healthy');
-    await expect(mobile.getByRole('form', { name: 'Suggest an agreement' })).toBeVisible();
-    await mobile.getByRole('button', { name: 'Close Responsibilities' }).click();
-    await send(mobile, 'Remind me to review quotes');
-    await expect(mobile.getByRole('form', { name: 'Set a reminder' })).toBeVisible();
-    assert.equal((await api(origin, 'pc')('/responsibilities')).responsibilities.length, 0);
-    assert.equal((await api(origin, 'pc')('/reminders')).reminders.length, 0);
-    console.log('PASS   Reminders and responsibilities open for confirmation with no implicit activation');
-    await mobile.getByRole('button', { name: 'Close Automations' }).click();
+    await checkAgreements(mobile, origin);
     await checkPlan(mobile, origin);
   } catch (error) {
     for (const p of [pc, mobile]) console.error((await p.locator('body').ariaSnapshot()).slice(-1450));
@@ -175,13 +234,12 @@ async function run(origin, { restart }) {
   const browser = await chromium.launch({ channel: process.env.LIBERTY_TEST_BROWSER ?? 'chrome', headless: true });
   try {
     await checkChats(browser, origin, errors);
-    for (const dimensions of [phone, desktop]) {
+    for (const dimensions of [phone, desktop, { width: 1728, height: 1050 }]) {
       const page = await openPage(browser, origin, dimensions, errors);
       try {
         await checkSettings(page);
         await checkLibrary(page, origin, completed);
-        await page.goto(origin + '/?room=liber&panel=skills');
-        await expect(visible(page, 'New skill')).toBeVisible();
+        await checkSkills(page, origin);
       } catch (error) {
         console.error((await page.locator('body').ariaSnapshot()).slice(-2000));
         throw error;

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { classifyDelegation } from '../delegation';
+import { classifyDelegation, pipelineControl } from '../delegation';
 
 describe('operator requests', () => {
+  it.each([
+    ['Stop managing sales', 'end'], ['Please pause monitoring my sales pipeline.', 'pause'],
+    ['Resume pipeline checks', 'resume'], ['We’re at capacity', 'capacity'],
+  ])('opens review of an existing agreement for %s', (text, control) => {
+    const request = classifyDelegation(text, 'chat');
+    expect(request?.kind).toBe('responsibility');
+    expect(pipelineControl(request!.instruction)).toBe(control);
+    expect(classifyDelegation(text, 'temporary')).toBeNull();
+    expect(classifyDelegation(text, 'plan')).toBeNull();
+  });
   it.each([
     ['Find five independent dental practices in Manchester. Skip existing clients.', 'research'],
     ['Can you please compare https://example.com with https://example.org?', 'research'],
@@ -16,6 +26,7 @@ describe('operator requests', () => {
   });
 
   it.each([
+    'Should we stop managing sales?', 'Stop managing sales next month', 'I think we’re at capacity',
     'I hate chasing leads', 'Should we research the market?', 'I need to remind myself about that report.',
     'Do not research this company', 'Please find my tasks', 'Find the proposal in my notes',
     'Create a table of my open tasks', 'Write a proposal from our chat', 'Draft a proposal for prospect #1',

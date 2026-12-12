@@ -1,5 +1,5 @@
 import { Button, Card, Field, Switch, cn } from "@liberty/ds";
-import type { StreamRef } from "@liberty/domain";
+import { pipelineControl, type StreamRef } from "@liberty/domain";
 import { useId, useRef, useState } from "react";
 import { usePanelFocus } from "../../shell/context";
 import { Tag } from "../../shell/parts";
@@ -87,10 +87,34 @@ function Consent({ r, busy, post }: { r: Responsibility; busy: boolean; post: (a
   );
 }
 
-function ResponsibilityCard({ r, items, reload }: { r: Responsibility; items: readonly ReviewItem[]; reload: () => Promise<void> }) {
+function canEnd(r: Responsibility) {
+  return r.status === "active" || r.status === "paused";
+}
+
+function ResponsibilityHeader({ r }: { r: Responsibility }) {
+  const health = healthWords(r.health, Date.now());
+  return (
+    <header className="flex flex-col gap-2 px-5 pt-4 pb-3 max-sheet:px-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="min-w-0 text-subhead text-ink">{r.terms.objective}</h3>
+        <Tag tone={r.status === "active" ? "accent" : "plain"}>{STATUS_TAG[r.status]}</Tag>
+      </div>
+      {r.tainted && r.status === "proposed" ? <p className="text-label text-attention-text">This suggestion was shaped by text from outside. Read each term before you accept.</p> : null}
+      {canEnd(r) ? (
+        <p className={health.tone === "attention" ? "text-label text-attention-text" : "text-label text-ink-3"}>
+          {health.text}
+          {r.status === "active" && r.nextCheckAt ? ` · next read ${formatWhen(r.nextCheckAt)}` : ""}
+          {` · ${usageWords(r.usage)}`}
+        </p>
+      ) : null}
+      {r.status === "ended" ? <p className="text-label text-ink-3">{`Ended${r.endReason ? `: ${r.endReason}` : ""}. Your history is kept. Reminders you set separately keep running.`}</p> : null}
+    </header>
+  );
+}
+
+function ResponsibilityCard({ r, items, reload, ending }: { r: Responsibility; items: readonly ReviewItem[]; reload: () => Promise<void>; ending: boolean }) {
   const { busy, run } = useAction(reload);
-  const [mode, setMode] = useState<Mode>("view");
-  const now = Date.now();
+  const [mode, setMode] = useState<Mode>(ending ? "end" : "view");
   const post = (action: string, body: unknown = {}, done?: string) => {
     void run(() => request("POST", `/api/v1/responsibilities/${r.id}/${action}`, body), done).then((okay) => {
       if (okay) setMode("view");
@@ -101,26 +125,11 @@ function ResponsibilityCard({ r, items, reload }: { r: Responsibility; items: re
       if (okay) setMode("view");
     });
   };
-  const health = healthWords(r.health, now);
   const mine = needsLook(items, r.id);
   return (
     <div id={responsibilityDomId(r.id)} className={cn("rounded-xs aria-[current=true]:outline-2 aria-[current=true]:outline-offset-2 aria-[current=true]:outline-focus", REVEALED)}>
       <Card padding="none">
-        <header className="flex flex-col gap-2 px-5 pt-4 pb-3 max-sheet:px-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="min-w-0 text-subhead text-ink">{r.terms.objective}</h3>
-            <Tag tone={r.status === "active" ? "accent" : "plain"}>{STATUS_TAG[r.status]}</Tag>
-          </div>
-          {r.tainted && r.status === "proposed" ? <p className="text-label text-attention-text">This suggestion was shaped by text from outside. Read each term before you accept.</p> : null}
-          {r.status === "active" || r.status === "paused" ? (
-            <p className={health.tone === "attention" ? "text-label text-attention-text" : "text-label text-ink-3"}>
-              {health.text}
-              {r.status === "active" && r.nextCheckAt ? ` · next read ${formatWhen(r.nextCheckAt)}` : ""}
-              {` · ${usageWords(r.usage)}`}
-            </p>
-          ) : null}
-          {r.status === "ended" ? <p className="text-label text-ink-3">{`Ended${r.endReason ? `: ${r.endReason}` : ""}. Your history is kept. Reminders you set separately keep running.`}</p> : null}
-        </header>
+        <ResponsibilityHeader r={r} />
         {r.status === "proposed" || mode === "view" ? <AgreementDetails terms={r.terms} /> : null}
         <Consent r={r} busy={busy} post={post} />
         {mode === "customize" ? <CustomizeForm terms={r.terms} submitLabel="Accept with changes" busy={busy} onSubmit={(t) => edit(t, "accept")} onCancel={() => setMode("view")} /> : null}
@@ -193,8 +202,28 @@ function Notifications({ prefs, reload }: { prefs: Prefs; reload: () => Promise<
   );
 }
 
-/** Standing responsibilities: the agreement, what changed since the last read, and what needs the owner. */
-export function ResponsibilitiesPanel({ stream, prompt = "" }: ResponsibilitiesPanelProps) {
+const controlHints = {
+  end: "Choose the agreement to end. Check its name and confirm with End it. Separate reminders keep running.",
+  pause: "Choose Pause on the agreement you want to suspend. Queued follow-ups will wait.",
+  resume: "Choose Resume on a paused agreement. Liber will check the pipeline again before acting.",
+  capacity: "Your agreements monitor follow-ups, drafts and calls. They don’t start prospecting automatically. Check Activity for any research you started separately.",
+};
+
+function AgreementPrompt({ prompt, stream, reload }: Parameters<typeof Suggest>[0]) {
+  const control = pipelineControl(prompt);
+  if (control) return <p role="status" className="text-label text-ink-2">{controlHints[control]}</p>;
+  return <Suggest key={prompt} prompt={prompt} stream={stream} reload={reload} />;
+}
+
+function useAgreementTarget(shown: Responsibility[], loaded: boolean, items: ReviewItem[], briefings: Briefing[]) {
+  const { focus } = usePanelFocus();
+  const target = focus.panel === "responsibilities" && loaded ? targetOf(focus, shown, items, briefings) : null;
+  const here = target !== null && "key" in target ? target : null;
+  useReveal(here?.key ?? null, loaded, () => (here === null ? null : elementOf(here.id, here.row)));
+  return target !== null && "note" in target ? target.note : null;
+}
+
+function useAgreements() {
   const list = usePolled(() => request<{ responsibilities: Responsibility[] }>("GET", "/api/v1/responsibilities").then((r) => r.responsibilities));
   const items = usePolled(() => request<{ items: ReviewItem[] }>("GET", "/api/v1/review-items").then((r) => r.items));
   const briefings = usePolled(() => request<{ briefings: Briefing[] }>("GET", "/api/v1/briefings").then((r) => r.briefings), 30_000);
@@ -203,28 +232,35 @@ export function ResponsibilitiesPanel({ stream, prompt = "" }: ResponsibilitiesP
     await Promise.all([list.reload(), items.reload(), briefings.reload(), prefs.reload()]);
   };
   const shown = (list.data ?? []).filter((r) => r.status !== "declined");
-  const { focus } = usePanelFocus();
   const loaded = list.data !== null && items.data !== null && briefings.data !== null;
-  const target = focus.panel === "responsibilities" && loaded ? targetOf(focus, shown, items.data ?? [], briefings.data ?? []) : null;
-  const here = target !== null && "key" in target ? target : null;
-  useReveal(here?.key ?? null, loaded, () => (here === null ? null : elementOf(here.id, here.row)));
+  const reviews = items.data ?? [];
+  const summaries = briefings.data ?? [];
+  const note = useAgreementTarget(shown, loaded, reviews, summaries);
+  return { list, prefs, reloadAll, shown, reviews, summaries, note };
+}
+
+/** Standing responsibilities: the agreement, what changed since the last read, and what needs the owner. */
+export function ResponsibilitiesPanel({ stream, prompt = "" }: ResponsibilitiesPanelProps) {
+  const { list, prefs, reloadAll, shown, reviews, summaries, note } = useAgreements();
+  const ending = pipelineControl(prompt) === "end";
   return (
     <div className="flex flex-col gap-8" data-stream={stream.stream}>
       <WorkbenchSection title="Responsibilities" description="Ask Liber to keep an outcome healthy. It reads, prepares and tells you where to step in. Nothing runs until you accept.">
-        {target !== null && "note" in target ? <p role="status" className="text-label text-ink-2">{target.note}</p> : null}
-        <Suggest prompt={prompt} stream={stream} reload={reloadAll} />
+        {note ? <p role="status" className="text-label text-ink-2">{note}</p> : null}
+        <AgreementPrompt prompt={prompt} stream={stream} reload={reloadAll} />
         {list.error ? <p role="alert" className="text-label text-attention-text">{list.error}</p> : null}
         {list.data !== null && shown.length === 0 ? <p className="text-label text-ink-3">No responsibilities yet.</p> : null}
         <div className="flex flex-col gap-4">
           {shown.map((r) => (
-            <ResponsibilityCard key={r.id} r={r} items={items.data ?? []} reload={reloadAll} />
+            <ResponsibilityCard key={`${r.id}:${r.status}:${prompt}`} r={r} items={reviews} reload={reloadAll}
+              ending={ending && canEnd(r)} />
           ))}
         </div>
       </WorkbenchSection>
       <WorkbenchSection title="Briefings" description="Routine developments merged into one summary, with links to what changed.">
         <Card padding="none">
           <div id={BRIEFINGS_ID} className={REVEALED}>
-            <BriefingList briefings={briefings.data ?? []} reload={reloadAll} />
+            <BriefingList briefings={summaries} reload={reloadAll} />
           </div>
         </Card>
       </WorkbenchSection>

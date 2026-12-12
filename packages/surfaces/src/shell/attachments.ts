@@ -173,8 +173,6 @@ export function honestLine(attachment: Attachment): string {
   return attachment.truncated ? `The first ${attachment.text.length.toLocaleString("en")} characters go along.` : "All of the text goes along.";
 }
 
-/** Marks where attached context starts in a sent message, so the chat can fold it and Liber knows what it is. */
-
 const fenceFor = (text: string): string => {
   let longest = 0;
   for (const run of text.match(/~+/g) ?? []) longest = Math.max(longest, run.length);

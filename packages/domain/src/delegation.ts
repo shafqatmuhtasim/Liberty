@@ -13,6 +13,16 @@ const explicit = /^\/(research|responsibility|reminder|artifact|pipeline)\s+([\s
 const opening = /^(?:hey liber[,!]?\s+)?(?:(?:please|can you|could you|would you)\s+){0,2}/i;
 const recurring = /^(?:keep (?:an eye on|track of)|take (?:care of|responsibility for)|monitor|watch (?:my|our|the)|manage (?:my|our))\b|^keep\b.{0,65}\bpipeline healthy\b/i;
 const reminder = /^remind me\b/i;
+const salesControl = /^(stop|end|pause|resume)\s+(?:(?:managing|monitoring|watching|checking)\s+)?(?:(?:my|our|the)\s+)?(?:sales(?: pipeline)?|pipeline)(?: (?:checks|monitoring))?[.!?]*$/i;
+
+/** These commands only open the owner's controls. They never change an agreement on their own. */
+export function pipelineControl(input: string): 'end' | 'pause' | 'resume' | 'capacity' | null {
+  const text = input.trim().replace(opening, '');
+  if (/^(?:we(?:'re|’re| are)|i(?:'m|’m| am)) at capacity[.!]*$/i.test(text)) return 'capacity';
+  const command = salesControl.exec(text)?.[1]?.toLowerCase();
+  if (command === 'pause' || command === 'resume') return command;
+  return command ? 'end' : null;
+}
 const localContext = /\b(?:(?:my|our|this|these|those|the) (?:open |current |previous |last )?(?:tasks?|notes?|chat|conversation|messages?|threads?|results?|documents?|files?|selection|space|screen)|(?:lead|prospect|result)\s*#?\d+|(?:above|earlier) (?:list|discussion)|what we (?:discussed|decided))\b/i;
 const directSearch = /^(?:do (?:some |a )?(?:deep )?research (?:on|into)|research|look up|search (?:the )?(?:web|internet) for)\s+\S/i;
 const prospecting = /^(?:find|source|shortlist|identify)\b.{0,150}\b(?:prospects|leads|potential (?:clients|customers)|businesses|practices|clinics|agencies|competitors|companies|acquisition strateg(?:y|ies))\b/i;
@@ -35,6 +45,11 @@ export function classifyDelegation(input: string, mode: 'chat' | 'plan' | 'tempo
     return instruction ? { kind: command[1]!.toLowerCase() as DelegationKind, instruction } : null;
   }
   const request = text.replace(opening, '');
+  if (pipelineControl(request)) return { kind: 'responsibility', instruction: request };
+  return classifyInstruction(request);
+}
+
+function classifyInstruction(request: string): Delegation | null {
   const matched = instructions.find(([pattern]) => pattern.test(request));
   if (matched && (matched[1] === 'artifact' || matched[1] === 'research') && localContext.test(request)) return null;
   return matched ? { kind: matched[1], instruction: request } : null;
