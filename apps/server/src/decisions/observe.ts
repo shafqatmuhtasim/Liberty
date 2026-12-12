@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { WorkItem } from '@liberty/engine';
-import type { Integrations } from '../integrations';
+import type { Integrations, ZmLeadDetail } from '../integrations';
 
 /** What a target is right now, as one comparable string. `undefined` means it could not be read, which is never "unchanged". */
 export type Observer = (item: Pick<WorkItem, 'provider' | 'operation' | 'target' | 'payload'>, signal: AbortSignal) => Promise<string | undefined>;
@@ -8,11 +8,15 @@ export type Observer = (item: Pick<WorkItem, 'provider' | 'operation' | 'target'
 const digest = (value: unknown): string => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 24);
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
+export function revisionForLead(lead: ZmLeadDetail): string {
+  const drafts = lead.drafts.map((d) => [d.id, d.status] as const);
+  return `lead:${digest({ id: lead.id, name: lead.business_name, email: lead.email, stage: lead.stage, flagged: lead.flagged, owner: lead.owner_id, followUp: lead.next_follow_up_at, drafts })}`;
+}
+
 async function leadRevision(integrations: Pick<Integrations, 'read'>, leadId: string, signal: AbortSignal): Promise<string | undefined> {
   try {
     const lead = await integrations.read('get_lead', { lead_id: leadId }, signal);
-    const drafts = lead.drafts.map((d) => [d.id, d.status] as const);
-    return `lead:${digest({ stage: lead.stage, flagged: lead.flagged, owner: lead.owner_id, followUp: lead.next_follow_up_at, drafts })}`;
+    return revisionForLead(lead);
   } catch {
     return undefined;
   }

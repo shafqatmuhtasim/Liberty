@@ -1,0 +1,40 @@
+import type { Integrations } from '../integrations';
+import type { FollowUpHandoff } from '../responsibilities/routes';
+import type { DecisionAccounts } from './accounts';
+import { revisionForLead } from './observe';
+import type { DecisionService } from './service';
+
+const starter = {
+  subject: 'Following up',
+  body: 'Hi, I wanted to follow up on my last message. Would a quick conversation be useful, or should I check back later?',
+};
+
+/** A review item may request one pending decision. Only a subsequent owner action can deliver it. */
+export function createFollowUpHandoff(
+  decisions: Pick<DecisionService, 'agentPropose'>,
+  accounts: DecisionAccounts,
+  integrations: Pick<Integrations, 'read'>,
+): FollowUpHandoff {
+  return {
+    async propose({ proposal, draft, signal }) {
+      await accounts.refresh(signal);
+      const account = accounts.accounts().find(a => a.provider === 'zitemaker' && a.operations.includes('add_draft'));
+      if (!account) throw new Error('Connect Zitemaker with CRM draft access.');
+      const lead = await integrations.read('get_lead', { lead_id: proposal.leadId }, signal);
+      signal.throwIfAborted();
+      if (lead.id !== proposal.leadId || lead.next_follow_up_at !== proposal.followUpAt || lead.business_name !== proposal.leadName) {
+        throw new Error('The lead changed. Refresh the pipeline before proposing a follow-up.');
+      }
+      const result = await decisions.agentPropose({
+        requestId: proposal.operationKey, account: account.id, operation: 'add_draft',
+        payload: { lead_id: lead.id, kind: 'follow_up', ...(draft ?? starter) },
+        targetRevision: revisionForLead(lead),
+        origin: { kind: 'pipeline', taint: 'tainted', ref: proposal.itemId },
+        reason: proposal.reason,
+        evidence: proposal.sources.map(source => ({ label: source.label, note: source.id })),
+      });
+      if (result.kind === 'refused') throw new Error('Could not propose the draft. Check the lead and account.');
+      return { ref: result.decision.id };
+    },
+  };
+}

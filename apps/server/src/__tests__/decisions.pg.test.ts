@@ -5,6 +5,7 @@ import type { DecisionView, LibertyEngine, ProposalInput } from '@liberty/engine
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
 import { createLiber, createLocalCompanionBackend } from '@liberty/liber';
 import { createServerApp } from '../app';
+import { createFollowUpHandoff } from '../decisions/follow-up';
 import { createDecisionAccounts, createDecisionService, type DecisionService } from '../decisions';
 import type { EffectRequest, EffectResult, Integrations, ReconcileResult } from '../integrations';
 import { ensureDatabase } from '../pg-local';
@@ -68,7 +69,7 @@ const integrations = {
   lookup: async () => remote.verdict,
   read: async (name: string) => {
     if (name !== 'get_lead') throw new Error(`unexpected read ${name}`);
-    return { id: 'lead-1', stage: remote.stage, flagged: false, owner_id: 'o1', next_follow_up_at: null, drafts: remote.drafts, activities: [] };
+    return { id: 'lead-1', business_name: 'Test clinic', stage: remote.stage, flagged: false, owner_id: 'o1', next_follow_up_at: null, drafts: remote.drafts, activities: [] };
   },
 } as unknown as Integrations;
 
@@ -129,6 +130,26 @@ async function propose(over: Partial<ProposalInput> = {}): Promise<DecisionView>
 const approve = (view: DecisionView, status = 200) => post<{ result?: string; error?: string; decision?: DecisionView }>(`/api/v1/decisions/${view.id}/approve`, { hash: view.hash }, status);
 
 describe('approval, then exactly one delivery', () => {
+  it('keeps a pipeline follow-up pending across retries and blocks it after a lead changes', async () => {
+    const accounts = createDecisionAccounts(integrations, { getConnectorSecret: () => '' });
+    const handoff = createFollowUpHandoff(service, accounts, integrations);
+    const proposal = {
+      kind: 'follow_up' as const, operationKey: randomUUID(), responsibilityId: randomUUID(), itemId: randomUUID(),
+      leadId: 'lead-1', leadName: 'Test clinic', followUpAt: null, sources: [], reason: 'Due for follow-up',
+    };
+    const request = { proposal, lead: { id: proposal.leadId, name: proposal.leadName }, draft: null, signal: new AbortController().signal };
+    const first = await handoff.propose(request);
+    expect(await handoff.propose(request)).toEqual(first);
+    const view = await get(first.ref);
+    expect(view.status).toBe('pending');
+    await service.tick();
+    expect(remote.dispatches).toHaveLength(0);
+    remote.stage = 'won';
+    expect(await approve(view, 409)).toMatchObject({ error: 'retarget' });
+    await service.tick();
+    expect(remote.dispatches).toHaveLength(0);
+  });
+
   it('sends one draft once however many devices tap Approve, and leaves it awaiting review', async () => {
     const view = await propose();
     const [a, b] = await Promise.all([approve(view), approve(view)]);

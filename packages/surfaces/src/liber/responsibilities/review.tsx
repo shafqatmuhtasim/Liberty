@@ -21,7 +21,7 @@ function FollowUpForm({ item, busy, onSend }: { item: ReviewItem; busy: boolean;
         if (problem === null) onSend({ subject: subject.trim(), body: body.trim() });
       }}
     >
-      <p className="text-caption text-ink-3">Edit the draft if you like. It goes to Zitemaker as a suggestion you approve there; nothing is sent to the client.</p>
+      <p className="text-caption text-ink-3">Write a draft or leave both fields blank for a starter. Review it in Activity before it goes to Zitemaker. You send the message yourself.</p>
       <label htmlFor={`${id}-subject`} className="text-caption text-ink-3">
         Subject
       </label>
@@ -51,7 +51,7 @@ function FollowUpForm({ item, busy, onSend }: { item: ReviewItem; busy: boolean;
 function FollowUpState({ item }: { item: ReviewItem }) {
   const fu = item.followUp;
   if (fu === null || fu.state === "pending") return null;
-  if (fu.state === "forwarded") return <Tag tone="accent">Follow-up handed on for your decision</Tag>;
+  if (fu.state === "forwarded") return <a className="text-body-sm text-accent-text underline" href="?room=liber&panel=activity">Review the draft in Activity</a>;
   if (fu.state === "forwarding") return <Tag>Handing on…</Tag>;
   return <Tag tone="attention">{`Not handed on${fu.error ? `: ${fu.error}` : ""}`}</Tag>;
 }

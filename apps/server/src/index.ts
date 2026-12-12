@@ -16,6 +16,7 @@ import { operatorSteps } from './operator/steps';
 import { researchFetcher } from './research/render';
 import { createWorkspace, loadWorkspaceConfig } from './workspace';
 import { createDecisionAccounts, createDecisionService } from './decisions';
+import { createFollowUpHandoff } from './decisions/follow-up';
 import { createIntegrations } from './integrations';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
@@ -131,7 +132,6 @@ const jobRunner = createJobRunner({
 });
 
 // Standing responsibilities: due rules, queued dashboard reads (existing `integrations.read`) and notices. Reads only; no sends.
-const integrations = createIntegrations(settings);
 const responsibilitiesOn = () => env['LIBERTY_RESPONSIBILITIES_RUN'] !== '0';
 const responsibilitiesRunner = createResponsibilitiesRunner({
   worker: engine.responsibilities.worker(),
@@ -176,9 +176,9 @@ const app = createServerApp({
   workspace: { workspace, limits: workspaceConfig.script },
   jobs: { service: engine.jobs, kinds: () => Object.keys(jobSteps), admit: () => jobsOn('LIBERTY_JOBS_ADMIT'), runner: jobRunner, hub: jobHub },
   decisions: { service: decisions },
-  // `followUp` is bound by the decisions integration; until then the follow-up route answers 501 and spends nothing.
   responsibilities: {
     service: engine.responsibilities,
+    followUp: createFollowUpHandoff(decisions, decisionAccounts, integrations),
     poke: () => {
       if (responsibilitiesOn()) responsibilitiesRunner.step().catch((err: unknown) => log(`responsibilities: ${err instanceof Error ? err.message : String(err)}`));
     },
