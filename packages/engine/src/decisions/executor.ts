@@ -159,7 +159,7 @@ export const queuedIn = async (tx: Sql, limit: number): Promise<readonly WorkIte
 
 export async function watchedIn(c: Ctx, tx: Tx, quietMs: number, limit: number): Promise<readonly WorkItem[]> {
   const before = iso(new Date(c.now().getTime() - quietMs));
-  const rows = await rowsWhere(tx, "status = 'approved' AND effect IN ('uncertain', 'awaiting_review', 'provider_pending') AND (last_checked_at IS NULL OR last_checked_at <= $1) AND remote_stage IS DISTINCT FROM 'sent'", [before], limit);
+  const rows = await rowsWhere(tx, "status = 'approved' AND effect IN ('uncertain', 'awaiting_review', 'provider_pending') AND (last_checked_at IS NULL OR last_checked_at <= $1) AND (remote_stage IS NULL OR remote_stage NOT IN ('sent', 'rejected', 'withdrawn'))", [before], limit);
   return rows.map(workOf);
 }
 

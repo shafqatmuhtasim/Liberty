@@ -7,6 +7,7 @@ import { request, useAction, usePolled } from "./api";
 import type { Repeat } from "./logic";
 import { WEEKDAYS, formatWhen, localZone, presetPrompt, ruleOfForm } from "./logic";
 import type { Automation, Responsibility } from "./wire";
+import { reminderDefaults } from "./reminder-prompt";
 
 export interface AutomationsPanelProps {
   readonly prompt?: string;
@@ -21,24 +22,17 @@ const REPEATS = [
 ] as const;
 const isRepeat = (v: string): v is Repeat => REPEATS.some((r) => r.value === v);
 
-const today = (): string => {
-  const d = new Date();
-  return `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
-/**
- * A reminder with a typed time. The title may arrive from the composer as `?prompt=`; the time never does, and
- * nothing is set until the owner presses the button.
- */
+/** The owner reviews the local time before setting a reminder. */
 function NewReminder({ prompt, reload }: { prompt: string; reload: () => Promise<void> }) {
   const id = useId();
   const { busy, run } = useAction(reload);
   const key = useRef(crypto.randomUUID());
-  const [title, setTitle] = useState(() => prompt || (typeof window === "undefined" ? "" : presetPrompt(window.location.search)));
-  const [repeat, setRepeat] = useState<Repeat>("once");
-  const [date, setDate] = useState(today);
-  const [time, setTime] = useState("09:00");
-  const [days, setDays] = useState<readonly number[]>([1]);
+  const [initial] = useState(() => reminderDefaults(prompt || (typeof window === "undefined" ? "" : presetPrompt(window.location.search))));
+  const [title, setTitle] = useState(initial.title);
+  const [repeat, setRepeat] = useState<Repeat>(initial.repeat);
+  const [date, setDate] = useState(initial.date);
+  const [time, setTime] = useState(initial.time);
+  const [days, setDays] = useState<readonly number[]>(initial.days);
   const [day, setDay] = useState(1);
   const [preview, setPreview] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -73,7 +67,7 @@ function NewReminder({ prompt, reload }: { prompt: string; reload: () => Promise
         {repeat === "once" ? (
           <label htmlFor={`${id}-date`} className="flex flex-col gap-1.5 text-caption text-ink-3">
             Date
-            <Field id={`${id}-date`} label="Date" type="date" value={date} min={today()} onChange={(e) => setDate(e.target.value)} />
+            <Field id={`${id}-date`} label="Date" type="date" value={date} min={reminderDefaults('').date} onChange={(e) => setDate(e.target.value)} />
           </label>
         ) : null}
         {repeat === "monthly" ? (

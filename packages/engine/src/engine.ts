@@ -32,7 +32,7 @@ import { Db } from './db/pool';
 import type { Sql, Tx } from './db/pool';
 import { forgetTx, purgeItems, suppressionKey } from './forget';
 import { deleteDecision, recall, saveDecision } from './recall';
-import { deleteThread, saveSelection, splitThread, startPlan } from './thread-ops';
+import { deleteThread, recordOperatorDraft, saveSelection, splitThread, startPlan } from './thread-ops';
 import { createThread, listThreads, markRead, noteDevice, patchThread } from './threads';
 import type { RootSources } from './lineage';
 import { cardRoots, resolveRoots, writeDerives } from './lineage';
@@ -183,7 +183,8 @@ function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
     saveDecision: (draft) => db.mutate((tx) => saveDecision(tx, draft)),
     deleteDecision: (id) => db.mutate((tx) => deleteDecision(tx, id)),
     recall: (query, scope) => db.read((sql) => recall(sql, query, scope)),
-    startPlan: (stream, plan) => db.mutate((tx) => startPlan(tx, stream, plan)),
+    startPlan: (stream, plan, allowed) => db.mutate((tx) => startPlan(tx, stream, plan, allowed)),
+    recordOperatorDraft: (stream, request, text) => db.mutate((tx) => recordOperatorDraft(tx, stream, request, text)),
     saveSelection: (stream, lines) => db.mutate((tx) => saveSelection(tx, stream, lines)),
 
     submit: (set) => db.mutate((tx) => commit(tx, kinds, set, { by: 'user' })),

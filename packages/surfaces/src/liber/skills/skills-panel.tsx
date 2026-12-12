@@ -159,7 +159,7 @@ function SuggestionCard({ s, busy, onAccept, onDecline }: { readonly s: Suggesti
         ))}
       </ul>
       <div className="flex gap-2">
-        <Button size="sm" variant="primary" disabled={busy} onClick={onAccept}>{s.proposes === "skill" ? "Write this skill" : "Note this responsibility"}</Button>
+        <Button size="sm" variant="primary" disabled={busy} onClick={onAccept}>{s.proposes === "skill" ? "Write this skill" : "Review responsibility"}</Button>
         <Button size="sm" disabled={busy} onClick={onDecline}>Not now</Button>
       </div>
     </li>
@@ -227,6 +227,7 @@ function Status({ state, actions }: { readonly state: SkillsState; readonly acti
 }
 
 export interface SkillsPanelProps {
+  readonly onResponsibility?: (prompt: string) => void;
   /** The chat this panel is for: which skills apply to it, and what a new skill is scoped to. */
   readonly stream: StreamRef;
   /** Tests pass their own calls; the app passes none. */
@@ -237,7 +238,7 @@ export interface SkillsPanelProps {
  * The owner's skills and corrections for one chat: what applies here and why, each skill's text, scope and
  * switch, import and export, and suggestions of repeated work with their evidence and an off or paused state.
  */
-export function SkillsPanel({ stream, api }: SkillsPanelProps) {
+export function SkillsPanel({ stream, api, onResponsibility }: SkillsPanelProps) {
   const [state, actions] = useSkills(stream, api);
   const [target, setTarget] = useState<EditorTarget | null>(null);
   const open = (next: EditorTarget) => { setTarget(next); };
@@ -246,7 +247,7 @@ export function SkillsPanel({ stream, api }: SkillsPanelProps) {
   };
   const accept = (s: Suggestion) => {
     if (s.proposes === "skill") open({ existing: null, draft: draftFromSuggestion(s, stream), sources: s.memberIds, suggestion: s.id, lead: `Write what Liber should do each time. Built from ${String(s.count)} of your messages.` });
-    else void actions.answer(s.id, "accept");
+    else void actions.answer(s.id, "accept").then(saved => { if (saved) onResponsibility?.(s.title); });
   };
   return (
     <div className="flex flex-col gap-6" aria-label="Skills">

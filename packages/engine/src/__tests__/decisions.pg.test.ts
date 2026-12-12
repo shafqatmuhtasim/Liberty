@@ -254,6 +254,14 @@ describe('checked delivery', () => {
     expect(await exec.readback(held.id, { kind: 'approval', status: 'rejected', message: 'Rejected in the dashboard' })).toMatchObject({ failure: { code: 'rejected_by_dashboard' } });
   });
 
+  it.each(['rejected', 'withdrawn'] as const)('stops checking a %s dashboard draft', async (stage) => {
+    const view = await approved();
+    await exec.settle(view.id, (await claimed(view)).token, applied);
+    expect((await exec.watched(0, 100)).some(item => item.id === view.id)).toBe(true);
+    await exec.readback(view.id, { kind: 'present', stage, attributed: true, receipt: {} });
+    expect((await exec.watched(0, 100)).some(item => item.id === view.id)).toBe(false);
+  });
+
   it('follows a review through the dashboard without ever marking it sent itself', async () => {
     const view = await approved();
     await exec.settle(view.id, (await claimed(view)).token, applied);

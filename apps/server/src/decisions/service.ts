@@ -19,6 +19,7 @@ export interface DecisionService {
   propose(auth: DeviceAuth, input: OwnerRequest): Promise<ProposeResult>;
   /** Liber, the pipeline or a skill asking. Never approves anything. */
   agentPropose(input: ProposalInput): Promise<ProposeResult>;
+  existingFollowUp(requestId: string, itemId: string, leadId: string): Promise<string | null>;
   approve(auth: DeviceAuth, id: string, hash: string, grant?: { readonly days: number; readonly maxUses: number | null }): Promise<TransitionResult>;
   edit(auth: DeviceAuth, id: string, options: EditOptions): Promise<TransitionResult>;
   deny(auth: DeviceAuth, id: string, hash?: string): Promise<TransitionResult>;
@@ -97,6 +98,7 @@ export function createDecisionService(deps: DecisionServiceDeps): DecisionServic
       const revision = input.targetRevision ?? (await observeRequest(input));
       return owner(auth).propose({ ...input, ...(revision === undefined ? {} : { targetRevision: revision }) });
     },
+    existingFollowUp: (key, item, lead) => executor.existingFollowUp(key, item, lead),
     agentPropose: async (input) => {
       await fresh();
       return deps.engine.decisions.agent().propose(input);

@@ -644,8 +644,48 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       },
     );
 
+  function appendViewContext(lines: string[], raw: Record<string, unknown>) {
+    const fields = [
+      ['room', 'room'], ['spaceName', 'space', 'spaceId'], ['tab', 'tab'],
+      ['trackGoal', 'learn track', 'trackId'], ['subskillName', 'subskill', 'subskillId'], ['itemTitle', 'open item'],
+    ] as const;
+    for (const [key, label, idKey] of fields) {
+      const value = raw[key];
+      if (typeof value !== 'string' || !value) continue;
+      const id = idKey ? raw[idKey] : null;
+      lines.push(label + ': ' + value + (typeof id === 'string' ? ' (' + id + ')' : ''));
+    }
+  }
+
+  function chatContext(raw: unknown): TurnContext {
+    const rawCtx = isObj(raw) ? raw : null;
+    const room = rawCtx && typeof rawCtx['room'] === 'string' ? rawCtx['room'] : undefined;
+    const nowD = nowDate();
+    const localClock = `${nowD.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })} ${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}`;
+    const ctxLines: string[] = [`local time: ${localClock}`];
+    const currentLock = settledLockdown();
+    if (currentLock.lock.state === 'locked') {
+      ctxLines.push(`lockdown: LOCKED (${currentLock.lock.preset}) until ${currentLock.lock.until} — why: "${currentLock.lock.why}"`);
+    }
+    const liveAgents = desktop.agents(nowD.getTime()).filter((a) => a.state === 'working' || a.state === 'waiting');
+    if (liveAgents.length > 0) {
+      ctxLines.push(`coding agents: ${liveAgents.map((a) => `${a.agent}=${a.state}`).join(', ')}`);
+    }
+    if (rawCtx) appendViewContext(ctxLines, rawCtx);
+    const personaContext = settings.personaPrompt(room);
+    return {
+      ...(ctxLines.length > 0 ? { viewContext: ctxLines.join(' | ') } : {}),
+      ...(personaContext ? { personaContext } : {}),
+    };
+  }
+
   mountThreadRoutes(app, {
-    turn: (c, ticket) => turn(c, ticket),
+    turn: (c, ticket, raw) => turn(c, ticket, chatContext(raw)),
+    allowedJobs: () => deps.jobs && deps.jobs.admit?.() !== false ? deps.jobs.kinds() : [],
+    onJob: () => {
+      deps.jobs?.hub?.poke();
+      deps.jobs?.runner?.poke();
+    },
     poke: () => hub.poke(),
     temporary: {
       backends: () => settings.backends(),
@@ -850,32 +890,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const parsedInput = inputOf(b['input']);
     const ticket = await c.var.user.say(streamOf(b['stream']), parsedInput);
     hub.poke();
-    const rawCtx = isObj(b['context']) ? b['context'] : null;
-    const room = rawCtx && typeof rawCtx['room'] === 'string' ? rawCtx['room'] : undefined;
-    const nowD = nowDate();
-    const localClock = `${nowD.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })} ${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}`;
-    const ctxLines: string[] = [`local time: ${localClock}`];
-    const currentLock = settledLockdown();
-    if (currentLock.lock.state === 'locked') {
-      ctxLines.push(`lockdown: LOCKED (${currentLock.lock.preset}) until ${currentLock.lock.until} — why: "${currentLock.lock.why}"`);
-    }
-    const liveAgents = desktop.agents(nowD.getTime()).filter((a) => a.state === 'working' || a.state === 'waiting');
-    if (liveAgents.length > 0) {
-      ctxLines.push(`coding agents: ${liveAgents.map((a) => `${a.agent}=${a.state}`).join(', ')}`);
-    }
-    if (rawCtx) {
-      if (typeof rawCtx['room'] === 'string') ctxLines.push(`room: ${rawCtx['room']}`);
-      if (typeof rawCtx['spaceName'] === 'string' && rawCtx['spaceName']) ctxLines.push(`space: ${rawCtx['spaceName']}${typeof rawCtx['spaceId'] === 'string' ? ` (${rawCtx['spaceId']})` : ''}`);
-      if (typeof rawCtx['tab'] === 'string' && rawCtx['tab']) ctxLines.push(`tab: ${rawCtx['tab']}`);
-      if (typeof rawCtx['trackGoal'] === 'string' && rawCtx['trackGoal']) ctxLines.push(`learn track: ${rawCtx['trackGoal']}${typeof rawCtx['trackId'] === 'string' ? ` (${rawCtx['trackId']})` : ''}`);
-      if (typeof rawCtx['subskillName'] === 'string' && rawCtx['subskillName']) ctxLines.push(`subskill: ${rawCtx['subskillName']}${typeof rawCtx['subskillId'] === 'string' ? ` (${rawCtx['subskillId']})` : ''}`);
-      if (typeof rawCtx['itemTitle'] === 'string' && rawCtx['itemTitle']) ctxLines.push(`open item: ${rawCtx['itemTitle']}`);
-    }
-    const personaContext = settings.personaPrompt(room);
-    const turnContext: TurnContext = {
-      ...(ctxLines.length > 0 ? { viewContext: ctxLines.join(' | ') } : {}),
-      ...(personaContext ? { personaContext } : {}),
-    };
+    const turnContext = chatContext(b['context']);
     return turn(c, ticket, turnContext, ticket.mode === 'plan' ? undefined : parsedInput.text);
   });
 

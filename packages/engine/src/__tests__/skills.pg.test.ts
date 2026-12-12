@@ -95,6 +95,15 @@ describe('skill lifecycle', () => {
 });
 
 describe('a skill in a chat', () => {
+  it('carries the actual example and template only in a matching brief', async () => {
+    const skill = valid(await skills().create({ ...outreachDraft, templates: [{ name: 'Intro', body: 'Hi {{first_name}}' }], examples: [{ input: 'Ask for a call', output: 'Free on Friday?' }] }));
+    const brief = await briefFor(agencyStream, 'Draft outreach for the new practice');
+    expect(brief).toContain('Hi {{first_name}}');
+    expect(brief).toContain('Free on Friday?');
+    expect(await briefFor(personalStream(), 'Draft outreach')).not.toContain('Free on Friday?');
+    await skills().remove(skill.id);
+  });
+
   it('reaches the model in the agency Space and not in a personal thread, and stops when disabled', async () => {
     const skill = valid(await skills().create(outreachDraft));
 

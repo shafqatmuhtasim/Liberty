@@ -1,3 +1,4 @@
+import { browserDevice } from "@liberty/client";
 import type { ActionResult, DecisionScope, DecisionWire, GrantChoice, GrantWire, OfferedAccount, ProposeBody } from "./types";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -32,7 +33,7 @@ export function createDecisionsApi(doFetch: FetchLike = (input, init) => fetch(i
   async function send(path: string, init?: RequestInit): Promise<Response> {
     return doFetch(`${BASE}${path}`, {
       ...init,
-      headers: { accept: "application/json", ...(init?.body === undefined ? {} : { "content-type": "application/json" }) },
+      headers: { "x-liberty-device": browserDevice(), accept: "application/json", ...(init?.body === undefined ? {} : { "content-type": "application/json" }) },
       cache: "no-store",
     });
   }

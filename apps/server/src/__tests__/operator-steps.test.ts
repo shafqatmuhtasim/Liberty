@@ -22,6 +22,14 @@ function harness() {
 }
 
 describe('operator step registry', () => {
+  it('keeps general research steerable when no general search source is available', async () => {
+    const { steps, fetchPage } = harness();
+    const text = 'Find a better acquisition strategy';
+    expect(await steps.research({ ...input, text })).toMatchObject({ state: 'waiting_capacity', progress: expect.stringContaining('Steer') });
+    const steered = await steps.research({ ...input, revision: 2, text: text + '\nSteering (revision 2): https://example.org/report' });
+    expect(steered.state).toBe('progress');
+    expect(fetchPage).toHaveBeenCalledOnce();
+  });
   it('pauses synthesis for live chat and resumes from the read without re-fetching', async () => {
     const { steps, analyze, fetchPage } = harness();
     analyze.mockRejectedValueOnce(new CapacityPause('Live chat'));

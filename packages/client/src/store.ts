@@ -47,7 +47,7 @@ import type {
 import { newItemId } from '@liberty/domain';
 import { applyDelta, emptyReplica, hydrateReplica, overlayItems, type PendingChange, type Replica } from './replica';
 import { createTemporaryChat, type TemporaryChat } from './temporary';
-import { createHttpTransport, type FetchLike, type Transport, type ViewContext } from './transport';
+import { createHttpTransport, type DraftHandler, type FetchLike, type Transport, type ViewContext } from './transport';
 import { createIndexedDbVault, type LocalVault } from './vault';
 
 const newCommandId = (): CommandId => newItemId() as unknown as CommandId;
@@ -80,7 +80,7 @@ export interface ChatChannel {
   /** Pass `clientMessageId` to retry a message under the same id, so the server counts it once. */
   send(input: Omit<UserInput, 'clientMessageId'> & { readonly clientMessageId?: CommandId }, context?: ViewContext): AsyncIterable<TurnEvent>;
   /** Presses Start on a plan Liber wrote here. Streams nothing when the plan was already started, from any device. */
-  start(plan: LedgerId): AsyncIterable<TurnEvent>;
+  start(plan: LedgerId, context?: ViewContext, openDraft?: DraftHandler): AsyncIterable<TurnEvent>;
   /** Loads the latest messages again, such as after another device answered. */
   reload(): Promise<void>;
   pull(card: CardId): Promise<void>;
@@ -585,11 +585,11 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
           const oldest = state.messages[0]?.id ?? null;
           await loadHistory(oldest);
         },
-        async *start(plan) {
+        async *start(plan, context, openDraft) {
           state.activeTurn = { running: true, steps: [], streamingText: '' };
           emit();
           try {
-            for await (const ev of transport.startPlan(stream, plan)) {
+            for await (const ev of transport.startPlan(stream, plan, undefined, context, openDraft)) {
               updateChatTurn(state, ev);
               yield ev;
             }

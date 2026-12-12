@@ -140,6 +140,7 @@ describe('approval, then exactly one delivery', () => {
     const request = { proposal, lead: { id: proposal.leadId, name: proposal.leadName }, draft: null, signal: new AbortController().signal };
     const first = await handoff.propose(request);
     expect(await handoff.propose(request)).toEqual(first);
+    expect(await handoff.propose({ ...request, draft: { subject: 'Edited', body: 'Different text' } })).toEqual(first);
     const view = await get(first.ref);
     expect(view.status).toBe('pending');
     await service.tick();

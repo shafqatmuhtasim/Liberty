@@ -1,4 +1,5 @@
 import type { Context, Hono } from 'hono';
+import { FollowUpError } from '../decisions/follow-up';
 import type { FollowUpProposal, ResponsibilitiesService, ResponsibilitiesUserPort, Result } from '@liberty/engine';
 import { pipelineTerms } from '@liberty/engine';
 import type { Env } from '../app';
@@ -134,8 +135,9 @@ export function mountResponsibilityRoutes(app: Hono<Env>, deps: ResponsibilityRo
       const { ref } = await deps.followUp.propose({ proposal, lead: { id: proposal.leadId, name: proposal.leadName }, draft: draft.draft, signal: AbortSignal.timeout(30_000) });
       return respond(c, await port(c).finishFollowUp(itemId, { ok: true, ref }), 'item', changed);
     } catch (error) {
-      await port(c).finishFollowUp(itemId, { ok: false, error: error instanceof Error ? error.message : String(error) });
-      return c.json({ error: 'the follow-up could not be handed on; try again' }, 502);
+      const message = error instanceof FollowUpError ? error.message : 'The follow-up could not be handed on. Try again.';
+      await port(c).finishFollowUp(itemId, { ok: false, error: message });
+      return c.json({ error: message }, error instanceof FollowUpError ? 409 : 502);
     }
   }
 

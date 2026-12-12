@@ -1,8 +1,7 @@
 import type { Context, Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import type { LedgerId } from '@liberty/domain';
+import { classifyDelegation, type LedgerId } from '@liberty/domain';
 import type { TurnTicket } from '@liberty/engine';
-import type { TurnContext } from '@liberty/liber';
 import type { Env } from '../app';
 import { streamOf } from '../app';
 import { bodyOf, decisionOf, keyOf, linesOf, newThreadOf, patchOf, splitOf, stringsOf, uuid } from './input';
@@ -10,7 +9,9 @@ import { temporaryReply, type TemporaryDeps } from './temporary';
 
 export interface ThreadRoutesDeps {
   /** Streams a turn for a ticket, the way `/chat/say` does. */
-  readonly turn: (c: Context<Env>, ticket: TurnTicket, context?: TurnContext) => Response | Promise<Response>;
+  readonly turn: (c: Context<Env>, ticket: TurnTicket, context?: unknown) => Response | Promise<Response>;
+  readonly allowedJobs: () => readonly string[];
+  readonly onJob: () => void;
   /** Wakes the change stream after a write. */
   readonly poke: () => void;
   readonly temporary: TemporaryDeps;
@@ -76,10 +77,26 @@ function mountPlanAndTemporary(app: Hono<Env>, deps: ThreadRoutesDeps): void {
   /** Start for a plan. The first press streams the turn; a press after that, from any device, gets `started: false`. */
   app.post('/api/v1/chat/start', async (c) => {
     const b = await bodyOf(c);
-    const ticket = await c.var.user.startPlan(streamOf(b['stream']), uuid<LedgerId>(b['plan'], 'plan'));
+    const ticket = await c.var.user.startPlan(streamOf(b['stream']), uuid<LedgerId>(b['plan'], 'plan'), deps.allowedJobs());
     if (!ticket) return c.json({ started: false });
     deps.poke();
-    return deps.turn(c, ticket);
+    if ('job' in ticket) {
+      deps.onJob();
+      return c.json({ started: true, job: ticket.job });
+    }
+    if ('draft' in ticket) return c.json({ started: true, ...ticket });
+    return deps.turn(c, ticket, b['context']);
+  });
+
+  app.post('/api/v1/chat/operator-draft', async (c) => {
+    const b = await bodyOf(c);
+    const text = b['text'];
+    if (typeof text !== 'string' || text.length > 20_000) throw new TypeError('Invalid draft request.');
+    const request = classifyDelegation(text, 'chat');
+    if (request?.kind !== 'responsibility' && request?.kind !== 'reminder') throw new TypeError('Expected a reminder or responsibility.');
+    await c.var.user.recordOperatorDraft(streamOf(b['stream']), uuid<string>(b['clientMessageId'], 'clientMessageId'), text);
+    deps.poke();
+    return c.json({ ok: true });
   });
 
   /** Keeps the lines the owner picked from a temporary chat. It is the only way any of that chat reaches the database. */

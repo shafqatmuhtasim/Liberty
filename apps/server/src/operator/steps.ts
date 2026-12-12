@@ -1,6 +1,6 @@
 import type { Integrations } from '../integrations';
 import type { JobStep, JobSteps } from '../jobs';
-import { braveSearchProvider, createResearchStep, openStreetMapProvider, type ResearchDeps } from '../research';
+import { braveSearchProvider, createResearchStep, openStreetMapProvider, ResearchError, type ResearchDeps } from '../research';
 import { authorOutput } from './author';
 import { CapacityPause, type OperatorCapacity } from './capacity';
 import { pipelineSnapshot } from './pipeline';
@@ -20,7 +20,14 @@ function researchRunner({ integrations, capacity, searchKey, overpassUrl, resear
   const common = { providers, lookup: integrations.lookup, ...research };
   const read = createResearchStep(common);
   const analyze = createResearchStep({ ...common, synthesize: (goal, pages, signal) => capacity.analyze(goal, pages, signal) });
-  return (input) => capacity.enabled() ? analyze(input) : read(input);
+  return async (input) => {
+    try {
+      return await (capacity.enabled() ? analyze(input) : read(input));
+    } catch (error) {
+      if (!(error instanceof ResearchError) || error.code !== 'discovery_unavailable') throw error;
+      return { state: 'waiting_capacity', progress: 'No search source could answer this request. Use Steer to add public links, or configure a search provider.' };
+    }
+  };
 }
 
 function artifactRunner(capacity: StepDependencies['capacity']): JobStep {

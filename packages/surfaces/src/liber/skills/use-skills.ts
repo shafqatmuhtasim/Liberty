@@ -34,7 +34,7 @@ export interface SkillsActions {
   readonly exportBundle: (skill: Skill) => Promise<string | null>;
   readonly importText: (text: string) => Promise<boolean>;
   readonly preview: (text: string) => Promise<void>;
-  readonly answer: (suggestion: string, answer: "accept" | "decline") => Promise<void>;
+  readonly answer: (suggestion: string, answer: "accept" | "decline") => Promise<boolean>;
   readonly pause: (days: number | null) => Promise<void>;
   readonly resume: () => Promise<void>;
   readonly clearConflict: () => void;
@@ -127,10 +127,11 @@ export function useSkills(stream: StreamRef, override?: SkillsApi): readonly [Sk
         await run(() => api.preview(streamRef.current, text), (out) => ({ selection: out.selection }));
       },
       answer: async (suggestion, answer) => {
-        await run(async () => {
+        const updated = await run(async () => {
           await api.answer(suggestion, answer);
           return refreshReport();
         }, (report) => ({ report, notice: answer === "accept" ? "Noted" : "Declined. It comes back only if the pattern changes." }));
+        return updated !== null;
       },
       pause: async (days) => {
         await run(() => api.pause(days), (out) => ({ report: out.report, notice: "Suggestions paused" }));

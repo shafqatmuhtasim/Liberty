@@ -1,3 +1,4 @@
+import { browserDevice } from "@liberty/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@liberty/ds";
 
@@ -16,7 +17,7 @@ function describe(text: string, status: number): string {
 export async function request<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
     method,
-    headers: { accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    headers: { "x-liberty-device": browserDevice(), accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     cache: "no-store",
   });

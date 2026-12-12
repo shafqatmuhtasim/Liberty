@@ -112,7 +112,8 @@ export interface UserPort {
   /** Decisions, messages and thread names matching a topic. `scope` decides which decisions may appear. */
   recall(query: string, scope: StreamRef | null): Promise<readonly RecallHit[]>;
   /** Runs a plan's Start once. Null when it has already started, from any device. */
-  startPlan(stream: StreamRef, plan: LedgerId): Promise<TurnTicket | null>;
+  startPlan(stream: StreamRef, plan: LedgerId, allowedJobs?: readonly string[]): Promise<TurnTicket | { job: string } | { draft: 'responsibilities' | 'automations'; prompt: string } | null>;
+  recordOperatorDraft(stream: StreamRef, request: string, text: string): Promise<void>;
   /** Keeps exactly these lines from a temporary chat, as one note in a conversation the owner chose. */
   saveSelection(stream: StreamRef, lines: readonly string[]): Promise<LedgerId>;
   changes(since: StateVersion): Promise<Delta>;

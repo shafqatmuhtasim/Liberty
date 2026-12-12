@@ -69,8 +69,14 @@ export function selectSkills(skills: readonly Skill[], context: SkillChatContext
 const clip = (text: string, max: number): string => (text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`);
 
 function lineOf(skill: Skill): string {
-  const templates = skill.templates.length > 0 ? ` (templates: ${skill.templates.map((t) => t.name).join(', ')})` : '';
-  return `- [${skill.kind}] ${skill.title}: ${clip(skill.instructions.replace(/\s+/g, ' '), MAX_INSTRUCTION_CHARS)}${templates}`;
+  const instructions = clip(skill.instructions.replace(/\s+/g, ' '), MAX_INSTRUCTION_CHARS);
+  const templates = skill.templates.map(t => `${t.name} — ${t.body}`).join('\n');
+  const examples = skill.examples.map(e => `${e.input} → ${e.output}`).join('\n');
+  return [
+    `- [${skill.kind}] ${skill.title}: ${instructions}`,
+    templates && `  Templates: ${clip(templates, 450)}`,
+    examples && `  Examples: ${clip(examples, 350)}`,
+  ].filter(Boolean).join('\n');
 }
 
 /** The brief section for a chat. Empty when no skill applies, so a chat with none gets exactly the old brief. */

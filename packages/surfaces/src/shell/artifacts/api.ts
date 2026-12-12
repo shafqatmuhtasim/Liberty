@@ -1,3 +1,4 @@
+import { browserDevice } from "@liberty/client";
 import type { ArtifactKind, StreamRef } from "@liberty/domain";
 import type { ArtifactSummaryWire, ArtifactWire, Draft, RevisionBodyWire, RevisionWire } from "./model";
 
@@ -9,7 +10,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<Outcome<T>> {
   try {
     const res = await fetch(path, {
       ...init,
-      headers: { accept: "application/json", ...(typeof init?.body === "string" ? { "content-type": "application/json" } : {}), ...(init?.headers as Record<string, string> | undefined) },
+      headers: { "x-liberty-device": browserDevice(), accept: "application/json", ...(typeof init?.body === "string" ? { "content-type": "application/json" } : {}), ...(init?.headers as Record<string, string> | undefined) },
       cache: "no-store",
     });
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -67,7 +68,7 @@ export const removeFile = (id: string, fileId: string) => post<{ ok: true }>(`${
 /** Saves a response as a file on the device. The server marks it an attachment, so it can never open in Liberty's origin. */
 export async function download(path: string, fallbackName: string): Promise<string | null> {
   try {
-    const res = await fetch(path, { cache: "no-store" });
+    const res = await fetch(path, { cache: "no-store", headers: { "x-liberty-device": browserDevice() } });
     if (!res.ok) return "The download could not be made.";
     const disposition = res.headers.get("content-disposition") ?? "";
     const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];

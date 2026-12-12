@@ -55,13 +55,13 @@ async function replayAccept(tx: Tx, prior: PriorInput, req: JobRequest, hash: st
   return { kind: 'accepted', job: (await loadJob(tx, prior.job_id))!, replay: true };
 }
 
-async function accept(tx: Tx, req: JobRequest): Promise<JobAcceptance> {
+export async function accept(tx: Tx, req: JobRequest, source?: string): Promise<JobAcceptance> {
   const hash = requestHash(req.kind, req.text);
   const prior = await priorInput(tx, req.clientMessageId);
   if (prior) return replayAccept(tx, prior, req, hash);
   if (await idInUse(tx, req.clientMessageId)) return { kind: 'conflict', why: 'id_in_use' };
   if (req.spaceId !== null && !(await spaceIsLive(tx, req.spaceId))) return { kind: 'invalid', why: 'unknown_space' };
-  const ledgerId = await saveUserMessage(tx, req.stream, req.clientMessageId, req.text);
+  const ledgerId = source ?? await saveUserMessage(tx, req.stream, req.clientMessageId, req.text);
   const [job] = await tx.rows<{ id: JobId }>(
     `INSERT INTO jobs (client_message_id, stream_key, stream, space_id, destination_key, request_hash, kind)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
@@ -88,7 +88,9 @@ async function steer(tx: Tx, id: JobId, message: { readonly clientMessageId: str
   const ledgerId = await saveUserMessage(tx, job.stream, message.clientMessageId, message.text);
   const revision = job.revision + 1;
   await tx.rows('INSERT INTO job_inputs (job_id, revision, client_message_id, request_hash, ledger_id) VALUES ($1, $2, $3, $4, $5)', [id, revision, message.clientMessageId, hash, ledgerId]);
-  await tx.rows('UPDATE jobs SET revision = $2, updated_at = now() WHERE id = $1', [id, revision]);
+  await tx.rows(`UPDATE jobs SET revision = $2, updated_at = now(),
+    run_after = CASE WHEN status = 'waiting_capacity' THEN now() ELSE run_after END,
+    status = CASE WHEN status = 'waiting_capacity' THEN 'queued' ELSE status END WHERE id = $1`, [id, revision]);
   await jobEvent(tx, id, 'steered');
   return { kind: 'steered', job: (await loadJob(tx, id))!, replay: false };
 }

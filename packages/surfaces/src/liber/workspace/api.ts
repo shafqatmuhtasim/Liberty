@@ -1,3 +1,4 @@
+import { browserDevice } from "@liberty/client";
 import { failureOf } from "./model";
 import type { RunFailure, RunInput, RunResult, WorkspaceView } from "./model";
 
@@ -15,7 +16,7 @@ type Fetch = typeof fetch;
 async function call<T>(fetcher: Fetch, path: string, body?: unknown): Promise<T> {
   const res = await fetcher(path, {
     method: body === undefined ? "GET" : "POST",
-    headers: { accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    headers: { "x-liberty-device": browserDevice(), accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });

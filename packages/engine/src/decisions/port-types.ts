@@ -37,6 +37,7 @@ export interface DecisionsAgentPort {
 
 /** The server's delivery worker. It can claim only what an owner or a live grant approved, and it can only report back. */
 export interface DecisionsExecutorPort {
+  existingFollowUp(requestId: string, itemId: string, leadId: string): Promise<string | null>;
   sweep(): Promise<{ readonly expired: number; readonly interrupted: number }>;
   queued(limit: number): Promise<readonly WorkItem[]>;
   watched(quietMs: number, limit: number): Promise<readonly WorkItem[]>;

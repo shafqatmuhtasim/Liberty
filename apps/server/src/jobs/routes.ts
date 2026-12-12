@@ -135,6 +135,7 @@ export function mountJobRoutes(app: Hono<Env>, deps: JobRoutesDeps, options: { r
     if (out.kind === 'conflict') return c.json({ error: out.why }, 409);
     if (out.kind === 'finished') return c.json({ error: 'finished', job: serializeJobView(out.job) }, 409);
     changed();
+    if (!out.replay) deps.runner?.poke();
     return c.json({ job: serializeJobView(out.job), replay: out.replay });
   });
 

@@ -10,6 +10,7 @@ const explicit = /^\/(research|responsibility|reminder|artifact|pipeline)\s+([\s
 const opening = /^(?:hey liber[,!]?\s+)?(?:(?:please|can you|could you|would you)\s+){0,2}/i;
 const recurring = /^(?:keep (?:an eye on|track of)|take (?:care of|responsibility for)|monitor|watch (?:my|our|the)|manage (?:my|our))\b|^keep\b.{0,65}\bpipeline healthy\b/i;
 const reminder = /^remind me\b/i;
+const localContext = /\b(?:(?:my|our|this|these|those|the) (?:open |current |previous |last )?(?:tasks?|notes?|chat|conversation|messages?|threads?|results?|documents?|files?|selection|space|screen)|(?:lead|prospect|result)\s*#?\d+|(?:above|earlier) (?:list|discussion)|what we (?:discussed|decided))\b/i;
 const directSearch = /^(?:do (?:some |a )?(?:deep )?research (?:on|into)|research|look up|search (?:the )?(?:web|internet) for)\s+\S/i;
 const prospecting = /^(?:find|source|shortlist|identify)\b.{0,150}\b(?:prospects|leads|potential (?:clients|customers)|businesses|practices|clinics|agencies|competitors|companies|acquisition strateg(?:y|ies))\b/i;
 const readLinks = /^(?:compare|summari[sz]e|review|read|analy[sz]e|check)\b[\s\S]*https?:\/\/\S/i;
@@ -32,5 +33,6 @@ export function classifyDelegation(input: string, mode: 'chat' | 'plan' | 'tempo
   }
   const request = text.replace(opening, '');
   const matched = instructions.find(([pattern]) => pattern.test(request));
+  if (matched && (matched[1] === 'artifact' || matched[1] === 'research') && localContext.test(request)) return null;
   return matched ? { kind: matched[1], instruction: request } : null;
 }

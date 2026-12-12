@@ -131,7 +131,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
    */
   const deliver = async (attempt: Attempt) => {
     if (attempt.start) {
-      await run(channel.start(attempt.start), attempt);
+      await run(channel.start(attempt.start, context, (page, prompt) => openPanel(page, null, prompt)), attempt);
       return;
     }
     if (attempt.mode !== "plan") {

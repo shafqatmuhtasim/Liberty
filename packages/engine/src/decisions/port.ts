@@ -10,7 +10,7 @@ import { offeredOperations } from './operations';
 import type { DecisionsAgentPort, DecisionsExecutorPort, DecisionsOwnerPort, DecisionsService } from './port-types';
 import { proposeIn } from './propose';
 import { getView, listViews } from './query';
-import { listGrantRows } from './store';
+import { findByRequest, listGrantRows } from './store';
 
 const LIST_DEFAULT = 50;
 const LIST_MAX = 200;
@@ -54,6 +54,11 @@ function executorPort(db: Db, cfg: DecisionConfig): DecisionsExecutorPort {
   const c = makeCtx(db, cfg);
   return {
     sweep: () => db.mutate((tx) => sweepIn(c, tx)),
+    existingFollowUp: (key, item, lead) => db.read(async sql => {
+      const row = await findByRequest(sql, key);
+      if (row?.provider !== 'zitemaker' || row.operation !== 'add_draft' || row.target_id !== lead) return null;
+      return row.origin.kind === 'pipeline' && row.origin.ref === item ? row.id : null;
+    }),
     queued: (limit) => db.read((sql) => queuedIn(sql, limit)),
     watched: (quietMs, limit) => db.mutate((tx) => watchedIn(c, tx, quietMs, limit)),
     item: (id) => db.read((sql) => itemIn(sql, id)),

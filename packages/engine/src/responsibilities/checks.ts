@@ -6,6 +6,7 @@
  */
 import type { Tx } from '../db/pool';
 import { responsibilityScope, spend } from './budget';
+import { localDayKey } from './time-rule';
 import { makeBriefing } from './briefing';
 import type { Row } from './model';
 import { iso, lockResponsibility, termsOf } from './model';
@@ -26,10 +27,12 @@ export async function enqueueCheck(tx: Tx, id: string, trigger: Trigger, key: st
   if (queued) return false;
   const terms = termsOf(row['terms']);
   const afforded = await spend(tx, responsibilityScope(id), 'checks', terms.tz, nowMs, terms.limits.checksPerDay);
+  // Retain a single budget notice per day while the same catch-up check is pending.
+  const occurrence = !afforded && trigger === 'reconcile' ? 'budget:' + localDayKey(nowMs, terms.tz) : key;
   await tx.rows(
     `INSERT INTO checks (responsibility_id, occurrence_key, trigger, epoch, started_at, finished_at, outcome, detail)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (responsibility_id, occurrence_key) DO NOTHING`,
-    [id, key, trigger, row['epoch'], iso(nowMs), afforded ? null : iso(nowMs), afforded ? 'running' : 'budget', JSON.stringify(afforded ? { phase: 'queued' } : { reason: 'daily check limit reached' })],
+    [id, occurrence, trigger, row['epoch'], iso(nowMs), afforded ? null : iso(nowMs), afforded ? 'running' : 'budget', JSON.stringify(afforded ? { phase: 'queued' } : { reason: 'daily check limit reached' })],
   );
   return afforded;
 }

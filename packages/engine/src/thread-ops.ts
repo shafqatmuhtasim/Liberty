@@ -1,11 +1,11 @@
 import type { LedgerId, SessionId, SplitRequest, StreamRef, ThreadSummary, TurnId } from '@liberty/domain';
-import { cleanTitle, threadKey } from '@liberty/domain';
+import { classifyDelegation, cleanTitle, threadKey } from '@liberty/domain';
+import { accept } from './jobs/user';
 import type { LedgerRow } from './codec';
 import { LEDGER_COLUMNS, loadParts, uuidv5 } from './codec';
 import type { Tx } from './db/pool';
 import { forgetTx } from './forget';
 import { resolveRoots, writeDerives } from './lineage';
-import type { TurnTicket } from './ports';
 import { appendLedger, mintTicket, openSession, recordRead, taintSession } from './session';
 import { loadThread } from './threads';
 
@@ -97,10 +97,11 @@ export async function splitThread(tx: Tx, req: SplitRequest, device: string): Pr
  * Start for a plan, once. The plan is a reply that came from a turn in Plan mode. The first press records the start and
  * opens a normal turn; any press after that, from any device, gets nothing back.
  */
-export async function startPlan(tx: Tx, stream: StreamRef, anchor: LedgerId): Promise<TurnTicket | null> {
+export async function startPlan(tx: Tx, stream: StreamRef, anchor: LedgerId, allowed: readonly string[] = []) {
   const key = threadKey(stream);
-  const [plan] = await tx.rows(
-    `SELECT 1 FROM ledger_active l JOIN turns t ON t.reply_ledger_id = l.id
+  const [plan] = await tx.rows<{ id: LedgerId; content: string }>(
+    `SELECT u.id, u.content FROM ledger_active l JOIN turns t ON t.reply_ledger_id = l.id
+     JOIN ledger_active u ON u.id = t.user_ledger_id AND u.principal = 'user' AND u.stream_key = l.stream_key
      WHERE l.id = $1 AND l.stream_key = $2 AND l.principal = 'assistant' AND t.mode = 'plan'`,
     [anchor, key],
   );
@@ -108,11 +109,41 @@ export async function startPlan(tx: Tx, stream: StreamRef, anchor: LedgerId): Pr
   const turnId = uuidv5(PLAN_NAMESPACE, anchor) as TurnId;
   const first = await tx.rows('INSERT INTO plan_starts (anchor_ledger_id, stream_key, turn_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1', [anchor, key, turnId]);
   if (first.length === 0) return null;
+  // A plan can authorize only the owner's original instruction. Model prose never selects an action.
+  const request = classifyDelegation(plan.content, 'chat');
+  if (request) {
+    const { kind, instruction } = request;
+    if (kind === 'reminder' || kind === 'responsibility') {
+      await recordOperatorDraft(tx, stream, turnId, 'Start.');
+      return { draft: kind === 'reminder' ? 'automations' as const : 'responsibilities' as const, prompt: instruction };
+    }
+    if (!allowed.includes(kind)) throw new TypeError('This job is paused or unavailable. Try Start later.');
+    const spaceId = stream.stream === 'companion' ? null : stream.spaceId;
+    const result = await accept(tx, { clientMessageId: turnId, stream, spaceId, kind, text: instruction }, plan.id);
+    if (result.kind !== 'accepted') throw new TypeError('Could not start this assignment.');
+    await recordOperatorDraft(tx, stream, turnId, 'Start.');
+    return { job: result.job.id };
+  }
   const session = await openSession(tx, stream);
   const row = await appendLedger(tx, session, stream, { principal: 'user', label: 'user', parts: [{ part: 'text', text: 'Start.' }] });
   await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause, mode) VALUES ($1, $2, $3, $4, $5)', [turnId, session, row.id, JSON.stringify('user'), 'chat']);
   tx.feed('ledger', row.id, 'upsert');
   return mintTicket(turnId, session, 'user', 'chat');
+}
+
+/** Save an owner request and reserve its retry key without minting a model ticket. */
+export async function recordOperatorDraft(tx: Tx, stream: StreamRef, request: string, text: string) {
+  const [prior] = await tx.rows<{ stream_key: string; content: string }>(
+    'SELECT l.stream_key, l.content FROM turns t LEFT JOIN ledger_active l ON l.id = t.user_ledger_id WHERE t.id = $1', [request],
+  );
+  if (prior) {
+    if (prior.stream_key !== threadKey(stream) || prior.content !== text) throw new TypeError('Request ID was already used.');
+    return;
+  }
+  const session = await openSession(tx, stream);
+  const row = await appendLedger(tx, session, stream, { principal: 'user', label: 'user', parts: [{ part: 'text', text }] });
+  await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause, finished) VALUES ($1,$2,$3,$4,true)', [request, session, row.id, JSON.stringify('user')]);
+  tx.feed('ledger', row.id, 'upsert');
 }
 
 /**

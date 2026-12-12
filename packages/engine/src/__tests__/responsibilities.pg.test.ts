@@ -214,6 +214,25 @@ describe('pipeline changes', () => {
     expect((await owner().responsibility(r.id))?.health.state).toBe('failed');
   });
 
+  it('retains a resume check past the daily budget and runs it once the next day', async () => {
+    at('2026-12-24T14:00:00Z');
+    const base = pipelineTerms('UTC');
+    const proposed = await must(owner().propose({ terms: { ...base, limits: { ...base.limits, checksPerDay: 1 } }, proposedBy: 'owner' }));
+    const r = await must(owner().accept(proposed.id));
+    await runCheck(r.id, { ok: true, read: read([]) });
+    await must(owner().pause(r.id));
+    await must(owner().resume(r.id));
+    await worker().tick();
+    await worker().tick();
+    const pending = () => h.q('SELECT reconcile_needed FROM responsibility_state WHERE responsibility_id = $1', [r.id]);
+    expect(await pending()).toEqual([{ reconcile_needed: true }]);
+    at('2026-12-25T00:01:00Z');
+    await worker().tick();
+    await worker().tick();
+    expect(await pending()).toEqual([{ reconcile_needed: false }]);
+    expect(await h.q("SELECT trigger FROM checks WHERE responsibility_id = $1 AND outcome = 'running'", [r.id])).toEqual([{ trigger: 'reconcile' }]);
+  });
+
   it('discards a result that lands after a pause, then reconciles current state on resume', async () => {
     at('2026-12-25T09:00:00Z');
     const r = await accepted();

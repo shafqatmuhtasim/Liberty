@@ -1,3 +1,4 @@
+import { browserDevice } from "@liberty/client";
 import type { StreamRef } from "@liberty/domain";
 import { failureMessage } from "./model";
 import type { Skill, SkillBundle, SkillDraft, SkillSelection, Suggestion, SuggestionReport } from "./model";
@@ -18,7 +19,7 @@ type Fetch = typeof fetch;
 async function call<T>(fetcher: Fetch, path: string, method: "GET" | "POST" | "PUT", body?: unknown): Promise<T> {
   const res = await fetcher(path, {
     method,
-    headers: { accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    headers: { "x-liberty-device": browserDevice(), accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });

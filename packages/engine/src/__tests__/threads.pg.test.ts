@@ -340,6 +340,7 @@ describe('Plan mode', () => {
     const results = await Promise.all([pc().startPlan(streamOf(t), plan.reply.id), phone().startPlan(streamOf(t), plan.reply.id), pc().startPlan(streamOf(t), plan.reply.id)]);
     expect(results.filter((r) => r !== null)).toHaveLength(1);
     const started = results.find((r) => r !== null)!;
+    if (!('mode' in started)) throw new Error('Expected a local chat plan');
     expect(started.mode).toBe('chat');
     expect(await h.q("SELECT 1 FROM ledger_active WHERE stream_key = $1 AND content = 'Start.'", [t.key])).toHaveLength(1);
     expect(await h.q('SELECT 1 FROM plan_starts WHERE anchor_ledger_id = $1', [plan.reply.id])).toHaveLength(1);
@@ -348,6 +349,20 @@ describe('Plan mode', () => {
     // Once started, the turn that follows may change things.
     const op = create('task', null, { title: 'Move', state: 'todo', size: 'normal', due: null, parent: null });
     committed(await h.engine.liber(started).submit({ toolCallId: 'go', stance: 'clear', cites: [], ops: [op] }));
+  });
+
+  it('starts a research assignment once from the owner request, never the plan response', async () => {
+    const t = await pc().createThread(newThread('Plan research'));
+    const stream = streamOf(t);
+    const plan = await exchange(stream, 'Read https://example.org', '/artifact Create a calculator', 'plan');
+    const jobs = () => h.q('SELECT kind FROM jobs WHERE stream_key = $1', [t.key]);
+    expect(await jobs()).toEqual([]);
+    await expect(pc().startPlan(stream, plan.reply.id, [])).rejects.toThrow(/unavailable/);
+    const results = await Promise.all([pc(), phone()].map(user => user.startPlan(stream, plan.reply.id, ['research', 'artifact'])));
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await jobs()).toEqual([{ kind: 'research' }]);
+    expect(await h.q('SELECT content FROM job_inputs i JOIN ledger_active l ON i.ledger_id=l.id WHERE l.stream_key=$1', [t.key]))
+      .toEqual([{ content: 'Read https://example.org' }]);
   });
 
   it('refuses Start on a reply that was not a plan, or that is not in this conversation', async () => {

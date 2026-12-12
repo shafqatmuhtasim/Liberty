@@ -259,6 +259,7 @@ export const CONNECTOR_FIELD_SPECS: Readonly<Record<string, readonly ConnectorFi
     { key: 'MCP_SERVER_URL', label: 'MCP server URL', placeholder: 'https://example.com/mcp', secret: false, requiredForLive: true },
     { key: 'MCP_SERVER_TOKEN', label: 'Bearer token', placeholder: 'Optional', secret: true, requiredForLive: false },
     { key: 'MCP_ALLOWED_TOOLS', label: 'Allowed tools', placeholder: 'create_note, send_update', secret: false, requiredForLive: false },
+    { key: 'MCP_DECISION_TOOLS', label: 'Reviewable MCP actions (JSON)', placeholder: '[]', secret: false, requiredForLive: false },
   ],
 };
 

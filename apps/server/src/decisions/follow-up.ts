@@ -9,21 +9,27 @@ const starter = {
   body: 'Hi, I wanted to follow up on my last message. Would a quick conversation be useful, or should I check back later?',
 };
 
+export class FollowUpError extends Error {}
+
 /** A review item may request one pending decision. Only a subsequent owner action can deliver it. */
 export function createFollowUpHandoff(
-  decisions: Pick<DecisionService, 'agentPropose'>,
+  decisions: Pick<DecisionService, 'agentPropose' | 'existingFollowUp'>,
   accounts: DecisionAccounts,
   integrations: Pick<Integrations, 'read'>,
 ): FollowUpHandoff {
   return {
     async propose({ proposal, draft, signal }) {
+      // A crash after creating the decision may leave its review item unlinked. Reconnect
+      // the original proposal without changing its contents or authorizing anything.
+      const ref = await decisions.existingFollowUp(proposal.operationKey, proposal.itemId, proposal.leadId);
+      if (ref) return { ref };
       await accounts.refresh(signal);
       const account = accounts.accounts().find(a => a.provider === 'zitemaker' && a.operations.includes('add_draft'));
-      if (!account) throw new Error('Connect Zitemaker with CRM draft access.');
+      if (!account) throw new FollowUpError('Connect Zitemaker with CRM draft access.');
       const lead = await integrations.read('get_lead', { lead_id: proposal.leadId }, signal);
       signal.throwIfAborted();
       if (lead.id !== proposal.leadId || lead.next_follow_up_at !== proposal.followUpAt || lead.business_name !== proposal.leadName) {
-        throw new Error('The lead changed. Refresh the pipeline before proposing a follow-up.');
+        throw new FollowUpError('The lead changed. Refresh the pipeline before proposing a follow-up.');
       }
       const result = await decisions.agentPropose({
         requestId: proposal.operationKey, account: account.id, operation: 'add_draft',
@@ -33,7 +39,7 @@ export function createFollowUpHandoff(
         reason: proposal.reason,
         evidence: proposal.sources.map(source => ({ label: source.label, note: source.id })),
       });
-      if (result.kind === 'refused') throw new Error('Could not propose the draft. Check the lead and account.');
+      if (result.kind === 'refused') throw new FollowUpError('Could not propose the draft. Check the lead and account.');
       return { ref: result.decision.id };
     },
   };

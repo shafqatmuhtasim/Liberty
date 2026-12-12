@@ -18,6 +18,7 @@ describe('operator requests', () => {
   it.each([
     'I hate chasing leads', 'Should we research the market?', 'I need to remind myself about that report.',
     'Do not research this company', 'Please find my tasks', 'Find the proposal in my notes',
+    'Create a table of my open tasks', 'Write a proposal from our chat', 'Draft a proposal for prospect #1',
   ])('leaves ordinary conversation alone: %s', (text) => {
     expect(classifyDelegation(text, 'chat')).toBeNull();
   });

@@ -122,7 +122,8 @@ async function reconcileQueue(tx: Tx, nowMs: number): Promise<number> {
   );
   let queued = 0;
   for (const r of rows) {
-    if (await enqueueCheck(tx, r.id, 'reconcile', `reconcile:${String(r.epoch)}:${randomUUID()}`, nowMs)) queued += 1;
+    if (!(await enqueueCheck(tx, r.id, 'reconcile', `reconcile:${String(r.epoch)}:${randomUUID()}`, nowMs))) continue;
+    queued += 1;
     await tx.rows('UPDATE responsibility_state SET reconcile_needed = false WHERE responsibility_id = $1', [r.id]);
   }
   return queued;
@@ -137,8 +138,8 @@ export async function tick(c: Ctx): Promise<TickSummary> {
       [iso(nowMs)],
     );
     const summary = { fired: 0, checks: 0, briefings: 0 };
-    for (const row of due) await fireOne(tx, row, nowMs, summary);
     const reconciled = await reconcileQueue(tx, nowMs);
+    for (const row of due) await fireOne(tx, row, nowMs, summary);
     return { fired: summary.fired, checksQueued: summary.checks + reconciled, briefings: summary.briefings };
   });
 }

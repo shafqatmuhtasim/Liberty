@@ -41,6 +41,8 @@ import type {
 export type FetchLike = typeof fetch;
 
 /** What the user is currently looking at in Liberty, forwarded cleanly to Liber's user-context layer. */
+export type DraftHandler = (page: 'responsibilities' | 'automations', prompt: string) => void;
+
 export interface ViewContext {
   readonly room: string;
   readonly spaceId?: string | null;
@@ -92,7 +94,7 @@ export interface Transport {
   saveDecision(draft: DecisionDraft): Promise<DecisionRecord>;
   deleteDecision(id: string): Promise<void>;
   /** Streams the turn a plan's Start opens. Empty when the plan was already started, from any device. */
-  startPlan(stream: StreamRef, plan: LedgerId, signal?: AbortSignal): AsyncIterable<TurnEvent>;
+  startPlan(stream: StreamRef, plan: LedgerId, signal?: AbortSignal, context?: ViewContext, openDraft?: DraftHandler): AsyncIterable<TurnEvent>;
   /** Keeps exactly these lines from a temporary chat, as one note in a conversation the owner chose. */
   keepLines(stream: StreamRef, lines: readonly string[]): Promise<LedgerId>;
   /** One temporary reply. The server stores nothing of it. */
@@ -169,7 +171,7 @@ export function createHttpTransport(config: TransportConfig): Transport {
     return (await res.json()) as T;
   }
 
-  async function* streamEvents<T>(path: string, body: unknown, signal?: AbortSignal): AsyncIterable<T> {
+  async function* streamEvents<T>(path: string, body: unknown, signal?: AbortSignal, openDraft?: DraftHandler): AsyncIterable<T> {
     const res = await fetchImpl(`${base}${path}`, {
       method: 'POST',
       headers: headers({ accept: 'text/event-stream' }),
@@ -181,7 +183,13 @@ export function createHttpTransport(config: TransportConfig): Transport {
       throw new Error(`Liberty turn stream ${res.status}: ${text}`);
     }
     // A route with nothing to stream (a plan that already started) answers with plain JSON.
-    if (res.headers.get('content-type')?.includes('application/json')) return;
+    if (res.headers.get('content-type')?.includes('application/json')) {
+      const result = await res.json() as { draft?: string; prompt?: string };
+      if ((result.draft === 'responsibilities' || result.draft === 'automations') && typeof result.prompt === 'string') {
+        openDraft?.(result.draft, result.prompt);
+      }
+      return;
+    }
     yield* parseSseEvents<T>(res.body);
   }
   const streamTurn = (path: string, body: unknown, signal?: AbortSignal) => streamEvents<TurnEvent>(path, body, signal);
@@ -327,8 +335,8 @@ export function createHttpTransport(config: TransportConfig): Transport {
     async deleteDecision(id) {
       await send('DELETE', `/api/v1/threads/decisions/${encodeURIComponent(id)}`);
     },
-    startPlan(stream, plan, signal) {
-      return streamTurn('/api/v1/chat/start', { stream, plan }, signal);
+    startPlan(stream, plan, signal, context, openDraft) {
+      return streamEvents<TurnEvent>('/api/v1/chat/start', { stream, plan, context }, signal, openDraft);
     },
     async keepLines(stream, lines) {
       return (await send<{ id: LedgerId }>('POST', '/api/v1/chat/keep', { stream, lines })).id;
