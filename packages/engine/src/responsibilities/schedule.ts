@@ -19,21 +19,31 @@ import { AUTOMATION_COLUMNS } from './views';
 
 const TITLE_MAX = 120;
 
-export async function setReminder(c: Ctx, input: ReminderInput): Promise<Result<AutomationView>> {
+function checkReminder(input: ReminderInput): Result<{ readonly title: string; readonly rule: TimeRule }> {
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   if (title === '' || title.length > TITLE_MAX) return refuse('invalid', [`title is required (up to ${String(TITLE_MAX)} characters)`]);
   const parsed = parseTimeRule(input.rule);
-  if ('issues' in parsed) return refuse('invalid', parsed.issues);
+  return 'issues' in parsed ? refuse('invalid', parsed.issues) : ok({ title, rule: parsed.rule });
+}
+
+async function insertReminder(tx: Tx, input: ReminderInput, what: { readonly title: string; readonly rule: TimeRule }, nextMs: number, nowMs: number): Promise<string | undefined> {
+  const made = await tx.rows<{ id: string }>(
+    `INSERT INTO automations (kind, title, why, created_by, status, rule, action, next_due_at, origin_key, created_at, updated_at)
+     VALUES ('reminder', $1, $2, 'owner', 'active', $3, $4, $5, $6, $7, $7) ON CONFLICT (origin_key) DO NOTHING RETURNING id`,
+    [what.title, (input.why ?? '').slice(0, 300), JSON.stringify(what.rule), JSON.stringify({ do: 'notify', preview: input.preview === true }), iso(nextMs), input.originKey ?? null, iso(nowMs)],
+  );
+  if (made[0]) return made[0].id;
+  return (await tx.rows<{ id: string }>('SELECT id FROM automations WHERE origin_key = $1', [input.originKey]))[0]?.id;
+}
+
+export async function setReminder(c: Ctx, input: ReminderInput): Promise<Result<AutomationView>> {
+  const what = checkReminder(input);
+  if (!what.ok) return what;
   return c.db.mutate(async (tx) => {
     const nowMs = c.now();
-    const next = nextOccurrence(parsed.rule, nowMs);
+    const next = nextOccurrence(what.value.rule, nowMs);
     if (next === null) return refuse('in_past', ['that time has already passed']);
-    const made = await tx.rows<{ id: string }>(
-      `INSERT INTO automations (kind, title, why, created_by, status, rule, action, next_due_at, origin_key, created_at, updated_at)
-       VALUES ('reminder', $1, $2, 'owner', 'active', $3, $4, $5, $6, $7, $7) ON CONFLICT (origin_key) DO NOTHING RETURNING id`,
-      [title, (input.why ?? '').slice(0, 300), JSON.stringify(parsed.rule), JSON.stringify({ do: 'notify', preview: input.preview === true }), iso(next), input.originKey ?? null, iso(nowMs)],
-    );
-    const id = made[0]?.id ?? (await tx.rows<{ id: string }>('SELECT id FROM automations WHERE origin_key = $1', [input.originKey]))[0]?.id;
+    const id = await insertReminder(tx, input, what.value, next, nowMs);
     return id === undefined ? refuse('not_found') : viewOf(tx, id);
   });
 }

@@ -156,7 +156,10 @@ export function mountResponsibilityRoutes(app: Hono<Env>, deps: ResponsibilityRo
       return respond(c, await port(c).setReminder({ title: String(b['title'] ?? ''), why: text(b['why'], 300) ?? '', rule: b['rule'], preview: b['preview'] === true, ...(key ? { originKey: `owner:${key}` } : {}) }), 'reminder', changed);
     }],
     ['delete', '/api/v1/reminders/:id', async (c) => respond(c, await port(c).cancelReminder(idOf(c)), 'reminder', changed)],
-    ['get', '/api/v1/review-items', async (c) => c.json({ items: await port(c).items({ ...(c.req.query('responsibility') ? { responsibilityId: c.req.query('responsibility') as string } : {}) }) })],
+    ['get', '/api/v1/review-items', async (c) => {
+      const responsibilityId = c.req.query('responsibility');
+      return c.json({ items: await port(c).items(responsibilityId ? { responsibilityId } : {}) });
+    }],
     ['post', '/api/v1/review-items/:id/follow-up', followUp],
     ['post', '/api/v1/review-items/:id/:action', act(ITEM_ACTIONS, 'item')],
     ['get', '/api/v1/briefings', async (c) => c.json({ briefings: await port(c).briefings(c.req.query('responsibility')) })],

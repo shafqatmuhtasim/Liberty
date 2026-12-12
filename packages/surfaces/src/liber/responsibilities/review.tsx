@@ -1,5 +1,5 @@
 import { Button, Field } from "@liberty/ds";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Tag } from "../../shell/parts";
 import { request, useAction } from "./api";
 import { ago, draftError, formatWhen } from "./logic";
@@ -61,14 +61,15 @@ export function ItemRow({ item, reload }: { item: ReviewItem; reload: () => Prom
   const { busy, run } = useAction(reload);
   const [open, setOpen] = useState(false);
   const canFollowUp = item.status === "open" && item.followUp !== null && item.followUp.state !== "forwarded";
-  const toggle = () => {
-    setOpen((was) => !was);
-    if (!open && item.readAt === null) void request("POST", `/api/v1/review-items/${item.id}/read`).catch(() => undefined);
-  };
+  const toggle = () => setOpen((was) => !was);
+  // On screen means seen: a pending alert for something already in front of the owner stays silent.
+  useEffect(() => {
+    if (item.readAt === null && item.status === "open") void request("POST", `/api/v1/review-items/${item.id}/read`).catch(() => undefined);
+  }, [item.id, item.readAt, item.status]);
   return (
     <li className="border-t border-line px-5 py-3 max-sheet:px-3.5">
       <div className="flex items-start justify-between gap-3">
-        <button type="button" onClick={toggle} aria-expanded={open} className="min-w-0 text-left">
+        <div className="min-w-0">
           <span className="block text-body text-ink">{item.title}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-caption text-ink-3">
             <Tag tone={item.notify === "decision" ? "accent" : "plain"}>{KIND_NAME[item.changeKind]}</Tag>
@@ -78,9 +79,14 @@ export function ItemRow({ item, reload }: { item: ReviewItem; reload: () => Prom
             <span>{formatWhen(item.createdAt)}</span>
             <FollowUpState item={item} />
           </span>
-        </button>
+        </div>
         {item.status === "open" ? (
           <div className="flex shrink-0 gap-1.5">
+            {canFollowUp ? (
+              <Button variant="secondary" size="xs" aria-expanded={open} onClick={toggle}>
+                {open ? "Hide" : "Follow up"}
+              </Button>
+            ) : null}
             <Button variant="secondary" size="xs" disabled={busy} onClick={() => void run(() => request("POST", `/api/v1/review-items/${item.id}/resolve`, {}), "Marked done")}>
               Done
             </Button>

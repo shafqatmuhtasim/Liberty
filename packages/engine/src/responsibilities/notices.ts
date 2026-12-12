@@ -115,21 +115,31 @@ async function ownerOf(sql: Sql, id: string | null): Promise<Owner | null> {
   return row ? { status: String(row['status']), terms: termsOf(row['terms']) } : null;
 }
 
+/** The owner's own quiet hours win over the global ones; the zone follows whichever applies. */
+function whenOf(owner: Owner | null, prefs: NotificationPrefs): { readonly tz: string; readonly quiet: DeliveryFacts['quiet'] } {
+  if (owner !== null) return { tz: owner.terms.tz, quiet: owner.terms.notify.quietHours ?? prefs.quietHours };
+  return { tz: prefs.quietHours?.tz ?? 'UTC', quiet: prefs.quietHours };
+}
+
+const isInactive = (row: NoticeRow, owner: Owner | null): boolean => row.class !== 'requested' && owner !== null && owner.status !== 'active';
+
+async function gateOf(c: Ctx, sql: Sql): Promise<DeliveryFacts['gate']> {
+  const last = await lastNudge(sql);
+  return { activity: c.activity(), lastNudge: last === null ? null : (last as Instant), ignoredStreak: await ignoredStreak(sql) };
+}
+
 async function factsOf(c: Ctx, sql: Sql, row: NoticeRow, owner: Owner | null, prefs: NotificationPrefs, nowMs: number): Promise<DeliveryFacts> {
   const states = await itemStates(sql, row.review_item_ids);
-  const read = states.read || (await briefingRead(sql, row.briefing_id));
-  const last = await lastNudge(sql);
   return {
     class: row.class,
     nowMs,
     ageMs: nowMs - Date.parse(row.created_at),
-    tz: owner?.terms.tz ?? prefs.quietHours?.tz ?? 'UTC',
-    quiet: owner?.terms.notify.quietHours ?? prefs.quietHours,
+    ...whenOf(owner, prefs),
     quietAppliesToReminders: prefs.quietAppliesToReminders,
-    inactive: row.class !== 'requested' && owner !== null && owner.status !== 'active',
+    inactive: isInactive(row, owner),
     resolved: states.resolved,
-    read,
-    gate: { activity: c.activity(), lastNudge: last === null ? null : (last as Instant), ignoredStreak: await ignoredStreak(sql) },
+    read: states.read || (await briefingRead(sql, row.briefing_id)),
+    gate: await gateOf(c, sql),
     subject: row.event_key,
   };
 }
@@ -145,15 +155,34 @@ const mark = (tx: Tx, id: string, status: string, reason: string | null, nowMs: 
 
 /** A notice names only that something needs attention. Names and draft text never reach the lock screen. */
 export function noticeOf(row: NoticeRow): Notice {
-  const kind = String(row.payload['kind'] ?? '');
-  const base = { id: row.id, class: row.class };
-  if (kind === 'reminder') {
-    const preview = row.payload['preview'] === true;
-    return { ...base, title: preview ? 'Reminder' : 'Liber', body: preview ? String(row.payload['title'] ?? 'Reminder') : 'A reminder you set is due.', url: `/?room=liber&reminder=${row.automation_id ?? ''}`, tag: `reminder-${row.automation_id ?? row.id}` };
-  }
-  const where = `/?room=liber&responsibility=${row.responsibility_id ?? ''}`;
-  if (kind === 'briefing') return { ...base, title: 'Liber', body: 'Your briefing is ready.', url: `${where}&briefing=${row.briefing_id ?? ''}`, tag: `briefing-${row.briefing_id ?? row.id}` };
-  return { ...base, title: 'Liber', body: 'Something needs your decision.', url: `${where}&item=${row.review_item_ids[0] ?? ''}`, tag: `item-${row.review_item_ids[0] ?? row.id}` };
+  const kind = row.payload['kind'];
+  if (kind === 'reminder') return reminderNotice(row);
+  return kind === 'briefing' ? briefingNotice(row) : decisionNotice(row);
+}
+
+function reminderNotice(row: NoticeRow): Notice {
+  const preview = row.payload['preview'] === true;
+  const id = row.automation_id ?? row.id;
+  return {
+    id: row.id,
+    class: row.class,
+    title: preview ? 'Reminder' : 'Liber',
+    body: preview ? String(row.payload['title']) : 'A reminder you set is due.',
+    url: `/?room=liber&reminder=${id}`,
+    tag: `reminder-${id}`,
+  };
+}
+
+const responsibilityUrl = (row: NoticeRow): string => `/?room=liber&responsibility=${row.responsibility_id ?? ''}`;
+
+function briefingNotice(row: NoticeRow): Notice {
+  const id = row.briefing_id ?? row.id;
+  return { id: row.id, class: row.class, title: 'Liber', body: 'Your briefing is ready.', url: `${responsibilityUrl(row)}&briefing=${id}`, tag: `briefing-${id}` };
+}
+
+function decisionNotice(row: NoticeRow): Notice {
+  const id = row.review_item_ids[0] ?? row.id;
+  return { id: row.id, class: row.class, title: 'Liber', body: 'Something needs your decision.', url: `${responsibilityUrl(row)}&item=${id}`, tag: `item-${id}` };
 }
 
 async function decideOne(c: Ctx, tx: Tx, row: NoticeRow, prefs: NotificationPrefs, nowMs: number): Promise<Notice | null> {
