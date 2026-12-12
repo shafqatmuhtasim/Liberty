@@ -12,10 +12,10 @@ describe("deep links", () => {
     expect(resultHref(job({ id: "j1", status: "done", result: { title: "t", body: "b" } }))).toBe(`/?room=liber&panel=activity&job=j1&thread=${THREAD.stream === "thread" ? THREAD.threadId : ""}`);
   });
 
-  it("reads them back, and ignores anything that is not for the Liber room or not a plain id", () => {
+  it("reads them back, with or without the room the shell has already consumed, and ignores anything that is not a plain id", () => {
     expect(readJobLink("?room=liber&panel=activity&job=j1&thread=t1")).toEqual({ panel: "activity", job: "j1", thread: "t1", artifact: null });
+    expect(readJobLink("?panel=activity&job=j1")).toEqual({ panel: "activity", job: "j1", thread: null, artifact: null });
     expect(readJobLink("?room=liber&panel=library&artifact=art-9")).toEqual({ panel: "library", job: null, thread: null, artifact: "art-9" });
-    expect(readJobLink("?room=today&panel=activity&job=j1").panel).toBeNull();
     expect(readJobLink("?room=liber&panel=settings").panel).toBeNull();
     expect(readJobLink("?room=liber&panel=activity&job=../../etc&thread=<script>").job).toBeNull();
     expect(readJobLink("?room=liber&panel=activity&job=../../etc&thread=<script>").thread).toBeNull();

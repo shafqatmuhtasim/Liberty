@@ -18,13 +18,15 @@ export interface JobLink {
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
 const idOf = (value: string | null): string | null => (value !== null && ID.test(value) ? value : null);
 
-/** Reads `?room=liber&panel=activity&job=…&thread=…` or `&panel=library&artifact=…`. Anything else is ignored. */
+/**
+ * Reads `?room=liber&panel=activity&job=…&thread=…` or `&panel=library&artifact=…`. The shell drops `room` from the
+ * address once it has opened that room, so only `panel` and the ids are read here. Anything else is ignored.
+ */
 export function readJobLink(search: string): JobLink {
   const params = new URLSearchParams(search);
   const panel = params.get("panel");
-  const inLiber = params.get("room") === "liber";
   return {
-    panel: inLiber && (panel === "activity" || panel === "library") ? panel : null,
+    panel: panel === "activity" || panel === "library" ? panel : null,
     job: idOf(params.get("job")),
     thread: idOf(params.get("thread")),
     artifact: idOf(params.get("artifact")),

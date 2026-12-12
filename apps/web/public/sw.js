@@ -61,18 +61,58 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Notifications from your server: a brief or a test. Tapping one opens Liberty on that room.
-self.addEventListener("push", (event) => {
-  let notice = { title: "Liberty", body: "", url: "/", tag: undefined };
+// A notice is words from our own server, but it is still data: only plain strings of a sane length are shown, and
+// a tap can only open Liberty itself, on a room and the ids a deep link names. Anything else lands on the home page.
+const TITLE_MAX = 120;
+const BODY_MAX = 400;
+const TAG_MAX = 100;
+const LINK_KEYS = ["room", "panel", "job", "thread", "artifact", "spotlight"];
+const LINK_VALUE = /^[A-Za-z0-9_-]{1,80}$/;
+
+const clip = (value, max) => (typeof value === "string" ? value.slice(0, max) : "");
+
+/** Same-origin, path "/", and only the deep-link parameters with plain values. The rest is dropped. */
+function safeTarget(raw) {
+  const home = new URL("/", self.location.origin);
   try {
-    notice = { ...notice, ...event.data?.json() };
+    const url = new URL(typeof raw === "string" ? raw : "/", self.location.origin);
+    if (url.origin !== home.origin) return home.href;
+    for (const key of LINK_KEYS) {
+      const value = url.searchParams.get(key);
+      if (value !== null && LINK_VALUE.test(value)) home.searchParams.set(key, value);
+    }
   } catch {
-    notice.body = event.data?.text() ?? "";
+    // An unreadable address is the home page.
   }
+  return home.href;
+}
+
+function readNotice(event) {
+  let sent = {};
+  try {
+    const json = event.data?.json();
+    if (json && typeof json === "object" && !Array.isArray(json)) sent = json;
+  } catch {
+    sent = { body: event.data?.text() };
+  }
+  return {
+    title: clip(sent.title, TITLE_MAX) || "Liberty",
+    body: clip(sent.body, BODY_MAX),
+    tag: clip(sent.tag, TAG_MAX) || undefined,
+    url: safeTarget(sent.url),
+  };
+}
+
+// Notifications from your server: a brief, a finished background job or a test. Tapping one opens Liberty there.
+// A notification carries a tag, and one with the same tag replaces the last instead of stacking, so a job that is
+// announced twice (say, by two server processes) is still one banner.
+self.addEventListener("push", (event) => {
+  const notice = readNotice(event);
   event.waitUntil(
     self.registration.showNotification(notice.title, {
       body: notice.body,
       tag: notice.tag,
+      renotify: false,
       icon: "/icon-192.png",
       badge: "/icon-192.png",
       data: { url: notice.url },
@@ -82,13 +122,13 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url ?? "/", self.location.origin);
-  if (target.origin !== self.location.origin) return;
+  const target = safeTarget(event.notification.data?.url);
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
-      if (open) return open.focus().then((w) => w?.navigate(target.href));
-      return self.clients.openWindow(target.href);
+      if (!open) return self.clients.openWindow(target);
+      // The app does not rewrite its address as you move between rooms, so even the same link is opened again.
+      return open.focus().then((w) => w?.navigate(target));
     }),
   );
 });

@@ -142,9 +142,8 @@ function parseResult(v: unknown): JobResult | null {
   };
 }
 
-/** Reads one job off the wire, or null when it is not a job this client understands. Never throws. */
-export function parseJob(raw: unknown): Job | null {
-  if (!isObj(raw)) return null;
+/** The fields a job cannot be shown without. */
+function identityOf(raw: Obj) {
   const id = strOf(raw['id']);
   const kind = strOf(raw['kind']);
   const status = strOf(raw['status']);
@@ -152,12 +151,16 @@ export function parseJob(raw: unknown): Job | null {
   const createdAt = strOf(raw['createdAt']);
   const updatedAt = strOf(raw['updatedAt']);
   if (!id || !kind || !status || !STATUSES.has(status) || !stream || !createdAt || !updatedAt) return null;
+  return { id, kind, status: status as JobStatus, stream, createdAt, updatedAt };
+}
+
+/** Reads one job off the wire, or null when it is not a job this client understands. Never throws. */
+export function parseJob(raw: unknown): Job | null {
+  const identity = isObj(raw) ? identityOf(raw) : null;
+  if (!isObj(raw) || !identity) return null;
   const error = strOf(raw['error']);
   return {
-    id,
-    kind,
-    status: status as JobStatus,
-    stream,
+    ...identity,
     spaceId: nullableStr(raw['spaceId']),
     revision: intOf(raw['revision'], 1),
     checkpointRevision: typeof raw['checkpointRevision'] === 'number' ? intOf(raw['checkpointRevision'], 0) : null,
@@ -167,10 +170,8 @@ export function parseJob(raw: unknown): Job | null {
     error: error === null ? null : sealExternalText(error),
     result: parseResult(raw['result']),
     seen: raw['seen'] === true,
-    createdAt,
-    updatedAt,
     finishedAt: nullableStr(raw['finishedAt']),
-    runAfter: strOf(raw['runAfter']) ?? updatedAt,
+    runAfter: strOf(raw['runAfter']) ?? identity.updatedAt,
   };
 }
 
