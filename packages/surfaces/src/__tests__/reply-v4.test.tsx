@@ -1,5 +1,6 @@
 import { LibertyProvider } from "@liberty/client";
 import type { LibertyStore } from "@liberty/client";
+import { ATTACHED_MARK } from "@liberty/domain";
 import type { Item, LedgerId, LedgerMessage, ReplyPart } from "@liberty/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
@@ -8,6 +9,9 @@ import { FormattedReply, isScoredColumn, parseScoreCell } from "../shell/formatt
 import { MessageRow } from "../shell/message-row";
 import { buildCitationMap } from "../shell/reply-citations";
 import { buildEntityIndex } from "../shell/reply-entities";
+import { openRunTrace } from "../shell/reply-sequence";
+import { SplitProvider } from "../shell/split-context";
+import type { RunTraceRecord, SplitController } from "../shell/split-context";
 import { FilePreviews, setArtifactPreviewCache } from "../shell/widgets/file-previews";
 
 const item = <T,>(id: string, kind: string, fields: object): T =>
@@ -61,22 +65,50 @@ describe("an ordered reply", () => {
     expect(row(message([text("Done.")]), store(), { onTryAgain: () => undefined })).toContain('aria-label="Try again"');
   });
 
-  it("opens the run trace only where there is a conversation to file it under", () => {
+  it("opens the run trace only where there is a split view and a conversation to file it under", () => {
     const thought = { seconds: 41, steps: [{ id: "s", label: "Read the list", status: "done" }] };
     const inPlace = row(message([text("Done.")]), store(), { thought });
     expect(inPlace).toContain("aria-expanded");
-    const traced = row(message([text("Done.")]), store(), { thought, streamKey: "companion" });
+    // With nowhere to put a trace, pressing the pill must still show the steps.
+    expect(row(message([text("Done.")]), store(), { thought, streamKey: "companion" })).toContain("aria-expanded");
+    const traced = render(
+      <SplitProvider>
+        <MessageRow message={message([text("Done.")])} thought={thought as never} outcomes={undefined} streamKey="companion" />
+      </SplitProvider>,
+    );
     expect(traced).toContain("Worked for 41s");
     expect(traced).not.toContain("aria-expanded");
   });
 
+  it("opens the trace filed when the turn ran, and files one only when there is none", () => {
+    const filed = new Map<string, RunTraceRecord>();
+    const opened: string[] = [];
+    const split = {
+      publishRunTrace: (record: RunTraceRecord) => filed.set(record.id, record),
+      getRunTrace: (_stream: string, id: LedgerId) => filed.get(id),
+      openSplitTab: (target: { id: string }) => opened.push(target.id),
+    } as unknown as SplitController;
+    const real = { id: "m1" as LedgerId, streamKey: "companion", seconds: 41, title: "Plan my day", steps: [{ label: "Read the list", status: "error" as const }] };
+    filed.set(real.id, real);
+    const thought = { seconds: 41, steps: [{ id: "s", label: "Read the list", status: "done" as const }] };
+
+    openRunTrace(split, "companion", real.id, thought);
+    expect(filed.get("m1")).toBe(real);
+
+    openRunTrace(split, "companion", "m2" as LedgerId, thought);
+    expect(filed.get("m2")?.steps).toEqual([{ label: "Read the list", status: "done" }]);
+    expect(opened).toEqual(["m1", "m2"]);
+  });
+
   it("names a mention in the owner's message and keeps the attached file line", () => {
-    const words = "Check [ref:1] please\n\n[attached, as reference only]\n[file] notes.txt";
+    const words = `Check [ref:1] please\n\n${ATTACHED_MARK}\n\n[file] notes.txt`;
     const inline = { version: 1, mentions: [{ start: 6, end: 13, target: { kind: "ref", ref: { kind: "space", id: "s1", label: "Startup" } } }] };
     const out = row(message([{ part: "text", text: words, inline } as unknown as ReplyPart], { principal: "user" }));
     expect(out).toContain("Startup");
     expect(out).not.toContain("[ref:1]");
     expect(out).toContain("please");
+    expect(out).toContain("File: notes.txt");
+    expect(out).not.toContain(ATTACHED_MARK);
   });
 });
 

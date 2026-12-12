@@ -134,7 +134,7 @@ const message = (n: number, principal: "user" | "assistant", text: string, over:
 const messages = [message(1, "user", "hello there"), message(2, "assistant", "hi")];
 const view: ViewContext = { room: "liber" };
 const turn = (over: Partial<RecordedTurn["attempt"]> = {}, outcomes: RecordedTurn["outcomes"] = []): ReadonlyMap<LedgerId, RecordedTurn> =>
-  new Map([[id(2), { attempt: { text: "hello there", clientMessageId: "c1", composed: { text: "hello there", context: view, attached: false }, ...over }, outcomes }]]);
+  new Map([[id(2), { attempt: { channel: {} as RecordedTurn["attempt"]["channel"], view, text: "hello there", clientMessageId: "c1", composed: { text: "hello there", context: view, attached: false }, ...over }, outcomes }]]);
 
 describe("try again", () => {
   it("replays a turn that only talked, from either of its messages, under a new send id", () => {

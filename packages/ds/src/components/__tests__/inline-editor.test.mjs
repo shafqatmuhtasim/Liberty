@@ -11,6 +11,7 @@ import {
   isSegmentsEmpty,
   normalizeSegments,
   readDomSegments,
+  removeStaleHosts,
   replaceSegments,
   segmentsLength,
   segmentsToPlainText,
@@ -37,12 +38,17 @@ function makeElement(tagName, attrs = {}, children = []) {
     nodeName: tagName.toUpperCase(),
     childNodes: children,
     previousSibling: null,
+    nextSibling: null,
+    removeChild: (child) => {
+      el.childNodes = el.childNodes.filter((each) => each !== child);
+    },
     hasAttribute: (name) => Object.hasOwn(attrs, name),
     getAttribute: (name) => (Object.hasOwn(attrs, name) ? attrs[name] : null),
     contains: (target) => target === el || el.childNodes.some((child) => child.contains(target)),
   };
   for (let i = 1; i < children.length; i += 1) {
     children[i].previousSibling = children[i - 1];
+    children[i - 1].nextSibling = children[i];
   }
   return el;
 }
@@ -197,6 +203,38 @@ describe("InlineEditor DOM synchronization and bidirectional selection mapping",
     // Out-of-tree nodes return null
     const outside = makeTextNode("outside");
     assert.equal(domPointToEditorOffset(root, outside, 0), null);
+  });
+
+  it("does not read the browser's own placeholder <br> as a typed new line", () => {
+    const lookup = new Map([["k1", { id: "audit" }]]);
+    const token = () => makeElement("span", { "data-token-key": "k1" }, [makeTextNode("Site audit")]);
+    const read = (children) => segmentsToPlainText(readDomSegments(makeElement("div", {}, children), lookup), () => "@");
+
+    assert.equal(read([makeElement("br")]), "");
+    assert.equal(read([token(), makeElement("br")]), "@");
+    assert.equal(read([makeTextNode("a"), makeElement("br"), makeTextNode("")]), "a");
+    assert.equal(read([makeElement("div", {}, [makeTextNode("a"), makeElement("br")])]), "a");
+    // Two breaks draw one new line, and a typed one is text with the sentinel after it.
+    assert.equal(read([makeTextNode("a"), makeElement("br"), makeElement("br")]), "a\n");
+    assert.equal(read([makeTextNode("a\n"), makeElement("br", { "data-editor-br": "true" })]), "a\n");
+    assert.equal(read([makeTextNode("a"), makeElement("br"), makeTextNode("b")]), "a\nb");
+
+    // The placeholder holds no caret position either.
+    const root = makeElement("div", {}, [token(), makeElement("br")]);
+    assert.equal(domPointToEditorOffset(root, root, 2), 1);
+    assert.deepEqual(editorOffsetToDomPoint(root, 5), { node: root, offset: 1 });
+  });
+
+  it("removes a deleted token's empty host so it no longer counts under the caret", () => {
+    const kept = makeElement("span", { "data-token-key": "k2" });
+    const stale = makeElement("span", { "data-token-key": "k1" });
+    const tail = makeTextNode("after");
+    const root = makeElement("div", {}, [makeTextNode("Use "), stale, makeElement("b", {}, [kept]), tail]);
+    assert.equal(domPointToEditorOffset(root, tail, 0), 6);
+
+    removeStaleHosts(root, new Map([["k2", {}]]));
+    assert.equal(root.childNodes.includes(stale), false);
+    assert.equal(domPointToEditorOffset(root, tail, 0), 5);
   });
 
   it("renders accessible textbox attributes in SSR", () => {

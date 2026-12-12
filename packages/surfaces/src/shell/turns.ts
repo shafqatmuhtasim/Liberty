@@ -47,8 +47,15 @@ export interface Composed {
   readonly inline?: ChatMentionData;
 }
 
-/** What a message needs to be sent again exactly as it was: the words, the id the server counts them under, and what rode along. */
+/**
+ * What a message needs to be sent again exactly as it was: where it was going, the words, the id the server counts
+ * them under, and what rode along.
+ */
 export interface Attempt {
+  /** The conversation it was written in. A retry or replay goes here and nowhere else. */
+  readonly channel: ChatChannel;
+  /** What was on screen when it was written, for a message that chose no context of its own. */
+  readonly view: ViewContext;
   /** What the owner typed. Only these words are ever read as a possible assignment. */
   readonly text: string;
   readonly clientMessageId: string;
@@ -76,7 +83,7 @@ export const mayBeAssignment = (attempt: Pick<Attempt, "mode" | "composed">): bo
   !attempt.composed?.skillId &&
   !(attempt.composed?.refs && attempt.composed.refs.length > 0);
 
-/** The words that go to Liber and the view context they go with: the owner's choice for a composed message, else what is on screen. */
+/** The words that go to Liber and the view context they go with: the owner's choice for a composed message, else what was on screen. */
 export function outgoing(attempt: Pick<Attempt, "text" | "composed">, onScreen: ViewContext): { readonly text: string; readonly view: ViewContext | null } {
   return attempt.composed ? { text: attempt.composed.text, view: attempt.composed.context } : { text: attempt.text, view: onScreen };
 }
@@ -106,6 +113,17 @@ interface Live {
 }
 
 const newId = (): string => crypto.randomUUID();
+
+const NO_OUTCOMES: readonly KeyedOutcome[] = [];
+
+/** A copy of a per-conversation map with one conversation's entry set, or dropped when there is nothing to keep. */
+function withEntry<T>(map: ReadonlyMap<string, T>, key: string, value: T | null): ReadonlyMap<string, T> {
+  if (value === null && !map.has(key)) return map;
+  const next = new Map(map);
+  if (value === null) next.delete(key);
+  else next.set(key, value);
+  return next;
+}
 
 const interruptedLine = (why: Extract<TurnEvent, { ev: "interrupted" }>["why"]): string =>
   why === "backend_lost" ? "Connection to the model dropped." : "Liber stopped before it finished.";
@@ -191,8 +209,22 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
   const openPanel = shell?.openPanel ?? (() => undefined);
   const [thoughts, setThoughts] = useState<ReadonlyMap<LedgerId, FinishedThought>>(new Map());
   const [messageOutcomes, setMessageOutcomes] = useState<ReadonlyMap<LedgerId, readonly KeyedOutcome[]>>(new Map());
-  const [pendingOutcomes, setPendingOutcomes] = useState<readonly KeyedOutcome[]>([]);
-  const [failure, setFailure] = useState<TurnFailure | null>(null);
+  // One view serves whichever conversation is open, and a turn can finish or fail after you have left it, so what a
+  // turn leaves behind is filed under the conversation it was sent to.
+  const [pending, setPending] = useState<ReadonlyMap<string, readonly KeyedOutcome[]>>(() => new Map());
+  const [failures, setFailures] = useState<ReadonlyMap<string, TurnFailure>>(() => new Map());
+  const here = threadKey(channel.stream);
+  const failure = failures.get(here) ?? null;
+
+  const setPendingOutcomes = (key: string, outcomes: readonly KeyedOutcome[]) => {
+    setPending((map) => withEntry(map, key, outcomes.length > 0 ? outcomes : null));
+  };
+  const setFailure = (key: string, next: TurnFailure | null) => {
+    setFailures((map) => withEntry(map, key, next));
+  };
+  const fail = (attempt: Attempt, line: string) => {
+    setFailure(threadKey(attempt.channel.stream), { attempt, line });
+  };
   const recordedRef = useRef(new Map<LedgerId, RecordedTurn>());
 
   const onStep = (ev: Extract<TurnEvent, { ev: "step" }>, live: Live) => {
@@ -221,7 +253,8 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
     recordedRef.current.set(id, { attempt, outcomes: completedOutcomes });
     setThoughts((map) => new Map(map).set(id, { steps, seconds }));
     if (completedOutcomes.length > 0) setMessageOutcomes((map) => new Map(map).set(id, completedOutcomes));
-    setPendingOutcomes([]);
+    const key = threadKey(attempt.channel.stream);
+    setPendingOutcomes(key, NO_OUTCOMES);
 
     const traceSteps: RunTraceStep[] = [...live.traceSteps.values()].map((step) =>
       step.status === "running" ? { ...step, status: "done" } : step,
@@ -230,19 +263,19 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
     const title = attempt.text.trim();
     split.publishRunTrace({
       id,
-      streamKey: threadKey(channel.stream),
+      streamKey: key,
       seconds,
       steps: traceSteps,
       ...(title ? { title } : {}),
     });
 
-    if (live.failed !== null) setFailure({ attempt, line: live.failed });
+    if (live.failed !== null) fail(attempt, live.failed);
   };
 
   const onInterrupted = (why: Extract<TurnEvent, { ev: "interrupted" }>["why"], attempt: Attempt) => {
-    setPendingOutcomes([]);
+    setPendingOutcomes(threadKey(attempt.channel.stream), NO_OUTCOMES);
     if (why === "cancelled") toast("Stopped.");
-    else setFailure({ attempt, line: interruptedLine(why) });
+    else fail(attempt, interruptedLine(why));
   };
 
   const onEvent = (ev: TurnEvent, live: Live, attempt: Attempt) => {
@@ -256,7 +289,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
         break;
       case "outcome":
         live.outcomes.push({ key: `${String(live.started)}-${String(live.outcomes.length)}`, outcome: ev.outcome });
-        setPendingOutcomes([...live.outcomes]);
+        setPendingOutcomes(threadKey(attempt.channel.stream), [...live.outcomes]);
         break;
       case "done":
         onDone(ev.message.id, live, attempt);
@@ -271,16 +304,16 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
 
   const run = async (events: AsyncIterable<TurnEvent>, attempt: Attempt) => {
     const live: Live = { started: Date.now(), steps: new Map(), traceSteps: new Map(), outcomes: [], failed: null };
-    setFailure(null);
-    setPendingOutcomes([]);
+    const key = threadKey(attempt.channel.stream);
+    setPendingOutcomes(key, NO_OUTCOMES);
     try {
       for await (const ev of events) onEvent(ev, live, attempt);
     } catch (err) {
-      setPendingOutcomes([]);
+      setPendingOutcomes(key, NO_OUTCOMES);
       // Refused sends (e.g. disabled/unreviewed skill 403 or invalid ref 400) never stored a message: drop the optimistic row.
-      void channel.reload().catch(() => undefined);
+      void attempt.channel.reload().catch(() => undefined);
       const reason = err instanceof Error && err.message ? err.message : "Couldn’t reach Liber. Check your connection.";
-      setFailure({ attempt, line: reason });
+      fail(attempt, reason);
     }
   };
 
@@ -290,34 +323,35 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
    * retry reuses `clientMessageId` so the server deduplicates it.
    */
   const deliver = async (attempt: Attempt) => {
-    const key = threadKey(channel.stream);
+    const { channel: to, view: onScreen } = attempt;
+    const key = threadKey(to.stream);
+    setFailure(key, null);
     const onJobStarted = (jobId: string) => {
       operator.registerAutoOpenJob(jobId, key, attempt.clientMessageId);
     };
     if (attempt.start) {
-      await run(channel.start(attempt.start, context, (page, prompt) => openPanel(page, null, prompt), onJobStarted), attempt);
+      await run(to.start(attempt.start, onScreen, (page, prompt) => openPanel(page, null, prompt), onJobStarted), attempt);
       return;
     }
     if (mayBeAssignment(attempt)) {
       try {
         const handled = await operator.submitDelegation({
           text: attempt.text,
-          stream: channel.stream,
+          stream: to.stream,
           clientMessageId: attempt.clientMessageId,
           openDraft: (page, prompt) => openPanel(page, null, prompt),
           onJobStarted,
         });
         if (handled) {
-          setFailure(null);
-          await channel.reload().catch(() => undefined);
+          await to.reload().catch(() => undefined);
           return;
         }
       } catch {
-        setFailure({ attempt, line: "Couldn’t confirm the assignment. Retry to check or submit it once." });
+        fail(attempt, "Couldn’t confirm the assignment. Retry to check or submit it once.");
         return;
       }
     }
-    const { text, view } = outgoing(attempt, context);
+    const { text, view } = outgoing(attempt, onScreen);
     const refs = attempt.composed?.refs;
     const skillId = attempt.composed?.skillId;
     const inline = attempt.composed?.inline;
@@ -330,7 +364,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
       ...(skillId ? { skillId } : {}),
       ...(inline && inline.mentions.length > 0 ? { inline } : {}),
     };
-    await run(view ? channel.send(input, view) : channel.send(input), attempt);
+    await run(view ? to.send(input, view) : to.send(input), attempt);
   };
 
   const tryAgain = async (messageId: LedgerId): Promise<TryAgainResult> => {
@@ -348,22 +382,22 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
   return {
     thoughts,
     messageOutcomes,
-    pendingOutcomes,
+    pendingOutcomes: pending.get(here) ?? NO_OUTCOMES,
     // Every message carries what you are looking at, so Liber answers about the room, space, tab or doc in front of you.
     send: (text: string, mode?: "plan", composed?: Composed, sourceDraft?: ChatDraft) =>
-      deliver({ text, clientMessageId: newId(), ...(mode ? { mode } : {}), ...(composed ? { composed } : {}), ...(sourceDraft ? { sourceDraft } : {}) }),
+      deliver({ channel, view: context, text, clientMessageId: newId(), ...(mode ? { mode } : {}), ...(composed ? { composed } : {}), ...(sourceDraft ? { sourceDraft } : {}) }),
     /** Presses Start on a plan Liber wrote. A second press, here or on another device, starts nothing. */
-    start: (plan: LedgerId) => deliver({ text: "Start", clientMessageId: newId(), start: plan }),
+    start: (plan: LedgerId) => deliver({ channel, view: context, text: "Start", clientMessageId: newId(), start: plan }),
     tryAgain,
     failure,
     retry: () => (failure ? deliver(failure.attempt) : Promise.resolve()),
     dismissFailure: () => {
-      setFailure(null);
+      setFailure(here, null);
     },
     clear: () => {
       setMessageOutcomes(new Map());
-      setPendingOutcomes([]);
-      setFailure(null);
+      setPendingOutcomes(here, NO_OUTCOMES);
+      setFailure(here, null);
     },
   };
 }

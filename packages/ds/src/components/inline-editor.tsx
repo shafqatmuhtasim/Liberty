@@ -190,6 +190,31 @@ function segmentsEqual<T>(a: readonly InlineSegment<T>[], b: readonly InlineSegm
   return true;
 }
 
+/**
+ * A `<br>` that is not a typed new line: the sentinel drawn after one, or the placeholder the browser parks at the end
+ * of the box or of a line to hold it open. Typed new lines reach the box as text, and a last `<br>` never draws one.
+ */
+function isLayoutBreak(el: Element): boolean {
+  if (el.tagName !== "BR") return false;
+  if (el.hasAttribute(SENTINEL_ATTR)) return true;
+  let next = el.nextSibling;
+  while (next && next.nodeType === 3 && !next.textContent) next = next.nextSibling;
+  return !next;
+}
+
+/**
+ * Takes out the hosts of deleted tokens. An empty one reads as nothing, so the words around it can already match the
+ * new segments, yet it would still count as a character under the caret. Removing only the host leaves the caret be.
+ */
+export function removeStaleHosts(node: Node, keys: ReadonlyMap<string, unknown>): void {
+  for (const child of Array.from(node.childNodes)) {
+    if (child.nodeType !== 1) continue;
+    const key = (child as Element).getAttribute(TOKEN_ATTR);
+    if (key === null) removeStaleHosts(child, keys);
+    else if (!keys.has(key)) node.removeChild(child);
+  }
+}
+
 function appendDomNodeSegments<T>(node: Node, lookup: ReadonlyMap<string, T>, out: InlineSegment<T>[]): void {
   if (node.nodeType === 3) {
     const text = cleanText(node.textContent ?? "");
@@ -198,7 +223,7 @@ function appendDomNodeSegments<T>(node: Node, lookup: ReadonlyMap<string, T>, ou
   }
   if (node.nodeType !== 1) return;
   const el = node as Element;
-  if (el.hasAttribute(SENTINEL_ATTR)) return;
+  if (isLayoutBreak(el)) return;
   const key = el.getAttribute(TOKEN_ATTR);
   if (key !== null) {
     const token = lookup.get(key);
@@ -230,7 +255,7 @@ function nodeEditorLength(node: Node): number {
   if (node.nodeType === 3) return (node.textContent ?? "").length;
   if (node.nodeType !== 1) return 0;
   const el = node as Element;
-  if (el.hasAttribute(SENTINEL_ATTR)) return 0;
+  if (isLayoutBreak(el)) return 0;
   if (el.hasAttribute(TOKEN_ATTR) || el.tagName === "BR") return 1;
   let total = 0;
   for (const child of Array.from(el.childNodes)) total += nodeEditorLength(child);
@@ -263,7 +288,7 @@ export function domPointToEditorOffset(root: HTMLElement, targetNode: Node, targ
     }
     if (node.nodeType !== 1) return false;
     const el = node as Element;
-    if (el.hasAttribute(SENTINEL_ATTR)) return false;
+    if (isLayoutBreak(el)) return false;
     if (el.hasAttribute(TOKEN_ATTR)) {
       if (el.contains(targetNode)) return true;
       offset += 1;
@@ -305,7 +330,7 @@ export function editorOffsetToDomPoint(root: HTMLElement, targetOffset: number):
     }
     if (child.nodeType !== 1) continue;
     const el = child as Element;
-    if (el.hasAttribute(SENTINEL_ATTR)) {
+    if (isLayoutBreak(el)) {
       if (targetOffset <= cursor) return { node: root, offset: i };
       continue;
     }
@@ -320,7 +345,7 @@ export function editorOffsetToDomPoint(root: HTMLElement, targetOffset: number):
     }
   }
   const last = children.at(-1);
-  if (last && last.nodeType === 1 && (last as Element).hasAttribute(SENTINEL_ATTR)) {
+  if (last && last.nodeType === 1 && isLayoutBreak(last as Element)) {
     return { node: root, offset: Math.max(0, children.length - 1) };
   }
   return { node: root, offset: children.length };
@@ -509,6 +534,7 @@ export function InlineEditor<T = unknown>({
     const root = rootRef.current;
     if (!root || composingRef.current) return;
     const lookup = buildTokenLookup(segments);
+    removeStaleHosts(root, lookup);
     const existing = readDomSegments(root, lookup);
     let nextPortals: PortalHost<T>[];
     if (segmentsEqual(existing, segments)) {
