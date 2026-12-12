@@ -1,5 +1,5 @@
 import type { Job } from "@liberty/client";
-import type { StreamRef } from "@liberty/domain";
+import type { LedgerId, StreamRef } from "@liberty/domain";
 import { Button, Card, IconButton, StopIcon, XIcon } from "@liberty/ds";
 import type { MouseEvent } from "react";
 import { InertText } from "../../shell/inert-text";
@@ -79,22 +79,28 @@ function FinishedRow({ job, store, busy, split }: { job: Job; store: JobsStore; 
   );
 }
 
-/** The newest finished job in this conversation that nobody has looked at yet, if it is still fresh. */
-export function latestUnseen(jobs: readonly Job[], now: number): Job | null {
-  const fresh = (job: Job) => needsSeen(job) && now - Date.parse(job.finishedAt ?? job.updatedAt) < RECENT_MS;
+const NO_RECEIPTS: ReadonlySet<LedgerId> = new Set();
+
+/**
+ * The newest finished job in this conversation that nobody has looked at yet, if it is still fresh. A done job whose
+ * result was written into one of `receiptMessageIds` already has its receipt on screen, so it is passed over.
+ */
+export function latestUnseen(jobs: readonly Job[], now: number, receiptMessageIds: ReadonlySet<LedgerId> = NO_RECEIPTS): Job | null {
+  const receipted = (job: Job) => job.status === "done" && job.result?.ledgerId !== undefined && receiptMessageIds.has(job.result.ledgerId);
+  const fresh = (job: Job) => needsSeen(job) && !receipted(job) && now - Date.parse(job.finishedAt ?? job.updatedAt) < RECENT_MS;
   return jobs.find(fresh) ?? null;
 }
 
 /**
  * Compact progress for the conversation you are in: what is still working, with a Stop, and the latest finished
- * job until you open or dismiss it. It draws nothing when there is nothing to say.
+ * job until you open or dismiss it, unless its receipt is on screen. It draws nothing when there is nothing to say.
  */
-export function JobFeed({ stream }: { stream: StreamRef }) {
+export function JobFeed({ stream, receiptMessageIds }: { readonly stream: StreamRef; readonly receiptMessageIds?: ReadonlySet<LedgerId> }) {
   const { store, snapshot } = useJobs();
   const split = useMountedSplit();
   const here = snapshot.jobs.filter((job) => sameStream(job.stream, stream));
   const working = here.filter(isActive);
-  const recent = latestUnseen(here, Date.now());
+  const recent = latestUnseen(here, Date.now(), receiptMessageIds);
   if (working.length === 0 && !recent) return null;
   return (
     <Card variant="inset" padding="none" role="status" aria-live="polite" aria-label="Background work">

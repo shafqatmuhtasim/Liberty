@@ -26,7 +26,8 @@ export interface OperatorSlots {
   readonly Panel: ComponentType<{ page: OperatorPage; stream: StreamRef }>;
   /** A hook: how much is waiting on each page, for the end of its sidebar row. A page with nothing to show has no entry. */
   readonly useCounts: () => OperatorCounts;
-  readonly Feed: ComponentType<{ stream: StreamRef }>;
+  /** `receiptMessageIds` are the messages on screen that carry a `JobReceipt`, so their jobs are not announced twice. */
+  readonly Feed: ComponentType<{ readonly stream: StreamRef; readonly receiptMessageIds?: ReadonlySet<LedgerId> }>;
   /** True when the operator took the message, so it is not also sent to chat. Never called for plans or temporary chats. */
   submitDelegation(request: DelegationRequest): Promise<boolean>;
   readonly SplitContent: ComponentType<{ readonly target: OperatorSplitTarget; readonly stream: StreamRef }>;

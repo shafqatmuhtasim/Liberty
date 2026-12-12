@@ -609,6 +609,11 @@ export function renderedDecisionIds(messages: readonly LedgerMessage[]): Readonl
   return new Set(messages.flatMap((message) => message.parts.flatMap((part) => (part.part === "external_decision" ? [part.id] : []))));
 }
 
+/** The messages `MessageRow` draws a job receipt under, by the same test as there: saved, and not yours. */
+export function renderedReceiptIds(messages: readonly LedgerMessage[]): ReadonlySet<LedgerId> {
+  return new Set(messages.filter((message) => !String(message.id).startsWith("pending-") && message.principal !== "user").map((message) => message.id));
+}
+
 /** The scrolling part of a conversation: messages with day separators, the unread divider, plans, live work and failures. */
 export function ConversationBody({ convo, openSettings }: { convo: Conversation; openSettings: (tab?: "brain") => void }) {
   const { temporary } = useShell();
@@ -632,7 +637,7 @@ export function ConversationBody({ convo, openSettings }: { convo: Conversation;
             <ProposalView key={proposal.id} proposal={proposal} />
           ))}
           <DecisionFeed stream={convo.stream} renderedIds={renderedDecisionIds(visible)} />
-          <Feed stream={convo.stream} />
+          <Feed stream={convo.stream} receiptMessageIds={renderedReceiptIds(visible)} />
           {shownPending.map(({ key: id, outcome }) => (
             <OutcomeView key={id} outcome={outcome} />
           ))}
