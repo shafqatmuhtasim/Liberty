@@ -37,11 +37,12 @@ const STATE: Readonly<Record<string, SourceStatus>> = { read: 'read', 'could not
 
 /** Reads back the "## Sources" list a brief writes, so a research output keeps its read states as data. */
 export function sourcesFromMarkdown(markdown: string): ProvenanceSource[] {
-  const at = markdown.search(/^## Sources\s*$/m);
+  const lines = markdown.split('\n');
+  // A brief writes its list last, so a heading quoted earlier in the text is never taken for it.
+  const at = lines.findLastIndex((line) => /^## Sources\s*$/.test(line));
   if (at < 0) return [];
-  const lines = markdown.slice(at).split('\n').slice(1);
   const raw: unknown[] = [];
-  for (const line of lines) {
+  for (const line of lines.slice(at + 1)) {
     if (/^#{1,6} /.test(line)) break;
     const m = SOURCE_LINE.exec(line.trim());
     if (m) raw.push({ title: m[1], url: m[2], status: STATE[m[3]!], observedAt: m[4] ?? null });

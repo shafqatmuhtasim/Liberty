@@ -27,6 +27,12 @@ function wordsOf(pub: JobPublication): Words {
   return words;
 }
 
+/**
+ * Only a research brief's list is written by the executor from pages it fetched. In any other job's words the same
+ * Markdown is a model's claim, so it is never saved as evidence.
+ */
+const evidenceOf = (pub: JobPublication, words: Words) => (pub.kind === 'research' && pub.format === 'document' ? sourcesFromMarkdown(words.body) : []);
+
 /** Lineage: the output hangs off the messages that asked for it, so forgetting one flags the output for review. */
 async function deriveFromInputs(tx: Tx, id: string, jobId: string): Promise<void> {
   await tx.rows(
@@ -45,7 +51,7 @@ async function revise(tx: Tx, row: ArtifactRow, pub: JobPublication, words: Word
       ...words,
       author: 'assistant',
       label: 'external',
-      sources: pub.format === 'document' ? sourcesFromMarkdown(words.body) : [],
+      sources: evidenceOf(pub, words),
       note: 'Revised by background work',
       revisionKey: key,
       stream: pub.stream,
@@ -68,7 +74,7 @@ async function create(tx: Tx, pub: JobPublication, words: Words): Promise<string
       jobId: pub.jobId,
       author: 'assistant',
       label: 'external',
-      sources: pub.format === 'document' ? sourcesFromMarkdown(words.body) : [],
+      sources: evidenceOf(pub, words),
       stream: pub.stream,
     });
   }

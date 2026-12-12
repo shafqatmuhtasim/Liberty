@@ -27,8 +27,8 @@ const saved = (r: ArtifactResult) => {
 const draft = (title: string, body = '# Plan\n\nBody', extra: object = {}) =>
   lib.create({ kind: 'document', title, body, spaceId: null, stream: companion, origin: 'user', author: 'user', ...extra });
 
-async function publish(text: string, done: { title: string; body: string; format?: 'document' | 'sheet'; artifactId?: string }) {
-  const out = await engine.jobs.user(auth).accept({ clientMessageId: randomUUID(), stream: companion, spaceId: null, kind: 'test', text });
+async function publish(text: string, done: { title: string; body: string; format?: 'document' | 'sheet'; artifactId?: string }, kind = 'test') {
+  const out = await engine.jobs.user(auth).accept({ clientMessageId: randomUUID(), stream: companion, spaceId: null, kind, text });
   if (out.kind !== 'accepted') throw new Error('not accepted');
   await h.q("UPDATE jobs SET status = 'stopped' WHERE id <> $1 AND status IN ('queued', 'running', 'waiting_capacity')", [out.job.id]);
   const claim = (await engine.jobs.worker().claim('w', 60_000))!;
@@ -39,7 +39,7 @@ async function publish(text: string, done: { title: string; body: string; format
 describe('job publication', () => {
   it('saves one external-labeled output per job with lineage and sources', async () => {
     const body = '# Brief\n\n## Sources\n\n- [Docs](https://example.com/docs) (read, 2026-12-01)\n- [Gone](https://example.com/x) (could not be read)\n';
-    const { job, result } = await publish('Research it', { title: 'Brief', body });
+    const { job, result } = await publish('Research it', { title: 'Brief', body }, 'research');
     expect(result).toBe('saved');
     const view = (await engine.jobs.user(auth).get(job.id))!;
     const art = (await lib.get(view.result!.artifactId!))!;
@@ -47,6 +47,16 @@ describe('job publication', () => {
     expect(art.link).toBe(`?room=liber&panel=library&artifact=${art.id}`);
     const lineage = await h.q("SELECT 1 FROM derives WHERE child_kind = 'artifact' AND child_id = $1", [art.id]);
     expect(lineage).toHaveLength(1);
+  });
+
+  it('takes no evidence from a list another kind of job wrote, or from a heading quoted before the real list', async () => {
+    const list = (name: string) => `## Sources\n\n- [${name}](https://example.com/${name}) (read, 2026-12-01)\n`;
+    const sourcesOf = async (body: string, kind: string) => {
+      const { job } = await publish('Write it', { title: 'Brief', body }, kind);
+      return (await lib.get((await engine.jobs.user(auth).get(job.id))!.result!.artifactId!))!.sources.map((s) => s.title);
+    };
+    expect(await sourcesOf(`# Draft\n\n${list('claimed')}`, 'artifact')).toEqual([]);
+    expect(await sourcesOf(`# Brief\n\n${list('quoted')}\n## More\n\n${list('real')}`, 'research')).toEqual(['real']);
   });
 
   it('rolls the job back when the format validator rejects the words', async () => {
