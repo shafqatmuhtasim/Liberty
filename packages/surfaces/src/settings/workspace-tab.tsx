@@ -6,6 +6,7 @@ import type { RailRoom } from "../shell/context";
 import { usePushNotifications } from "../shell/push";
 import { resetWorkspace } from "../shell/settings-api";
 import { useSystemStatus } from "../shell/system";
+import { NotificationPrefsRows } from "./notification-prefs";
 import { SettingRow, SettingsGroup, SettingsPage } from "./parts";
 
 /** Long enough to read the toast before the page comes back empty. */
@@ -247,6 +248,7 @@ export function WorkspaceTab() {
 
       <SettingsGroup title="Notifications">
         <NotificationsRow />
+        <NotificationPrefsRows />
       </SettingsGroup>
 
       <SettingsGroup title="Desktop app and OS lockdown">

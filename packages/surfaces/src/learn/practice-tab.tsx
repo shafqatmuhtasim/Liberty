@@ -1,13 +1,13 @@
-import { Button, Card, ChipButton, EyeIcon, LockdownIcon, RefreshIcon, Ring, Segmented, Switch, Textarea, Tile, ZapIcon, cn } from "@liberty/ds";
+import { Button, Card, ChipButton, EyeIcon, LockdownIcon, RefreshIcon, Ring, Segmented, Switch, Textarea, Tile, ToneTag, ZapIcon, cn } from "@liberty/ds";
 import type { DrillId, SubskillId } from "@liberty/domain";
 import { FIRE_MIN_CREDIT, allowedMoves, create, drillState, encompassCredit, instantFromMs } from "@liberty/domain";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
-import { StatusMark, Tag } from "../shell/parts";
+import { StatusMark } from "../shell/parts";
 import { FeynmanDrawer, useFeynmanNote } from "./feynman";
 import { GradeBar } from "./grade-bar";
-import type { Grade, Help, Mode, NodeState, TrackModel } from "./model";
+import type { Grade, Help, Mode, TrackModel } from "./model";
 import { GRADE_WORDS, HELP_WORDS, STATE_LOOK, percent, plural, prereqsOf, weightWords, wordCount } from "./model";
 import { Prose } from "./prose";
 
@@ -17,14 +17,6 @@ const SCOPES = [
   { value: "due", label: "Up next" },
   { value: "all", label: "All" },
 ] as const;
-
-const STATE_INK: Readonly<Record<NodeState, string>> = {
-  mastered: "text-positive-text",
-  fading: "text-attention-text",
-  progress: "text-accent-text",
-  frontier: "text-accent-text",
-  locked: "text-ink-3",
-};
 
 function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: SubskillId; current: boolean; onPick: () => void }) {
   const state = model.stateOf(id);
@@ -44,9 +36,10 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
             )}</span>
           <span className="min-w-0 flex-1">
             <span className={cn("block text-body-sm text-pretty", state === "locked" ? "text-ink-3" : "text-ink")}>{model.nameOf(id)}</span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-caption text-ink-3 tabular-nums">
-              <span className={STATE_INK[state]}>{STATE_LOOK[state].label}</span>
-              <span aria-hidden="true">·</span>
+            <span className="mt-1 flex items-center gap-1.5 text-caption text-ink-3 tabular-nums">
+              <ToneTag tone={STATE_LOOK[state].tone} size="xs">
+                {STATE_LOOK[state].label}
+              </ToneTag>
               <span>L{level}</span>
               {recall === null ? null : (
                 <>
@@ -57,7 +50,7 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
             </span>
           </span>
           {refreshes > 0 ? (
-            <span className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-caption text-accent-text tabular-nums" title={plural(refreshes, "free refresh", "free refreshes")}>
+            <span className="mt-0.5 inline-flex shrink-0 items-center gap-0.5 text-caption text-tone-violet-fg tabular-nums" title={plural(refreshes, "free refresh", "free refreshes")}>
               <ZapIcon size={13} filled />
               {refreshes}
               <span className="sr-only">{refreshes === 1 ? " free refresh" : " free refreshes"}</span>
@@ -87,7 +80,11 @@ function NextRep({ model, current, onPick }: { model: TrackModel; current: boole
   return (
     <Tile selected={current} aria-current={current ? "true" : undefined} onClick={onPick}>
       <span className="flex flex-col gap-2.5 p-0.5">
-        <span className="text-caption text-accent-text">Next best rep</span>
+        <span className="flex">
+          <ToneTag tone="violet" size="xs">
+            Next best rep
+          </ToneTag>
+        </span>
         <span className="flex items-start gap-3">
           <Ring value={level * 20} size="md" />
           <span className="min-w-0 flex-1">
@@ -97,7 +94,7 @@ function NextRep({ model, current, onPick }: { model: TrackModel; current: boole
         </span>
         {credit > 0 ? (
           <span className="flex items-center gap-1.5 border-t border-line pt-2.5 text-caption text-ink-2 tabular-nums">
-            <span className="inline-grid text-accent-text">
+            <span className="inline-grid text-tone-violet-fg">
               <ZapIcon size={13} filled />
             </span>
             An unaided pass refreshes {plural(credit, "prerequisite")}
@@ -125,7 +122,11 @@ function Queue({ model, selected, onSelect }: { model: TrackModel; selected: Sub
           }}
         />
         <span className="flex-1" />
-        <span className="text-label text-ink-3 tabular-nums">{scope === "all" ? plural(ids.length, "subskill") : `${String(model.due)} due`}</span>
+        {scope === "all" ? (
+          <span className="text-label text-ink-3 tabular-nums">{plural(ids.length, "subskill")}</span>
+        ) : (
+          <ToneTag tone={model.due > 0 ? "violet" : "neutral"}>{model.due} due</ToneTag>
+        )}
       </div>
       {scope === "due" ? <NextRep model={model} current={selected === nextId} onPick={() => nextId && onSelect(nextId)} /> : null}
       {ids.length > 0 ? (
@@ -296,7 +297,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
 
         {closed ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" size="md" icon={<RefreshIcon />} onClick={again}>
+            <Button variant="secondary" size="md" icon={<RefreshIcon />} onClick={again}>
               Practice again
             </Button>
             {next ? (
@@ -320,14 +321,14 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
             </p>
             {receipt.refreshed.length > 0 ? (
               <p className="flex flex-wrap items-center gap-1.5 text-label text-ink-2">
-                <span className="inline-grid text-accent-text">
+                <span className="inline-grid text-tone-violet-fg">
                   <ZapIcon size={14} filled />
                 </span>
                 Refreshed
                 {receipt.refreshed.map((r) => (
-                  <Tag key={r.id} tone="accent">
-                    {model.nameOf(r.id)} <span className="tabular-nums">{weightWords(r.credit)}</span>
-                  </Tag>
+                  <ToneTag key={r.id} tone="violet">
+                    {model.nameOf(r.id)} {weightWords(r.credit)}
+                  </ToneTag>
                 ))}
               </p>
             ) : receipt.grade === "again" ? (
@@ -456,7 +457,7 @@ function FlashRep({ model, subskill, onSelect }: RepProps) {
           <StatusMark state="done" />
           <p className="min-w-0 flex-1 text-body-sm text-ink">{GRADE_WORDS[logged]} logged.</p>
           {next ? (
-            <Button variant="primary" size="sm" onClick={() => onSelect(next)}>
+            <Button variant="secondary" size="sm" onClick={() => onSelect(next)}>
               Next rep
             </Button>
           ) : null}
@@ -480,8 +481,10 @@ function Studio({ model, subskill, onSelect, style, onStyle }: RepProps & { read
           <Ring value={level * 20} size="lg" label={`${name}: level ${String(level)} of 5`} />
           <div className="min-w-0 flex-1">
             <h2 className="text-lead text-pretty text-ink">{name}</h2>
-            <p className="mt-0.5 text-label text-ink-3 tabular-nums">
-              <span className={STATE_INK[state]}>{STATE_LOOK[state].label}</span> · Level {level} of 5 · Recall {percent(recall)}
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-label text-ink-3 tabular-nums">
+              <ToneTag tone={STATE_LOOK[state].tone}>{STATE_LOOK[state].label}</ToneTag>
+              <span>Level {level} of 5</span>
+              <span>Recall {percent(recall)}</span>
             </p>
           </div>
           <Segmented

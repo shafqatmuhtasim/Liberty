@@ -1,11 +1,12 @@
-import { Button, Card, Field, FilterIcon, IconButton, PlusIcon, Select, ShieldIcon, Switch, TrashIcon, cn, toast } from "@liberty/ds";
+import { Button, Card, Field, FilterIcon, IconButton, PlusIcon, Select, ShieldIcon, Switch, ToneTag, TrashIcon, cn, toast } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
-import { Empty, Tag } from "../shell/parts";
+import { Empty } from "../shell/parts";
 import type { InboxRuleEntry, InboxRulesSaved } from "../shell/settings-api";
 import { SOURCE_META, URGENCIES, URGENCY, sourceLook } from "../shell/signals";
 import { refreshSystemStatus } from "../shell/system";
 import { WorkbenchSection } from "../shell/workbench";
+import { URGENCY_TONE } from "./urgency";
 
 type MatchType = InboxRuleEntry["matchType"];
 type RuleUrgency = InboxRuleEntry["urgency"];
@@ -38,10 +39,10 @@ const CONNECTOR_OPTIONS = [
 ];
 
 function ConnectorBadge({ connector }: { connector: string }) {
-  if (connector === "all") return <Tag>All connectors</Tag>;
+  if (connector === "all") return <ToneTag>All connectors</ToneTag>;
   const look = sourceLook(connector);
   const Icon = look.icon;
-  return <Tag icon={<Icon size={13} />}>{look.name}</Tag>;
+  return <ToneTag icon={<Icon />}>{look.name}</ToneTag>;
 }
 
 function Labelled({ id, label, children, className }: { id: string; label: string; children: ReactNode; className?: string }) {
@@ -175,14 +176,14 @@ function RuleRow({ rule, onToggle, onRemove }: { rule: InboxRuleEntry; onToggle:
       <div className="min-w-0 flex-1">
         <p className={cn("truncate text-body-sm", rule.enabled ? "text-ink" : "text-ink-3")}>{rule.name}</p>
         <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex h-5.5 min-w-0 items-center gap-1.25 rounded-full bg-sunken px-2 text-caption text-ink-2 border border-line">
-            <span className="truncate">{MATCH[rule.matchType].words(rule.value)}</span>
-          </span>
+          <ToneTag>
+            <span className="inline-block max-w-60 truncate align-bottom">{MATCH[rule.matchType].words(rule.value)}</span>
+          </ToneTag>
           <ConnectorBadge connector={rule.connector} />
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <Tag tone={urgency.tone}>{urgency.label}</Tag>
+        <ToneTag tone={URGENCY_TONE[rule.urgency]}>{urgency.label}</ToneTag>
         <IconButton label={`Remove ${rule.name}`} icon={<TrashIcon />} onClick={onRemove} />
       </div>
     </li>

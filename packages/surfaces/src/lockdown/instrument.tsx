@@ -1,4 +1,4 @@
-import { Counter, cn } from "@liberty/ds";
+import { Card, Counter, cn } from "@liberty/ds";
 import type { ReactNode } from "react";
 import { clock } from "../shell/time";
 
@@ -18,20 +18,22 @@ export function BigClock({ seconds, label, tone }: { seconds: number; label: str
   );
 }
 
-/** A small status dot: a hairline ring when off, a solid ember point when on. Only its opacity moves. */
+/** A small status dot: a dim well when off, a solid ember point when on. Only its opacity moves. */
 export function Lamp({ on }: { on: boolean }) {
   return (
-    <span aria-hidden="true" className="relative inline-block size-1.75 shrink-0 rounded-full border border-line-2">
-      <span className={cn("absolute -inset-px rounded-full bg-accent transition-opacity duration-hover ease-out", on ? "opacity-100" : "opacity-0")} />
+    <span aria-hidden="true" className="relative inline-block size-1.75 shrink-0 rounded-full bg-track">
+      <span className={cn("absolute inset-0 rounded-full bg-accent transition-opacity duration-hover ease-out", on ? "opacity-100" : "opacity-0")} />
     </span>
   );
 }
 
-/** A flat sheet on the room's ground: a raised fill and one hairline. Nothing behind it shows through. */
+/** A raised sheet on the room's ground. Nothing behind it shows through. */
 export function Panel({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className={cn("min-w-0 overflow-hidden rounded-sm bg-raised border border-line", className)}>
-      {children}
+    <section aria-label={label} className={cn("min-w-0", className)}>
+      <Card padding="none" clip>
+        {children}
+      </Card>
     </section>
   );
 }
@@ -49,10 +51,10 @@ export function PanelHead({ title, line, trailing }: { title: string; line?: Rea
   );
 }
 
-/** A small hairline tag for one fact, such as Strict. */
+/** A small soft tag for one fact, such as Strict. */
 export function Chip({ children, quiet = false }: { children: ReactNode; quiet?: boolean }) {
   return (
-    <span className={cn("inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 text-caption border border-line", quiet ? "text-ink-3" : "text-ink-2")}>
+    <span className={cn("inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-tag bg-sunken px-2 text-caption", quiet ? "text-ink-3" : "text-ink-2")}>
       {children}
     </span>
   );

@@ -1,10 +1,10 @@
 import { useItems } from "@liberty/client";
-import { Button, PlusIcon, SpaceMark, Tile, cn } from "@liberty/ds";
+import { Button, Card, PlusIcon, SpaceMark, Tile, ToneTag } from "@liberty/ds";
 import type { SpaceId } from "@liberty/domain";
 import { useEffect, useState } from "react";
 import { useShell } from "../shell/context";
 import { RoomIcon } from "../shell/icons";
-import { LiberStart, StartAside, StartCard, StartGrid } from "../shell/liber-start";
+import { LiberStart, StartAside, StartGrid } from "../shell/liber-start";
 import type { Starter } from "../shell/liber-start";
 import { SpaceCreator } from "../shell/space-identity";
 import { spaceHue, spaceIcon } from "../shell/space-look";
@@ -13,37 +13,54 @@ import { Workbench, WorkbenchBody, WorkbenchHeader } from "../shell/workbench";
 import type { Space } from "./model";
 import { excerpt, isOpenTask, plural, topTask } from "./model";
 
-/** A name, a mark and a colour, and the space exists: the last row of the list while you make one. */
-function NewSpaceRow({ onDone }: { onDone: () => void }) {
+/** A name, a mark and a colour, and the space exists: the last card while you make one. */
+function NewSpaceCard({ onDone }: { onDone: () => void }) {
   return (
-    <div className="arrive flex flex-col gap-3 px-4 py-4">
-      <p className="text-label text-ink">New space</p>
-      <SpaceCreator focus onCreated={onDone} onCancel={onDone} />
-    </div>
+    <Card>
+      <div className="arrive flex flex-col gap-3">
+        <p className="text-subhead text-ink">New space</p>
+        <SpaceCreator focus onCreated={onDone} onCancel={onDone} />
+      </div>
+    </Card>
   );
 }
 
-/** One space in the directory, as a flat row: its mark and name, a line of its brief, and how much is open. */
-function SpaceRow({ space, onOpen }: { space: Space; onOpen: () => void }) {
+/** A brief as a card's preview: its words without the headings, and commas where it used dashes. */
+function preview(brief: string): string {
+  const words = excerpt(brief.replace(/^\s{0,3}#{1,6}\s.*$/gm, ""), 140) || excerpt(brief, 140);
+  return words.replace(/\s*—\s*/g, ", ");
+}
+
+/** One space as a card: its mark, its name and a line of its brief, how much is open and what is next. */
+function SpaceCard({ space, onOpen }: { space: Space; onOpen: () => void }) {
   const tasks = useItems("task", space.id);
   const open = tasks.filter(isOpenTask);
   const doing = open.filter((task) => task.fields.state === "doing").length;
-  const brief = excerpt(parseSpaceBody(space.body).brief, 160);
+  const brief = preview(parseSpaceBody(space.body).brief);
   const top = topTask(tasks);
   return (
-    <Tile variant="row" onClick={onOpen} aria-label={`Open ${space.fields.name}`}>
-      <span className="flex min-w-0 items-center gap-3">
-        <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="sm" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-label text-ink">{space.fields.name}</span>
-          <span className={cn("truncate text-caption", brief ? "text-ink-2" : "text-ink-3")}>{brief || (top ? `Next: ${top.fields.title}` : "No brief yet.")}</span>
+    <Card padding="none" clip className="h-full">
+      <Tile variant="row" onClick={onOpen} aria-label={`Open ${space.fields.name}`} className="h-full">
+        <span className="flex h-full min-h-36 min-w-0 flex-col gap-3 py-1">
+          <span className="flex items-start justify-between gap-3">
+            <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="md" />
+            <span className="flex flex-wrap items-center justify-end gap-1.5">
+              {doing > 0 ? (
+                <ToneTag tone="blue" dot>
+                  {doing} in progress
+                </ToneTag>
+              ) : null}
+              <ToneTag tone={open.length > 0 ? "blue" : "neutral"}>{open.length > 0 ? `${String(open.length)} open` : "Clear"}</ToneTag>
+            </span>
+          </span>
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="truncate text-subhead text-ink">{space.fields.name}</span>
+            <span className="line-clamp-2 text-label text-pretty text-ink-3">{brief || "No brief yet."}</span>
+          </span>
+          {top ? <span className="mt-auto truncate text-caption text-ink-2">Next: {top.fields.title}</span> : null}
         </span>
-        <span className="flex shrink-0 items-center gap-2 text-caption text-ink-3 tabular-nums">
-          {doing > 0 ? <span className="text-accent-text">{doing} in progress</span> : null}
-          <span>{open.length === 0 ? "Clear" : plural(open.length, "open task")}</span>
-        </span>
-      </span>
-    </Tile>
+      </Tile>
+    </Card>
   );
 }
 
@@ -70,22 +87,25 @@ function FirstSpace({ onCreated }: { onCreated: (id: SpaceId) => void }) {
     <StartGrid>
       <LiberStart
         title="What are you juggling?"
-        line="Each Space holds one area of work or life—tasks, docs, and decisions. Tell Liber what you’re working on to set them up."
+        line="Each Space holds one area of work or life, with its tasks, docs and decisions. Tell Liber what you’re working on to set them up."
         label="Tell Liber what you’re juggling"
         placeholder="My thesis, a side project, the house move…"
         frame={frame}
         starters={STARTERS}
       />
       <StartAside label="Start by hand">
-        <StartCard title="Create a Space">
-          <SpaceCreator onCreated={onCreated} />
-        </StartCard>
+        <Card>
+          <div className="flex flex-col gap-3">
+            <h3 className="text-subhead text-ink">Create a Space</h3>
+            <SpaceCreator onCreated={onCreated} />
+          </div>
+        </Card>
       </StartAside>
     </StartGrid>
   );
 }
 
-/** Every space on a calm two-column grid. */
+/** Every space as a card on a calm grid. */
 export function SpacesDirectory({ spaces, onOpen }: { spaces: readonly Space[]; onOpen: (id: SpaceId) => void }) {
   const { setViewContext } = useShell();
   const [making, setMaking] = useState(false);
@@ -122,10 +142,10 @@ export function SpacesDirectory({ spaces, onOpen }: { spaces: readonly Space[]; 
         {empty ? (
           <FirstSpace onCreated={onOpen} />
         ) : (
-          <ul aria-label="Spaces" className="flex max-w-list flex-col overflow-hidden rounded-xs bg-raised border border-line">
+          <ul aria-label="Spaces" className="grid grid-cols-3 gap-3 @max-split/horizon:grid-cols-2 @max-room-narrow/horizon:grid-cols-1">
             {spaces.map((space) => (
-              <li key={space.id} className="arrive min-w-0 border-t border-line first:border-t-0">
-                <SpaceRow
+              <li key={space.id} className="arrive min-w-0">
+                <SpaceCard
                   space={space}
                   onOpen={() => {
                     onOpen(space.id);
@@ -134,8 +154,8 @@ export function SpacesDirectory({ spaces, onOpen }: { spaces: readonly Space[]; 
               </li>
             ))}
             {making ? (
-              <li className="min-w-0 border-t border-line first:border-t-0">
-                <NewSpaceRow
+              <li className="col-span-full min-w-0">
+                <NewSpaceCard
                   onDone={() => {
                     setMaking(false);
                   }}

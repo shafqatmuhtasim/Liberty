@@ -1,7 +1,6 @@
-import { Button, ExternalIcon, Field, IconButton, PlusIcon, RefreshIcon, Switch, Tooltip, TrashIcon, cn, toast } from "@liberty/ds";
+import { Button, ExternalIcon, Field, IconButton, PlusIcon, RefreshIcon, Switch, Tooltip, TrashIcon, cn, Select, ToneTag, toast } from "@liberty/ds";
 import { GoogleLogo } from "../shell/brand-logos";
 import { useCallback, useEffect, useState } from "react";
-import { Tag } from "../shell/parts";
 import { agyModelsOf, cancelAgyLogin, fetchAgyUsage, finishAgyLogin, removeAgyAccount, requestError, startAgyLogin, switchAgyAccount } from "../shell/settings-api";
 import type { AgyAccount, AgyBackgroundStatus, AgyLoginStart, AgyQuotaGroup, PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
 import { SettingRow, SettingsGroup } from "./parts";
@@ -59,7 +58,7 @@ function AccountRow({ account, active, usage, loadingUsage, onChanged }: { accou
   };
   return (
     <div className="flex min-h-16 items-center gap-3.5 px-5 py-3">
-      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xs bg-raised text-ink-2 border border-line">
+      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-row bg-sunken text-ink-2">
         <GoogleLogo size={16} />
       </span>
       <div className="min-w-0 flex-1">
@@ -71,7 +70,9 @@ function AccountRow({ account, active, usage, loadingUsage, onChanged }: { accou
         </p>
       </div>
       {active ? (
-        <Tag tone="accent">In use</Tag>
+        <ToneTag tone="emerald" dot>
+          In use
+        </ToneTag>
       ) : confirming ? (
         <>
           <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
@@ -286,18 +287,17 @@ export function AgyAccountsGroup({ settings, update }: { settings: PublicLiberty
         title="Background model"
         description="Background work can use a smaller model to leave more quota for chat and coding. Only models this account offers are listed."
         control={
-          <select
-            aria-label="Background model"
-            className="rounded-md border border-line bg-raised px-3 py-2 text-label text-ink disabled:opacity-60"
+          <Select
+            label="Background model"
+            size="sm"
             disabled={!backgroundOn}
             value={backgroundModel}
-            onChange={(event) => {
-              void update({ ai: { agyAcp: { backgroundModel: event.target.value } } }).catch(() => toast("Couldn’t save. Try again."));
+            options={[{ value: "", label: "Same as chat" }, ...backgroundChoices.map((each) => ({ value: each.id, label: each.name }))]}
+            onValueChange={(value) => {
+              void update({ ai: { agyAcp: { backgroundModel: value } } }).catch(() => toast("Couldn’t save. Try again."));
             }}
-          >
-            <option value="">Same as chat</option>
-            {backgroundChoices.map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}
-          </select>
+            className="w-52 @max-room-narrow/horizon:w-full"
+          />
         }
       >
         {backgroundOn && settings.environment.agyBackground?.note ? (
@@ -308,17 +308,16 @@ export function AgyAccountsGroup({ settings, update }: { settings: PublicLiberty
         title="Keep quota for chat and coding"
         description="Pause optional model work at this level or when quota is unknown."
         control={
-          <select
-            aria-label="Quota reserve"
-            className="rounded-md border border-line bg-raised px-3 py-2 text-label text-ink"
-            value={settings.ai.agyAcp.reservePercent ?? 25}
-            onChange={(event) => {
-              const reservePercent = Number(event.target.value);
-              void update({ ai: { agyAcp: { reservePercent } } }).catch(() => toast("Couldn’t save. Try again."));
+          <Select
+            label="Quota reserve"
+            size="sm"
+            value={String(settings.ai.agyAcp.reservePercent ?? 25)}
+            options={[0, 10, 25, 50, 75, 100].map((value) => ({ value: String(value), label: `${String(value)}%` }))}
+            onValueChange={(value) => {
+              void update({ ai: { agyAcp: { reservePercent: Number(value) } } }).catch(() => toast("Couldn’t save. Try again."));
             }}
-          >
-            {[0, 10, 25, 50, 75, 100].map((value) => <option key={value} value={value}>{value}%</option>)}
-          </select>
+            className="w-24"
+          />
         }
       />
       <SettingRow

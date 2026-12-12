@@ -1,5 +1,5 @@
 import { useItems } from "@liberty/client";
-import { Button, Field, IconButton, PinIcon, PlusIcon, Select, SpaceMark, XIcon, cn } from "@liberty/ds";
+import { Button, Card, Field, IconButton, PinIcon, PlusIcon, Select, SpaceMark, XIcon, cn } from "@liberty/ds";
 import { archive, create, edit, instantFromMs } from "@liberty/domain";
 import { Fragment, useState } from "react";
 import { useCommit } from "../shell/actions";
@@ -34,7 +34,7 @@ function AddBlock({ blocks, now, onDone }: { blocks: readonly Block[]; now: numb
   return (
     <form
       aria-label="Add a time block"
-      className="arrive flex flex-col gap-2.5 border-b border-line px-2 pb-3"
+      className="arrive flex flex-col gap-2.5 border-b border-line px-2 pt-2 pb-3"
       onSubmit={(event) => {
         event.preventDefault();
         if (!ready || from === null) return;
@@ -155,7 +155,7 @@ function BlockRow({ block, now }: { block: Block; now: number }) {
   );
 }
 
-/** Today's blocks as flat rows beside the day's work, with now marked in place and a one-line form to add one. */
+/** Today's blocks as rows in one card beside the day's work, with now marked in place and a one-line form to add one. */
 export function Schedule() {
   const now = useNow(30_000);
   const blocks = blocksOn(useItems("event"), now);
@@ -182,7 +182,7 @@ export function Schedule() {
           </Button>
         </span>
       </SectionHead>
-      <div className="-mx-2 flex flex-col">
+      <Card variant="raised" padding="sm" clip>
         {adding ? (
           <AddBlock
             blocks={blocks}
@@ -202,9 +202,9 @@ export function Schedule() {
             ))}
           </ol>
         ) : (
-          <p className="px-2 py-1 text-label text-ink-3">No blocks scheduled.</p>
+          <p className="px-2 py-2 text-label text-ink-3">No blocks scheduled.</p>
         )}
-      </div>
+      </Card>
     </section>
   );
 }

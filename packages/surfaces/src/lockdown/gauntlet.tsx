@@ -1,4 +1,4 @@
-import { Button, Counter, Field, HoldButton, LockdownIcon, Meter, cn, toast } from "@liberty/ds";
+import { Button, Counter, Field, HoldButton, LockdownIcon, Meter, Card, cn, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletStage } from "@liberty/domain";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -216,13 +216,13 @@ function StageView({ stage, send }: { stage: GauntletStage; send: (input: Gauntl
 export function Gauntlet({ stage, send, title, note }: { stage: GauntletStage; send: (input: GauntletInput) => void; title: string; note: string }) {
   const at = STATIONS.findIndex((station) => station.stage === stage.stage);
   return (
-    <div
+    <Card
+      padding="lg"
       role="group"
       aria-label="Unlock gauntlet"
       onKeyDown={(event) => {
         if (event.key === "Escape") send({ in: "never_mind" });
       }}
-      className="rounded-sm bg-raised px-6 pt-5 pb-6 border border-line"
     >
       <div className="flex flex-wrap items-center gap-3 text-label text-ink-2">
         <h2 className="text-section text-ink">{title}</h2>
@@ -244,6 +244,6 @@ export function Gauntlet({ stage, send, title, note }: { stage: GauntletStage; s
       <div key={stage.stage} className="arrive">
         <StageView stage={stage} send={send} />
       </div>
-    </div>
+    </Card>
   );
 }

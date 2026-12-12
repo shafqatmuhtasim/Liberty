@@ -1,5 +1,5 @@
 import { useLiberty } from "@liberty/client";
-import { Button, Meter, PlusIcon, toast } from "@liberty/ds";
+import { Button, Meter, PlusIcon, Card, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletView, LockdownStatus } from "@liberty/domain";
 import { instantFromMs } from "@liberty/domain";
 import { useEffect, useState } from "react";
@@ -155,21 +155,23 @@ function FoldEarly({ gauntlet }: { gauntlet: GauntletView | null }) {
   }
 
   return (
-    <div className="arrive max-w-xl rounded-sm bg-raised px-6 py-5 border border-line">
-      <h2 className="text-section text-ink">Unlock from your PC</h2>
-      <p className="mt-2 text-body-sm text-ink-2">
-        This device can only extend locks. Early unlock requires your PC keyboard (cooldown, phrase, prompt, and 10-second hold).
-      </p>
-      <Button
-        variant="light"
-        size="sm"
-        className="mt-4"
-        onClick={() => {
-          setAsked(false);
-        }}
-      >
-        Stay locked
-      </Button>
+    <div className="arrive max-w-xl">
+      <Card padding="lg">
+        <h2 className="text-section text-ink">Unlock from your PC</h2>
+        <p className="mt-2 text-body-sm text-ink-2">
+          This device can only extend locks. Early unlock requires your PC keyboard (cooldown, phrase, prompt, and 10-second hold).
+        </p>
+        <Button
+          variant="light"
+          size="sm"
+          className="mt-4"
+          onClick={() => {
+            setAsked(false);
+          }}
+        >
+          Stay locked
+        </Button>
+      </Card>
     </div>
   );
 }

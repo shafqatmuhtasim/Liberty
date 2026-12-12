@@ -1,16 +1,17 @@
 import { useItems } from "@liberty/client";
-import { ArrowLeftIcon, Button, CalendarIcon, ChipButton, Dot, Field, FilterIcon, IconButton, InboxIcon, Kbd, NavItem, Pill, Popover, Segmented, ShieldAlertIcon, SpaceMark, XIcon, cn } from "@liberty/ds";
+import { ArrowLeftIcon, Button, CalendarIcon, Card, ChipButton, Field, FilterIcon, IconButton, InboxIcon, Kbd, NavItem, Pill, Popover, Segmented, ShieldAlertIcon, SpaceMark, ToneTag, XIcon, cn } from "@liberty/ds";
 import type { CardId, CardMeta, Item, SpaceId, Urgency } from "@liberty/domain";
 import { unsealExternalText } from "@liberty/domain";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { useShell } from "../shell/context";
 import { InertText } from "../shell/inert-text";
-import { Empty, Sep, Tag } from "../shell/parts";
+import { Empty, Sep } from "../shell/parts";
 import { SOURCE_META, SignalActions, URGENCIES, URGENCY, sourceLook } from "../shell/signals";
 import type { Signal } from "../shell/signals";
 import { spaceHue, spaceIcon } from "../shell/space-look";
 import { hhmm, localDay } from "../shell/time";
+import { URGENCY_TONE } from "./urgency";
 
 const UNROUTED = "unrouted";
 
@@ -109,9 +110,9 @@ function OnChip({ label, onClear }: { label: ReactNode; onClear: () => void }) {
 }
 
 /**
- * One signal as a line of the queue: the urgency dot, the connector and sender, the subject on one line, and the
- * rule and Space under it. The open one is raised with a dark rule at its edge. Rows are options in a listbox, so
- * arrow keys, J and K walk them.
+ * One signal as a line of the queue: the connector's mark, then the sender and urgency, the subject on one line, and
+ * the rule and Space under it. The open one sits in a soft fill. Rows are options in a listbox, so arrow keys, J and
+ * K walk them.
  */
 function SignalRow({
   signal,
@@ -145,35 +146,37 @@ function SignalRow({
       onClick={onSelect}
       onKeyDown={press}
       className={cn(
-        "relative flex cursor-pointer flex-col gap-1 border-b border-line py-3 ps-5.5 pe-4.5 transition-[background-color] duration-hover ease-out focus-visible:-outline-offset-2",
-        selected ? "bg-raised" : "hover-fine:bg-wash",
+        "flex cursor-pointer items-start gap-3 border-b border-line py-3 ps-4 pe-4 transition-[background-color] duration-hover ease-out focus-visible:-outline-offset-2",
+        selected ? "bg-sunken" : "hover-fine:bg-wash",
       )}
     >
-      <span aria-hidden="true" className={cn("absolute inset-y-2.5 start-0 w-0.75 rounded-e-full bg-ink transition-opacity duration-hover ease-out", selected ? "opacity-100" : "opacity-0")} />
-      <span className="flex min-w-0 items-center gap-2 text-caption text-ink-3">
-        <Dot variant={urgency.dot} />
-        <SourceIcon size={14} className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}</span>
-        {signal.event ? <CalendarIcon size={14} label="Has calendar time" /> : null}
-        <span className="shrink-0">{urgency.label}</span>
+      <span aria-hidden="true" className={cn("inline-grid size-7 shrink-0 place-items-center rounded-row text-ink-2", selected ? "bg-raised" : "bg-sunken")}>
+        <SourceIcon size={15} />
       </span>
-      <span className="min-w-0 truncate text-body-sm text-ink">
-        {signal.subject ? <InertText text={signal.subject} variant="line" source="Subject" /> : <span className="text-ink-3">Not synced yet</span>}
-      </span>
-      {signal.rule || space ? (
-        <span className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3">
-          {space ? (
-            <span className="inline-flex min-w-0 shrink-0 items-center gap-1">
-              <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
-              <span className="max-w-28 truncate">{space.fields.name}</span>
-            </span>
-          ) : null}
-          {space && signal.rule ? <Sep /> : null}
-          {signal.rule ? (
-            <span className="min-w-0 truncate">{signal.rule}</span>
-          ) : null}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-w-0 items-center gap-2 text-caption text-ink-3">
+          <span className="min-w-0 flex-1 truncate text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}</span>
+          {signal.event ? <CalendarIcon size={14} label="Has calendar time" /> : null}
+          <ToneTag tone={URGENCY_TONE[signal.urgency]} size="xs">
+            {urgency.label}
+          </ToneTag>
         </span>
-      ) : null}
+        <span className="min-w-0 truncate text-body-sm text-ink">
+          {signal.subject ? <InertText text={signal.subject} variant="line" source="Subject" /> : <span className="text-ink-3">Not synced yet</span>}
+        </span>
+        {signal.rule || space ? (
+          <span className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3">
+            {space ? (
+              <span className="inline-flex min-w-0 shrink-0 items-center gap-1">
+                <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
+                <span className="max-w-28 truncate">{space.fields.name}</span>
+              </span>
+            ) : null}
+            {space && signal.rule ? <Sep /> : null}
+            {signal.rule ? <span className="min-w-0 truncate">{signal.rule}</span> : null}
+          </span>
+        ) : null}
+      </span>
     </li>
   );
 }
@@ -206,7 +209,7 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
           {source.name}
         </span>
         <Sep />
-        <Tag tone={urgency.tone}>{urgency.label}</Tag>
+        <ToneTag tone={URGENCY_TONE[signal.urgency]}>{urgency.label}</ToneTag>
         {space ? (
           <Pill
             as="button"
@@ -220,15 +223,13 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
             {space.fields.name}
           </Pill>
         ) : (
-          <Tag>Unrouted</Tag>
+          <ToneTag>Unrouted</ToneTag>
         )}
         <span className="ms-auto flex min-w-0 items-center gap-2">
           {signal.event ? (
-            <Tag icon={<CalendarIcon size={13} />}>
-              <span className="tabular-nums">{spanWords(signal.event)}</span>
-            </Tag>
+            <ToneTag icon={<CalendarIcon />}>{spanWords(signal.event)}</ToneTag>
           ) : null}
-          {signal.rule ? <Tag icon={<FilterIcon size={13} />}>{signal.rule}</Tag> : <span className="text-caption text-ink-3">No rule matched</span>}
+          {signal.rule ? <ToneTag icon={<FilterIcon />}>{signal.rule}</ToneTag> : <span className="text-caption text-ink-3">No rule matched</span>}
         </span>
       </div>
 
@@ -242,17 +243,19 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-xs bg-raised border border-line">
-          <p className="flex items-center gap-2 border-b border-line px-5 py-2 text-caption text-ink-3">
-            <span className="inline-grid shrink-0">
-              <ShieldAlertIcon size={14} />
-            </span>
-            External content · links disabled · private until pulled in
-          </p>
-          <div className="px-5.5 pt-4.5 pb-5.5 max-sheet:px-4">
-            {signal.summary ? <InertText text={signal.summary} source="Summary" variant="plain" /> : <p className="text-label text-ink-3">Sync to load content.</p>}
+        <Card variant="inset" padding="none" clip>
+          <div className="divide-y divide-line">
+            <p className="flex items-center gap-2 px-5 py-2 text-caption text-ink-3">
+              <span className="inline-grid shrink-0">
+                <ShieldAlertIcon size={14} />
+              </span>
+              External content · links disabled · private until pulled in
+            </p>
+            <div className="px-5.5 pt-4.5 pb-5.5 max-sheet:px-4">
+              {signal.summary ? <InertText text={signal.summary} source="Summary" variant="plain" /> : <p className="text-label text-ink-3">Sync to load content.</p>}
           </div>
-        </div>
+          </div>
+        </Card>
 
         <SignalActions card={signal} />
 
@@ -362,7 +365,7 @@ export function Triage({ signals, onFocus, footer }: { signals: readonly Signal[
     <div className="grid min-h-0 w-full flex-1 grid-cols-[25rem_minmax(0,1fr)] grid-rows-1 @max-room/horizon:grid-cols-[22rem_minmax(0,1fr)] @max-split/horizon:grid-cols-1">
       <section
         aria-label="Signal queue"
-        className={cn("flex min-h-0 flex-col overflow-y-auto border-e border-line bg-rail scrollbar-quiet @max-split/horizon:border-e-0", opened && "@max-split/horizon:hidden")}
+        className={cn("flex min-h-0 flex-col overflow-y-auto border-e border-line bg-raised scrollbar-quiet @max-split/horizon:border-e-0", opened && "@max-split/horizon:hidden")}
       >
         <div className="sticky top-0 z-10 flex flex-col gap-2.5 bg-glass px-4 pt-3.5 pb-3 border-b border-line backdrop-blur-glass">
           <div className="flex items-center gap-1.5">

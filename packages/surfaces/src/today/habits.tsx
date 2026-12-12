@@ -1,5 +1,5 @@
 import { useItems } from "@liberty/client";
-import { ArrowRightIcon, Button, CheckIcon, Field, IconButton, XIcon, cn } from "@liberty/ds";
+import { ArrowRightIcon, Button, Card, CheckIcon, Field, IconButton, XIcon, cn } from "@liberty/ds";
 import type { IsoDate, Item } from "@liberty/domain";
 import { create } from "@liberty/domain";
 import { useState } from "react";
@@ -78,7 +78,7 @@ function HabitRow({ habit, logs }: { habit: Habit; logs: readonly HabitLog[] }) 
           </span>
         </div>
       </div>
-      <div role="group" aria-label={`Today, ${habit.fields.title}`} className="flex shrink-0 items-center gap-0.5 rounded-full bg-sunken p-0.5 border border-line">
+      <div role="group" aria-label={`Today, ${habit.fields.title}`} className="flex shrink-0 items-center gap-0.5 rounded-control bg-sunken p-0.5">
         {ANSWERS.map((each) => (
           <IconButton
             key={each.result}
@@ -100,7 +100,7 @@ function HabitAdd() {
   const [text, setText] = useState("");
   return (
     <form
-      className="flex items-center gap-2 border-t border-line ps-2 pe-1 pt-3"
+      className="flex items-center gap-2 border-t border-line ps-2 pe-1 pt-2 pb-0.5"
       onSubmit={(event) => {
         event.preventDefault();
         const title = text.trim();
@@ -144,7 +144,7 @@ export function useHabitPulse() {
   return { habits, logs, answered, done, aim };
 }
 
-/** Habits today, flat on the canvas: one press for today's answer on each, and its week as seven pips. */
+/** Habits today, in one card: one press for today's answer on each, and its week as seven pips. */
 export function HabitsSection() {
   const { habits, logs, answered } = useHabitPulse();
   return (
@@ -156,7 +156,7 @@ export function HabitsSection() {
           </Tally>
         ) : null}
       </SectionHead>
-      <div className="-mx-2 flex flex-col">
+      <Card variant="raised" padding="sm" clip>
         {habits.length > 0 ? (
           <ul aria-label="Habits" className="flex flex-col">
             {habits.map((habit) => (
@@ -164,10 +164,10 @@ export function HabitsSection() {
             ))}
           </ul>
         ) : (
-          <p className="px-2 pb-3 text-label text-ink-3">No habits yet.</p>
+          <p className="px-2 py-3 text-label text-ink-3">No habits yet.</p>
         )}
         <HabitAdd />
-      </div>
+      </Card>
     </section>
   );
 }

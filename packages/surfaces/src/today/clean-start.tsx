@@ -1,29 +1,13 @@
-import { Button, Field } from "@liberty/ds";
+import { Button, Card, Field, PlusIcon, SparkIcon } from "@liberty/ds";
 import { create } from "@liberty/domain";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useCommit } from "../shell/actions";
+import { useShell } from "../shell/context";
 import { GET_TO_KNOW_ME } from "../shell/get-to-know";
-import { LiberStart, StartAside, StartCard, StartGrid } from "../shell/liber-start";
-import type { Starter } from "../shell/liber-start";
 import { SpaceCreator } from "../shell/space-identity";
 
-const STARTERS: readonly Starter[] = [
-  { label: "Get to know me first", ask: GET_TO_KNOW_ME },
-  {
-    label: "Set up my Spaces and today’s 3 priorities",
-    ask: "I'm starting fresh in Liberty. Ask me what I'm building, then set up my first Spaces with their opening tasks and pin today's three priorities.",
-  },
-  {
-    label: "Build a learning track for a new skill",
-    ask: "Help me pick something I want to master, then architect a full skill graph for it, create the track, slot it, and start a diagnostic drill.",
-  },
-  {
-    label: "Turn a brain-dump into tasks",
-    ask: "I want to brain-dump everything on my mind. Let me ramble, then turn it into tasks sorted into Spaces, and suggest today's three priorities.",
-  },
-];
-
-const frame = (text: string) => `I'm starting fresh in Liberty. Here's what I'm building: ${text}\n\nSet up my Spaces, their first tasks, today's priorities and any learning track this needs.`;
+const PLAN_WITH_LIBER =
+  "I'm starting fresh in Liberty. Ask me what I'm working on, set up my first Spaces with their opening tasks, then plan today with me and pin up to three priorities.";
 
 /** One loose task, typed and added: the quickest first step when a Space is more than you need yet. */
 function QuickTask() {
@@ -59,29 +43,64 @@ function QuickTask() {
 }
 
 /**
- * The first day, before there is a Space or a task. Liber leads on the start column: one question, a prompt right on
- * the canvas and three ready-made asks. The end column holds the two ways to start by hand. Nothing invented fills
- * the room while it is empty.
+ * The first day, before there is a Space or a task: one short line, one primary way in (a first Space), Liber as the
+ * other, and a quick task for when a Space is more than you need yet. Nothing invented fills the room.
  */
 export function CleanStart() {
+  const { ask } = useShell();
+  const headingId = useId();
+  const [creating, setCreating] = useState(false);
   return (
-    <StartGrid>
-      <LiberStart
-        title="What are you building?"
-        line="Tell Liber what you’re working on to set up Spaces, tasks, priorities, and learning tracks."
-        label="Tell Liber what you’re building"
-        placeholder="A thesis, a startup, getting fit…"
-        frame={frame}
-        starters={STARTERS}
-      />
-      <StartAside label="Start by hand">
-        <StartCard title="Create a Space">
-          <SpaceCreator />
-        </StartCard>
-        <StartCard title="Add a quick task" plain>
-          <QuickTask />
-        </StartCard>
-      </StartAside>
-    </StartGrid>
+    <section aria-labelledby={headingId} className="arrive mx-auto flex w-full max-w-140 flex-col gap-5 pt-6 pb-12">
+      <div>
+        <h2 id={headingId} className="text-heading text-balance text-ink">
+          Start with one Space
+        </h2>
+        <p className="mt-1.5 text-body text-pretty text-ink-2">A Space holds one area of your work or life.</p>
+      </div>
+      {creating ? (
+        <Card>
+          <SpaceCreator
+            focus
+            primary
+            onCancel={() => {
+              setCreating(false);
+            }}
+          />
+        </Card>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="primary"
+            icon={<PlusIcon />}
+            onClick={() => {
+              setCreating(true);
+            }}
+          >
+            Create your first Space
+          </Button>
+          <Button
+            variant="secondary"
+            icon={<SparkIcon />}
+            onClick={() => {
+              ask(PLAN_WITH_LIBER);
+            }}
+          >
+            Plan today with Liber
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              ask(GET_TO_KNOW_ME);
+            }}
+          >
+            Get to know me first
+          </Button>
+        </div>
+      )}
+      <Card>
+        <QuickTask />
+      </Card>
+    </section>
   );
 }
