@@ -1,11 +1,11 @@
 import type { ActiveStep, ChatChannel, ViewContext } from "@liberty/client";
-import { classifyDelegation, displayChatText, threadKey } from "@liberty/domain";
+import { classifyDelegation, threadKey } from "@liberty/domain";
 import type { ChatMentionData, ChatRef, LedgerId, LedgerMessage, Outcome, TurnEvent, UserInput } from "@liberty/domain";
 import { toast } from "@liberty/ds";
 import type { ThoughtStep } from "@liberty/ds";
 import { useRef, useState } from "react";
 import { splitAttached } from "./attachments";
-import { EMPTY_DRAFT, draftFromInline, draftToWire } from "./chat-draft";
+import { EMPTY_DRAFT, draftFromInline } from "./chat-draft";
 import type { ChatDraft } from "./chat-draft";
 import { useOptionalShell } from "./context";
 import { useOperatorSlots } from "./operator-slots";
@@ -92,7 +92,7 @@ export interface UseTurnsOptions {
   readonly onRestoreDraft?: (draft: ChatDraft, mode: "chat" | "plan") => void;
 }
 
-interface RecordedTurn {
+export interface RecordedTurn {
   readonly attempt: Attempt;
   readonly outcomes: readonly KeyedOutcome[];
 }
@@ -147,72 +147,40 @@ export interface ClassifiedTryAgain {
   readonly replayAttempt: Omit<Attempt, "clientMessageId"> | null;
 }
 
+/** Whether a turn this view ran only talked: no plan start, attached file, job delegation, change or approval. */
+function onlyTalked({ attempt, outcomes }: RecordedTurn, assistant: LedgerMessage | null): boolean {
+  if (attempt.start || attempt.composed?.attached) return false;
+  if (mayBeAssignment(attempt) && classifyDelegation(attempt.text, attempt.mode ?? "chat") !== null) return false;
+  return !hasUnsafeAssistantState(assistant, outcomes);
+}
+
+/** What the composer is given back when a turn is not replayed: what was typed, or the saved message with its mentions. */
+function draftOf(attempt: Attempt | undefined, user: LedgerMessage | null): ChatDraft {
+  if (attempt?.sourceDraft) return attempt.sourceDraft;
+  const part = textPartOf(user);
+  return part ? draftFromInline(splitAttached(part.text).words, part.inline) : EMPTY_DRAFT;
+}
+
 /**
- * Determines whether replaying `messageId` is safe to execute automatically or must instead restore an editable
- * draft in the composer (e.g. for committed mutations, approvals, plan starts, attached files, or job delegations).
+ * Determines whether replaying `messageId` is safe to do automatically or must instead restore an editable draft.
+ * Only a turn this view saw through can be replayed: a saved message alone does not say whether it changed anything.
  */
 export function classifyTryAgain(params: {
   readonly messageId: LedgerId;
   readonly messages: readonly LedgerMessage[];
-  readonly context: ViewContext;
-  readonly recorded?: RecordedTurn;
-  readonly messageOutcomes?: readonly KeyedOutcome[];
+  /** Turns this view ran, keyed by Liber's reply. */
+  readonly recorded: ReadonlyMap<LedgerId, RecordedTurn>;
 }): ClassifiedTryAgain | null {
   const pair = findTurnPair(params.messages, params.messageId);
   if (!pair) return null;
 
-  const userPart = textPartOf(pair.user);
-  const { words, attached } = splitAttached(userPart?.text ?? "");
-  const recordedAttempt = params.recorded?.attempt;
-  const outcomes = params.recorded?.outcomes ?? params.messageOutcomes;
-  const mode: "chat" | "plan" = recordedAttempt?.mode === "plan" || pair.assistant?.plan !== undefined ? "plan" : "chat";
-  const draft = recordedAttempt?.sourceDraft ?? (userPart ? draftFromInline(words, userPart.inline) : EMPTY_DRAFT);
+  const turn = pair.assistant ? params.recorded.get(pair.assistant.id) : undefined;
+  const mode: "chat" | "plan" = turn?.attempt.mode === "plan" || pair.assistant?.plan !== undefined ? "plan" : "chat";
+  const draft = draftOf(turn?.attempt, pair.user);
+  if (!turn || !onlyTalked(turn, pair.assistant)) return { safe: false, mode, draft, replayAttempt: null };
 
-  const isPlanStart = Boolean(recordedAttempt?.start);
-  const hasAttached = Boolean(recordedAttempt?.composed?.attached) || attached.length > 0;
-  const hasStructured = Boolean(recordedAttempt?.composed?.skillId || recordedAttempt?.composed?.refs?.length || userPart?.inline?.mentions.length);
-  const delegationText = recordedAttempt ? recordedAttempt.text : words;
-  const isDelegation = !hasStructured && classifyDelegation(delegationText, mode) !== null;
-  const unsafe = isPlanStart || hasAttached || isDelegation || hasUnsafeAssistantState(pair.assistant, outcomes);
-
-  if (unsafe || (!recordedAttempt && !userPart)) {
-    return { safe: false, mode, draft, replayAttempt: null };
-  }
-
-  if (recordedAttempt) {
-    return {
-      safe: true,
-      mode,
-      draft,
-      replayAttempt: {
-        text: recordedAttempt.text,
-        ...(recordedAttempt.mode ? { mode: recordedAttempt.mode } : {}),
-        ...(recordedAttempt.composed ? { composed: recordedAttempt.composed } : {}),
-        ...(recordedAttempt.sourceDraft ? { sourceDraft: recordedAttempt.sourceDraft } : {}),
-      },
-    };
-  }
-
-  const wire = draftToWire(draft);
-  const composed: Composed = {
-    text: wire.text,
-    context: params.context,
-    attached: false,
-    ...(wire.refs && wire.refs.length > 0 ? { refs: wire.refs } : {}),
-    ...(wire.skillId ? { skillId: wire.skillId } : {}),
-    ...(wire.inline ? { inline: wire.inline } : {}),
-  };
-  return {
-    safe: true,
-    mode,
-    draft,
-    replayAttempt: {
-      text: displayChatText(wire.text, wire.inline),
-      ...(mode === "plan" ? { mode } : {}),
-      composed,
-      sourceDraft: draft,
-    },
-  };
+  const { clientMessageId: _used, ...replayAttempt } = turn.attempt;
+  return { safe: true, mode, draft, replayAttempt };
 }
 
 /** Talks to Liber and keeps what each turn produced: its steps, outcomes anchored to its reply, run trace, and any failure. */
@@ -258,8 +226,8 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
     const traceSteps: RunTraceStep[] = [...live.traceSteps.values()].map((step) =>
       step.status === "running" ? { ...step, status: "done" } : step,
     );
-    const titleSource = attempt.composed?.inline ? displayChatText(attempt.text, attempt.composed.inline) : attempt.text;
-    const title = titleSource.trim();
+    // The attempt's own words already read as the owner saw them, mentions by name.
+    const title = attempt.text.trim();
     split.publishRunTrace({
       id,
       streamKey: threadKey(channel.stream),
@@ -366,13 +334,8 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
   };
 
   const tryAgain = async (messageId: LedgerId): Promise<TryAgainResult> => {
-    const classified = classifyTryAgain({
-      messageId,
-      messages: channel.messages(),
-      context,
-      recorded: recordedRef.current.get(messageId),
-      messageOutcomes: messageOutcomes.get(messageId),
-    });
+    if (channel.activeTurn().running) return { status: "unavailable" };
+    const classified = classifyTryAgain({ messageId, messages: channel.messages(), recorded: recordedRef.current });
     if (!classified) return { status: "unavailable" };
     if (!classified.safe || !classified.replayAttempt) {
       options?.onRestoreDraft?.(classified.draft, classified.mode);

@@ -1,7 +1,7 @@
 import { browserDevice, useLiberty } from "@liberty/client";
 import type { LibertyStore } from "@liberty/client";
 import { MAX_CHAT_MENTIONS, MAX_CHAT_REFS } from "@liberty/domain";
-import type { Item, SpaceId, ThreadSummary } from "@liberty/domain";
+import type { Item, ThreadSummary } from "@liberty/domain";
 import {
   ChatIcon,
   ClockIcon,
@@ -131,7 +131,8 @@ export function detectTriggerAtCaret(segments: ChatDraft, selection: EditorSelec
     if (caret <= segEnd) {
       runParts.push(segment.text.slice(0, caret - cursor));
       const matched = matchTrailingTrigger(runParts.join(""));
-      if (!matched) return null;
+      // A run that follows a token is not the start of the message: its trigger still needs a space before it.
+      if (!matched || (runStart > 0 && matched.offsetInText === 0)) return null;
       return { mode: matched.mode, query: matched.query, start: runStart + matched.offsetInText, end: caret };
     }
     runParts.push(segment.text);
@@ -533,8 +534,8 @@ export function useComposerMentions({
   const replaceRange = (range: EditorSelection, replacement: readonly InlineSegment<ComposerToken>[], suppressAfter = false) => {
     const editor = editorRef.current;
     if (editor) {
-      editor.replace(range, replacement);
       editor.focus();
+      editor.replace(range, replacement);
     } else {
       const next = replaceSegments(draft, range, replacement);
       onDraftChange(next.segments, next.selection, true);
@@ -573,8 +574,8 @@ export function useComposerMentions({
       onDraftChange(applied.segments, applied.selection, true);
     } else {
       const tokenSeg: InlineSegment<ComposerToken> = { type: "token", key: tokenKey(token.kind), token };
-      editorRef.current.replace(range, [tokenSeg, { type: "text", text: " " }]);
       editorRef.current.focus();
+      editorRef.current.replace(range, [tokenSeg, { type: "text", text: " " }]);
     }
     setDismissed(null);
     setCursor(0);
@@ -592,8 +593,8 @@ export function useComposerMentions({
     setDismissed(null);
     setCursor(0);
     if (editor) {
-      editor.replace(currentSel, [{ type: "text", text }]);
       editor.focus();
+      editor.replace(currentSel, [{ type: "text", text }]);
     } else {
       const next = replaceSegments(draft, currentSel, [{ type: "text", text }]);
       onDraftChange(next.segments, next.selection, true);
@@ -601,7 +602,8 @@ export function useComposerMentions({
   };
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!menuOpen) return;
+    // While an IME is composing, Enter and the arrows belong to it.
+    if (!menuOpen || event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
       event.preventDefault();
       closeMenu();
