@@ -1,5 +1,5 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, CheckIcon, CopyIcon, Dot, Field, IconButton, PlusIcon, RefreshIcon, ShieldIcon, SpaceMark, Tile, XIcon, cn, toast } from "@liberty/ds";
+import { Button, Card, CheckIcon, CopyIcon, Dot, Field, IconButton, PlusIcon, RefreshIcon, ShieldIcon, SpaceMark, Tile, XIcon, cn, toast } from "@liberty/ds";
 import type { Item } from "@liberty/domain";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -138,7 +138,7 @@ function CredentialField({ field, save }: { field: PublicConnectorField; save: S
 function LogoTile({ id }: { id: string }) {
   const Icon = sourceLook(id).icon;
   return (
-    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xs border border-line bg-raised">
+    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-row bg-sunken">
       <Icon size={22} />
     </span>
   );
@@ -169,7 +169,7 @@ function ConnectorRow({ id, name, live, open, panelId, onPress }: { id: string; 
             <CheckIcon size={18} label="Connected" />
           </span>
         ) : (
-          <span className="grid size-7.5 shrink-0 place-items-center rounded-2xs border border-line bg-raised text-ink-2">
+          <span className="grid size-7.5 shrink-0 place-items-center rounded-row bg-sunken text-ink-2">
             <PlusIcon size={14} label="Not connected" />
           </span>
         )}
@@ -307,7 +307,7 @@ function ConnectorDetail({
         </Row>
         <Row term="Webhook">
           <span className="flex min-w-0 items-center gap-1">
-            <span className="min-w-0 truncate rounded-xs border border-line bg-sunken px-2 py-0.5 text-caption text-ink tabular-nums">POST {path}</span>
+            <span className="min-w-0 truncate rounded-tag bg-sunken px-2 py-0.5 text-caption text-ink tabular-nums">POST {path}</span>
             <IconButton label={`Copy the ${name} webhook URL`} icon={<CopyIcon />} onClick={copy} />
           </span>
         </Row>
@@ -412,21 +412,23 @@ export function ConnectorsTab({ signals }: { signals: readonly Signal[] }) {
           ))}
         </div>
         {opened ? (
-          <section ref={panel} id={panelId} aria-label="Connector settings" onKeyDown={escape} className="arrive rounded-sm border border-line bg-raised">
-            <ConnectorDetail
-              key={opened}
-              id={opened}
-              status={statusOf(opened)}
-              config={configOf(opened)}
-              save={save}
-              signals={signals}
-              spaces={spaces}
-              now={now}
-              onClose={() => {
-                setOpenId(null);
-              }}
-            />
-          </section>
+          <Card variant="raised" padding="none" clip asChild>
+            <section ref={panel} id={panelId} aria-label="Connector settings" onKeyDown={escape} className="arrive">
+              <ConnectorDetail
+                key={opened}
+                id={opened}
+                status={statusOf(opened)}
+                config={configOf(opened)}
+                save={save}
+                signals={signals}
+                spaces={spaces}
+                now={now}
+                onClose={() => {
+                  setOpenId(null);
+                }}
+              />
+            </section>
+          </Card>
         ) : null}
       </WorkbenchSection>
 

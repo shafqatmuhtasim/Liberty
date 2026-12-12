@@ -27,7 +27,7 @@ export function InertText({ text, source = "External content", className, varian
     );
   }
   return (
-    <figure className={cn(variant === "block" && "rounded-xs bg-sunken px-3 py-2.5 border border-line", className)}>
+    <figure className={cn(variant === "block" && "rounded-row bg-sunken px-3.5 py-2.5", className)}>
       <figcaption className="mb-1 text-caption text-ink-3">{source}</figcaption>
       <blockquote translate="no" className="text-body-sm wrap-break-word whitespace-pre-line text-ink-2">
         {unsealExternalText(text)}

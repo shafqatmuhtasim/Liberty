@@ -2,6 +2,7 @@ import { useItem, useItems, useLiberty, useLockdownStatus, useSyncStatus } from 
 import type { LibertyStore } from "@liberty/client";
 import {
   Button,
+  Card,
   Check,
   CheckCircleIcon,
   CheckIcon,
@@ -124,8 +125,8 @@ interface WidgetCardProps {
 function WidgetCard({ title, lead, meta, action, children }: WidgetCardProps) {
   return (
     <div className="arrive @container">
-      <div className="rounded-sm border border-line bg-raised">
-        <div className={cn("flex min-h-8 items-center gap-3 px-3.5 pt-3", children ? "pb-2.5" : "pb-3")}>
+      <Card variant="raised" padding="none" clip>
+        <div className={cn("flex min-h-8 items-center gap-3 px-4 pt-3.5", children ? "pb-2.5" : "pb-3.5")}>
           {lead ? <span className="inline-grid shrink-0 place-items-center">{lead}</span> : null}
           <div className="min-w-0 flex-1">
             <h3 className="text-section text-pretty wrap-break-word text-ink">{title}</h3>
@@ -133,8 +134,8 @@ function WidgetCard({ title, lead, meta, action, children }: WidgetCardProps) {
           </div>
           {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}
         </div>
-        {children ? <div className="flex flex-col gap-3 px-3.5 pb-3.5">{children}</div> : null}
-      </div>
+        {children ? <div className="flex flex-col gap-3 px-4 pb-3.5">{children}</div> : null}
+      </Card>
     </div>
   );
 }
@@ -764,8 +765,8 @@ function SocraticDrill({ block }: { block: BlockOf<"socratic_drill"> }) {
   const attempt = answer.trim();
   return (
     <div className="arrive @container">
-      <div className="rounded-sm border border-line bg-raised">
-        <div className="flex flex-col gap-3.5 px-3.5 py-3.5">
+      <Card variant="raised" padding="none" clip>
+        <div className="flex flex-col gap-3.5 px-4 py-3.5">
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Tag tone="accent">{name}</Tag>
@@ -817,7 +818,7 @@ function SocraticDrill({ block }: { block: BlockOf<"socratic_drill"> }) {
             </form>
           )}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

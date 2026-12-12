@@ -29,6 +29,8 @@ export interface JewelTileProps extends Omit<ComponentProps<"span">, "children">
   hue?: number;
   /** xs = 20px (sidebar rows), sm = 24px (compact headers/deliverables), md = 28px (cards/section headers). */
   size?: JewelTileSize;
+  /** squircle for identity tiles; circle for Ref 3 command & mention menu orbs. */
+  shape?: "squircle" | "circle";
   /** Crisp icon or letter rendered in white inside the jewel tile. */
   children: ReactNode;
 }
@@ -37,7 +39,7 @@ export interface JewelTileProps extends Omit<ComponentProps<"span">, "children">
  * A small, jewel-like rounded gradient identity tile holding a crisp white filled icon or initial.
  * Used for Spaces, Liber operator tools, and file-type deliverable badges; dims cleanly in Lockdown.
  */
-export function JewelTile({ tone = "blue", hue, size = "xs", className, style, children, ...props }: JewelTileProps) {
+export function JewelTile({ tone = "blue", hue, size = "xs", shape = "squircle", className, style, children, ...props }: JewelTileProps) {
   const look = SIZE[size];
   const customStyle = hue === undefined ? style : ({ "--space-hue": String(hue), ...style } as CSSProperties);
   return (
@@ -46,6 +48,7 @@ export function JewelTile({ tone = "blue", hue, size = "xs", className, style, c
       className={cn(
         "inline-grid shrink-0 place-items-center text-white select-none",
         look.box,
+        shape === "circle" && "rounded-full",
         hue === undefined ? TONE_CLASS[tone] : "jewel-hued",
         className,
       )}

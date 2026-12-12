@@ -1,6 +1,6 @@
 import { useLiberty } from "@liberty/client";
 import type { TemporaryLine } from "@liberty/domain";
-import { Button, Check, Message, RefreshIcon, ShieldAlertIcon, toast } from "@liberty/ds";
+import { Button, Card, Check, Message, RefreshIcon, ShieldAlertIcon, toast } from "@liberty/ds";
 import { useState } from "react";
 import { UserWords } from "./composer-context";
 import { useShell } from "./context";
@@ -9,15 +9,17 @@ import { FormattedReply } from "./formatted-reply";
 /** What a temporary chat promises and what it cannot: Liberty forgets it, and the model provider has its own terms. */
 export function TemporaryNotice() {
   return (
-    <p className="flex items-start gap-2 rounded-xs bg-sunken px-3 py-2.5 text-label text-ink-2 border border-line">
-      <span className="inline-grid pt-0.5 text-ink-3">
-        <ShieldAlertIcon size={16} />
-      </span>
-      <span>
-        Temporary chat. Liberty keeps no transcript, summary, search entry or learned preference from it once you end it. Liber can’t see your other chats here. Your
-        model provider handles each request under its own retention terms, which Liberty doesn’t control.
-      </span>
-    </p>
+    <Card variant="inset" padding="none">
+      <p className="flex items-start gap-2 px-3.5 py-2.5 text-label text-ink-2">
+        <span className="inline-grid pt-0.5 text-ink-3">
+          <ShieldAlertIcon size={16} />
+        </span>
+        <span>
+          Temporary chat. Liberty keeps no transcript, summary, search entry or learned preference from it once you end it. Liber can’t see your other chats here. Your
+          model provider handles each request under its own retention terms, which Liberty doesn’t control.
+        </span>
+      </p>
+    </Card>
   );
 }
 
@@ -75,14 +77,14 @@ export function TemporaryPane() {
         </Message>
       ) : null}
       {state.failed && !state.running ? (
-        <div role="alert" className="flex flex-col gap-2 rounded-xs bg-raised px-3.5 py-3 border border-line">
+        <Card variant="raised" padding="md" role="alert" className="flex flex-col gap-2">
           <p className="text-label text-ink">Couldn’t get a reply. Nothing was saved.</p>
           <div>
             <Button variant="secondary" size="xs" icon={<RefreshIcon />} onClick={() => void chat?.retry()}>
               Retry
             </Button>
           </div>
-        </div>
+        </Card>
       ) : null}
       <div className="flex flex-wrap items-center gap-1.5">
         <Button variant="secondary" size="xs" disabled={kept.size === 0 || saving} onClick={() => void keep()}>

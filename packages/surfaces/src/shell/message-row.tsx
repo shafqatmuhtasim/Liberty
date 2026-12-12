@@ -1,5 +1,5 @@
 import { useLiberty } from "@liberty/client";
-import { Button, Check, IconButton, Message, PlayIcon, ShieldAlertIcon, Thought, TrashIcon, cn, toast } from "@liberty/ds";
+import { Button, Card, Check, IconButton, Message, PlayIcon, ShieldAlertIcon, Thought, TrashIcon, cn, toast } from "@liberty/ds";
 import type { LedgerMessage, Outcome } from "@liberty/domain";
 import { UserWords } from "./composer-context";
 import { canStart } from "./conversation-model";
@@ -28,12 +28,14 @@ export interface MessageRowProps {
 /** The note under a plan that has not been started. Nothing it describes has happened. */
 function PlanFooter({ onStart }: { onStart: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-2.5 rounded-xs bg-sunken px-3 py-2.5 border border-line">
-      <p className="min-w-0 flex-1 text-label text-ink-2">This is a plan. Nothing has started.</p>
-      <Button variant="primary" size="xs" icon={<PlayIcon />} onClick={onStart}>
-        Start
-      </Button>
-    </div>
+    <Card variant="inset" padding="none">
+      <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5">
+        <p className="min-w-0 flex-1 text-label text-ink-2">This is a plan. Nothing has started.</p>
+        <Button variant="primary" size="xs" icon={<PlayIcon />} onClick={onStart}>
+          Start
+        </Button>
+      </div>
+    </Card>
   );
 }
 

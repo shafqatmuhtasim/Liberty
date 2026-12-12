@@ -1,11 +1,10 @@
 import { useItem, useLockdownStatus } from "@liberty/client";
-import { Drawer, IconButton, Segmented, SidebarIcon, SlidersIcon, SpacesIcon, Tooltip, cn, trackPointer, useSheet } from "@liberty/ds";
+import { ChatIcon, Drawer, ExpandIcon, IconButton, MoreIcon, Popover, Segmented, Tooltip, XIcon, cn, trackPointer, useSheet } from "@liberty/ds";
 import type { SpaceId } from "@liberty/domain";
 import { useState } from "react";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { COMPANION_STREAM, DEFAULT_DRAWER_WIDTH, MAX_DRAWER_WIDTH, MIN_DRAWER_WIDTH, useShell } from "./context";
-import { ConversationBody, ConversationFooter, ConversationTools, useConversation } from "./conversation";
-import { LiberAvatar, PRESENCE_LOOK, useLiberPresence } from "./presence";
+import { ConversationBody, ConversationFooter, ConversationTools, useConversation, useConversationName } from "./conversation";
 
 function StreamSwitch() {
   const { stream, spaceId, talkIn } = useShell();
@@ -137,10 +136,10 @@ export interface LiberCompanionProps {
 /** Liber: docked at the edge of the frame on a desktop, resizable from its start edge; a sheet you drag away on a phone. */
 export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
   const shell = useShell();
-  const { stream, drawer, setDrawer, openSettings: showSettings, expandLiber } = shell;
+  const { stream, drawer, setDrawer, openSettings: showSettings, expandLiber, temporary } = shell;
   const phone = useSheet();
   const convo = useConversation(stream, drawer);
-  const presence = useLiberPresence(stream);
+  const name = useConversationName(stream);
   const lockdown = useLockdownStatus();
   const locked = lockdown !== "pc_offline" && lockdown.lock.state === "locked";
 
@@ -161,47 +160,51 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
         className="h-full w-[var(--drawer-width)] max-sheet:w-auto"
         header={
           <>
-            <div className="flex h-14 items-center gap-2.5 ps-4.5 pe-2.5">
-              <LiberAvatar presence={presence} size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="text-section">Liber</p>
-                <p className="truncate text-caption text-ink-2">{PRESENCE_LOOK[presence].line}</p>
+            {/* Ref 2 minimal header: soft chat-title pill + ··· menu left, Expand + Close right. */}
+            <div className="flex h-12 items-center gap-1.5 border-b border-line ps-3.5 pe-2.5">
+              <div className="inline-flex h-8 min-w-0 max-w-[70%] items-center gap-1.5 rounded-row bg-sunken px-2.5 text-label text-ink">
+                <span aria-hidden="true" className="inline-flex shrink-0 text-ink-2">
+                  <ChatIcon size={15} />
+                </span>
+                <span className="min-w-0 truncate">{temporary ? "Temporary chat" : name}</span>
               </div>
-              <ConversationTools convo={convo} />
-              <Tooltip label="Open Liber full screen">
-                <IconButton
-                  label="Open Liber full screen"
-                  icon={<SpacesIcon />}
-                  onClick={() => {
-                    expandLiber();
-                    if (phone) setDrawer(false);
-                  }}
-                />
-              </Tooltip>
-              <Tooltip label="Liber settings" shortcut="Ctrl ,">
-                <IconButton
-                  label="Liber settings"
-                  icon={<SlidersIcon />}
-                  onClick={() => {
-                    openSettings();
-                  }}
-                />
-              </Tooltip>
-              <Tooltip label="Hide Liber" shortcut="Ctrl L">
-                <IconButton
-                  label="Hide Liber"
-                  icon={
-                    <span className="inline-grid -scale-x-100">
-                      <SidebarIcon />
-                    </span>
-                  }
-                  aria-keyshortcuts="Control+L"
-                  onClick={() => {
-                    setDrawer(false);
-                  }}
-                  className="max-sheet:hidden"
-                />
-              </Tooltip>
+              <Popover
+                label="Conversation options"
+                side="bottom"
+                align="start"
+                size="sm"
+                trigger={<IconButton label="Conversation options" icon={<MoreIcon size={18} />} shape="square" />}
+              >
+                <Popover.Header title="Conversation" />
+                <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
+                  <ConversationTools convo={convo} />
+                </div>
+              </Popover>
+              <div className="ms-auto flex shrink-0 items-center gap-0.5">
+                <Tooltip label="Open Liber full screen">
+                  <IconButton
+                    label="Open Liber full screen"
+                    icon={<ExpandIcon size={16} />}
+                    shape="square"
+                    onClick={() => {
+                      expandLiber();
+                      if (phone) setDrawer(false);
+                    }}
+                  />
+                </Tooltip>
+                <Tooltip label="Hide Liber" shortcut="Ctrl L">
+                  <IconButton
+                    label="Hide Liber"
+                    icon={<XIcon size={16} />}
+                    shape="square"
+                    aria-keyshortcuts="Control+L"
+                    onClick={() => {
+                      setDrawer(false);
+                    }}
+                    className="max-sheet:hidden"
+                  />
+                </Tooltip>
+              </div>
             </div>
             <StreamSwitch />
           </>

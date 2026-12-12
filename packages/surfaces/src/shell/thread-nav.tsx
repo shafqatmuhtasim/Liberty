@@ -82,15 +82,15 @@ function ThreadRow({ thread, current, onPick }: { thread: ThreadSummary; current
  * Every conversation Liber keeps, newest and pinned first, with the Main chat at the top. Search finds them by name
  * and Liber's decisions and messages by topic. Used in the Liber room and, in a phone's menu, over the whole screen.
  */
-export function ThreadNav({ onPick = () => undefined }: { onPick?: () => void }) {
+export function ThreadNav({ onPick = () => undefined, hideMain = false, hideCreate = false }: { onPick?: () => void; hideMain?: boolean; hideCreate?: boolean }) {
   const store = useLiberty();
-  const { stream, openThread } = useShell();
+  const { stream, focus, openThread } = useShell();
   const threads = useThreads();
   const [filter, setFilter] = useState("");
   const [archived, setArchived] = useState(false);
   const hits = useRecall(filter);
-  const shown = visibleThreads(threads, { archived, filter });
-  const current = streamKey(stream);
+  const shown = visibleThreads(threads, { archived, filter }).filter((t) => !(hideMain && t.kind === "main"));
+  const current = focus.panel === null ? streamKey(stream) : null;
   const hasArchived = threads.some((t) => t.archived);
 
   const create = () => {
@@ -107,26 +107,28 @@ export function ThreadNav({ onPick = () => undefined }: { onPick?: () => void })
 
   return (
     <nav aria-label="Conversations" className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex items-center gap-1.5 px-1">
+      <div className="flex items-center gap-1.5 px-0.5">
         <Field
           label="Search conversations"
-          placeholder="Search"
+          placeholder="Search threads"
           value={filter}
-          className="min-w-0 flex-1"
+          className="h-8 min-w-0 flex-1"
           onChange={(event) => {
             setFilter(event.target.value);
           }}
         />
-        <Tooltip label="New thread">
-          <IconButton label="New thread" icon={<PlusIcon />} onClick={create} />
-        </Tooltip>
+        {hideCreate ? null : (
+          <Tooltip label="New thread">
+            <IconButton label="New thread" icon={<PlusIcon />} shape="square" onClick={create} />
+          </Tooltip>
+        )}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 scrollbar-quiet">
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-0.5 scrollbar-quiet">
         <RecallRows hits={hits} />
         {shown.map((thread) => (
           <ThreadRow key={thread.key} thread={thread} current={thread.key === current} onPick={onPick} />
         ))}
-        {shown.length === 0 ? <p className="px-2.5 py-1.5 text-caption text-ink-3">{archived ? "Nothing archived." : "No threads match."}</p> : null}
+        {shown.length === 0 ? <p className="px-2 py-1.5 text-caption text-ink-3">{archived ? "Nothing archived." : "No threads yet."}</p> : null}
       </div>
       {hasArchived || archived ? (
         <div className="px-2">

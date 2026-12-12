@@ -1,4 +1,4 @@
-import { ChipButton, Composer, cn } from "@liberty/ds";
+import { Card, ChipButton, Composer } from "@liberty/ds";
 import { useId } from "react";
 import type { ReactNode } from "react";
 import { useShell } from "./context";
@@ -75,16 +75,25 @@ export function LiberStart({ title, line, label, placeholder, frame, starters }:
  */
 export function StartCard({ title, plain = false, children }: { title: string; plain?: boolean; children: ReactNode }) {
   const id = useId();
+  if (plain) {
+    return (
+      <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3 border-t border-line pt-5">
+        <h3 id={id} className="text-section text-ink">
+          {title}
+        </h3>
+        {children}
+      </section>
+    );
+  }
   return (
-    <section
-      aria-labelledby={id}
-      className={cn("flex min-w-0 flex-col gap-3", plain ? "pt-5 border-t border-line" : "rounded-xs bg-raised p-4 border border-line")}
-    >
-      <h3 id={id} className="text-section text-ink">
-        {title}
-      </h3>
-      {children}
-    </section>
+    <Card variant="raised" padding="md" asChild>
+      <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
+        <h3 id={id} className="text-section text-ink">
+          {title}
+        </h3>
+        {children}
+      </section>
+    </Card>
   );
 }
 

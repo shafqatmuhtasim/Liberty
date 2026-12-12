@@ -1,5 +1,6 @@
-import { ChevronDownIcon, ChipButton, NavItem, Popover, Segmented, SlidersIcon, toast } from "@liberty/ds";
+import { Button, ChevronDownIcon, NavItem, Popover, Segmented, SlidersIcon, SparkIcon, toast } from "@liberty/ds";
 import { useState } from "react";
+import { AnthropicLogo, AntigravityLogo, GeminiLogo, OpenAiLogo } from "./brand-logos";
 import { useShell } from "./context";
 import { THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, useLibertySettings } from "./settings-api";
 import type { AiProviderMode, PublicLibertySettings, SettingsUpdatePatch } from "./settings-api";
@@ -12,25 +13,40 @@ const onAgy = (settings: PublicLibertySettings): boolean =>
 
 const levelWords = (ai: Ai): string => THOUGHT_LEVELS.find((each) => each.value === ai.agyAcp.thoughtLevel)?.label ?? "High";
 
-/** What the trigger says: the model and its effort, the provider and its model, or that Liber is offline. */
-function activeWords(settings: PublicLibertySettings): string {
+/** Model name + quiet effort label (Ref 3 inline typography: `Opus 4.7  Max`). */
+function activeParts(settings: PublicLibertySettings): { readonly name: string; readonly effort: string | null; readonly brand: "agy" | "anthropic" | "gemini" | "openai" | "local" } {
   const { ai } = settings;
   if (onAgy(settings)) {
     const name = agyModelsOf(settings).find((each) => each.id === ai.agyAcp.model)?.name ?? (ai.agyAcp.model || "Antigravity");
-    return `${name} · ${levelWords(ai)}`;
+    return { name, effort: levelWords(ai), brand: "agy" };
   }
   switch (ai.provider) {
     case "anthropic":
-      return ai.anthropic.model || "Anthropic";
+      return { name: ai.anthropic.model || "Anthropic", effort: null, brand: "anthropic" };
     case "gemini":
-      return ai.gemini.model || "Google Gemini";
+      return { name: ai.gemini.model || "Google Gemini", effort: null, brand: "gemini" };
     case "openai_compatible":
-      return ai.openaiCompatible.model || "OpenAI-compatible";
+      return { name: ai.openaiCompatible.model || "OpenAI-compatible", effort: null, brand: "openai" };
     case "local":
-      return "Offline only";
+      return { name: "Offline only", effort: null, brand: "local" };
     case "auto":
     case "agy_acp":
-      return "Auto";
+      return { name: "Auto", effort: null, brand: "agy" };
+  }
+}
+
+function ProviderMark({ brand }: { brand: "agy" | "anthropic" | "gemini" | "openai" | "local" }) {
+  switch (brand) {
+    case "agy":
+      return <AntigravityLogo size={14} />;
+    case "anthropic":
+      return <AnthropicLogo size={14} />;
+    case "gemini":
+      return <GeminiLogo size={14} />;
+    case "openai":
+      return <OpenAiLogo size={14} />;
+    case "local":
+      return <SparkIcon size={14} />;
   }
 }
 
@@ -79,6 +95,9 @@ export function ModelPicker() {
       });
   };
 
+  const active = activeParts(settings);
+  const fullLabel = active.effort ? `${active.name} ${active.effort}` : active.name;
+
   return (
     <Popover
       label="Choose Liber’s model"
@@ -88,12 +107,16 @@ export function ModelPicker() {
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <ChipButton variant="line" aria-label={`Model: ${activeWords(settings)}`} className="max-w-full min-w-0 gap-1.5">
-          <span className="min-w-0 truncate tabular-nums">{activeWords(settings)}</span>
-          <span aria-hidden="true" className="inline-grid shrink-0 text-ink-3">
-            <ChevronDownIcon size={14} />
+        <Button variant="ghost" size="xs" aria-label={`Model: ${fullLabel}`} className="max-w-full min-w-0 gap-1.5">
+          <span aria-hidden="true" className="inline-flex shrink-0 text-ink-2">
+            <ProviderMark brand={active.brand} />
           </span>
-        </ChipButton>
+          <span className="min-w-0 truncate text-ink tabular-nums">{active.name}</span>
+          {active.effort ? <span className="shrink-0 text-ink-3">{active.effort}</span> : null}
+          <span aria-hidden="true" className="inline-grid shrink-0 text-ink-3">
+            <ChevronDownIcon size={12} />
+          </span>
+        </Button>
       }
     >
       <Popover.Header title="Model" meta={agyActive ? "Antigravity" : providerChoices(ai).find((each) => each.value === ai.provider)?.label} />

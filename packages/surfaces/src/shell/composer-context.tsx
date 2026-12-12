@@ -55,8 +55,9 @@ export function useComposerContext(scope: string): Compose {
   const mine = held.scope === scope ? held : { scope, files: [], notice: null };
   const parts = dropped.room === viewContext.room ? dropped.parts : NONE;
   const roomName = isActiveRoom(viewContext.room) ? ROOM_NAME[viewContext.room] : crumbWords(viewContext.room);
-  // A temporary chat is never sent the room, so there is nothing to show or remove.
-  const all = temporary ? [] : contextChips(viewContext, roomName, spaceName);
+  // A temporary chat is never sent the room, and talking inside the Liber room needs no redundant "Liber ×" self-chip.
+  const rawChips = temporary ? [] : contextChips(viewContext, roomName, spaceName);
+  const all = rawChips.filter((chip) => !(chip.part === "room" && viewContext.room === "liber"));
   const chips = all.filter((chip) => !parts.has(chip.part));
 
   const update = (next: (current: Held) => Held) => {
@@ -124,7 +125,7 @@ function Removable({ remove, name, children, onRemove }: { remove: string; name:
 
 function ImageRow({ file, compose }: { file: Extract<Attachment, { kind: "image" }>; compose: Compose }) {
   return (
-    <li className="flex flex-col gap-1.5 rounded-xs bg-sunken px-2.5 py-2 border border-line">
+    <li className="flex flex-col gap-1.5 rounded-row bg-sunken px-2.5 py-2">
       <div className="flex min-w-0 items-center gap-1.5 text-caption text-ink-2">
         <span className="inline-grid shrink-0 text-ink-3">
           <ImageIcon size={14} />
@@ -197,7 +198,7 @@ export function ComposerContext({ compose, temporary }: { compose: Compose; temp
   const { chips, files, notice, removed } = compose;
   if (chips.length === 0 && files.length === 0 && !notice && !removed) return null;
   return (
-    <div className="flex flex-col gap-2 px-3 pt-3">
+    <div className="mb-2 flex flex-col gap-2">
       {chips.length > 0 || removed ? (
         <div role="group" aria-label="Context Liber is shown with this message" className="flex flex-wrap items-center gap-1.5">
           {chips.map((chip) => (

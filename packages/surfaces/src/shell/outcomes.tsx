@@ -1,5 +1,5 @@
 import { useItem, useLiberty, useSyncStatus } from "@liberty/client";
-import { Button, Check, CheckCircleIcon, LearnIcon, Receipt, ShieldAlertIcon, SpaceMark, TodayIcon, UndoIcon, cn } from "@liberty/ds";
+import { Button, Card, Check, CheckCircleIcon, ChevronDownIcon, JewelTile, LearnIcon, Receipt, ShieldAlertIcon, SpaceMark, TodayIcon, UndoIcon, cn } from "@liberty/ds";
 import type { AnyItem, ItemChange, ItemId, KindName, Outcome, Proposal, Receipt as ReceiptRecord, Rejection } from "@liberty/domain";
 import { edit } from "@liberty/domain";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import { changeTitle, rejectionWords } from "./words";
 
 /** The kinds an action card can show as live things; anything else stays a one-line receipt. */
 const CARD_KINDS: ReadonlySet<KindName> = new Set<KindName>(["space", "task", "skill_track", "habit", "day_plan", "check_in"]);
-const SHOWN = 6;
+const SHOWN = 3;
 
 const ENERGY_WORDS: Readonly<Record<string, string>> = { low_battery: "Low battery", normal: "Normal", full_send: "Full send" };
 
@@ -30,11 +30,6 @@ function Row({ lead, children, jump }: { lead: ReactNode; children: ReactNode; j
       ) : null}
     </li>
   );
-}
-
-/** The room a row belongs to, as its bare icon in quiet ink on the row's own column: no tile round it. */
-function RoomTile({ children }: { children: ReactNode }) {
-  return <span className="grid size-(--size-monogram-sm) place-items-center text-ink-3">{children}</span>;
 }
 
 /** One thing Liber made or changed, read live from the replica, so a later edit or a tick shows here too. */
@@ -92,9 +87,9 @@ function ChangedThing({ change }: { change: ItemChange }) {
       return (
         <Row
           lead={
-            <RoomTile>
-              <LearnIcon size={16} />
-            </RoomTile>
+            <JewelTile tone="violet" size="xs">
+              <LearnIcon filled />
+            </JewelTile>
           }
           jump={{
             label: "Open",
@@ -103,16 +98,16 @@ function ChangedThing({ change }: { change: ItemChange }) {
             },
           }}
         >
-          <span className="">{item.fields.goal}</span>
+          <span>{item.fields.goal}</span>
         </Row>
       );
     case "habit":
       return (
         <Row
           lead={
-            <RoomTile>
-              <CheckCircleIcon size={16} />
-            </RoomTile>
+            <JewelTile tone="emerald" size="xs">
+              <CheckCircleIcon filled />
+            </JewelTile>
           }
         >
           {item.fields.title}
@@ -123,9 +118,9 @@ function ChangedThing({ change }: { change: ItemChange }) {
       return (
         <Row
           lead={
-            <RoomTile>
-              <TodayIcon size={16} />
-            </RoomTile>
+            <JewelTile tone="amber" size="xs">
+              <TodayIcon filled />
+            </JewelTile>
           }
           jump={{
             label: "Today",
@@ -142,9 +137,9 @@ function ChangedThing({ change }: { change: ItemChange }) {
       return (
         <Row
           lead={
-            <RoomTile>
-              <TodayIcon size={16} />
-            </RoomTile>
+            <JewelTile tone="terra" size="xs">
+              <TodayIcon filled />
+            </JewelTile>
           }
         >
           {`Energy: ${ENERGY_WORDS[item.fields.energy] ?? item.fields.energy}`}
@@ -166,6 +161,7 @@ function Committed({ receipt, compact = false }: { readonly kind: "committed"; r
   // Read `at` into the live check so React Compiler invalidates when the delta lands in the replica.
   const sync = useSyncStatus();
   const [undone, setUndone] = useState(receipt.undo === "undone");
+  const [expanded, setExpanded] = useState(false);
   const [first, ...more] = receipt.changes;
   const line = `${changeTitle(first, store, "did")}${more.length > 0 ? ` and ${String(more.length)} more` : ""}`;
   const canUndo = receipt.undo === "available" && !undone;
@@ -185,12 +181,15 @@ function Committed({ receipt, compact = false }: { readonly kind: "committed"; r
     );
   }
 
+  const visibleRows = expanded ? live : live.slice(0, SHOWN);
+  const hiddenMore = live.length - visibleRows.length;
+
   return (
     <div className="arrive">
-      <div className="rounded-sm border border-line bg-raised">
-        <div className="flex flex-col px-3.5 pt-3 pb-1.5">
-          <div className="flex min-h-8 items-center gap-2.5 pb-2.5">
-            <p className="min-w-0 flex-1 text-label text-pretty text-ink-3">{line}</p>
+      <Card variant="raised" padding="none" clip>
+        <div className="flex flex-col px-4 pt-3 pb-2">
+          <div className="flex min-h-7 items-center gap-2.5 pb-2">
+            <p className="min-w-0 flex-1 text-caption text-pretty text-ink-3">{line}</p>
             {canUndo ? (
               <Button variant="ghost" size="xs" icon={<UndoIcon />} onClick={undo} className="-me-1.5 shrink-0">
                 Undo
@@ -198,13 +197,27 @@ function Committed({ receipt, compact = false }: { readonly kind: "committed"; r
             ) : null}
           </div>
           <ul aria-label="Changes" className="flex flex-col">
-            {live.slice(0, SHOWN).map((change) => (
+            {visibleRows.map((change) => (
               <ChangedThing key={change.itemId} change={change} />
             ))}
           </ul>
-          {live.length > SHOWN ? <p className="border-t border-line py-2.5 text-caption text-ink-3 tabular-nums">{`${String(live.length - SHOWN)} more`}</p> : null}
+          {live.length > SHOWN ? (
+            <div className="border-t border-line pt-1.5">
+              <Button
+                variant="ghost"
+                size="xs"
+                icon={<ChevronDownIcon size={13} />}
+                onClick={() => {
+                  setExpanded((prev) => !prev);
+                }}
+                className="-ms-1.5"
+              >
+                {hiddenMore > 0 ? `Show ${String(hiddenMore)} more` : "Show less"}
+              </Button>
+            </div>
+          ) : null}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

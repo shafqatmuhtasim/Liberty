@@ -29,13 +29,22 @@ export interface FinishedThought {
   readonly seconds: number;
 }
 
-/** What the owner chose to send beyond the words they typed: attached context, and the view context left on or removed. */
+/** Structured @mention reference carried alongside a turn without prepending into prompt text. */
+export interface TurnRef {
+  readonly kind: "space" | "artifact" | "thread" | "connector";
+  readonly id: string;
+  readonly label?: string;
+}
+
+/** What the owner chose to send beyond the words they typed: attached files, structured @refs, explicit /skill, and view context. */
 export interface Composed {
-  /** The words as they go to Liber, with any attached context under them. */
+  /** The words as they go to Liber, with any attached file text under them. */
   readonly text: string;
   /** The view context to send; null when the owner removed all of it. */
   readonly context: ViewContext | null;
   readonly attached: boolean;
+  readonly refs?: readonly TurnRef[];
+  readonly skillId?: string;
 }
 
 /** What a message needs to be sent again exactly as it was: the words, the id the server counts them under, and what rode along. */

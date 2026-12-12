@@ -28,7 +28,7 @@ const TAG_TONE: Readonly<Record<TagTone, string>> = {
 /** A small tag on a line of meta. */
 export function Tag({ icon, tone = "plain", children }: { icon?: ReactNode; tone?: TagTone; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex h-5.5 shrink-0 items-center gap-1.25 rounded-full px-2 text-caption border border-line", TAG_TONE[tone])}>
+    <span className={cn("inline-flex h-5.5 shrink-0 items-center gap-1.25 rounded-tag px-2 text-caption", TAG_TONE[tone])}>
       {icon ? (
         <span aria-hidden="true" className="inline-grid">
           {icon}
@@ -102,5 +102,5 @@ export function RoomEmpty({ title, line, children }: { title: string; line: stri
 
 /** The body of a room under its picture. */
 export function RoomBody({ children }: { children: ReactNode }) {
-  return <div className="mx-auto w-full max-w-room px-9 pt-5.5 pb-24 @max-room-narrow/horizon:px-4 max-sheet:pb-56">{children}</div>;
+  return <div className="mx-auto w-full max-w-room px-9 pt-5.5 pb-20 @max-room-narrow/horizon:px-4 max-sheet:pb-24">{children}</div>;
 }

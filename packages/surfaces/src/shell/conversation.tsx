@@ -1,11 +1,32 @@
 import { useChat, useItem, useLiberty, useThreads } from "@liberty/client";
-import { Button, CheckCircleIcon, ChipButton, Composer, EyeIcon, EyeOffIcon, IconButton, Message, RefreshIcon, Segmented, ShieldAlertIcon, Thought, Tooltip, toast } from "@liberty/ds";
+import {
+  AtIcon,
+  Button,
+  Card,
+  CheckCircleIcon,
+  ChipButton,
+  Composer,
+  EyeIcon,
+  EyeOffIcon,
+  IconButton,
+  Mark,
+  Message,
+  RefreshIcon,
+  ReplyArrowIcon,
+  ShieldAlertIcon,
+  Thought,
+  ToneTag,
+  Tooltip,
+  toast,
+} from "@liberty/ds";
 import type { LedgerId, Outcome, SpaceId, StreamRef } from "@liberty/domain";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useShell } from "./context";
 import type { Asked } from "./context";
 import { newestReadable, unreadAnchor, withSeparators } from "./conversation-model";
 import { AttachButton, ComposerContext, useComposerContext } from "./composer-context";
+import { useComposerMentions } from "./composer-mentions";
+import type { MentionRef, SelectedSkill } from "./composer-mentions";
 import { FormattedReply } from "./formatted-reply";
 import { MessageRow } from "./message-row";
 import { ModelPicker } from "./model-picker";
@@ -109,11 +130,21 @@ export function useConversation(stream: StreamRef, active: boolean) {
     if (temporary && temporaryChat.chat) void temporaryChat.chat.send(text);
     else void turns.send(text, plan ? "plan" : undefined);
   };
-  /** What you typed in the composer, with the context you left on it and the files you added. Both are used up. */
-  const sendComposed = (typed: string) => {
+  /** What you typed in the composer, with structured @refs, explicit /skill, context chips and attached files. */
+  const sendComposed = (typed: string, extra?: { readonly refs?: readonly MentionRef[]; readonly skill?: SelectedSkill | null }) => {
     const chosen = compose.take(typed);
+    const refs = extra?.refs?.map((ref) => ({ kind: ref.kind, id: ref.id, label: ref.label }));
+    const skillId = extra?.skill?.id;
     if (temporary && temporaryChat.chat) void temporaryChat.chat.send(chosen.text);
-    else void turns.send(typed, plan ? "plan" : undefined, { text: chosen.text, context: chosen.context ?? null, attached: chosen.attached });
+    else {
+      void turns.send(typed, plan ? "plan" : undefined, {
+        text: chosen.text,
+        context: chosen.context ?? null,
+        attached: chosen.attached,
+        ...(refs && refs.length > 0 ? { refs } : {}),
+        ...(skillId ? { skillId } : {}),
+      });
+    }
   };
 
   // Words handed over from elsewhere, such as the spotlight's "Ask Liber", go out once, when Liber is free.
@@ -170,22 +201,32 @@ const OPENERS: readonly { readonly label: string; readonly ask: string }[] = [
   },
 ];
 
-/** A fresh chat: one question, and three ways to start as bare hairline rows on the panel's ground. */
+/** A fresh chat: calm centered welcome mark, one question, and compact content-width ↳ starter pills (Ref 2). */
 function EmptyChat({ onAsk }: { onAsk: (text: string) => void }) {
   return (
-    <div className="arrive flex flex-col gap-3 pb-2">
-      <p className="text-subhead text-ink">What should we work on?</p>
-      <div className="flex flex-col gap-1.5">
+    <div className="arrive flex flex-1 flex-col items-start justify-end gap-4 pb-4">
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden="true" className="grid size-7 place-items-center rounded-row bg-sunken text-ink-2">
+          <span className="size-4">
+            <Mark brand="liber" />
+          </span>
+        </span>
+        <p className="text-subtitle text-ink">What should we work on?</p>
+      </div>
+      <div className="flex flex-col items-start gap-2">
         {OPENERS.map((opener) => (
           <ChipButton
             key={opener.label}
             variant="line"
-            block
             onClick={() => {
               onAsk(opener.ask);
             }}
+            className="gap-2"
           >
-            {opener.label}
+            <span aria-hidden="true" className="inline-flex shrink-0 text-ink-3">
+              <ReplyArrowIcon size={14} />
+            </span>
+            <span>{opener.label}</span>
           </ChipButton>
         ))}
       </div>
@@ -377,32 +418,34 @@ function FailureNotice({ convo, openSettings }: { convo: Conversation; openSetti
   const { turns, activeTurn } = convo;
   if (!turns.failure || activeTurn.running) return null;
   return (
-    <div role="alert" className="arrive flex flex-col gap-2.5 rounded-xs bg-raised px-3.5 py-3 border border-line">
-      <p className="text-label text-ink">
-        <span>{turns.failure.attempt.start ? "Couldn’t start the plan." : "Couldn’t send message."}</span> <span className="text-ink-2">{turns.failure.line}</span>
-      </p>
-      <div className="-ms-1 flex flex-wrap items-center gap-1.5">
-        <Button
-          variant="secondary"
-          size="xs"
-          icon={<RefreshIcon />}
-          onClick={() => {
-            void turns.retry();
-          }}
-        >
-          Retry
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => {
-            turns.dismissFailure();
-            openSettings("brain");
-          }}
-        >
-          Open Models settings
-        </Button>
-      </div>
+    <div className="arrive">
+      <Card variant="raised" padding="md" role="alert" className="flex flex-col gap-2.5">
+        <p className="text-label text-ink">
+          <span>{turns.failure.attempt.start ? "Couldn’t start the plan." : "Couldn’t send message."}</span> <span className="text-ink-2">{turns.failure.line}</span>
+        </p>
+        <div className="-ms-1 flex flex-wrap items-center gap-1.5">
+          <Button
+            variant="secondary"
+            size="xs"
+            icon={<RefreshIcon />}
+            onClick={() => {
+              void turns.retry();
+            }}
+          >
+            Retry
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              turns.dismissFailure();
+              openSettings("brain");
+            }}
+          >
+            Open Models settings
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 }
@@ -453,35 +496,19 @@ function toggleIn(now: ReadonlySet<LedgerId> | null, id: LedgerId): ReadonlySet<
   return next;
 }
 
-/** Chat, Plan or Temporary: how the next message is treated. A plan waits for Start, and a temporary chat is never saved. */
-function ModeSwitch({ convo }: { convo: Conversation }) {
-  const { temporary, setTemporary } = useShell();
-  const value = temporary ? "temporary" : convo.plan ? "plan" : "chat";
-  return (
-    <Segmented
-      label="How Liber treats this message"
-      value={value}
-      options={[
-        { value: "chat", label: "Chat" },
-        { value: "plan", label: "Plan" },
-        { value: "temporary", label: "Temporary" },
-      ]}
-      onValueChange={(next) => {
-        convo.setPlan(next === "plan");
-        setTemporary(next === "temporary");
-      }}
-      className="mb-2"
-    />
-  );
-}
-
 const PLACEHOLDER = { chat: "Ask Liber…", plan: "Talk it through. Nothing starts until you press Start.", temporary: "Temporary chat. Nothing is saved." } as const;
 
 const COMPOSER_LABEL = { chat: "Message Liber", plan: "Message Liber in Plan mode", temporary: "Message Liber in a temporary chat" } as const;
 
-/** The composer, with the mode switch above it, or the actions for the messages being chosen. */
+/**
+ * Ref 3 composer footer: two-zone floating well with +, /, @, inline provider+model typography left,
+ * and a quiet Plan mode toggle right (Temporary moved into the chat header).
+ */
 export function ConversationFooter({ convo, locked }: { convo: Conversation; locked: boolean }) {
   const { temporary, temporaryChat } = useShell();
+  const [draft, setDraft] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const mentions = useComposerMentions(draft, setDraft);
   const mode = temporary ? "temporary" : convo.plan ? "plan" : "chat";
   if (convo.picking && !temporary) {
     return (
@@ -496,29 +523,93 @@ export function ConversationFooter({ convo, locked }: { convo: Conversation; loc
     );
   }
   const busy = temporary ? temporaryChat.state.running : convo.activeTurn.running;
+  const submit = (text: string) => {
+    const selection = mentions.takeSelection();
+    convo.sendComposed(text, selection);
+  };
+
   return (
-    <div className="px-3 pt-2 pb-3">
-      <ModeSwitch convo={convo} />
+    <div className="px-4 pt-2 pb-4">
       <Composer
         label={COMPOSER_LABEL[mode]}
         placeholder={locked && mode === "chat" ? "What’s distracting you?" : PLACEHOLDER[mode]}
+        value={draft}
+        onValueChange={setDraft}
+        textareaRef={textareaRef}
+        onTextareaKeyDown={mentions.onTextareaKeyDown}
+        {...(mentions.activeOptionId ? { activeDescendant: mentions.activeOptionId } : {})}
+        menu={mentions.menuElement}
+        tokens={mentions.tokenElements}
         above={<ComposerContext compose={convo.compose} temporary={temporary} />}
         controls={
           <>
             <AttachButton compose={convo.compose} disabled={busy} />
-            {temporary ? null : <ModelPicker />}
+            {temporary ? null : (
+              <>
+                <Tooltip label="Skills and commands" shortcut="/">
+                  <IconButton
+                    label="Skills and commands"
+                    shape="square"
+                    pressed={mentions.mode === "/"}
+                    disabled={busy}
+                    icon={<span className="text-label leading-none">/</span>}
+                    onClick={() => {
+                      mentions.openMenu("/");
+                      textareaRef.current?.focus();
+                    }}
+                  />
+                </Tooltip>
+                <Tooltip label="Mention space, file, or connector" shortcut="@">
+                  <IconButton
+                    label="Mention context"
+                    shape="square"
+                    pressed={mentions.mode === "@"}
+                    disabled={busy}
+                    icon={<AtIcon size={16} />}
+                    onClick={() => {
+                      mentions.openMenu("@");
+                      textareaRef.current?.focus();
+                    }}
+                  />
+                </Tooltip>
+                <ModelPicker />
+              </>
+            )}
           </>
         }
+        trailing={
+          temporary ? (
+            <ToneTag tone="amber" size="xs">
+              Temporary
+            </ToneTag>
+          ) : (
+            <Tooltip label="Draft a plan before taking action">
+              <Button
+                variant={convo.plan ? "secondary" : "ghost"}
+                size="xs"
+                role="radio"
+                aria-checked={convo.plan}
+                aria-label="Plan"
+                onClick={() => {
+                  convo.setPlan(!convo.plan);
+                }}
+              >
+                {convo.plan ? <ToneTag tone="amber" size="xs" dot>Plan</ToneTag> : "Plan"}
+              </Button>
+            </Tooltip>
+          )
+        }
+        running={busy}
         disabled={busy}
-        onSend={convo.sendComposed}
+        onSend={submit}
       />
     </div>
   );
 }
 
-/** The small tools every conversation header shares: choose messages, hide or show the history, and a clean reset. */
+/** The small tools every conversation header shares: Temporary toggle, choose messages, hide history, and clean reset. */
 export function ConversationTools({ convo }: { convo: Conversation }) {
-  const { temporary } = useShell();
+  const { temporary, setTemporary } = useShell();
   const { messages, hiddenCount, taint, picking } = convo;
   const reset = () => {
     void convo.channel
@@ -531,19 +622,31 @@ export function ConversationTools({ convo }: { convo: Conversation }) {
         toast("Couldn’t reach the server. Try again.");
       });
   };
-  if (temporary) return null;
   return (
     <>
-      {taint === "tainted" ? (
+      <Tooltip label={temporary ? "Leave temporary chat" : "Start a temporary chat"}>
+        <Button
+          variant={temporary ? "secondary" : "ghost"}
+          size="xs"
+          aria-pressed={temporary}
+          onClick={() => {
+            setTemporary(!temporary);
+          }}
+        >
+          {temporary ? <ToneTag tone="amber" size="xs" dot>Temporary</ToneTag> : "Temporary"}
+        </Button>
+      </Tooltip>
+      {!temporary && taint === "tainted" ? (
         <Button variant="secondary" size="xs" onClick={reset}>
           Clean reset
         </Button>
       ) : null}
-      {messages.length > 0 ? (
+      {!temporary && messages.length > 0 ? (
         <Tooltip label={picking ? "Stop choosing messages" : "Choose messages"}>
           <IconButton
             label={picking ? "Stop choosing messages" : "Choose messages"}
             icon={<CheckCircleIcon />}
+            shape="square"
             pressed={picking !== null}
             onClick={() => {
               convo.setPicking(picking ? null : new Set());
@@ -551,11 +654,12 @@ export function ConversationTools({ convo }: { convo: Conversation }) {
           />
         </Tooltip>
       ) : null}
-      {messages.length > 0 ? (
+      {!temporary && messages.length > 0 ? (
         <Tooltip label={hiddenCount > 0 ? "Show chat history" : "Hide chat history"}>
           <IconButton
             label={hiddenCount > 0 ? "Show chat history" : "Hide chat history"}
             icon={hiddenCount > 0 ? <EyeIcon /> : <EyeOffIcon />}
+            shape="square"
             onClick={() => {
               if (hiddenCount > 0) {
                 convo.setHiddenBefore(null);
