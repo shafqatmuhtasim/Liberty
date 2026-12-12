@@ -199,12 +199,24 @@ export const ROOMS = {
 } as const;
 export type RoomId = keyof typeof ROOMS;
 
+/** What the owner can point at with `@`. */
+export type ChatRefKind = 'space' | 'artifact' | 'thread' | 'connector';
+export interface ChatRef {
+  readonly kind: ChatRefKind;
+  readonly id: string;
+  /** What the composer showed. The server looks the thing up by id and never puts this in front of a model. */
+  readonly label?: string;
+}
 export interface UserInput {
   readonly text: string;
   readonly via: 'typed' | 'voice' | 'spotlight';
   readonly clientMessageId: CommandId;
   /** `plan` talks things through and changes nothing until the owner presses Start. Absent means a normal turn. */
   readonly mode?: 'plan';
+  /** Read-only reference data for this turn. It is resolved by the server and never becomes part of `text`. */
+  readonly refs?: readonly ChatRef[];
+  /** A skill the owner invoked with `/`, by id or title slug. The server refuses one that is off or unreviewed. */
+  readonly skillId?: string;
 }
 
 export type BackendId = 'pc_agy_acp' | 'vps_cloud';

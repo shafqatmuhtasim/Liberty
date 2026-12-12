@@ -23,7 +23,7 @@ import { delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { createInterface, type Interface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import type { ModelBackend, ModelEvent, ModelRequest } from './liber';
-import { latestUserText } from './liber';
+import { latestUserText, pickedSections } from './liber';
 import { TOOL_DEFS } from './prompt';
 import type { ToolHost } from './tools';
 import { isToolName } from './tools';
@@ -431,6 +431,7 @@ function buildFullPromptText(request: ModelRequest): string {
   const parts: string[] = [`[Gear: ${request.gear}]`, request.prefix.brief];
   if (request.viewContext) parts.push('', 'Current view & live system context:', request.viewContext);
   if (request.personaContext) parts.push('', 'User persona & room preferences:', request.personaContext);
+  for (const [heading, body] of pickedSections(request)) parts.push('', `${heading}:`, body);
   parts.push('', 'Conversation so far:', ...request.prefix.history);
   return parts.join('\n');
 }
@@ -439,6 +440,7 @@ function buildDeltaPromptText(request: ModelRequest): string {
   const parts: string[] = [`[Gear: ${request.gear}]`, request.prefix.brief];
   if (request.viewContext) parts.push('', 'Current view & live system context:', request.viewContext);
   if (request.personaContext) parts.push('', 'User persona & room preferences:', request.personaContext);
+  for (const [heading, body] of pickedSections(request)) parts.push('', `${heading}:`, body);
   const latest = latestUserText(request.prefix);
   parts.push('', 'Latest user message:', latest || (request.prefix.history.at(-1) ?? ''));
   return parts.join('\n');

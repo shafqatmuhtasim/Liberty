@@ -37,6 +37,9 @@ import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
 import { createAgyLoginManager, type AgyLoginManager } from './agy-accounts';
 import { buildDailyBrief } from './brief';
+import { refsOf, skillIdOf } from './chat/input';
+import { resolveRefs, type ResolvedRefs } from './chat/refs';
+import { invokedSkill, SkillRefused } from './chat/skill';
 import { isPushSubscription, type PushStore } from './push';
 import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFrame, type SystemStatus } from './desktop';
 import { attachGauntletView, createLocalGauntlet, generatePersonalRoast, type LocalGauntletConfig } from './gauntlet';
@@ -185,7 +188,16 @@ function inputOf(raw: unknown): UserInput {
   const text = typeof i['text'] === 'string' && i['text'].trim() !== '' ? i['text'] : bad('input.text must be non-empty');
   const via = i['via'] === undefined ? 'typed' : typeof i['via'] === 'string' && VIA.has(i['via']) ? (i['via'] as UserInput['via']) : bad('input.via is invalid');
   const mode = i['mode'] === undefined ? undefined : i['mode'] === 'plan' ? ('plan' as const) : bad('input.mode must be plan');
-  return { text, via, clientMessageId: uuid<CommandId>(i['clientMessageId'], 'input.clientMessageId'), ...(mode ? { mode } : {}) };
+  const refs = refsOf(i['refs']);
+  const skillId = skillIdOf(i['skillId']);
+  return {
+    text,
+    via,
+    clientMessageId: uuid<CommandId>(i['clientMessageId'], 'input.clientMessageId'),
+    ...(mode ? { mode } : {}),
+    ...(refs ? { refs } : {}),
+    ...(skillId ? { skillId } : {}),
+  };
 }
 
 function decisionOf(raw: unknown): Decision {
@@ -277,6 +289,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   );
 
   app.onError((error, c) => {
+    if (error instanceof SkillRefused) return c.json({ error: error.message }, error.status);
     if (error instanceof BadRequest || error instanceof TypeError) return c.json({ error: error.message }, 400);
     if (error.message.startsWith('no such ') || error.message.startsWith('unknown connector ')) return c.json({ error: error.message }, 404);
     if (/signature|hmac|unauthorized/i.test(error.message)) return c.json({ error: error.message }, 401);
@@ -886,12 +899,30 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return c.json({ messages });
   });
 
+  const refsFor = (c: Context<Env>, input: UserInput): Promise<ResolvedRefs> | null =>
+    input.refs?.length
+      ? resolveRefs(input.refs, {
+          user: c.var.user,
+          connectors: deps.connectorStatuses?.() ?? [],
+          ...(deps.artifacts ? { artifacts: deps.artifacts(c.var.auth) } : {}),
+        })
+      : null;
+
   app.post('/api/v1/chat/say', async (c) => {
     const b = obj(await body(c), 'body');
     const parsedInput = inputOf(b['input']);
-    const ticket = await c.var.user.say(streamOf(b['stream']), parsedInput);
+    const stream = streamOf(b['stream']);
+    // Both are settled before the message is stored: a refused skill leaves nothing behind, and a session that will
+    // carry external reference data is tainted in the same write. Neither touches `input.text`.
+    const skill = parsedInput.skillId ? await invokedSkill(parsedInput.skillId, typeof engine.skills === 'function' ? engine.skills(c.var.auth) : null) : null;
+    const refs = await refsFor(c, parsedInput);
+    const ticket = await c.var.user.say(stream, parsedInput, refs?.reference);
     hub.poke();
-    const turnContext = chatContext(b['context']);
+    const turnContext: TurnContext = {
+      ...chatContext(b['context']),
+      ...(refs?.text ? { referenceContext: refs.text } : {}),
+      ...(skill ? { skillContext: skill } : {}),
+    };
     const canLearn = ticket.mode !== 'plan' && !hasAttachedContext(parsedInput.text);
     return turn(c, ticket, turnContext, canLearn ? parsedInput.text : undefined);
   });

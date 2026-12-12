@@ -11,6 +11,7 @@ import type {
   Instant,
   Item,
   KindName,
+  Label,
   LedgerMessage,
   LiberDraftable,
   Rejection,
@@ -37,7 +38,7 @@ import { deleteThread, recordOperatorDraft, saveSelection, splitThread, startPla
 import { createThread, listThreads, markRead, noteDevice, patchThread } from './threads';
 import type { RootSources } from './lineage';
 import { cardRoots, resolveRoots, writeDerives } from './lineage';
-import type { ConnectorPort, DeviceAuth, DevicePort, Engine, LiberPort, LiberReply, TurnTicket, UserPort } from './ports';
+import type { ConnectorPort, DeviceAuth, DevicePort, Engine, LiberPort, LiberReply, TurnReference, TurnTicket, UserPort } from './ports';
 import { appendLedger, assertTicket, liveTurn, mintTicket, openSession, recordRead, sessionTaint, taintSession } from './session';
 import { changesSince, metricSeries } from './sync';
 import { fitHistory } from './history-window';
@@ -156,15 +157,28 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
   };
 }
 
+/** A retry resolves its references again, so what they hold now is recorded on the turn's own session too. */
+async function noteReference(tx: Tx, session: SessionId, reference: TurnReference | undefined): Promise<void> {
+  if (!reference) return;
+  if (reference.external) await taintSession(tx, session);
+  if (reference.reads.length === 0) return;
+  const rows = await tx.rows<{ id: string; label: Label }>('SELECT id, label FROM ledger_active WHERE id = ANY($1::uuid[])', [reference.reads]);
+  await recordRead(tx, session, rows);
+}
+
 function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
   return {
-    say: (stream, input) =>
+    say: (stream, input, reference) =>
       db.mutate(async (tx) => {
         const turnId = input.clientMessageId as unknown as TurnId;
         const [replay] = await tx.rows<{ session_id: SessionId; mode: 'chat' | 'plan' }>('SELECT session_id, mode FROM turns WHERE id = $1', [turnId]);
-        if (replay) return mintTicket(turnId, replay.session_id, 'user', replay.mode);
+        if (replay) {
+          await noteReference(tx, replay.session_id, reference);
+          return mintTicket(turnId, replay.session_id, 'user', replay.mode);
+        }
         const mode = input.mode === 'plan' ? 'plan' : 'chat';
         const session = await openSession(tx, stream);
+        await noteReference(tx, session, reference);
         const attached = hasAttachedContext(input.text);
         if (attached) await taintSession(tx, session);
         const row = await appendLedger(tx, session, stream, { principal: 'user', label: attached ? 'external' : 'user', parts: [{ part: 'text', text: input.text }] });
