@@ -178,25 +178,39 @@ function SuggestionsSection({ report, autoMemory, busy, onAccept, onDecline, act
   return (
     <Section title="Suggestions" hint="Found by counting your own repeated requests. No model reads them, and nothing happens until you accept.">
       {!autoMemory || state === "off" ? <p className="text-body-sm text-ink-2">Automatic memory is off, so nothing is inferred from what you say. Turn it on in Settings to see suggestions.</p> : null}
-      {state === "paused" ? (
-        <div className="flex items-center gap-2">
-          <p className="text-body-sm text-ink-2">Paused{report?.pausedUntil ? ` until ${report.pausedUntil.slice(0, 10)}` : " until you resume"}.</p>
-          <Button size="sm" disabled={busy} onClick={() => void actions.resume()}>Resume suggestions</Button>
-        </div>
-      ) : null}
-      {state === "ready" ? (
-        <>
-          {report?.suggestions.length === 0 ? <p className="text-body-sm text-ink-3">Nothing repeats enough to suggest yet.</p> : null}
-          <ul className="flex flex-col gap-3">
-            {report?.suggestions.map((s) => <SuggestionCard key={s.id} s={s} busy={busy} onAccept={() => { onAccept(s); }} onDecline={() => { onDecline(s); }} />)}
-          </ul>
-          <div className="flex gap-2">
-            <Button size="sm" disabled={busy} onClick={() => void actions.pause(7)}>Pause for a week</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void actions.pause(null)}>Pause until I resume</Button>
-          </div>
-        </>
-      ) : null}
+      {state === "paused" ? <PausedNote until={report?.pausedUntil ?? null} busy={busy} onResume={() => void actions.resume()} /> : null}
+      {state === "ready" && report ? <SuggestionList suggestions={report.suggestions} busy={busy} onAccept={onAccept} onDecline={onDecline} actions={actions} /> : null}
     </Section>
+  );
+}
+
+function PausedNote({ until, busy, onResume }: { readonly until: string | null; readonly busy: boolean; readonly onResume: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <p className="text-body-sm text-ink-2">Paused{until ? ` until ${until.slice(0, 10)}` : " until you resume"}.</p>
+      <Button size="sm" disabled={busy} onClick={onResume}>Resume suggestions</Button>
+    </div>
+  );
+}
+
+function SuggestionList({ suggestions, busy, onAccept, onDecline, actions }: {
+  readonly suggestions: readonly Suggestion[];
+  readonly busy: boolean;
+  readonly onAccept: (s: Suggestion) => void;
+  readonly onDecline: (s: Suggestion) => void;
+  readonly actions: SkillsActions;
+}) {
+  return (
+    <>
+      {suggestions.length === 0 ? <p className="text-body-sm text-ink-3">Nothing repeats enough to suggest yet.</p> : null}
+      <ul className="flex flex-col gap-3">
+        {suggestions.map((s) => <SuggestionCard key={s.id} s={s} busy={busy} onAccept={() => { onAccept(s); }} onDecline={() => { onDecline(s); }} />)}
+      </ul>
+      <div className="flex gap-2">
+        <Button size="sm" disabled={busy} onClick={() => void actions.pause(7)}>Pause for a week</Button>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void actions.pause(null)}>Pause until I resume</Button>
+      </div>
+    </>
   );
 }
 

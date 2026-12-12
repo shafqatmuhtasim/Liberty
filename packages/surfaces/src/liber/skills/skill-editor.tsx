@@ -1,4 +1,4 @@
-import { Button, Field, Segmented, Switch, Textarea } from "@liberty/ds";
+import { Button, Check, Field, Segmented, Switch, Textarea } from "@liberty/ds";
 import { useState } from "react";
 import { LIMITS, formatTopics, parseTopics, problemsOf } from "./model";
 import type { Skill, SkillDraft, SkillExample, SkillKind, SkillScope, SkillTemplate, StreamKind } from "./model";
@@ -32,10 +32,10 @@ function ScopeEditor({ scope, onChange }: { readonly scope: SkillScope; readonly
         <>
           <div className="flex flex-wrap gap-4">
             {STREAMS.map((s) => (
-              <label key={s.value} className="flex items-center gap-2 text-body-sm text-ink">
-                <input type="checkbox" checked={scope.streams.includes(s.value)} onChange={() => { toggleStream(s.value); }} />
-                {s.label}
-              </label>
+              <div key={s.value} className="flex items-center gap-2 text-body-sm text-ink">
+                <Check label={s.label} checked={scope.streams.includes(s.value)} onCheckedChange={() => { toggleStream(s.value); }} />
+                <span aria-hidden="true">{s.label}</span>
+              </div>
             ))}
           </div>
           <p className="text-label text-ink-3" aria-live="polite">
