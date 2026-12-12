@@ -308,9 +308,9 @@ importers:
 
   packages/ds:
     dependencies:
-      '@phosphor-icons/react':
-        specifier: 2.1.10
-        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@hugeicons/core-free-icons':
+        specifier: 4.5.0
+        version: 4.5.0
       cmdk:
         specifier: 1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -424,9 +424,6 @@ importers:
       '@liberty/module-sdk':
         specifier: workspace:*
         version: link:../module-sdk
-      '@phosphor-icons/react':
-        specifier: 2.1.10
-        version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       motion:
         specifier: 14.14.0
         version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -698,6 +695,9 @@ packages:
     engines: {node: '>=18.14.1'}
     peerDependencies:
       hono: ^4
+
+  '@hugeicons/core-free-icons@4.5.0':
+    resolution: {integrity: sha512-rtYzoqplxsB+pY9FRMkSb3CC8wCQkI8yNcBv4b1323SyYbQHpghK4hn4Mg7RxvA8hPtDka0aPXnyz/iZRzCn9w==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -2783,6 +2783,8 @@ snapshots:
   '@hono/node-server@1.19.19(hono@4.13.23)':
     dependencies:
       hono: 4.13.23
+
+  '@hugeicons/core-free-icons@4.5.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

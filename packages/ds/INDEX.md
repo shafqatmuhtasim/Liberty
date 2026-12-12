@@ -9,16 +9,16 @@ gone, so keep a line for every component and no line for a component that does n
 Never put another component's name in a code span inside a description: only the final path
 goes in backticks.
 
-The look is Study 1 v2, the Instrument: a calm zinc ladder, 1px hairlines, bevelled charcoal pills, one terracotta
-accent, Inter for every word and figure, and Lockdown as the same room after dark (put a data-mode of lockdown on
-the room and every token re-binds). Motion has four materials: tactile detent, weighted hardware, interruptible
-spatial transitions and quiet ambient presence.
+The look is Clean v3: neutral greys (#fafafa chrome, #ededed selected, no tint), near-black ink, Inter for every word and figure
+with the weight held in text roles (14px Medium menus and controls, Regular for reading), mesh tiles with glass pictographs for
+identity, and Lockdown as the same room after dark (put a data-mode of lockdown on the room and every token re-binds). Motion has
+four materials: tactile detent, weighted hardware, interruptible spatial transitions and quiet ambient presence.
 
-Icons are drawn, not borrowed: 55 icons on a 20px grid with a 1.5 stroke, and solid twins for the rooms and the fillable ones, in
-src/icons (one SVG per icon, generated into React by scripts/icons.mjs). ICONS.md at the repo root holds every rule for drawing the next one.
+Icons are Hugeicons (free set), one import per icon so the bundle only holds the ones used: stroke 1.75 on a 24 grid with round
+caps and joins, behind src/icons/glyphs.tsx. ICONS.md at the repo root says how to add one.
 
-- Badge: a count in a small charcoal pill with Inter figures and a ring in the colour of the surface under it. `src/components/badge.tsx`
-- Button: runs an action as a pill, in six variants (a bevelled charcoal primary, a hairline secondary, ghost, danger and two for Lockdown) and five sizes, with a leading icon, a loading state and a crisp press squeeze. `src/components/button.tsx`
+- Badge: a count in a small charcoal pill with Inter figures and a ring in the colour of the surface under it, or a flat red square count (tone alert, shape square) for the sidebar's Inbox. `src/components/badge.tsx`
+- Button: runs an action as a pill, in seven variants (a bevelled charcoal primary, a hairline secondary, ghost, plain ink text for a menu trigger, danger and two for Lockdown) and five sizes, with a leading icon, a loading state and a crisp press squeeze. `src/components/button.tsx`
 - Card: one 8px white container on a crisp hairline and a 1px drop, a pale inset, or a recessed instrument well. It holds one instrument and never another box. `src/components/card.tsx`
 - Check: a cupped 22px check that fills with charcoal when done, whose tick materialises on a spring that never overshoots. `src/components/check.tsx`
 - ChipButton: a 32px pill for a quick reply (soft) or a bare hairline follow-up, starter or choice (line) that whitens on hover, inline or as a full-width row (block). Pressed shows an ink ring, never a tick. `src/components/chip-button.tsx`
@@ -29,27 +29,29 @@ src/icons (one SVG per icon, generated into React by scripts/icons.mjs). ICONS.m
 - DotMatrix: a fine dot-matrix display of live activity in a recessed well, terracotta lit, paused under reduced motion. `src/components/dot-matrix.tsx`
 - Drawer: the Liber panel that slides in from the side, or a bottom sheet you drag away on a phone, over a scrim that closes it on a tap. `src/components/drawer.tsx`
 - Field: a single-line field with a recessed 3:1 outline, or the dark well you type a confession into on Lockdown's ground. `src/components/field.tsx`
+- GlassGlyph: the translucent white pictographs (activity, library, responsibilities, automations, skills, life, minecraft, startup, zitemaker) that sit on a mesh tile. `src/components/glass-glyph.tsx`
 - HoldButton: a button you must hold for ten seconds, with a danger fill that sweeps across while you do and snaps back if you let go early. `src/components/hold-button.tsx`
-- IconButton: a 32px button with only an icon and a required label, round or rounded-square (8px), with a 40px touch hit area. `src/components/icon-button.tsx`
-- JewelTile: a 20 to 28px rounded gradient identity tile holding a crisp white filled icon or letter for Spaces, Liber operator tools and deliverables. `src/components/jewel-tile.tsx`
+- IconButton: a 24, 30 or 32px button with only an icon and a required label, round or rounded-square (8px), with a 40px touch hit area. `src/components/icon-button.tsx`
+- JewelTile: a 20 to 28px rounded mesh tile (three or four soft glows of neighbouring hues over a base, a pale inner edge, no border) holding a translucent glass pictograph, a near-white icon or a letter, for Spaces, Liber operator tools and deliverables. `src/components/jewel-tile.tsx`
 - Kbd: a key cap for a shortcut, in Inter. `src/components/kbd.tsx`
 - Message: one line of the conversation in Inter, Liber as plain prose with no bubble or avatar, or you in a pale 8px hairline box at the end edge, with a cite chip and optional quick replies. `src/components/message.tsx`
 - Mark: Liberty's six-petal or Liber's three-petal B1 bloom, drawn inline in the colour of the text, with Liber's staggered bloom for while it works. `src/components/mark.tsx`
 - Meter: a recessed well of dot-screen terracotta cells for sleep, deep focus or a Lockdown session, with an optional needle for now. `src/components/meter.tsx`
 - Monogram: a tile that stands for a space, with its letter or an icon, charcoal when current, or the space's own luminous orb. `src/components/monogram.tsx`
-- NavItem: one place in the navigation as words, a 34px sidebar row with an icon or a space's orb and a count or quiet state (the current one a calm soft grey fill with no border or shadow; a toggle stays filled while on), or a tab with its icon over its name for a phone. `src/components/nav-item.tsx`
+- NavItem: one place in the navigation as words, a 34px sidebar row (9px radius, 14px Medium) with an icon or a space's tile and a count or quiet state (the current one a flat grey fill with no border or shadow; a toggle stays filled while on), a content-width pill for Today and Inbox, or a tab with its icon over its name for a phone. `src/components/nav-item.tsx`
 - Pill: a 32px glass, solid or plain pill for the banner top bar. `src/components/pill.tsx`
 - Popover: a 12px white panel that grows out of its trigger in 150–180ms and leaves in 110ms, with a header row, Escape and focus return. `src/components/popover.tsx`
 - Presence: Liber's avatar, the three-petal bloom, which blooms petal by petal while thinking, breathes, orbits or watches with you and never spins like a spinner. `src/components/presence.tsx`
 - ProposalCard: something Liber found, with a primary and a ghost answer, folding by a layout transition into a one-line receipt with Undo. `src/components/proposal-card.tsx`
-- RailItem: a 44px navigation button holding a 38px tile or a space's orb, with tooltip, current state and a badge slot. `src/components/rail-item.tsx`
+- RailItem: a 44px navigation button holding a 38px rounded square icon or logo, with tooltip, a flat grey current state and a badge slot. `src/components/rail-item.tsx`
 - Receipt: a line that says what Liber did, with Undo and Redo. `src/components/receipt.tsx`
+- Rows: a plain list of 44px rows divided by hairlines with no box, each with leading, title and meta slots and actions that appear on hover or focus (one more button on touch). `src/components/rows.tsx`
 - Ring: a conic progress ring from 0 to 100. `src/components/ring.tsx`
 - Scenery: the banner across the top of a room in dark or light ink, feathered into the canvas, and the picker that chooses its picture. `src/components/scenery.tsx`
 - Segmented: one choice from a few, with a single crisp thumb that slides in a recessed well. `src/components/segmented.tsx`
 - Select: one choice from a list, the native menu dressed in the field's recessed hairline and focus halo, with a quiet up-down caret, at 38px or a dense 32px. `src/components/select.tsx`
 - SlideSwitch: Lockdown's breaker, a knurled metal knob in a black slot on a machined plate, with an ember lamp, drag and click physics and role switch. `src/components/slide-switch.tsx`
-- SpaceMark: a Space as a soft squircle tile holding the first letter of its name or an icon its owner picked, tinted in the Space's hue, charcoal when current. `src/components/space-mark.tsx`
+- SpaceMark: a Space as a mesh tile, a glass pictograph for a built-in Space, the first letter of its name or an icon its owner picked in near-white over a mesh built from the Space's hue. `src/components/space-mark.tsx`
 - SpaceOrb: an organic luminous orb for a space, built in or at any hue. `src/components/space-orb.tsx`
 - Swatch: a pressable chip of one colour token, for copying its value. `src/components/swatch.tsx`
 - Switch: a machined on and off toggle, a recessed well that fills with charcoal under a lit white thumb travelling on the weighted detent, small or default, role switch. `src/components/switch.tsx`

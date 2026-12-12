@@ -28,7 +28,7 @@ export function ChipButton({ variant = "soft", block = false, type = "button", c
     <button
       type={type}
       className={cn(
-        "relative items-center text-label",
+        "relative items-center text-control-sm",
         block
           ? "flex min-h-9 w-full justify-start rounded-sm px-3.5 py-2 text-start detent-card"
           : "inline-flex h-8 rounded-full px-3.5 whitespace-nowrap detent",

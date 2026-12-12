@@ -1,4 +1,4 @@
-import { ArrowUpIcon, StopIcon } from "@phosphor-icons/react";
+import { ArrowUpIcon, StopIcon } from "../icons/glyphs";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, KeyboardEvent, ReactNode, Ref } from "react";
 import { cn } from "../lib/cn";
@@ -164,7 +164,7 @@ export function Composer({
               onClick={onStop}
               className="grid size-8 shrink-0 place-items-center rounded-xs bg-ink text-ink-inverse detent"
             >
-              <StopIcon size={14} weight="fill" aria-hidden="true" />
+              <StopIcon size={14} filled aria-hidden="true" />
             </button>
           ) : (
             <button
@@ -176,7 +176,7 @@ export function Composer({
                 canSend && !disabled ? "material-charcoal veil" : "bg-sunken-active text-ink-3 opacity-60",
               )}
             >
-              <ArrowUpIcon size={16} weight="bold" aria-hidden="true" className="relative" />
+              <ArrowUpIcon size={16} bold aria-hidden="true" className="relative" />
             </button>
           )}
         </div>

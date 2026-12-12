@@ -1,4 +1,4 @@
-import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { PlusIcon, XIcon } from "../icons/glyphs";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
@@ -84,7 +84,7 @@ export function ProposalCard({
               {detail ? (
                 <p className="mb-3 flex items-center gap-2 rounded-2xs bg-rail px-2.5 py-2 text-label text-ink-2 shadow-hairline">
                   <span aria-hidden="true" className="inline-grid size-4 shrink-0 place-items-center rounded-2xs bg-accent-soft text-accent-text">
-                    <PlusIcon size={10} weight="bold" />
+                    <PlusIcon size={10} bold />
                   </span>
                   <span className="min-w-0">{detail}</span>
                 </p>
@@ -110,7 +110,7 @@ export function ProposalCard({
                 onAction={onUndo}
                 actionLabel="Undo"
                 tone={added ? "positive" : "muted"}
-                {...(added ? {} : { icon: <XIcon size={14} weight="bold" /> })}
+                {...(added ? {} : { icon: <XIcon size={14} bold /> })}
               >
                 {added ? addedText : dismissedText}
               </ReceiptLine>

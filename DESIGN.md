@@ -16,7 +16,7 @@ Liberty is an instrument, not a dashboard. It should feel like a well-made tool 
 Each of these is a rejected change, not a matter of taste.
 
 1. No cards inside cards. No card for one line of text.
-2. No gradient backgrounds, glows, neon, glassmorphism for its own sake, or blurred colour blobs. Colour and warmth come from the scenery pictures and from materials.
+2. No gradient backgrounds on surfaces, glows, neon, glassmorphism for its own sake, or blurred colour blobs. Colour comes from the scenery pictures, from materials, and from identity tiles: the one place a gradient is right is the mesh behind a Space's tile (section 4), never a panel, button or page.
 3. No eyebrows (small uppercase labels above headings), no 01/02/03 numbering, no decorative badges, no edge stripes, no arrows that go nowhere.
 4. No decorative icons. An icon earns its place by being faster to read than the word, or by marking a place you return to (a room, a Space). Never put an icon where plain words are clearer.
 5. No serif, no monospace, no italics. Inter, upright, for every word and figure, including times, code and shortcuts.
@@ -33,14 +33,19 @@ Each of these is a rejected change, not a matter of taste.
 | `text-micro` | 11 / 1.45 | Counts in tiny pills, meta under a tile |
 | `text-caption` | 12 / 1.45 | Captions, timestamps, secondary meta |
 | `text-label` | 13 / 1.45 | Control labels, table headers |
-| `text-body-sm` | 14 / 1.45 | Dense rows, sidebar |
+| `text-body-sm` | 14 / 1.45 | Dense reading rows |
+| `text-nav` | 14 / 1.4, Medium | Sidebar and rail rows, menu items |
+| `text-control` | 14 / 1, Medium | Buttons, chips, segmented, tabs, field-trigger labels |
+| `text-control-sm` | 13 / 1, Medium | Small buttons and chips |
+| `text-group` | 13 / 1.5, Medium | Group labels (Spaces, Recent), in `ink-3` |
+| `text-badge` | 12 / 1, Medium | Counts in badges |
 | `text-body` | 15 / 1.45 | Default reading size |
 | `text-body-lg`, `text-lead` | 16, 17 | Intros, Liber's longer lines |
 | `text-subtitle`, `text-heading` | 20, 24 | Section and page headings |
 | `text-title-sm` … `text-hero` | 23 → 56 | Room titles, set in Medium with tight tracking |
 | `text-counter-xl` | 136, weight 200 | The Lockdown clock, and nothing else |
 
-- **Weight discipline.** Regular 400 for reading. Medium 500 for controls, labels, links and every room title. Strong 550 for emphasis inside a line and Space letters. Bold 600 for group labels and doc headings. Extralight 200 is the clock alone. No other weights.
+- **Weight lives in the text token, never on a surface.** Menu rows, the rail, buttons, chips, segmented controls and field-trigger labels are 14px Medium 500 (`text-nav`, `text-control`); reading text is Regular 400; group labels are 13px Medium in `ink-3`. Room titles are Medium with tight tracking, Space letters use the same Medium. Extralight 200 is the clock alone. No other weights, and no `font-medium` or `font-bold` classes in surfaces (`pnpm check:style` enforces it). Phone tab labels stay `text-micro`.
 - **Tracking tightens with size**: 0 at 11–13, about −1% at body, −2% to −3.4% for titles and display. The tokens carry it; never set `letter-spacing` by hand.
 - **Tabular figures** (`tabular-nums`) wherever a number changes or lines up: counters, times, durations, counts, tables.
 - Sentence case everywhere. Titles are short nouns or plain statements, never slogans.
@@ -49,29 +54,29 @@ Each of these is a rejected change, not a matter of taste.
 
 All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `red`, `obsidian`, `ember`, plus 8 semantic pastel hues) carry no meaning; semantic tokens say what a surface or ink is for; component tokens style one part of one control. Product code uses semantic and component tokens only.
 
-**The surface ladder** (warm chrome framing a crisp inset sheet):
+**The surface ladder** (neutral grey chrome framing a crisp inset sheet; chroma is 0 in daylight, so nothing is warm or tinted):
 
 | Token | Value | Is |
 | --- | --- | --- |
-| `rail` | Warm chrome (`oklch(0.962 0.003 85)`) | The outer window chrome, expanded sidebar, and collapsed icon rail |
+| `rail` | Chrome `#fafafa` (`oklch(0.985 0 0)`) | The outer window chrome, expanded sidebar, and collapsed icon rail |
 | `canvas` / `raised` | Pure white (`oklch(1 0 0)`) | The inset rounded room pane, lifted cards, active rail squircle, popovers, composer input |
-| `sunken` | Soft neutral well (`oklch(0.975 0.002 85)`) | Borderless filled inputs, composer outer well, user message bubbles, inset grouped panels |
-| `sunken-active` | Deeper chrome hover/press (`oklch(0.925 0.004 85)`) | Active sidebar row, pressed subtle controls |
+| `sunken` | Soft neutral well, about `#f5f5f5` (`oklch(0.970 0 0)`) | Borderless filled inputs, composer outer well, user message bubbles, inset grouped panels |
+| `sunken-active` | Selected grey `#ededed` (`oklch(0.946 0 0)`) | The current sidebar row and rail square (flat, no lift or shadow), pressed subtle controls. Hover on chrome is `#f3f3f3` |
 
-**Inset browser-window frame & single-expanded-nav rule.** Warm chrome fills the window; the active room sits inside a rounded white inset sheet (`rounded-pane`, `shadow-card`, `8px` gutter top/right/bottom on desktop). Multi-pane rooms (`Liber`, `Settings`) automatically fold the outer sidebar to a 56px icon rail while the inset sheet carries its own contextual sidebar, so there are never two full sidebars side by side.
+**Inset browser-window frame & single-expanded-nav rule.** Neutral chrome fills the window; the active room sits inside a rounded white inset sheet (`rounded-pane`, `shadow-card`, `8px` gutter top/right/bottom on desktop). Multi-pane rooms (`Liber`, `Settings`) automatically fold the outer sidebar to a 56px icon rail while the inset sheet carries its own contextual sidebar, so there are never two full sidebars side by side.
 
-**Ink** is charcoal, never black: `ink` (zinc-900) for primary text, `ink-2` for secondary, `ink-3` (`oklch(0.50 0.012 285.9)`) for muted text that passes 4.5:1 on every surface including hover/selected chrome, `ink-4` for decorative strokes only, never text. `line` and `line-2` are quiet hairlines (7.5% and 12% charcoal). `control-line` outlines a resting control at 3:1.
+**Ink** is near-black, not pure: `ink` `#171717` for primary text, `ink-2` (about `#525252`) for secondary, `ink-3` (about `#666`) for muted text and icons, which passes 4.5:1 on every surface including the selected grey, `ink-4` for decorative strokes only, never text. `line` and `line-2` are quiet hairlines (7.5% and 12% black). `control-line` outlines a resting control at 3:1. The zinc ladder is neutral at the same lightness as before. `pnpm contrast` checks every pair.
 
 **Semantic colour, earned — never grayscale wireframe.**
 - **8 semantic pastel tones** (`blue`, `violet`, `pink`, `teal`, `amber`, `terra`, `emerald`, `red` via `ToneTag`) give instant visual parsing to categories, statuses, connectors, skills, and inline `@`/`/` tokens (soft pastel fill + deep readable hue ink, all passing WCAG AA & APCA).
-- **Jewel identity tiles** (`JewelTile`) mark Spaces, Operator rooms, and file deliverables with crisp 20–28px rounded gradient tiles carrying white filled icons (muted cleanly in Lockdown).
-- **Terracotta** (`accent`, terra-700) remains Liber's primary accent; **emerald** (`positive`, `live`) means live/ready/done; **red** (`danger`) means blocked, urgent count badges, or irreversible confirmation.
+- **Mesh tiles** (`JewelTile`, `SpaceMark`) mark Spaces, Liber's operator tools and deliverables: three or four soft radial glows of neighbouring hues over a base, a pale inner light edge, no dark border. A built-in Space (Life, Minecraft, Startup, Zitemaker, and Liber's Activity, Library, Responsibilities, Automations, Skills) carries a translucent glass pictograph (`GlassGlyph`: white gradient fading to about 62%, overlapping shapes at different opacities, a tiny drop shadow). A custom Space gets a mesh built from its hue (glows at hue +45, -40, +90 and a lighter one) and its letter, or the icon its owner picked, in near-white. Lockdown re-binds the mesh tokens to deep, muted versions. The mesh colours live in `tokens.css` as `--color-mesh-*`; the `mesh-*` utilities paint them.
+- **Alert red** (`alert`, `#dc3235`) is the flat square count on Inbox, white 12px Medium text on it. **Terracotta** (`accent`, terra-700) remains Liber's primary accent; **emerald** (`positive`, `live`) means live/ready/done; **red** (`danger`) means blocked, urgent count badges, or irreversible confirmation.
 
 **Lockdown is night, not a theme.** `[data-mode="lockdown"]` on a room re-binds every semantic token: an obsidian ladder (obsidian-950 chrome → 850 pane → 800 raised card → 700 sunken well), muted pastel tags, pale obsidian ink, and ember as the sole warm light. Components never ask which mode they are in; there are no `dark:` classes.
 
 ## 5. Materials, elevation, radii
 
-**Tonal layering + subtle elevation rings — no wireframe borders.** Surfaces separate primarily through surface tone (warm chrome → pure white pane → soft sunken well) and a refined 5% hairline ring plus soft contact drop (`shadow-card`: `0 0 0 1px rgb(0 0 0 / 0.05), 0 1px 2px rgb(0 0 0 / 0.05)`) owned strictly inside `@liberty/ds` primitives. Floating overlays (`shadow-floating`) add one clean ambient lift. Surfaces never spam raw `border border-line` boxes; groups sit inside `Card` or soft `sunken` wells with quiet internal hairline dividers (`divide-y divide-line`).
+**Tonal layering + subtle elevation rings — no wireframe borders.** Surfaces separate primarily through surface tone (grey chrome → pure white pane → soft sunken well) and a refined 5% hairline ring plus soft contact drop (`shadow-card`: `0 0 0 1px rgb(0 0 0 / 0.05), 0 1px 2px rgb(0 0 0 / 0.05)`) owned strictly inside `@liberty/ds` primitives. Floating overlays (`shadow-floating`) add one clean ambient lift. Surfaces never spam raw `border border-line` boxes; a real object (a proposal, a receipt, a meter) sits in a `Card`; a plain list of things is not an object, so it is `Rows`/`Row` instead: 44px rows with a hairline between them, no box, a leading slot, a title, a meta slot, and actions that are invisible at rest and fade in over about 120ms on row hover or focus-within (on a coarse pointer, one More button that opens a Popover with the same actions).
 
 **Materials are where touch lives.** Texture exists only inside a material, never as a page overlay.
 
@@ -79,7 +84,7 @@ All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `re
 - `material-well`: a recessed cup for a meter, a segmented track, a clock.
 - Hardware: the dot-matrix display, the slide switch (knurled knob in a machined slot with ember lamp), the meter's dot-screen cells and needle.
 
-**Rhea radii & density.** Controls use crisp rounded rectangles (`10px` radius, `32px` compact default height) rather than all-pills; concentric radii pair outer and inner containers cleanly (`pane 12px`, `card 14px`, `control 10px`, `row 8px`, `tag 6px`, `menu 14px`, `composer 18px`).
+**Rhea radii & density.** Controls use crisp rounded rectangles (`10px` radius, `32px` compact default height) rather than all-pills; sidebar rows are 34px high at `9px` (`radius-nav`), the Today and Inbox pills `17px` (`radius-nav-pill`), the collapsed rail square `38px` at `11px` (`radius-rail`); concentric radii pair outer and inner containers cleanly (`pane 12px`, `card 14px`, `control 10px`, `row 8px`, `tag 6px`, `menu 14px`, `composer 18px`).
 
 ## 6. Motion
 
@@ -93,8 +98,8 @@ Animate `transform` and `opacity` (plus `clip-path` and `filter` where a compone
 ## 7. Iconography and brand marks
 
 - **Logo B1**, the tight woven bloom: six petals for Liberty (the app), three for Liber (the companion). Drawn inline in the colour of the text, never a file, never recoloured with the accent except Liber's working bloom.
-- **Uniform Phosphor iconography** (`@phosphor-icons/react`): every UI icon renders through `@liberty/ds` named icon components on a consistent 20px grid (`regular` stroke at rest, `fill` weight when active or inside a `JewelTile`). Never mix hand-drawn custom SVGs into controls.
-- **Collapsed rail:** bare 20px muted icons in 36px hit targets; ONLY the active room sits inside a lifted white rounded-square (`bg-raised shadow-card`) with a filled icon. No outlined square monogram boxes.
+- **Uniform Hugeicons iconography** (`@hugeicons/core-free-icons`, one import per icon): every UI icon renders through `@liberty/ds` named icon components on a 24 grid at stroke 1.75 with round caps and joins. `filled` keeps the same outline, except for the few solid shapes (heart, pin, play, star, stop). Never mix hand-drawn custom SVGs into controls. `ICONS.md` says how to add one.
+- **Collapsed rail:** 60px wide. The Liberty logo (it opens the Liberty menu, whose first row is Expand sidebar), a short divider, Today, Inbox, Liber, Spaces, Learn, Lockdown, and Search and Settings at the bottom. No Space tiles. Bare 19px muted icons in 38px targets; the active room is a flat `#ededed` rounded square with no lift or shadow.
 - **Third-party marks** (GitHub, Discord, Google, Anthropic, OpenAI, mail providers) use their official marks.
 
 ## 8. Layout and component craft

@@ -223,20 +223,20 @@ test.describe("colors", () => {
     await open(page, "#/colors", "Colors");
     const ink = page.getByRole("button", { name: /^Copy ink, oklch/ });
     await ink.click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("oklch(0.21 0.006 285.9)");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("oklch(0.2046 0 0)");
     // A toast confirms it, at the top of the window, in a live region.
-    const toast = page.locator("[data-toaster]").getByText("Copied oklch(0.21 0.006 285.9)");
+    const toast = page.locator("[data-toaster]").getByText("Copied oklch(0.2046 0 0)");
     await expect(toast).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: "Copied oklch(0.21 0.006 285.9)" })).toHaveCount(1);
+    await expect(page.getByRole("status").filter({ hasText: "Copied oklch(0.2046 0 0)" })).toHaveCount(1);
 
     await page.getByRole("button", { name: /^Copy line, rgb/ }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("rgb(24 24 27 / 0.075)");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("rgb(0 0 0 / 0.075)");
   });
 
   test("hovering a swatch shows its name, value and contrast on surface", async ({ page }) => {
     await open(page, "#/colors", "Colors");
     await page.getByRole("button", { name: /^Copy ink, oklch/ }).hover();
-    const tip = page.locator("[data-side]", { hasText: "ink · oklch(0.21 0.006 285.9)" });
+    const tip = page.locator("[data-side]", { hasText: "ink · oklch(0.2046 0 0)" });
     await expect(tip).toBeVisible();
     await expect(tip).toContainText(/\d+\.\d\d:1 on surface/);
   });

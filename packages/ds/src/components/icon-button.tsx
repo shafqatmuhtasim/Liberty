@@ -11,17 +11,22 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "childre
   pressed?: boolean;
   /** round by default; square takes the 6px control corner, for a key that sits in a crisp rectangle such as the composer. */
   shape?: "round" | "square";
+  /** md is 32px, sm 30px (a sidebar top row), xs 24px (a hover action beside a heading). */
+  size?: "xs" | "sm" | "md";
 }
 
-/** 34px, round or square. A pseudo-element grows the hit area to 40px without changing the layout. */
-export function IconButton({ label, icon, pressed, shape = "round", type = "button", className, ...props }: IconButtonProps) {
+const SIZE = { xs: "size-6", sm: "size-7.5", md: "size-8" } as const;
+
+/** 32px by default, round or square. A pseudo-element grows the hit area to 40px without changing the layout. */
+export function IconButton({ label, icon, pressed, shape = "round", size = "md", type = "button", className, ...props }: IconButtonProps) {
   return (
     <button
       type={type}
       aria-label={label}
       aria-pressed={pressed}
       className={cn(
-        "relative inline-grid size-8 shrink-0 place-items-center text-ink-3 detent-small",
+        "relative inline-grid shrink-0 place-items-center text-ink-3 detent-small",
+        SIZE[size],
         shape === "square" ? "rounded-row" : "rounded-full",
         "after:absolute after:-inset-1 after:content-['']",
         "hover-fine:bg-wash hover-fine:text-ink",

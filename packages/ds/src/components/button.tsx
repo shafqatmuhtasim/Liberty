@@ -3,14 +3,14 @@ import { Slot } from "radix-ui";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { cn } from "../lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "light" | "quiet";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "light" | "quiet" | "plain";
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 /**
  * primary is the one near-black action that says "do this next": a bevelled charcoal pill with a lit top edge and a
  * little grain (a pale metal pill in Lockdown). secondary is a quiet hairline pill. ghost has no surface. danger is
  * only for the last confirm of something that cannot be taken back. light and quiet are the pale pill and the quiet
- * text for Lockdown's dark ground.
+ * text for Lockdown's dark ground. plain is ink-coloured text that greys on hover, for a menu trigger that is a name.
  */
 const VARIANT: Readonly<Record<ButtonVariant, string>> = {
   primary: "material-charcoal veil detent",
@@ -18,6 +18,7 @@ const VARIANT: Readonly<Record<ButtonVariant, string>> = {
   ghost: "text-ink-2 hover-fine:bg-wash hover-fine:text-ink detent",
   danger: "relative bg-danger text-white shadow-danger veil detent [--veil:var(--color-primary-veil)]",
   light: "relative bg-lock-button text-lock-floor shadow-primary veil detent [--veil:var(--color-wash)]",
+  plain: "text-ink hover-fine:bg-rail-hover detent",
   quiet: "text-lock-ink-3 hover-fine:bg-lock-wash hover-fine:text-lock-ink detent",
 };
 
@@ -26,11 +27,11 @@ const VARIANT: Readonly<Record<ButtonVariant, string>> = {
  * The icon side (`withIcon`) takes 2px less padding: a glyph has air inside its box, so the edge looks even.
  */
 const SIZE: Readonly<Record<ButtonSize, { box: string; plain: string; withIcon: string }>> = {
-  xs: { box: "h-7 rounded-row text-label", plain: "px-2.5", withIcon: "ps-2 pe-2.5" },
-  sm: { box: "h-8 rounded-control text-label", plain: "px-3", withIcon: "ps-2.5 pe-3" },
-  md: { box: "h-9 rounded-control text-body-sm", plain: "px-3.5", withIcon: "ps-3 pe-3.5" },
-  lg: { box: "h-10.5 rounded-control text-body", plain: "px-4.5", withIcon: "ps-4 pe-4.5" },
-  xl: { box: "h-13 rounded-card text-body-lg", plain: "px-6", withIcon: "ps-5 pe-6" },
+  xs: { box: "h-7 rounded-row text-control-sm", plain: "px-2.5", withIcon: "ps-2 pe-2.5" },
+  sm: { box: "h-8 rounded-control text-control", plain: "px-3", withIcon: "ps-2.5 pe-3" },
+  md: { box: "h-9 rounded-control text-control", plain: "px-3.5", withIcon: "ps-3 pe-3.5" },
+  lg: { box: "h-10.5 rounded-control text-subhead", plain: "px-4.5", withIcon: "ps-4 pe-4.5" },
+  xl: { box: "h-13 rounded-card text-lead", plain: "px-6", withIcon: "ps-5 pe-6" },
 };
 
 const ICON_PX: Readonly<Record<ButtonSize, number>> = { xs: 14, sm: 15, md: 16, lg: 17, xl: 20 };
@@ -38,7 +39,7 @@ const ICON_PX: Readonly<Record<ButtonSize, number>> = { xs: 14, sm: 15, md: 16, 
 export interface ButtonProps extends ComponentProps<"button"> {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** A Phosphor icon (regular weight sits beside 400 to 500 text). Currentcolor, sized by `size`. */
+  /** A drawn icon (stroke 1.75 sits beside Medium text). Currentcolor, sized by `size`. */
   icon?: ReactNode;
   /** Keeps the width, hides the label behind three blinking dots and ignores clicks. Not for `asChild`. */
   loading?: boolean;

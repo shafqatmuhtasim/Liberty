@@ -100,7 +100,7 @@ export function Toast({ children, action, className, ...props }: ToastProps) {
           type="button"
           onClick={action.onAction}
           className={cn(
-            "h-7 shrink-0 rounded-full bg-toast-wash px-3 text-label text-toast-ink detent",
+            "h-7 shrink-0 rounded-full bg-toast-wash px-3 text-control-sm text-toast-ink detent",
             "hover-fine:bg-toast-wash-hover",
           )}
         >

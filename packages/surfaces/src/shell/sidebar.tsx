@@ -1,10 +1,8 @@
 import { useCards, useItems, useLockdownStatus, useThreads } from "@liberty/client";
 import {
-  Button,
-  ChatIcon,
-  ChevronsUpDownIcon,
   Dot,
   EXIT_MS,
+  Button,
   IconButton,
   Kbd,
   Mark,
@@ -15,7 +13,6 @@ import {
   SceneryPicker,
   SearchIcon,
   SidebarIcon,
-  SlidersIcon,
   SpaceMark,
   Tooltip,
   cn,
@@ -30,7 +27,7 @@ import type { RailRoom } from "./context";
 import { streamKey } from "./conversation";
 import { threadName } from "./conversation-model";
 import { RoomIcon } from "./icons";
-import { LiberAvatar } from "./presence";
+import { PRESENCE_LOOK } from "./presence";
 import { spaceHue, spaceIcon } from "./space-look";
 import { SystemPanel } from "./system-popover";
 import { agentName, useSystemStatus, workingAgents } from "./system";
@@ -63,7 +60,7 @@ function useSidebarState() {
  * holds System status, Scenery switcher (on scenic rooms), and Keyboard shortcuts, keeping the sidebar footer clean.
  */
 function WorkspaceMenu({ compact = false, scenic }: { compact?: boolean; scenic: boolean }) {
-  const { room, systemAsks, go, sceneryFor, setScenery, setSceneryEverywhere } = useShell();
+  const { room, systemAsks, go, sceneryFor, setScenery, setSceneryEverywhere, toggleSidebar } = useShell();
   const status = useSystemStatus();
   const [open, setOpen] = useState(false);
   const seen = useRef(systemAsks);
@@ -86,18 +83,10 @@ function WorkspaceMenu({ compact = false, scenic }: { compact?: boolean; scenic:
   };
 
   const trigger = compact ? (
-    <RailItem label="System & workspace" tile={false} icon={<SlidersIcon />} />
+    <RailItem label="Liberty" shortcut="Ctrl \" icon={<BrandTile />} />
   ) : (
-    <Button variant="ghost" size="sm" className="min-w-0 justify-start gap-2">
-      <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-tag bg-ink text-ink-inverse">
-        <span className="size-3.5">
-          <Mark brand="liberty" />
-        </span>
-      </span>
-      <span className="truncate text-subhead text-ink">Liberty</span>
-      <span aria-hidden="true" className="inline-flex shrink-0 text-ink-3">
-        <ChevronsUpDownIcon size={13} />
-      </span>
+    <Button variant="plain" size="md" icon={<BrandTile />} className="min-w-0 justify-start">
+      <span className="truncate">Liberty</span>
     </Button>
   );
 
@@ -106,11 +95,23 @@ function WorkspaceMenu({ compact = false, scenic }: { compact?: boolean; scenic:
       label="Workspace and system"
       size="md"
       side={compact ? "right" : "bottom"}
-      align={compact ? "end" : "start"}
+      align="start"
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}
     >
+      {compact ? (
+        <NavItem
+          label="Expand sidebar"
+          icon={<SidebarIcon />}
+          trailing={<Kbd aria-hidden="true">Ctrl \</Kbd>}
+          aria-keyshortcuts="Control+Backslash"
+          onClick={() => {
+            setOpen(false);
+            toggleSidebar();
+          }}
+        />
+      ) : null}
       <SystemPanel status={status} onOpenSettings={openSettings} />
       {scenic ? (
         <div className="border-t border-line px-2 pt-2.5 pb-1">
@@ -131,45 +132,66 @@ function WorkspaceMenu({ compact = false, scenic }: { compact?: boolean; scenic:
   );
 }
 
+/** Liberty's mark on its near-black tile: the workspace button in the sidebar and the logo of the rail. */
+function BrandTile() {
+  return (
+    <span aria-hidden="true" className="grid size-5.5 shrink-0 place-items-center rounded-tag bg-ink text-ink-inverse">
+      <span className="size-3.25">
+        <Mark brand="liberty" />
+      </span>
+    </span>
+  );
+}
+
+/** Liber's bare three-petal mark, drawn in the ink of the row it sits in. It blooms while Liber is thinking. */
+function LiberMark({ presence, size }: { presence: Presence; size: number }) {
+  const box = { width: size, height: size };
+  return (
+    <span aria-hidden="true" className="inline-block shrink-0" style={box}>
+      {PRESENCE_LOOK[presence].avatar === "thinking" ? <Mark brand="liber" motion="bloom" /> : <Mark brand="liber" />}
+    </span>
+  );
+}
+
 /**
- * Ref 1 expanded sidebar (248px warm chrome):
- * brand switcher + icon-only Search & Collapse, side-by-side Today + Inbox (red badge),
- * compact 32px room rows, jewel-tile Spaces, flush Recent threads, and a single Settings footer item.
+ * Clean v3 expanded sidebar (248px): the Liberty menu with Search and Collapse, Today and Inbox as two pills side by side,
+ * the four places, a Spaces list of mesh tiles, Recent when there is any, and Settings at the foot.
  */
 function ExpandedSidebar({ presence }: { presence: Presence }) {
-  const { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic } = useSidebarState();
-  const { room, go, spaceId, openSpace, openLiber, openThread, drawer, toggleDrawer, setSpotlight, toggleSidebar } = shell;
+  const { shell, working, workingWords, spaces, locked, urgent, isCurrent, scenic } = useSidebarState();
+  const { room, go, spaceId, openSpace, openLiber, openThread, setSpotlight, toggleSidebar } = shell;
   const threads = useThreads();
   const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
   const recent = threads.filter((thread) => thread.kind !== "main" && !thread.archived).slice(0, 5);
 
-  const roomItem = (id: RailRoom, extra: { trailing?: ReactNode; badge?: number; held?: boolean } = {}) => (
+  const roomItem = (id: RailRoom, extra: { trailing?: ReactNode; badge?: number; held?: boolean; layout?: "row" | "pill" } = {}) => (
     <NavItem
       key={id}
       label={ROOM_NAME[id]}
       current={isCurrent(id)}
       held={extra.held ?? false}
+      layout={extra.layout ?? "row"}
       onClick={() => {
         go(id);
       }}
-      icon={<RoomIcon room={id} size={18} />}
-      activeIcon={<RoomIcon room={id} size={18} filled />}
-      {...(extra.badge ? { badge: extra.badge, badgeLabel: `${String(extra.badge)} urgent`, badgeTone: id === "inbox" ? ("danger" as const) : ("ink" as const) } : {})}
+      icon={<RoomIcon room={id} />}
+      {...(extra.badge ? { badge: extra.badge, badgeLabel: `${String(extra.badge)} urgent`, badgeTone: id === "inbox" ? ("alert" as const) : ("ink" as const) } : {})}
       {...(extra.trailing ? { trailing: extra.trailing } : {})}
     />
   );
 
   return (
-    <div className="flex min-h-0 w-(--container-sidebar) flex-1 flex-col px-2.5 pt-2.5 pb-2.5">
-      {/* Top row: crisp brand switcher left, icon-only Search & Collapse right (no search input box). */}
-      <div className="flex h-9 items-center justify-between gap-1 ps-0.5 pe-0.5">
+    <div className="flex min-h-0 w-(--container-sidebar) flex-1 flex-col px-2.5 py-3">
+      {/* Brand row: the Liberty menu, then Search and Collapse as bare icons. */}
+      <div className="flex h-9 items-center gap-1 ps-0.5 pe-0.5">
         <WorkspaceMenu scenic={scenic} />
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="ms-auto flex shrink-0 items-center gap-0.5">
           <Tooltip label="Search or jump" shortcut="Ctrl K" side="bottom">
             <IconButton
               label="Search or jump"
               icon={<SearchIcon />}
               shape="square"
+              size="sm"
               aria-keyshortcuts="Control+K"
               onClick={() => {
                 setSpotlight(true);
@@ -181,6 +203,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
               label="Collapse sidebar"
               icon={<SidebarIcon />}
               shape="square"
+              size="sm"
               aria-keyshortcuts="Control+Backslash"
               onClick={toggleSidebar}
             />
@@ -188,58 +211,49 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
         </div>
       </div>
 
-      {/* Side-by-side quick row: Today + Inbox with vivid red count badge (Ref 1). */}
-      <nav aria-label="Quick rooms" className="mt-2.5 grid grid-cols-2 gap-1">
-        {roomItem("today", working.length > 0 ? { trailing: <Dot variant="accent" label={workingWords} /> } : {})}
-        {roomItem("inbox", locked ? { trailing: "Held", held: true } : { badge: urgent })}
+      {/* Today and Inbox, side by side at content width. */}
+      <nav aria-label="Quick rooms" className="mt-2.75 mb-3 flex gap-1">
+        {roomItem("today", { layout: "pill", ...(working.length > 0 ? { trailing: <Dot variant="accent" label={workingWords} /> } : {}) })}
+        {roomItem("inbox", { layout: "pill", ...(locked ? { trailing: "Held", held: true } : { badge: urgent }) })}
       </nav>
 
-      {/* Primary room rows. */}
-      <nav aria-label="Rooms" className="mt-2.5 flex flex-col gap-0.5">
-        {roomItem("space")}
-        {roomItem("learn")}
+      <nav aria-label="Rooms" className="flex flex-col">
         <NavItem
           label="Liber"
           current={room === "liber"}
           onClick={() => {
             go("liber");
           }}
-          icon={<LiberAvatar presence={presence} size="xs" />}
+          icon={<LiberMark presence={presence} size={18} />}
           {...(unread > 0 ? { badge: unread, badgeLabel: `${String(unread)} unread` } : {})}
         />
-        <NavItem
-          label="Quick chat"
-          icon={<ChatIcon size={18} />}
-          activeIcon={<ChatIcon size={18} filled />}
-          pressed={drawer}
-          onClick={toggleDrawer}
-          trailing={<Kbd aria-hidden="true">Ctrl L</Kbd>}
-          aria-keyshortcuts="Control+L"
-        />
-        {roomItem("lockdown", { trailing: locked ? <Lamp /> : "Off" })}
+        {roomItem("space")}
+        {roomItem("learn")}
+        {roomItem("lockdown", locked ? { trailing: <Lamp /> } : {})}
       </nav>
 
-      {/* Scrollable middle: Spaces with 20px jewel tiles + Recent threads flush-aligned. */}
-      <div className="-mx-1 mt-5 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-2 scrollbar-quiet">
-        <div className="mb-1 flex items-center justify-between ps-2.5 pe-0.5 text-caption text-ink-3">
+      {/* The one list with colour: Spaces as mesh tiles, then Recent threads when there are any. */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-2 scrollbar-quiet">
+        <div className="group/heading flex items-center justify-between ps-2.25 pt-5.25 pb-1.5 text-group text-ink-3">
           <h2>Spaces</h2>
           <Tooltip label="New Space" side="right">
-            <IconButton
-              label="New Space"
-              icon={<PlusIcon size={14} />}
-              shape="square"
-              className="size-6"
-              onClick={() => {
-                openLiber();
-              }}
-            />
+            <span className="-my-1.5 opacity-0 transition-opacity duration-press ease-out group-hover/heading:opacity-100 group-focus-within/heading:opacity-100 pointer-coarse:opacity-100">
+              <IconButton
+                label="New Space"
+                icon={<PlusIcon size={14} />}
+                shape="square"
+                size="xs"
+                onClick={() => {
+                  openLiber();
+                }}
+              />
+            </span>
           </Tooltip>
         </div>
-        <nav aria-label="Spaces" className="flex flex-col gap-0.5">
-          {spaces.length === 0 ? <p className="px-2.5 py-1 text-caption text-ink-3">No spaces yet.</p> : null}
+        <nav aria-label="Spaces" className="flex flex-col">
+          {spaces.length === 0 ? <p className="px-2.25 py-1 text-label text-ink-3">No spaces yet.</p> : null}
           {spaces.map((space) => {
             const current = room === "space" && spaceId === space.id;
-            const open = openTasks(space);
             return (
               <NavItem
                 key={space.id}
@@ -250,58 +264,51 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
                   openSpace(space.id);
                 }}
                 icon={<SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" current={current} />}
-                {...(open > 0 ? { trailing: <span className="tabular-nums">{open}</span> } : {})}
               />
             );
           })}
         </nav>
 
-        <div className="mt-5 mb-1 flex items-center justify-between ps-2.5 text-caption text-ink-3">
-          <h2>Recent</h2>
-        </div>
-        <nav aria-label="Recent threads" className="flex flex-col gap-0.5">
-          {recent.length === 0 ? (
-            <p className="px-2.5 py-1 text-caption text-ink-3">No recent threads.</p>
-          ) : (
-            recent.map((thread) => (
-              <NavItem
-                key={thread.key}
-                label={threadName(thread)}
-                current={room === "liber" && streamKey(shell.stream) === thread.key}
-                onClick={() => {
-                  openThread(thread.key);
-                }}
-                {...(thread.unread > 0 ? { badge: thread.unread, badgeLabel: `${String(thread.unread)} unread` } : {})}
-              />
-            ))
-          )}
-        </nav>
+        {recent.length > 0 ? (
+          <>
+            <h2 className="ps-2.25 pt-5.25 pb-1.5 text-group text-ink-3">Recent</h2>
+            <nav aria-label="Recent threads" className="flex flex-col">
+              {recent.map((thread) => (
+                <NavItem
+                  key={thread.key}
+                  label={threadName(thread)}
+                  current={room === "liber" && streamKey(shell.stream) === thread.key}
+                  onClick={() => {
+                    openThread(thread.key);
+                  }}
+                  {...(thread.unread > 0 ? { badge: thread.unread, badgeLabel: `${String(thread.unread)} unread` } : {})}
+                />
+              ))}
+            </nav>
+          </>
+        ) : null}
       </div>
 
-      {/* Single clean footer row: Settings (System & Scenery live in the top Workspace menu). */}
-      <div className="pt-2 border-t border-line">
-        <NavItem
-          label="Settings"
-          current={room === "settings"}
-          onClick={() => {
-            go("settings");
-          }}
-          icon={<RoomIcon room="settings" size={18} />}
-          activeIcon={<RoomIcon room="settings" size={18} filled />}
-          aria-keyshortcuts="Control+Comma"
-        />
-      </div>
+      <NavItem
+        label="Settings"
+        current={room === "settings"}
+        onClick={() => {
+          go("settings");
+        }}
+        icon={<RoomIcon room="settings" />}
+        aria-keyshortcuts="Control+Comma"
+      />
     </div>
   );
 }
 
 /**
- * Ref 4 collapsed 56px icon rail: bare 20px muted Phosphor icons matching the exact expanded order.
- * ONLY the active room lifts into a crisp white rounded-square with a filled icon.
+ * Clean v3 collapsed rail (60px): the logo (it opens the Liberty menu, whose first row expands the sidebar), a short divider, the six places, then Search and
+ * Settings at the foot. No space tiles. The current place is a flat #ededed square.
  */
 function CollapsedSidebar({ presence }: { presence: Presence }) {
-  const { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic } = useSidebarState();
-  const { room, go, spaceId, openSpace, drawer, toggleDrawer, setSpotlight, toggleSidebar } = shell;
+  const { shell, working, workingWords, locked, urgent, isCurrent, scenic } = useSidebarState();
+  const { room, go, setSpotlight } = shell;
   const threads = useThreads();
   const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
 
@@ -321,17 +328,11 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
         current={isCurrent(id)}
         icon={
           <span className="relative inline-grid">
-            <RoomIcon room={id} size={20} />
+            <RoomIcon room={id} />
             {lamp}
           </span>
         }
-        activeIcon={
-          <span className="relative inline-grid">
-            <RoomIcon room={id} size={20} filled />
-            {lamp}
-          </span>
-        }
-        {...(id === "inbox" && !locked && urgent > 0 ? { badge: urgent, badgeTone: "danger" as const, badgeLabel: `${String(urgent)} urgent` } : {})}
+        {...(id === "inbox" && !locked && urgent > 0 ? { badge: urgent, badgeTone: "alert" as const, badgeLabel: `${String(urgent)} urgent` } : {})}
         onClick={() => {
           go(id);
         }}
@@ -340,95 +341,45 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
   };
 
   return (
-    <div className="flex min-h-0 w-(--container-sidebar-collapsed) flex-1 flex-col items-center gap-1 py-2.5">
-      <RailItem
-        label="Expand sidebar"
-        shortcut="Ctrl \"
-        aria-keyshortcuts="Control+Backslash"
-        onClick={toggleSidebar}
-        icon={
-          <span className="relative grid size-7 place-items-center">
-            <span
-              aria-hidden="true"
-              className="grid size-6 place-items-center rounded-tag bg-ink text-ink-inverse transition-opacity duration-hover ease-out group-hover/rail:opacity-0 group-focus-visible/rail:opacity-0"
-            >
-              <span className="size-3.5">
-                <Mark brand="liberty" />
-              </span>
-            </span>
-            <span className="absolute inline-grid opacity-0 transition-opacity duration-hover ease-out group-hover/rail:opacity-100 group-focus-visible/rail:opacity-100">
-              <SidebarIcon size={20} />
-            </span>
-          </span>
-        }
-      />
-      <RailItem
-        label="Search or jump"
-        shortcut="Ctrl K"
-        aria-keyshortcuts="Control+K"
-        icon={<SearchIcon size={20} />}
-        onClick={() => {
-          setSpotlight(true);
-        }}
-      />
-      <span aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-line" />
+    <div className="flex min-h-0 w-(--container-sidebar-collapsed) flex-1 flex-col items-center gap-1 py-3.5">
+      <WorkspaceMenu compact scenic={scenic} />
+      <span aria-hidden="true" className="my-2 h-px w-4.5 shrink-0 bg-line-2" />
       <nav aria-label="Rooms" className="flex flex-col items-center gap-1">
         {railRoom("today")}
         {railRoom("inbox")}
-        {railRoom("space")}
-        {railRoom("learn")}
         <RailItem
           label="Liber"
           current={room === "liber"}
-          icon={<LiberAvatar presence={presence} size="sm" />}
+          icon={<LiberMark presence={presence} size={20} />}
           {...(unread > 0 ? { badge: unread, badgeLabel: `${String(unread)} unread` } : {})}
           onClick={() => {
             go("liber");
           }}
         />
-        <RailItem
-          label="Quick chat"
-          shortcut="Ctrl L"
-          pressed={drawer}
-          aria-keyshortcuts="Control+L"
-          icon={<ChatIcon size={20} />}
-          activeIcon={<ChatIcon size={20} filled />}
-          onClick={toggleDrawer}
-        />
+        {railRoom("space")}
+        {railRoom("learn")}
         {railRoom("lockdown")}
       </nav>
-      {spaces.length > 0 ? <span aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-line" /> : null}
-      <nav aria-label="Spaces" className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-0.5 scrollbar-quiet">
-        {spaces.map((space) => {
-          const open = openTasks(space);
-          const current = room === "space" && spaceId === space.id;
-          return (
-            <RailItem
-              key={space.id}
-              label={open > 0 ? `${space.fields.name} · ${String(open)} open` : space.fields.name}
-              current={current}
-              onClick={() => {
-                openSpace(space.id);
-              }}
-            >
-              <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" current={current} />
-            </RailItem>
-          );
-        })}
-      </nav>
-      <div className="flex flex-col items-center gap-1 pt-2 border-t border-line">
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <RailItem
+          label="Search or jump"
+          shortcut="Ctrl K"
+          aria-keyshortcuts="Control+K"
+          icon={<SearchIcon />}
+          onClick={() => {
+            setSpotlight(true);
+          }}
+        />
         <RailItem
           label="Settings"
           shortcut="Ctrl ,"
           current={room === "settings"}
           aria-keyshortcuts="Control+Comma"
-          icon={<RoomIcon room="settings" size={20} />}
-          activeIcon={<RoomIcon room="settings" size={20} filled />}
+          icon={<RoomIcon room="settings" />}
           onClick={() => {
             go("settings");
           }}
         />
-        <WorkspaceMenu compact scenic={scenic} />
       </div>
     </div>
   );

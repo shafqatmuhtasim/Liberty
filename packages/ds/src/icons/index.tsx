@@ -3,7 +3,7 @@ import type { IconName } from "./glyphs";
 import type { IconProps } from "./glyph";
 
 export * from "./glyphs";
-export { IconScale } from "./glyph";
+export { IconScale, useIconSize } from "./glyph";
 export type { IconComponent, IconProps } from "./glyph";
 
 export interface LibertyIconProps extends IconProps {

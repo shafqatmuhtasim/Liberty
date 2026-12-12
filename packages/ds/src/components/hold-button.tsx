@@ -19,7 +19,7 @@ export type HoldButtonSize = "md" | "sm";
 
 const SIZE: Readonly<Record<HoldButtonSize, string>> = {
   md: "h-11.5 min-w-65 text-body",
-  sm: "h-9 min-w-47.5 text-label",
+  sm: "h-9 min-w-47.5 text-control",
 };
 
 /**

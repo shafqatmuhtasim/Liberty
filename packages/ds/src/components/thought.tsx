@@ -1,4 +1,4 @@
-import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon, ChevronDownIcon } from "../icons/glyphs";
 import { useId, useState } from "react";
 import type { ComponentProps, CSSProperties } from "react";
 import { cn } from "../lib/cn";
@@ -30,7 +30,7 @@ function Marker({ status }: { status: ThoughtStepStatus }) {
   return (
     <span aria-hidden="true" className="grid h-4.75 place-items-center">
       <span className={cn(layer, "grid size-3.5 place-items-center rounded-full bg-sunken text-ink-2 shadow-hairline", status !== "done" && gone)}>
-        <CheckIcon size={8} weight="bold" />
+        <CheckIcon size={8} bold />
       </span>
       <span className={cn(layer, "size-1.75 rounded-full bg-attention shadow-dot-soft", status !== "active" && gone)} />
       <span className={cn(layer, "size-1.75 rounded-full shadow-check", status !== "pending" && gone)} />
@@ -132,7 +132,7 @@ export function Thought({ status = "done", seconds, label = "Working…", steps 
           className={cn(line, "relative detent-card hover-fine:text-ink-2 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-1.75")}
         >
           {summary}
-          <CaretDownIcon size={11} weight="bold" aria-hidden="true" className={cn("transition-[rotate] duration-tick ease-detent", open && "rotate-180")} />
+          <ChevronDownIcon size={11} bold aria-hidden="true" className={cn("transition-[rotate] duration-tick ease-detent", open && "rotate-180")} />
         </button>
       ) : (
         <div className={line}>{summary}</div>

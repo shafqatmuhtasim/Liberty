@@ -1,4 +1,4 @@
-import { CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "../icons/glyphs";
 import { Checkbox } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
@@ -42,7 +42,7 @@ export function Check({ label, checked, defaultChecked, className, ...props }: C
       />
       <CheckIcon
         size={12}
-        weight="bold"
+        bold
         aria-hidden="true"
         className={cn(
           "relative tick-materialise text-primary-fg",

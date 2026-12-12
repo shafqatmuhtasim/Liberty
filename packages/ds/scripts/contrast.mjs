@@ -33,6 +33,7 @@ export const PAIRS = [
   { scope: "day", group: "Pale type on the charcoal pill, top to bottom (primary button, your bubble, send)", lc: LC_PRIMARY, text: ["primary-fg"], on: ["primary-top", "primary-mid", "primary-bot"] },
   { scope: "day", group: "Pale type on a done check", lc: LC_PRIMARY, text: ["primary-fg"], on: ["check-done-top", "check-done-bot"] },
   { scope: "day", group: "White on a solid fill (danger confirm, the receipt's tick)", lc: LC_PRIMARY, text: ["white"], on: ["danger", "danger-hover"] },
+  { scope: "day", group: "White on the alert count badge (12px Medium)", lc: LC_SECONDARY, text: ["white"], on: ["alert"] },
   { scope: "day", group: "Toast and tooltip", lc: LC_SECONDARY, text: ["toast-ink", "toast-ink-2"], on: ["toast"] },
   { scope: "day", group: "Code colours", lc: LC_SECONDARY, text: ["code-keyword", "code-string", "code-property", "code-value", "code-comment"], on: ["canvas", "raised", "sunken"] },
   { scope: "day", group: "Light button label (Lockdown's pale pill used in daylight)", lc: LC_PRIMARY, text: ["lock-floor"], on: ["lock-button", "lock-button-hover"] },

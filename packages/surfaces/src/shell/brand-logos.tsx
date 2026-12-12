@@ -1,6 +1,4 @@
-import { cn } from "@liberty/ds";
-import { IconContext } from "@phosphor-icons/react";
-import { use } from "react";
+import { cn, useIconSize } from "@liberty/ds";
 import type { ComponentType } from "react";
 import antigravity from "./logos/antigravity.svg";
 import discord from "./logos/discord.svg";
@@ -15,8 +13,7 @@ export type LogoProps = { readonly size?: number; readonly className?: string };
 
 /** The size asked for, else the one the surrounding control gives its icons (IconScale), else 16. */
 function useLogoSize(size: number | undefined): number | string {
-  const scaled = use(IconContext).size;
-  return size ?? scaled ?? 16;
+  return useIconSize(size) ?? 16;
 }
 
 /** A full-colour logo, shown as the brand ships it. */

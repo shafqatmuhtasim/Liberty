@@ -733,52 +733,94 @@
   text-shadow: var(--glow-subtitle);
 }
 
-/* The inset pure-white room sheet sitting inside the warm outer window chrome. */
+/* The inset pure-white room sheet sitting inside the neutral outer window chrome. */
 @utility inset-pane {
   background-color: var(--color-canvas);
   box-shadow: var(--shadow-pane);
 }
 
-/* Jewel identity tile fills (Space tiles, Operator rooms, file-type badges). Muted automatically in Lockdown. */
-@utility jewel-blue {
-  background-image: linear-gradient(135deg, var(--color-jewel-blue-1), var(--color-jewel-blue-2));
-  box-shadow: var(--shadow-ok);
+/*
+ * Mesh tiles: a base colour under three soft radial glows of neighbouring hues, and a soft inner light edge (never a
+ * dark border). One per sidebar list, with a translucent glass glyph on top (see GlassGlyph). Deep and muted in Lockdown.
+ */
+@utility mesh-sky {
+  background-color: var(--color-mesh-sky-base);
+  background-image:
+    radial-gradient(circle at 92% 12%, var(--color-mesh-sky-a) 0, transparent 52%),
+    radial-gradient(circle at 22% 100%, var(--color-mesh-sky-b) 0, transparent 50%),
+    radial-gradient(circle at 12% 18%, var(--color-mesh-sky-c) 0, transparent 55%);
+  box-shadow: var(--shadow-mesh);
 }
-@utility jewel-violet {
-  background-image: linear-gradient(135deg, var(--color-jewel-violet-1), var(--color-jewel-violet-2));
-  box-shadow: var(--shadow-ok);
+@utility mesh-coral {
+  background-color: var(--color-mesh-coral-base);
+  background-image:
+    radial-gradient(circle at 88% 78%, var(--color-mesh-coral-a) 0, transparent 55%),
+    radial-gradient(circle at 12% 12%, var(--color-mesh-coral-b) 0, transparent 50%),
+    radial-gradient(circle at 20% 95%, var(--color-mesh-coral-c) 0, transparent 52%);
+  box-shadow: var(--shadow-mesh);
 }
-@utility jewel-pink {
-  background-image: linear-gradient(135deg, var(--color-jewel-pink-1), var(--color-jewel-pink-2));
-  box-shadow: var(--shadow-ok);
+@utility mesh-mint {
+  background-color: var(--color-mesh-mint-base);
+  background-image:
+    radial-gradient(circle at 92% 30%, var(--color-mesh-mint-a) 0, transparent 55%),
+    radial-gradient(circle at 25% 100%, var(--color-mesh-mint-b) 0, transparent 48%),
+    radial-gradient(circle at 60% 95%, var(--color-mesh-mint-c) 0, transparent 50%);
+  box-shadow: var(--shadow-mesh);
 }
-@utility jewel-teal {
-  background-image: linear-gradient(135deg, var(--color-jewel-teal-1), var(--color-jewel-teal-2));
-  box-shadow: var(--shadow-ok);
+@utility mesh-iris {
+  background-color: var(--color-mesh-iris-base);
+  background-image:
+    radial-gradient(circle at 92% 22%, var(--color-mesh-iris-a) 0, transparent 52%),
+    radial-gradient(circle at 12% 88%, var(--color-mesh-iris-b) 0, transparent 50%),
+    radial-gradient(circle at 85% 95%, var(--color-mesh-iris-c) 0, transparent 52%);
+  box-shadow: var(--shadow-mesh);
 }
-@utility jewel-amber {
-  background-image: linear-gradient(135deg, var(--color-jewel-amber-1), var(--color-jewel-amber-2));
-  box-shadow: var(--shadow-ok);
+@utility mesh-rose {
+  background-color: var(--color-mesh-rose-base);
+  background-image:
+    radial-gradient(circle at 88% 15%, var(--color-mesh-rose-a) 0, transparent 52%),
+    radial-gradient(circle at 15% 92%, var(--color-mesh-rose-b) 0, transparent 55%),
+    radial-gradient(circle at 15% 10%, var(--color-mesh-rose-c) 0, transparent 45%);
+  box-shadow: var(--shadow-mesh);
 }
-@utility jewel-terra {
-  background-image: linear-gradient(135deg, var(--color-jewel-terra-1), var(--color-jewel-terra-2));
-  box-shadow: var(--shadow-ok);
+@utility mesh-sun {
+  background-color: var(--color-mesh-sun-base);
+  background-image:
+    radial-gradient(circle at 12% 12%, var(--color-mesh-sun-a) 0, transparent 52%),
+    radial-gradient(circle at 92% 88%, var(--color-mesh-sun-b) 0, transparent 55%),
+    radial-gradient(circle at 10% 95%, var(--color-mesh-sun-c) 0, transparent 42%);
+  box-shadow: var(--shadow-mesh);
 }
-@utility jewel-emerald {
-  background-image: linear-gradient(135deg, var(--color-jewel-emerald-1), var(--color-jewel-emerald-2));
-  box-shadow: var(--shadow-ok);
+@utility mesh-teal {
+  background-color: var(--color-mesh-teal-base);
+  background-image:
+    radial-gradient(circle at 92% 20%, var(--color-mesh-teal-a) 0, transparent 55%),
+    radial-gradient(circle at 20% 100%, var(--color-mesh-teal-b) 0, transparent 50%),
+    radial-gradient(circle at 85% 95%, var(--color-mesh-teal-c) 0, transparent 52%);
+  box-shadow: var(--shadow-mesh);
 }
-@utility jewel-red {
-  background-image: linear-gradient(135deg, var(--color-jewel-red-1), var(--color-jewel-red-2));
-  box-shadow: var(--shadow-ok);
+@utility mesh-red {
+  background-color: var(--color-mesh-red-base);
+  background-image:
+    radial-gradient(circle at 90% 15%, var(--color-mesh-red-a) 0, transparent 52%),
+    radial-gradient(circle at 15% 95%, var(--color-mesh-red-b) 0, transparent 52%),
+    radial-gradient(circle at 85% 90%, var(--color-mesh-red-c) 0, transparent 50%);
+  box-shadow: var(--shadow-mesh);
 }
-@utility jewel-hued {
-  background-image: linear-gradient(
-    135deg,
-    oklch(var(--space-orb-l) calc(var(--space-orb-c) * 1.45) var(--space-hue)),
-    oklch(var(--space-orb-deep-l) calc(var(--space-orb-deep-c) * 1.35) calc(var(--space-hue) + 10))
-  );
-  box-shadow: var(--shadow-ok);
+
+/* A custom space: the same recipe at its own hue (--space-hue, degrees): glows at +45, -40 and +90, lighter than the base. */
+@utility mesh-hued {
+  background-color: oklch(var(--mesh-l) var(--mesh-c) var(--space-hue, 250));
+  background-image:
+    radial-gradient(circle at 92% 14%, oklch(var(--mesh-glow-l) var(--mesh-glow-c) calc(var(--space-hue, 250) + 45)) 0, transparent 52%),
+    radial-gradient(circle at 18% 96%, oklch(var(--mesh-glow-l) var(--mesh-glow-c) calc(var(--space-hue, 250) - 40)) 0, transparent 52%),
+    radial-gradient(circle at 12% 14%, oklch(var(--mesh-glow-l) var(--mesh-glow-c) calc(var(--space-hue, 250) + 90)) 0, transparent 50%);
+  box-shadow: var(--shadow-mesh);
+}
+
+/* The tiny drop under a glass glyph. */
+@utility glass-glyph {
+  filter: drop-shadow(0 0.5px 0.6px var(--color-glyph-shadow));
 }
 
 /* A scrolling area with a thin, quiet scrollbar. */

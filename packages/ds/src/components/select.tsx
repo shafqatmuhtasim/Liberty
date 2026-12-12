@@ -5,8 +5,8 @@ import { cn } from "../lib/cn";
 export type SelectSize = "sm" | "md";
 
 const SIZE: Readonly<Record<SelectSize, { readonly box: string; readonly caret: string; readonly px: number }>> = {
-  sm: { box: "h-8 rounded-row ps-3 pe-8 text-label", caret: "end-2.5", px: 14 },
-  md: { box: "h-9 rounded-control ps-3 pe-9 text-body-sm", caret: "end-3", px: 16 },
+  sm: { box: "h-8 rounded-row ps-3 pe-8 text-control", caret: "end-2.5", px: 14 },
+  md: { box: "h-9 rounded-control ps-3 pe-9 text-control", caret: "end-3", px: 16 },
 };
 
 export interface SelectOption {

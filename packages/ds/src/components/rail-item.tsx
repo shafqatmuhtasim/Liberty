@@ -12,19 +12,19 @@ import type { TooltipSide } from "./tooltip";
 export interface RailItemProps extends Omit<ComponentProps<"button">, "children" | "aria-label" | "aria-current" | "aria-pressed"> {
   /** The room or action. It is the accessible name and the tooltip. */
   label: string;
-  /** A Phosphor icon in regular weight. Ignored when `children` is given. */
+  /** A drawn icon. Ignored when `children` is given. */
   icon?: ReactNode;
-  /** The same icon in fill weight, shown while `current`. */
+  /** What to show instead of `icon` while `current`, if it differs. */
   activeIcon?: ReactNode;
   /** Custom inner glyph such as a JewelTile for a Space. */
   children?: ReactNode;
-  /** This is the page you are on: crisp lifted white rounded-square with filled icon. aria-current="page". */
+  /** This is the page you are on: a flat #ededed rounded square with full ink. aria-current="page". */
   current?: boolean;
   /** For a toggle (show or hide a panel) rather than a place. */
   pressed?: boolean;
   /** A space as its own orb instead of a glyph: a built-in space by name, or a hue in degrees. */
   orb?: SpaceOrbSpec;
-  /** Kept for compatibility; only the active item carries a lifted white square on the collapsed rail. */
+  /** Kept for compatibility; only the active item carries a ground on the collapsed rail. */
   tile?: boolean;
   /** A count in the corner. Pair it with `badgeLabel` so the count is spoken. */
   badge?: number;
@@ -42,8 +42,8 @@ export interface RailItemProps extends Omit<ComponentProps<"button">, "children"
 }
 
 /**
- * Collapsed 56px icon-rail target (36px button): bare 20px muted icon at rest that softens on hover,
- * and lifts into a single crisp white rounded-square (`bg-raised shadow-card`) ONLY when current or pressed.
+ * Collapsed 60px icon-rail target: a 38px square with an 11px corner holding a bare 19px muted icon that firms on hover.
+ * Only the current or pressed one has a ground: a flat #ededed square, no white lift and no shadow.
  */
 export function RailItem({
   label,
@@ -53,6 +53,7 @@ export function RailItem({
   current,
   pressed,
   orb,
+  tile: _tile,
   badge,
   badgeTone = "ink",
   badgeLabel,
@@ -75,15 +76,15 @@ export function RailItem({
       aria-current={current ? "page" : undefined}
       aria-pressed={pressed}
       className={cn(
-        "group/rail relative grid size-9 shrink-0 place-items-center rounded-control",
+        "group/rail relative grid size-9.5 shrink-0 place-items-center rounded-rail",
         "max-sheet:size-auto max-sheet:h-11 max-sheet:min-w-0 max-sheet:flex-1",
-        "transition-[background-color,color,box-shadow] duration-hover ease-out detent-small",
-        active ? "bg-raised text-ink shadow-card" : "text-ink-3 hover-fine:bg-rail-hover hover-fine:text-ink",
+        "transition-[background-color,color] duration-hover ease-out detent",
+        active ? "bg-sunken-active text-ink" : "text-ink-3 hover-fine:bg-rail-hover hover-fine:text-ink",
         className,
       )}
       {...props}
     >
-      {orb !== undefined ? <SpaceOrb space={orb} size="md" lit={active} /> : <IconScale size={20}>{glyph}</IconScale>}
+      {orb !== undefined ? <SpaceOrb space={orb} size="md" lit={active} /> : <IconScale size={19}>{glyph}</IconScale>}
       {badge ? <Badge count={badge} tone={badgeTone} surface="rail" className="absolute -end-0.5 -top-0.5" aria-hidden="true" /> : null}
     </Comp>
   );

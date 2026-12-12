@@ -1,5 +1,4 @@
-import { CheckIcon } from "@phosphor-icons/react";
-import { ResetIcon } from "../icons/glyphs";
+import { CheckIcon, ResetIcon } from "../icons/glyphs";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Button } from "./button";
@@ -30,7 +29,7 @@ export function ReceiptLine({ state = "done", children, undoneText = "Undone", o
           colour === "positive" ? "material-ok text-white" : "text-ink-3",
         )}
       >
-        {icon ?? (undone ? <ResetIcon size={15} /> : <CheckIcon size={11} weight="bold" />)}
+        {icon ?? (undone ? <ResetIcon size={15} /> : <CheckIcon size={11} bold />)}
       </span>
       <span key={state} className="min-w-0 flex-1 text-swap">
         {undone ? undoneText : children}
