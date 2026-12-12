@@ -5,8 +5,8 @@ import { cn } from "../lib/cn";
 export type SelectSize = "sm" | "md";
 
 const SIZE: Readonly<Record<SelectSize, { readonly box: string; readonly caret: string; readonly px: number }>> = {
-  sm: { box: "h-8 rounded-row ps-3 pe-8 text-control", caret: "end-2.5", px: 14 },
-  md: { box: "h-9 rounded-control ps-3 pe-9 text-control", caret: "end-3", px: 16 },
+  sm: { box: "h-8 rounded-control ps-2.5 pe-8 text-control-sm", caret: "end-2.5", px: 14 },
+  md: { box: "h-8 rounded-control ps-3 pe-9 text-control", caret: "end-3", px: 16 },
 };
 
 export interface SelectOption {
@@ -22,7 +22,7 @@ export interface SelectProps extends Omit<ComponentProps<"select">, "children" |
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   options: readonly SelectOption[];
-  /** md matches a field at 38px; sm is 32px, for a dense row or a toolbar. */
+  /** Both md and sm align flush at 32px (`h-8`) with 6px corners; sm uses tighter horizontal padding and 13px text. */
   size?: SelectSize;
 }
 

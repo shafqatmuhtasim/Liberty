@@ -32,12 +32,12 @@ Each of these is a rejected change, not a matter of taste.
 | --- | --- | --- |
 | `text-micro` | 11 / 1.45 | Counts in tiny pills, meta under a tile |
 | `text-caption` | 12 / 1.45 | Captions, timestamps, secondary meta |
-| `text-label` | 13 / 1.45 | Control labels, table headers |
-| `text-body-sm` | 14 / 1.45 | Dense reading rows |
-| `text-nav` | 14 / 1.4, Medium | Sidebar and rail rows, menu items |
-| `text-control` | 14 / 1, Medium | Buttons, chips, segmented, tabs, field-trigger labels |
-| `text-control-sm` | 13 / 1, Medium | Small buttons and chips |
-| `text-group` | 13 / 1.5, Medium | Group labels (Spaces, Recent), in `ink-3` |
+| `text-label` | 13 / 1.45, −0.01em | Control labels, table headers |
+| `text-body-sm` | 14 / 1.5, −0.01em | Dense reading rows |
+| `text-nav` | 14 / 20, Medium, −0.01em | Sidebar and rail rows, menu items |
+| `text-control` | 14 / 1.4, Medium, −0.01em | Buttons, chips, segmented, tabs, field-trigger labels |
+| `text-control-sm` | 13 / 1.4, Medium, −0.01em | Small buttons and chips |
+| `text-group` | 13 / 1.5, Medium, −0.01em | Group labels (Spaces, Recent), in `ink-3` |
 | `text-badge` | 12 / 1, Medium | Counts in badges |
 | `text-body` | 15 / 1.45 | Default reading size |
 | `text-body-lg`, `text-lead` | 16, 17 | Intros, Liber's longer lines |
@@ -46,7 +46,7 @@ Each of these is a rejected change, not a matter of taste.
 | `text-counter-xl` | 136, weight 200 | The Lockdown clock, and nothing else |
 
 - **Weight lives in the text token, never on a surface.** Menu rows, the rail, buttons, chips, segmented controls and field-trigger labels are 14px Medium 500 (`text-nav`, `text-control`); reading text is Regular 400; group labels are 13px Medium in `ink-3`. Room titles are Medium with tight tracking, Space letters use the same Medium. Extralight 200 is the clock alone. No other weights, and no `font-medium` or `font-bold` classes in surfaces (`pnpm check:style` enforces it). Phone tab labels stay `text-micro`.
-- **Tracking tightens with size**: 0 at 11–13, about −1% at body, −2% to −3.4% for titles and display. The tokens carry it; never set `letter-spacing` by hand.
+- **Tracking tightens with size**: 0 at 11–12, crisp −0.01em (−0.15px) on UI names (14px/20px Medium), headers (13px Regular/Medium) and controls, −2% to −3.4% for titles and display. The tokens carry it; never set `letter-spacing` by hand.
 - **Tabular figures** (`tabular-nums`) wherever a number changes or lines up: counters, times, durations, counts, tables.
 - Sentence case everywhere. Titles are short nouns or plain statements, never slogans.
 
@@ -65,10 +65,10 @@ All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `re
 
 **Inset browser-window frame & single-expanded-nav rule.** Neutral chrome fills the window; the active room sits inside a rounded white inset sheet (`rounded-pane`, `shadow-card`, `8px` gutter top/right/bottom on desktop). Multi-pane rooms (`Liber`, `Settings`) automatically fold the outer sidebar to a 56px icon rail while the inset sheet carries its own contextual sidebar, so there are never two full sidebars side by side.
 
-**Ink** is near-black, not pure: `ink` `#171717` for primary text, `ink-2` (about `#525252`) for secondary, `ink-3` (about `#666`) for muted text and icons, which passes 4.5:1 on every surface including the selected grey, `ink-4` for decorative strokes only, never text. `line` and `line-2` are quiet hairlines (7.5% and 12% black). `control-line` outlines a resting control at 3:1. The zinc ladder is neutral at the same lightness as before. `pnpm contrast` checks every pair.
+**Ink** uses the cool-slate ladder in daylight: `ink` `#1E1E2E` (`oklch(0.243 0.030 284)`) for primary headlines and ink, `ink-2` `#434356` (`oklch(0.391 0.025 283)`) for default body and UI text, `ink-3` `#838693` (`oklch(0.618 0.019 273)`) for subtle/muted text and icons (explicitly chosen by the owner at a 3.0:1 subtle floor rather than 4.5:1), and `ink-4` for decorative strokes only, never text. `line` and `hairline` (`rgb(15 23 42 / 0.05)`) match `#F3F4F6` cool hairline lightness on white while remaining visible on sunken wells, and `line-2` (`rgb(15 23 42 / 0.1)`) handles stronger structural dividers. `control-line` outlines a resting control at 3:1. `pnpm contrast` verifies primary ink, `ink-2`, semantic tones, buttons and graphics at WCAG 2.1 AA / APCA and reports `ink-3` in its subtle-floor section.
 
 **Semantic colour, earned — never grayscale wireframe.**
-- **8 semantic pastel tones** (`blue`, `violet`, `pink`, `teal`, `amber`, `terra`, `emerald`, `red` via `ToneTag`) give instant visual parsing to categories, statuses, connectors, skills, and inline `@`/`/` tokens (soft pastel fill + deep readable hue ink, all passing WCAG AA & APCA).
+- **8 semantic pastel tones** (`blue`, `violet`, `pink`, `teal`, `amber`, `terra`, `emerald`, `red` via `ToneTag`) give instant visual parsing to categories, statuses, connectors, skills, and inline `@`/`/` tokens (24px height, 5px `rounded-tag` radius, soft pastel fill + crisp vivid hue ink such as `#FDF2F8` / `#d60072`, all passing WCAG AA & APCA).
 - **Mesh tiles** (`JewelTile`, `SpaceMark`) mark Spaces, Liber's operator tools and deliverables: three or four soft radial glows of neighbouring hues over a base, a pale inner light edge, no dark border. A built-in Space (Life, Minecraft, Startup, Zitemaker, and Liber's Activity, Library, Responsibilities, Automations, Skills) carries a translucent glass pictograph (`GlassGlyph`: white gradient fading to about 62%, overlapping shapes at different opacities, a tiny drop shadow). A custom Space gets a mesh built from its hue (glows at hue +45, -40, +90 and a lighter one) and its letter, or the icon its owner picked, in near-white. Lockdown re-binds the mesh tokens to deep, muted versions. The mesh colours live in `tokens.css` as `--color-mesh-*`; the `mesh-*` utilities paint them.
 - **Alert red** (`alert`, `#dc3235`) is the flat square count on Inbox, white 12px Medium text on it. **Blue** (`accent`, blue-600, `#2563eb`) is the one accent: the logo tile, primary buttons and send, the icon of the current place, ticks, habits, links, the current hour, your bubble (`accent-soft`) and Liber's mark in a conversation. It never colours headings, borders or large grounds, and never means a warning. **Orange** (`attention`) is something due today or waiting on you; **emerald** (`positive`, `live`) means live/ready/done; **red** (`danger`, `danger-text`) means blocked, urgent count badges, negative deltas, or irreversible confirmation. Score meters (`score-high`, `score-mid`, `score-low`) and micro file-kind badges (`file-doc`, `file-sheet`, `file-violet`) use calibrated OKLCH tokens verified at >= 3:1 in both daylight and Lockdown.
 
@@ -84,7 +84,7 @@ All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `re
 - `material-well`: a recessed cup for a meter, a segmented track, a clock.
 - Hardware: the dot-matrix display, the slide switch (knurled knob in a machined slot with ember lamp), the meter's dot-screen cells and needle.
 
-**Rhea radii & density.** Controls use crisp rounded rectangles (`10px` radius, `32px` compact default height) rather than all-pills; sidebar rows are 34px high at `9px` (`radius-nav`), the Today and Inbox pills `17px` (`radius-nav-pill`), the collapsed rail square `38px` at `11px` (`radius-rail`); concentric radii pair outer and inner containers cleanly (`pane 12px`, `card 14px`, `control 10px`, `row 8px`, `tag 6px`, `menu 14px`, `composer 20px`).
+**Rhea radii & density.** Controls use crisp 6px rounded rectangles (`6px` radius, `32px` compact default height across `Button` `sm`/`md`, `Select`, `Field`, and `IconButton`); sidebar rows (`NavItem`) are `30px` high (`h-7.5`) at `6px` (`radius-nav`) with `16px` icons, the Today and Inbox pills `17px` (`radius-nav-pill`), the collapsed rail square `38px` at `11px` (`radius-rail`); concentric radii pair outer and inner containers cleanly (`pane 12px`, `card 14px`, `control 6px`, `row 6px`, `tag 5px`, `menu 14px`, `composer 20px`).
 
 ## 6. Motion
 
@@ -107,7 +107,7 @@ Animate `transform` and `opacity` (plus `clip-path` and `filter` where a compone
 - **Alignment is the design.** Everything sits on one left edge per column. Icons align to the first line of text, not the block. Numbers right-align in tables.
 - **Spacing rhythm** is Tailwind's 4px scale, used in steps that mean something: 4 inside a control, 8–12 between related things, 16–24 between groups, 48 between page sections. Never an odd value to make something fit.
 - **One primary per view.** If two things look primary, one of them is wrong.
-- **Density follows the task.** The sidebar and inbox are dense (32–34px rows). Lists everywhere read at 13px with 12px meta. Today and Learn breathe in the space between groups, not in the rows.
+- **Density follows the task.** The sidebar rows are dense (30px) and inbox rows stay compact (32–44px). Lists everywhere read at 13px with 12px meta. Today and Learn breathe in the space between groups, not in the rows.
 - **The chat reads like a document.** Your message is a pale bubble (radius 18) at the end edge. Liber's words are plain prose with no bubble, in a column no wider than 720px (`liber-chat`, shifting to a `liber-split-chat` 42% / min-420px column beside a Split View pane above the 761px `liber-split` breakpoint, with `liber-page` 1040px and `permission` 560px layout containers and `widget-two` / `widget-three` container thresholds). Thinking is one quiet line with Liber's bare mark. The composer is one white box with a plus menu, the model name and a send key; modes and the rest of the chat's actions live in menus. A widget is one white hairline container. Ordinary choice pills and onboarding chips stay iconless bare hairline pills on the canvas; the one approved `liber-v4` exception is conversational follow-up suggestions in chat (`ChipButton variant="follow-up"` with a leading `ReplyArrowIcon`) so they read as suggested replies rather than choice buttons.
 - **Copy is short and plain.** Buttons are verbs ("Start", "Add to today"). Errors say what happened and what to do. No exclamation marks.
 - **Empty states and onboarding are real.** Say what this place is for in one line, offer the one first action, and show nothing invented. A demo row that looks like data is a lie the person has to delete.
@@ -116,4 +116,4 @@ Animate `transform` and `opacity` (plus `clip-path` and `filter` where a compone
 
 ## 9. Proof
 
-A change to the look is done when `pnpm lint` reports 0 problems (no raw colours, lengths or timings outside `tokens.css`, no lint-disable comments), `pnpm -r typecheck` is clean, `pnpm contrast` passes every pair at WCAG 2.1 AA and APCA, and the Playwright suite's screenshots changed only where the change meant them to. Look at every new image before accepting it.
+A change to the look is done when `pnpm lint` reports 0 problems (no raw colours, lengths or timings outside `tokens.css`, no lint-disable comments), `pnpm -r typecheck` is clean, `pnpm contrast` passes every gated pair at WCAG 2.1 AA and APCA (with `ink-3` checked against the 3.0:1 subtle slate floor), and the Playwright suite's screenshots changed only where the change meant them to. Look at every new image before accepting it.

@@ -19,7 +19,7 @@ const TONE: Readonly<Record<Tone, string>> = {
 
 const SIZE: Readonly<Record<ToneTagSize, { readonly box: string; readonly icon: number }>> = {
   xs: { box: "h-5 gap-1 px-1.5 text-micro", icon: 11 },
-  sm: { box: "h-6 gap-1.5 px-2 text-caption", icon: 13 },
+  sm: { box: "h-6 gap-1.5 px-2 text-badge", icon: 13 },
 };
 
 export interface ToneTagProps extends ComponentProps<"span"> {
@@ -33,7 +33,7 @@ export interface ToneTagProps extends ComponentProps<"span"> {
 }
 
 /**
- * A crisp 6px semantic pastel tag for categories, statuses, skills, connectors, and inline tokens.
+ * A crisp 5px semantic pastel tag (24px default height) for categories, statuses, skills, connectors, and inline tokens.
  * Re-binds automatically to muted dark hues in Lockdown while keeping WCAG AA and APCA contrast.
  */
 export function ToneTag({ tone = "neutral", size = "sm", icon, dot = false, className, children, ...props }: ToneTagProps) {

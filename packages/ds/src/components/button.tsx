@@ -27,15 +27,15 @@ const VARIANT: Readonly<Record<ButtonVariant, string>> = {
 };
 
 /**
- * Rhea rounded-rectangle controls: crisp corners (8-14px) and compact 32px default sm / 36px md density.
+ * Crisp 6px rounded-rectangle controls (`rounded-control`) with 32px (`h-8`) default sm/md height.
  * The icon side (`withIcon`) takes 2px less padding: a glyph has air inside its box, so the edge looks even.
  */
 const SIZE: Readonly<Record<ButtonSize, { box: string; plain: string; withIcon: string }>> = {
-  xs: { box: "h-7 rounded-row text-control-sm", plain: "px-2.5", withIcon: "ps-2 pe-2.5" },
-  sm: { box: "h-8 rounded-control text-control", plain: "px-3", withIcon: "ps-2.5 pe-3" },
-  md: { box: "h-9 rounded-control text-control", plain: "px-3.5", withIcon: "ps-3 pe-3.5" },
-  lg: { box: "h-10.5 rounded-control text-subhead", plain: "px-4.5", withIcon: "ps-4 pe-4.5" },
-  xl: { box: "h-13 rounded-card text-lead", plain: "px-6", withIcon: "ps-5 pe-6" },
+  xs: { box: "h-7 rounded-control text-control-sm", plain: "px-2.5", withIcon: "ps-2 pe-2.5" },
+  sm: { box: "h-8 rounded-control text-control-sm", plain: "px-2.5", withIcon: "ps-2 pe-2.5" },
+  md: { box: "h-8 rounded-control text-control", plain: "px-3", withIcon: "ps-2.5 pe-3" },
+  lg: { box: "h-10 rounded-control text-subhead", plain: "px-4", withIcon: "ps-3.5 pe-4" },
+  xl: { box: "h-12 rounded-card text-lead", plain: "px-5.5", withIcon: "ps-4.5 pe-5.5" },
 };
 
 const ICON_PX: Readonly<Record<ButtonSize, number>> = { xs: 14, sm: 15, md: 16, lg: 17, xl: 20 };
@@ -94,7 +94,7 @@ export function Button({
         "disabled:opacity-50",
         dimensions.box,
         icon ? dimensions.withIcon : dimensions.plain,
-        isStatic ? VARIANT[variant].replace("detent", "") : VARIANT[variant],
+        isStatic ? VARIANT[variant].replace(/\b(detent|veil)\b/g, "").trim() : VARIANT[variant],
         className,
       )}
       {...props}

@@ -3,13 +3,17 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+  Button,
   ChipButton,
   Composer,
   DayTrack,
   DocIcon,
   EntityLink,
+  Field,
   FileDrop,
   FileTile,
+  IconButton,
+  NavItem,
   normalizeDayTrackEvent,
   normalizeScoreMeter,
   normalizeStatBar,
@@ -19,11 +23,13 @@ import {
   resolveDayTrackLanes,
   Ring,
   ScoreMeter,
+  Select,
   StatBars,
   SuggestionList,
   suggestionOptionId,
   Thought,
   Tile,
+  ToneTag,
   WorkspaceTabs,
 } from "../../index";
 
@@ -266,5 +272,42 @@ describe("StatBars, FileTile, PermissionCard, EntityLink, SuggestionList, Worksp
 
     const starter = renderToStaticMarkup(createElement(Tile, { variant: "starter" }, "Plan"));
     assert.match(starter, /rounded-card/);
+  });
+
+  it("renders crisp 6px/32px controls, 30px nav rows with 16px icons, and 24px/5px tone tags", () => {
+    const smBtn = renderToStaticMarkup(createElement(Button, { size: "sm" }, "Save"));
+    const mdBtn = renderToStaticMarkup(createElement(Button, { size: "md" }, "Save"));
+    assert.match(smBtn, /\bh-8\b/);
+    assert.match(smBtn, /\brounded-control\b/);
+    assert.match(mdBtn, /\bh-8\b/);
+    assert.match(mdBtn, /\brounded-control\b/);
+
+    const iconBtn = renderToStaticMarkup(createElement(IconButton, { label: "Close", shape: "square", icon: createElement(DocIcon) }));
+    assert.match(iconBtn, /\bsize-8\b/);
+    assert.match(iconBtn, /\brounded-control\b/);
+
+    const select = renderToStaticMarkup(
+      createElement(Select, {
+        label: "Mode",
+        options: [{ value: "fast", label: "Fast" }],
+      }),
+    );
+    assert.match(select, /\bh-8\b/);
+    assert.match(select, /\brounded-control\b/);
+
+    const field = renderToStaticMarkup(createElement(Field, { label: "Name" }));
+    assert.match(field, /\bh-8\b/);
+    assert.match(field, /\brounded-control\b/);
+
+    const nav = renderToStaticMarkup(createElement(NavItem, { label: "Inbox", icon: createElement(DocIcon) }));
+    assert.match(nav, /\bh-7\.5\b/);
+    assert.match(nav, /\brounded-nav\b/);
+    assert.match(nav, /width="16"/);
+
+    const tag = renderToStaticMarkup(createElement(ToneTag, { tone: "pink" }, "Design"));
+    assert.match(tag, /\bh-6\b/);
+    assert.match(tag, /\brounded-tag\b/);
+    assert.match(tag, /\bbg-tone-pink-bg\b/);
+    assert.match(tag, /\btext-tone-pink-fg\b/);
   });
 });

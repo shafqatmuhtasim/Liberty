@@ -25,7 +25,7 @@ const SURFACES = ["rail", "canvas", "raised", "sunken", "sunken-active", "drawer
  */
 export const PAIRS = [
   { scope: "day", group: "Primary ink", lc: LC_PRIMARY, text: ["ink"], on: SURFACES },
-  { scope: "day", group: "Secondary and muted ink", lc: LC_SECONDARY, text: ["ink-2", "ink-3"], on: SURFACES },
+  { scope: "day", group: "Secondary ink", lc: LC_SECONDARY, text: ["ink-2"], on: SURFACES },
   { scope: "day", group: "Ink over a painted scene (measured on pixels in the browser as well)", lc: LC_SECONDARY, text: ["ink-art"], on: ["canvas", "rail"] },
   { scope: "day", group: "Muted ink under prefers-contrast: more", lc: LC_PRIMARY, text: ["ink-3-more"], on: SURFACES },
   { scope: "day", group: "Meaning: blue accent words, orange attention words, emerald words, danger", lc: LC_SECONDARY, text: ["accent-text", "attention-text", "positive-text", "danger", "danger-text"], on: ["canvas", "raised", "sunken", "rail"] },
@@ -85,6 +85,9 @@ export const GRAPHICS = [
   { scope: "lock", text: "file-sheet", on: ["raised"] },
   { scope: "lock", text: "file-violet", on: ["raised"] },
 ];
+
+/** Subtle cool-slate muted ink (#838693): info-only with a 3.0:1 floor (explicit user palette override). */
+export const SUBTLE = [{ scope: "day", text: "ink-3", on: SURFACES }];
 
 /** Decorative tokens: shown for reference, never gated, never used for words. */
 export const DECORATIVE = [
@@ -281,6 +284,19 @@ export async function main() {
   );
   console.log(`\nControl outlines, focus ring and graphics (WCAG 1.4.11, must reach ${GRAPHIC_MIN}:1)`);
   for (const g of graphics) console.log(`${SCOPE_LABEL[g.scope]}: ${g.text} on ${g.surface}: ${g.ratio.toFixed(2)} ${g.ratio >= GRAPHIC_MIN ? "pass" : "FAIL"}`);
+
+  console.log("\nSubtle / muted ink (cool slate #838693, info-only, 3.0:1 subtle floor)");
+  for (const { scope, text, on } of SUBTLE) {
+    console.log(
+      `${SCOPE_LABEL[scope]}: ${text}: ${on
+        .map((s) => {
+          const fg = parsed(tokensByScope[scope], text);
+          const bg = parsed(tokensByScope[scope], s);
+          return `${s} ${wcag(fg, bg).toFixed(2)} (Lc${Math.abs(apca(fg, bg)).toFixed(0)})`;
+        })
+        .join(", ")}`,
+    );
+  }
 
   console.log("\nDecorative only (never text), for reference");
   for (const { scope, text, on } of DECORATIVE) {

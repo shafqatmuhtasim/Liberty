@@ -27,7 +27,7 @@ export function IconButton({ label, icon, pressed, shape = "round", size = "md",
       className={cn(
         "relative inline-grid shrink-0 place-items-center text-ink-3 detent-small",
         SIZE[size],
-        shape === "square" ? "rounded-row" : "rounded-full",
+        shape === "square" ? "rounded-control" : "rounded-full",
         "after:absolute after:-inset-1 after:content-['']",
         "hover-fine:bg-wash hover-fine:text-ink",
         "aria-pressed:bg-wash-2 aria-pressed:text-ink",

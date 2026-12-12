@@ -27,7 +27,7 @@ export interface BadgeProps extends Omit<ComponentProps<"span">, "children"> {
   surface?: BadgeSurface;
   /** ink for neutral counts, such as unread (the blue accent, pale in Lockdown); danger for urgent inbox counts that ask for attention. */
   tone?: BadgeTone;
-  /** pill is round and ringed in the surface under it; square (6px corners, no ring) sits inline beside a label. */
+  /** pill is round and ringed in the surface under it; square (5px corners, no ring) sits inline beside a label. */
   shape?: BadgeShape;
 }
 

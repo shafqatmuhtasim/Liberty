@@ -9,7 +9,7 @@ export type NavItemLayout = "row" | "pill" | "tab";
 export interface NavItemProps extends Omit<ComponentProps<"button">, "children" | "aria-label" | "aria-current" | "aria-pressed"> {
   /** The place or action, as visible words. They are the accessible name: no separate label, so what you read is what is spoken. */
   label: string;
-  /** An icon at 18px for a row or 20px for a tab, or a mesh tile. Omit for text-only rows (like Recent threads). */
+  /** An icon at 16px for a row or 20px for a tab, or a mesh tile. Omit for text-only rows (like Recent threads). */
   icon?: ReactNode;
   /** What to show instead of `icon` while `current`, if it differs. The active row changes ink and ground, not icon style, so most leave it out. */
   activeIcon?: ReactNode;
@@ -27,14 +27,14 @@ export interface NavItemProps extends Omit<ComponentProps<"button">, "children" 
   badgeLabel?: string;
   /** What sits at the end of a row: a quiet word such as "Off", or a live count. */
   trailing?: ReactNode;
-  /** row is a 34px sidebar line, left to right. pill is the same at content width with a 17px radius, for two side by side (Today and Inbox). tab is a phone bottom-bar place: icon over name. */
+  /** row is a 30px sidebar line, left to right. pill is the same at content width with a 17px radius, for two side by side (Today and Inbox). tab is a phone bottom-bar place: icon over name. */
   layout?: NavItemLayout;
   /** The surface a row sits on: its badge is ringed in it. */
   surface?: BadgeSurface;
 }
 
 /**
- * One place in the navigation, as words. A row is 34px with a 9px corner, a 10px gap, an optional leading icon or mesh tile,
+ * One place in the navigation, as words. A row is 30px with a 6px corner, a 10px gap, an optional leading 16px icon or mesh tile,
  * a 14px Medium name and an optional trailing count or badge. The current one is a flat #ededed ground and full ink, with no
  * border or shadow. Text-only rows align flush with the column edge without an empty icon gap.
  */
@@ -95,7 +95,7 @@ export function NavItem({
       aria-current={current ? "page" : undefined}
       aria-pressed={pressed}
       className={cn(
-        "flex h-8.5 items-center gap-2.5 text-start text-nav detent",
+        "flex h-7.5 items-center gap-2.5 text-start text-nav detent",
         pill ? "w-auto rounded-nav-pill ps-2.25 pe-3.25" : "w-full rounded-nav px-2.25",
         look,
         className,
@@ -103,7 +103,7 @@ export function NavItem({
       {...props}
     >
       {glyph ? (
-        <IconScale size={18}>
+        <IconScale size={16}>
           <span aria-hidden="true" className={cn("inline-grid shrink-0 place-items-center", raised ? "text-accent" : "text-ink-3")}>
             {glyph}
           </span>
