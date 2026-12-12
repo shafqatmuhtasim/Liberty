@@ -117,8 +117,10 @@ function replaceItem(state: State, updated: Item): State {
 
 async function discoverStep(state: State, deps: Required<Pick<ResearchDeps, 'providers'>>, signal: AbortSignal): Promise<ResearchStepResult> {
   const outcome = await runDiscovery(state.plan, deps.providers, signal);
-  if (outcome.kind === 'capacity') return { state: 'waiting_capacity', progress: `${outcome.note}. Waiting for it to recover; nothing was lost.` };
-  if (outcome.kind === 'unavailable') {
+  if (outcome.kind === 'capacity' && !state.plan.urls.length) {
+    return { state: 'waiting_capacity', progress: `${outcome.note}. Waiting for recovery. Add page URLs to continue without discovery.` };
+  }
+  if (outcome.kind !== 'found') {
     requireFallback(state.plan, outcome.note);
     return progress({ ...state, discovery: { ...freshDiscovery(state.plan), status: 'unavailable', note: outcome.note } }, 'Discovery is unavailable; continuing with the supplied pages.');
   }

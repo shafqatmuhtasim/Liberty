@@ -1,12 +1,13 @@
 /** Run the built PWA with a disposable database, offline companion, and no operator accounts. */
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ensureCluster, ensureDatabase, stopCluster } from '../apps/server/src/pg-local.ts';
+import { promisify } from 'node:util';
+import { ensureCluster, ensureDatabase, pgBin, stopCluster } from '../apps/server/src/pg-local.ts';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const host = '127.0.0.1';
@@ -20,21 +21,23 @@ async function loopbackPort() {
   return port;
 }
 
-function testEnvironment(root, databaseUrl, port) {
+function testEnvironment(root, databaseUrl, port, runner) {
   const env = {};
   for (const key of ['SystemRoot', 'WINDIR', 'PATH', 'PATHEXT', 'COMSPEC', 'LANG', 'TZ']) {
     if (process.env[key]) env[key] = process.env[key];
   }
   const settings = join(root, 'settings.json');
-  writeFileSync(settings, JSON.stringify({ ai: { provider: 'local', agyAcp: { enabled: false } } }));
+  const first = !existsSync(settings);
+  if (first) writeFileSync(settings, JSON.stringify({ ai: { provider: 'local', agyAcp: { enabled: false } } }));
   return { ...env, HOME: root, USERPROFILE: root, LOCALAPPDATA: root, TEMP: root, TMP: root, TMPDIR: root,
     HOST: host, PORT: String(port), DATABASE_URL: databaseUrl, LIBERTY_SETTINGS_PATH: settings,
-    LIBERTY_SEED_DEMO: '1', LIBERTY_PUSH_PATH: join(root, 'push.json'), LIBERTY_SCHEDULER_MS: '0' };
+    LIBERTY_SEED_DEMO: first ? '1' : '0', LIBERTY_JOBS_RUN: runner ? '1' : '0',
+    LIBERTY_PUSH_PATH: join(root, 'push.json'), LIBERTY_SCHEDULER_MS: '0' };
 }
 
-async function launch(root, databaseUrl, port) {
+async function launch(root, databaseUrl, port, runner = true) {
   const child = spawn(process.execPath, ['--import', './apps/server/node_modules/tsx/dist/loader.mjs', 'apps/server/src/index.ts'], {
-    cwd: project, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, env: testEnvironment(root, databaseUrl, port),
+    cwd: project, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, env: testEnvironment(root, databaseUrl, port, runner),
   });
   let output = '';
   const ready = new Promise((resolve, reject) => {
@@ -63,25 +66,50 @@ function removeTestDirectory(base, root, cluster) {
   rmSync(target, { recursive: true, force: true, maxRetries: 3 });
 }
 
-export async function withLiberServer(run) {
-  if (!existsSync(join(project, 'apps/web/dist/index.html'))) throw new Error('Run pnpm build:web first.');
+async function terminate(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  const closed = once(child, 'exit');
+  child.kill();
+  await closed;
+}
+
+async function restoreBackup(root, cluster, original) {
+  const execute = promisify(execFile);
+  const dump = join(root, 'liber.dump');
+  await execute(pgBin('pg_dump'), ['--format=custom', '--file', dump, original], { windowsHide: true });
+  const target = await ensureDatabase(cluster, 'liber_restored');
+  await execute(pgBin('pg_restore'), ['--exit-on-error', '--dbname', target, dump], { windowsHide: true });
+  return target;
+}
+
+export async function withTestDatabase(name, run) {
   const base = realpathSync(tmpdir());
   const root = mkdtempSync(join(base, 'liber-web-test-'));
   const cluster = { dataDir: join(root, 'pg'), port: await loopbackPort() };
-  let child;
   try {
     await ensureCluster(cluster, { fast: true });
-    const url = await ensureDatabase(cluster, 'liber_web_test');
-    const port = await loopbackPort();
-    child = await launch(root, url, port);
-    return await run(`http://${host}:${port}`);
+    const url = await ensureDatabase(cluster, name);
+    return await run({ root, url, cluster });
   } finally {
-    if (child && child.exitCode === null) {
-      const closed = once(child, 'exit');
-      child.kill();
-      await closed;
-    }
     await stopCluster(cluster);
     removeTestDirectory(base, root, cluster);
   }
+}
+
+export async function withLiberServer(run, { runner = true } = {}) {
+  if (!existsSync(join(project, 'apps/web/dist/index.html'))) throw new Error('Run pnpm build:web first.');
+  return withTestDatabase('liber_web_test', async ({ root, url, cluster }) => {
+    const port = await loopbackPort();
+    let child = await launch(root, url, port, runner);
+    try {
+      const restart = async ({ restore = false } = {}) => {
+        await terminate(child);
+        const database = restore ? await restoreBackup(root, cluster, url) : url;
+        child = await launch(root, database, port);
+      };
+      return await run(`http://${host}:${port}`, { restart });
+    } finally {
+      await terminate(child);
+    }
+  });
 }

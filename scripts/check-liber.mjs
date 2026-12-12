@@ -21,7 +21,7 @@ function api(origin, device) {
   };
 }
 
-async function assignment(origin) {
+async function assignment(origin, restart) {
   const send = api(origin, 'phone');
   const read = api(origin, 'pc');
   const base = { clientMessageId: randomUUID(), stream: { stream: 'companion' } };
@@ -33,6 +33,8 @@ async function assignment(origin) {
   assert.equal(duplicate.replay, true);
   await send('/jobs', { ...request, text: 'A different task' }, 409);
   const path = '/jobs/' + accepted.job.id;
+  assert.equal((await read(path)).job.status, 'queued');
+  await restart();
   await expect.poll(async () => (await read(path)).job.status, { timeout: 25000 }).toBe('done');
   const completed = (await read(path)).job;
   assert.match(completed.result.body, /0 read, 1 not read/);
@@ -42,7 +44,7 @@ async function assignment(origin) {
   await expect.poll(async () => (await read(pending)).job.status, { timeout: 20000 }).toBe('waiting_capacity');
   await read(pending + '/stop', {});
   assert.equal((await send(pending)).job.status, 'stopped');
-  console.log('PASS   Durable acceptance, retry, second-device results and explicit stop with reasoning off');
+  console.log('PASS   Accepted work survived server restart, duplicate submission and a second device. Explicit stop worked.');
   return completed;
 }
 
@@ -72,8 +74,12 @@ async function checkSettings(page) {
   console.log('PASS   Memories and direct dashboard settings at ' + page.viewportSize().width + 'px');
 }
 
-async function run(origin) {
-  await assignment(origin);
+async function run(origin, { restart }) {
+  const completed = await assignment(origin, restart);
+  await restart({ restore: true });
+  const restored = await api(origin, 'restored')('/jobs/' + completed.id);
+  assert.deepEqual(restored.job.result, completed.result);
+  console.log('PASS   Restored the job and its result into an empty database');
   const errors = [];
   const browser = await chromium.launch({ channel: process.env.LIBERTY_TEST_BROWSER ?? 'chrome', headless: true });
   try {
@@ -94,4 +100,4 @@ async function run(origin) {
   }
 }
 
-await withLiberServer(run);
+await withLiberServer(run, { runner: false });

@@ -532,6 +532,10 @@ describe('createResearchStep: discovery limits', () => {
     const busy: SearchProvider = { id: 'x', label: 'Busy source', supports: () => null, discover: async () => { throw new DiscoveryError('capacity', 'busy (HTTP 502)'); } };
     const result = await createResearchStep({ providers: [busy], now: clock })({ ...base, text: REQUEST, checkpoint: null });
     expect(result).toMatchObject({ state: 'waiting_capacity', progress: expect.stringContaining('busy (HTTP 502)') });
+    const fetcher = fakeFetcher({ 'https://alpha.test/': oldSite('Alpha Dental') });
+    const fallback = await drive(createResearchStep({ fetcher, providers: [busy], now: clock }), { text: `${REQUEST} Read https://alpha.test/` });
+    expect(bodyOf(fallback.last)).toContain('Supplied pages: 1 read');
+    expect(bodyOf(fallback.last)).toContain('Discovery: unavailable');
   });
 
   it('reads the actual search result page for general research without CRM lookups', async () => {

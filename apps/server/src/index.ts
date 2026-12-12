@@ -98,7 +98,11 @@ if (authToken) log('bearer auth enabled (LIBERTY_AUTH_TOKEN)');
 // The live chat and background queue share one capacity gate and one authorized account.
 const integrations = createIntegrations(settings);
 const capacity = new OperatorCapacity(settings);
-const jobSteps = operatorSteps({ integrations, capacity, searchKey: env['LIBERTY_BRAVE_SEARCH_KEY']?.trim() ?? '' });
+const jobSteps = operatorSteps({
+  integrations, capacity,
+  searchKey: env['LIBERTY_BRAVE_SEARCH_KEY']?.trim() ?? '',
+  overpassUrl: env['LIBERTY_OVERPASS_URL']?.trim() ?? '',
+});
 const jobsOn = (name: string) => env[name] !== '0';
 const jobHub = new JobHub();
 const jobNotifier = createJobNotifier({ worker: engine.jobs.worker(), push, enabled: () => jobsOn('LIBERTY_JOBS_PUSH'), log });

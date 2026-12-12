@@ -10,11 +10,12 @@ interface StepDependencies {
   readonly capacity: Pick<OperatorCapacity, 'enabled' | 'analyze'>;
   /** Optional search is enabled only by the owner configuring a key for this purpose. */
   readonly searchKey?: string;
+  readonly overpassUrl?: string;
   readonly research?: Pick<ResearchDeps, 'fetcher' | 'providers' | 'now'>;
 }
 
-function researchRunner({ integrations, capacity, searchKey, research }: StepDependencies): JobStep {
-  const providers = [openStreetMapProvider()];
+function researchRunner({ integrations, capacity, searchKey, overpassUrl, research }: StepDependencies): JobStep {
+  const providers = [openStreetMapProvider(overpassUrl ? { overpassUrl } : {})];
   if (searchKey) providers.push(braveSearchProvider({ apiKey: searchKey }));
   const common = { providers, lookup: integrations.lookup, ...research };
   const read = createResearchStep(common);

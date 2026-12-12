@@ -60,6 +60,11 @@ export interface ProviderOptions {
   readonly timeoutMs?: number;
 }
 
+export interface DirectoryOptions extends ProviderOptions {
+  /** Optional operator-supplied endpoint for a private Overpass instance. */
+  readonly overpassUrl?: string;
+}
+
 const USER_AGENT = 'LiberResearch/1.0 (personal research assistant)';
 const CAPACITY_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
@@ -78,11 +83,33 @@ async function request(fetchImpl: FetchLike, url: string, init: RequestInit, sig
 }
 
 async function jsonOf(res: Response, what: string): Promise<unknown> {
-  const text = await res.text();
+  const text = await boundedResponse(res, what);
   try {
     return JSON.parse(text) as unknown;
   } catch {
     throw new DiscoveryError('capacity', `${what} returned an error page instead of data`);
+  }
+}
+
+async function boundedResponse(res: Response, what: string): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) throw new DiscoveryError('capacity', `${what} returned an empty response`);
+  const decoder = new TextDecoder();
+  let remaining = 2_000_000;
+  let text = '';
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) return text + decoder.decode();
+      remaining -= part.value.byteLength;
+      if (remaining < 0) {
+        await reader.cancel();
+        throw new DiscoveryError('unavailable', `${what} returned too much data. Narrow the search area.`);
+      }
+      text += decoder.decode(part.value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
   }
 }
 
@@ -109,7 +136,7 @@ export function normalizeWebsite(raw: string | null): string | null {
 // Only the place name goes to Photon. Repeated lookups reuse the place locally.
 
 const PHOTON = 'https://photon.komoot.io/api/';
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
+const OVERPASS = 'https://overpass.private.coffee/api/interpreter';
 const OSM_ATTRIBUTION = '© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)';
 const MAX_PLACE_SPAN_DEGREES = 1.0;
 
@@ -167,10 +194,10 @@ function elementToHit(element: unknown): Discovered | null {
   };
 }
 
-export function openStreetMapProvider(options: ProviderOptions = {}): SearchProvider {
+export function openStreetMapProvider(options: DirectoryOptions = {}): SearchProvider {
   const fetchImpl: FetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
   const now = options.now ?? (() => new Date());
-  const timeoutMs = options.timeoutMs ?? 20_000;
+  const timeoutMs = options.timeoutMs ?? 45_000;
 
   const places = new Map<string, Place>();
   let lastLookup = -Infinity;
@@ -203,7 +230,7 @@ export function openStreetMapProvider(options: ProviderOptions = {}): SearchProv
       const data = overpassQuery(place, query.category?.osm ?? '', 200);
       const res = await request(
         fetchImpl,
-        OVERPASS,
+        options.overpassUrl || OVERPASS,
         { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: `data=${encodeURIComponent(data)}` },
         signal,
         timeoutMs,
@@ -212,7 +239,8 @@ export function openStreetMapProvider(options: ProviderOptions = {}): SearchProv
       const body = await jsonOf(res, 'Overpass API');
       if (!isRecord(body) || !Array.isArray(body.elements)) throw new DiscoveryError('capacity', 'Overpass API returned no result set');
       if (typeof body.remark === 'string' && /runtime error|timed out|out of memory/i.test(body.remark)) throw new DiscoveryError('capacity', 'Overpass API ran out of time on this query');
-      const hits = body.elements.map(elementToHit).filter((h): h is Discovered => h !== null);
+      const hits = body.elements.map(elementToHit).filter((h): h is Discovered => h !== null)
+        .sort((a, b) => Number(Boolean(b.website)) - Number(Boolean(a.website)));
       const asOf = isRecord(body.osm3s) ? str(body.osm3s.timestamp_osm_base) : null;
       return {
         providerId: 'openstreetmap',
