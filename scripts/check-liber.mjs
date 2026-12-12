@@ -1,25 +1,11 @@
 /** Local acceptance checks. All data belongs to a disposable PostgreSQL cluster on loopback. */
 import { strict as assert } from 'node:assert';
 import { randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import { withLiberServer } from './liber-test-server.mjs';
+import { api, checkComposer, chromium, composer, expect, send } from './check-liber-composer.mjs';
 
-const { chromium, expect } = createRequire(new URL('../apps/playground/package.json', import.meta.url))('@playwright/test');
 const desktop = { width: 1440, height: 930 };
 const phone = { width: 390, height: 844 };
-
-function api(origin, device) {
-  return async (path, data, status = 200) => {
-    const response = await fetch(origin + '/api/v1' + path, {
-      headers: { 'content-type': 'application/json', 'x-liberty-device': device },
-      ...(data ? { method: 'POST', body: JSON.stringify(data) } : {}),
-      signal: AbortSignal.timeout(15000),
-    });
-    const raw = await response.text();
-    assert.equal(response.status, status, path + ' returned ' + response.status + ' ' + raw.slice(0, 200));
-    return JSON.parse(raw);
-  };
-}
 
 async function assignment(origin, restart) {
   const send = api(origin, 'phone');
@@ -49,8 +35,8 @@ async function assignment(origin, restart) {
   return completed;
 }
 
-async function openPage(browser, origin, viewport, errors) {
-  const page = await browser.newPage({ viewport, hasTouch: viewport === phone, isMobile: viewport === phone });
+async function openPage(browser, origin, viewport, errors, options = {}) {
+  const page = await browser.newPage({ viewport, hasTouch: viewport === phone, isMobile: viewport === phone, ...options });
   page.setDefaultTimeout(15000);
   page.on('pageerror', err => errors.push(err.message));
   await page.route('**/*', route => {
@@ -85,7 +71,7 @@ async function checkLibrary(page, origin, completed) {
   await page.reload();
   await expect(article).toBeVisible();
   assert.equal(new URL(page.url()).searchParams.get('artifact'), id);
-  await expect(page.getByPlaceholder('Ask Liber…').filter({ visible: true })).toHaveCount(0);
+  await expect(composer(page)).toHaveCount(0);
   await article.getByText('Edit', { exact: true }).click();
   const text = article.getByLabel('Content', { exact: true });
   await text.fill('Revision by the owner');
@@ -100,16 +86,8 @@ async function checkLibrary(page, origin, completed) {
   await expect(visible(page, 'Run a script')).toBeVisible();
   await page.getByRole('button', { name: 'Close Library' }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get('artifact')).toBeNull();
-  await expect(page.getByPlaceholder('Ask Liber…').filter({ visible: true })).toHaveCount(1);
+  await expect(composer(page)).toHaveCount(1);
   console.log('PASS   Linked research output, edit, restore and workspace at ' + page.viewportSize().width + 'px');
-}
-
-async function send(page, text) {
-  const input = page.getByPlaceholder('Ask Liber…').filter({ visible: true }).first();
-  await input.fill(text);
-  // On touch screens Enter inserts a newline so mobile users can write multiline messages; tap Send instead.
-  if (page.viewportSize().width <= 640) await page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).first().click();
-  else await input.press('Enter');
 }
 
 async function checkSkills(page, origin) {
@@ -134,11 +112,12 @@ async function checkPlan(page, origin) {
   const read = api(origin, 'pc');
   const jobs = async () => (await read('/jobs')).jobs;
   const before = await jobs();
-  await page.getByRole('radio', { name: 'Plan', exact: true }).click();
-  const input = page.getByRole('textbox', { name: 'Message Liber in Plan mode' });
-  await input.fill('Find a better acquisition strategy');
-  if (page.viewportSize().width <= 640) await page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).first().click();
-  else await input.press('Enter');
+  const button = name => page.getByRole('button', { name, exact: true }).filter({ visible: true });
+  await button('Add to message').click();
+  await button('Plan').click();
+  await expect(button('Turn off Plan')).toBeVisible();
+  await expect(composer(page)).toHaveAccessibleName('Message Liber in Plan mode');
+  await send(page, 'Find a better acquisition strategy');
   const start = page.getByRole('button', { name: 'Start', exact: true }).filter({ visible: true });
   await start.waitFor();
   assert.equal((await jobs()).length, before.length);
@@ -250,6 +229,7 @@ async function run(origin, { restart }) {
         await page.close();
       }
     }
+    await checkComposer((viewport, options) => openPage(browser, origin, viewport, errors, options), origin, [desktop, phone]);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
