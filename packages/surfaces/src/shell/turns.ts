@@ -1,10 +1,16 @@
 import type { ActiveStep, ChatChannel, ViewContext } from "@liberty/client";
+import { classifyDelegation, threadKey } from "@liberty/domain";
+import type { ChatMentionData, ChatRef, LedgerId, LedgerMessage, Outcome, TurnEvent, UserInput } from "@liberty/domain";
 import { toast } from "@liberty/ds";
 import type { ThoughtStep } from "@liberty/ds";
-import type { ChatRef, LedgerId, Outcome, TurnEvent, UserInput } from "@liberty/domain";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { splitAttached } from "./attachments";
+import { EMPTY_DRAFT, draftFromInline } from "./chat-draft";
+import type { ChatDraft } from "./chat-draft";
+import { useOptionalShell } from "./context";
 import { useOperatorSlots } from "./operator-slots";
-import { useShell } from "./context";
+import { useOptionalSplit } from "./split-context";
+import type { RunTraceStep } from "./split-context";
 
 /** Liber's own reasoning, streamed as one step that keeps its id while the latest line of thought replaces its detail. */
 export const isReasoning = (step: Pick<ActiveStep, "id" | "source">): boolean => step.id === "reasoning" || step.id === "thinking" || step.source === "reasoning";
@@ -29,7 +35,7 @@ export interface FinishedThought {
   readonly seconds: number;
 }
 
-/** What the owner chose to send beyond the words they typed: attached files, structured @refs, explicit /skill, and view context. */
+/** What the owner chose to send beyond the words they typed: attached files, structured @refs, explicit /skill, inline mentions, and view context. */
 export interface Composed {
   /** The words as they go to Liber, with any attached file text under them. */
   readonly text: string;
@@ -38,6 +44,7 @@ export interface Composed {
   readonly attached: boolean;
   readonly refs?: readonly ChatRef[];
   readonly skillId?: string;
+  readonly inline?: ChatMentionData;
 }
 
 /** What a message needs to be sent again exactly as it was: the words, the id the server counts them under, and what rode along. */
@@ -47,6 +54,7 @@ export interface Attempt {
   readonly clientMessageId: string;
   readonly mode?: "plan";
   readonly composed?: Composed;
+  readonly sourceDraft?: ChatDraft;
   /** Set when the attempt is pressing Start on this plan rather than saying something. */
   readonly start?: LedgerId;
 }
@@ -59,9 +67,14 @@ export interface TurnFailure {
 
 /**
  * Whether the operator may read this message as an assignment. Only plain typed words can be: plan mode never asks,
- * and words that came in an attached file are reference for Liber to read, not something to carry out.
+ * attached files are read-only reference, and structured `/skill` or `@ref` mentions go directly to chat with their
+ * validated metadata intact.
  */
-export const mayBeAssignment = (attempt: Pick<Attempt, "mode" | "composed">): boolean => attempt.mode !== "plan" && !attempt.composed?.attached;
+export const mayBeAssignment = (attempt: Pick<Attempt, "mode" | "composed">): boolean =>
+  attempt.mode !== "plan" &&
+  !attempt.composed?.attached &&
+  !attempt.composed?.skillId &&
+  !(attempt.composed?.refs && attempt.composed.refs.length > 0);
 
 /** The words that go to Liber and the view context they go with: the owner's choice for a composed message, else what is on screen. */
 export function outgoing(attempt: Pick<Attempt, "text" | "composed">, onScreen: ViewContext): { readonly text: string; readonly view: ViewContext | null } {
@@ -70,9 +83,24 @@ export function outgoing(attempt: Pick<Attempt, "text" | "composed">, onScreen: 
 
 export type KeyedOutcome = { readonly key: string; readonly outcome: Outcome };
 
+export type TryAgainResult =
+  | { readonly status: "replayed" }
+  | { readonly status: "restored"; readonly draft: ChatDraft; readonly mode: "chat" | "plan" }
+  | { readonly status: "unavailable" };
+
+export interface UseTurnsOptions {
+  readonly onRestoreDraft?: (draft: ChatDraft, mode: "chat" | "plan") => void;
+}
+
+export interface RecordedTurn {
+  readonly attempt: Attempt;
+  readonly outcomes: readonly KeyedOutcome[];
+}
+
 interface Live {
   readonly started: number;
   readonly steps: Map<string, ThoughtStep>;
+  readonly traceSteps: Map<string, RunTraceStep>;
   readonly outcomes: KeyedOutcome[];
   failed: string | null;
 }
@@ -82,25 +110,132 @@ const newId = (): string => crypto.randomUUID();
 const interruptedLine = (why: Extract<TurnEvent, { ev: "interrupted" }>["why"]): string =>
   why === "backend_lost" ? "Connection to the model dropped." : "Liber stopped before it finished.";
 
-/** Talks to Liber and keeps what each turn produced: its steps, outcomes anchored to its reply, and any failure. */
-export function useTurns(channel: ChatChannel, context: ViewContext) {
+function findTurnPair(
+  messages: readonly LedgerMessage[],
+  messageId: LedgerId,
+): { readonly user: LedgerMessage | null; readonly assistant: LedgerMessage | null } | null {
+  const index = messages.findIndex((m) => m.id === messageId);
+  if (index < 0) return null;
+  const target = messages[index]!;
+  if (target.principal === "assistant") {
+    for (let i = index - 1; i >= 0; i -= 1) {
+      const candidate = messages[i];
+      if (candidate?.principal === "user") return { user: candidate, assistant: target };
+    }
+    return { user: null, assistant: target };
+  }
+  const next = messages[index + 1];
+  return { user: target, assistant: next?.principal === "assistant" ? next : null };
+}
+
+function hasUnsafeAssistantState(assistant: LedgerMessage | null, outcomes: readonly KeyedOutcome[] | undefined): boolean {
+  if (outcomes?.some((each) => each.outcome.kind === "committed" || each.outcome.kind === "proposed")) return true;
+  if (!assistant) return false;
+  if (assistant.plan === "started") return true;
+  return assistant.parts.some((part) => part.part === "confirm" || part.part === "external_decision" || part.part === "skill_draft");
+}
+
+function textPartOf(message: LedgerMessage | null): Extract<LedgerMessage["parts"][number], { part: "text" }> | null {
+  if (!message) return null;
+  return message.parts.find((part): part is Extract<typeof part, { part: "text" }> => part.part === "text") ?? null;
+}
+
+export interface ClassifiedTryAgain {
+  readonly safe: boolean;
+  readonly mode: "chat" | "plan";
+  readonly draft: ChatDraft;
+  readonly replayAttempt: Omit<Attempt, "clientMessageId"> | null;
+}
+
+/** Whether a turn this view ran only talked: no plan start, attached file, job delegation, change or approval. */
+function onlyTalked({ attempt, outcomes }: RecordedTurn, assistant: LedgerMessage | null): boolean {
+  if (attempt.start || attempt.composed?.attached) return false;
+  if (mayBeAssignment(attempt) && classifyDelegation(attempt.text, attempt.mode ?? "chat") !== null) return false;
+  return !hasUnsafeAssistantState(assistant, outcomes);
+}
+
+/** What the composer is given back when a turn is not replayed: what was typed, or the saved message with its mentions. */
+function draftOf(attempt: Attempt | undefined, user: LedgerMessage | null): ChatDraft {
+  if (attempt?.sourceDraft) return attempt.sourceDraft;
+  const part = textPartOf(user);
+  return part ? draftFromInline(splitAttached(part.text).words, part.inline) : EMPTY_DRAFT;
+}
+
+/**
+ * Determines whether replaying `messageId` is safe to do automatically or must instead restore an editable draft.
+ * Only a turn this view saw through can be replayed: a saved message alone does not say whether it changed anything.
+ */
+export function classifyTryAgain(params: {
+  readonly messageId: LedgerId;
+  readonly messages: readonly LedgerMessage[];
+  /** Turns this view ran, keyed by Liber's reply. */
+  readonly recorded: ReadonlyMap<LedgerId, RecordedTurn>;
+}): ClassifiedTryAgain | null {
+  const pair = findTurnPair(params.messages, params.messageId);
+  if (!pair) return null;
+
+  const turn = pair.assistant ? params.recorded.get(pair.assistant.id) : undefined;
+  const mode: "chat" | "plan" = turn?.attempt.mode === "plan" || pair.assistant?.plan !== undefined ? "plan" : "chat";
+  const draft = draftOf(turn?.attempt, pair.user);
+  if (!turn || !onlyTalked(turn, pair.assistant)) return { safe: false, mode, draft, replayAttempt: null };
+
+  const { clientMessageId: _used, ...replayAttempt } = turn.attempt;
+  return { safe: true, mode, draft, replayAttempt };
+}
+
+/** Talks to Liber and keeps what each turn produced: its steps, outcomes anchored to its reply, run trace, and any failure. */
+export function useTurns(channel: ChatChannel, context: ViewContext, options?: UseTurnsOptions) {
   const operator = useOperatorSlots();
-  const { openPanel } = useShell();
+  const split = useOptionalSplit();
+  const shell = useOptionalShell();
+  const openPanel = shell?.openPanel ?? (() => undefined);
   const [thoughts, setThoughts] = useState<ReadonlyMap<LedgerId, FinishedThought>>(new Map());
   const [messageOutcomes, setMessageOutcomes] = useState<ReadonlyMap<LedgerId, readonly KeyedOutcome[]>>(new Map());
   const [pendingOutcomes, setPendingOutcomes] = useState<readonly KeyedOutcome[]>([]);
   const [failure, setFailure] = useState<TurnFailure | null>(null);
+  const recordedRef = useRef(new Map<LedgerId, RecordedTurn>());
 
   const onStep = (ev: Extract<TurnEvent, { ev: "step" }>, live: Live) => {
-    live.steps.set(ev.id, thoughtStep({ id: ev.id, label: ev.label, status: ev.status, ...(ev.source ? { source: ev.source } : {}), ...(ev.detail ? { detail: ev.detail } : {}) }));
+    const activeStep: ActiveStep = {
+      id: ev.id,
+      label: ev.label,
+      status: ev.status,
+      ...(ev.source ? { source: ev.source } : {}),
+      ...(ev.detail ? { detail: ev.detail } : {}),
+    };
+    live.steps.set(ev.id, thoughtStep(activeStep));
+    const reasoning = isReasoning(activeStep);
+    live.traceSteps.set(ev.id, {
+      label: reasoning ? "Reasoning" : ev.label,
+      status: ev.status,
+      ...(ev.detail ? { detail: ev.detail } : {}),
+      ...(ev.source && !reasoning ? { source: ev.source } : {}),
+    });
     if (isTurnFailure(ev)) live.failed = ev.detail ?? "Liber couldn’t reach a model.";
   };
 
   const onDone = (id: LedgerId, live: Live, attempt: Attempt) => {
     const seconds = Math.max(1, Math.round((Date.now() - live.started) / 1000));
-    setThoughts((map) => new Map(map).set(id, { steps: [...live.steps.values()], seconds }));
-    if (live.outcomes.length > 0) setMessageOutcomes((map) => new Map(map).set(id, [...live.outcomes]));
+    const steps = [...live.steps.values()];
+    const completedOutcomes = [...live.outcomes];
+    recordedRef.current.set(id, { attempt, outcomes: completedOutcomes });
+    setThoughts((map) => new Map(map).set(id, { steps, seconds }));
+    if (completedOutcomes.length > 0) setMessageOutcomes((map) => new Map(map).set(id, completedOutcomes));
     setPendingOutcomes([]);
+
+    const traceSteps: RunTraceStep[] = [...live.traceSteps.values()].map((step) =>
+      step.status === "running" ? { ...step, status: "done" } : step,
+    );
+    // The attempt's own words already read as the owner saw them, mentions by name.
+    const title = attempt.text.trim();
+    split.publishRunTrace({
+      id,
+      streamKey: threadKey(channel.stream),
+      seconds,
+      steps: traceSteps,
+      ...(title ? { title } : {}),
+    });
+
     if (live.failed !== null) setFailure({ attempt, line: live.failed });
   };
 
@@ -135,7 +270,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
   };
 
   const run = async (events: AsyncIterable<TurnEvent>, attempt: Attempt) => {
-    const live: Live = { started: Date.now(), steps: new Map(), outcomes: [], failed: null };
+    const live: Live = { started: Date.now(), steps: new Map(), traceSteps: new Map(), outcomes: [], failed: null };
     setFailure(null);
     setPendingOutcomes([]);
     try {
@@ -150,21 +285,27 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
   };
 
   /**
-   * One owner message. The operator may take an ordinary one as an assignment before it is sent as chat. Plan mode
-   * never asks it, and neither does a message with attached files: their words are reference for Liber to read, never
-   * a request, so they go as chat where the usual permissions apply. Every retry reuses the attempt's id, so the
-   * server counts the message and any assignment once.
+   * One owner message. Plain typed words may be taken by the operator as an assignment; plan mode, attached files,
+   * and structured `/skill` or `@ref` prompts always stay conversational with their metadata intact. Every failure
+   * retry reuses `clientMessageId` so the server deduplicates it.
    */
   const deliver = async (attempt: Attempt) => {
+    const key = threadKey(channel.stream);
+    const onJobStarted = (jobId: string) => {
+      operator.registerAutoOpenJob(jobId, key, attempt.clientMessageId);
+    };
     if (attempt.start) {
-      await run(channel.start(attempt.start, context, (page, prompt) => openPanel(page, null, prompt)), attempt);
+      await run(channel.start(attempt.start, context, (page, prompt) => openPanel(page, null, prompt), onJobStarted), attempt);
       return;
     }
     if (mayBeAssignment(attempt)) {
       try {
         const handled = await operator.submitDelegation({
-          text: attempt.text, stream: channel.stream, clientMessageId: attempt.clientMessageId,
+          text: attempt.text,
+          stream: channel.stream,
+          clientMessageId: attempt.clientMessageId,
           openDraft: (page, prompt) => openPanel(page, null, prompt),
+          onJobStarted,
         });
         if (handled) {
           setFailure(null);
@@ -179,6 +320,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
     const { text, view } = outgoing(attempt, context);
     const refs = attempt.composed?.refs;
     const skillId = attempt.composed?.skillId;
+    const inline = attempt.composed?.inline;
     const input: UserInput = {
       text,
       via: "typed",
@@ -186,8 +328,21 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
       ...(attempt.mode ? { mode: attempt.mode } : {}),
       ...(refs && refs.length > 0 ? { refs } : {}),
       ...(skillId ? { skillId } : {}),
+      ...(inline && inline.mentions.length > 0 ? { inline } : {}),
     };
     await run(view ? channel.send(input, view) : channel.send(input), attempt);
+  };
+
+  const tryAgain = async (messageId: LedgerId): Promise<TryAgainResult> => {
+    if (channel.activeTurn().running) return { status: "unavailable" };
+    const classified = classifyTryAgain({ messageId, messages: channel.messages(), recorded: recordedRef.current });
+    if (!classified) return { status: "unavailable" };
+    if (!classified.safe || !classified.replayAttempt) {
+      options?.onRestoreDraft?.(classified.draft, classified.mode);
+      return { status: "restored", draft: classified.draft, mode: classified.mode };
+    }
+    await deliver({ ...classified.replayAttempt, clientMessageId: newId() });
+    return { status: "replayed" };
   };
 
   return {
@@ -195,9 +350,11 @@ export function useTurns(channel: ChatChannel, context: ViewContext) {
     messageOutcomes,
     pendingOutcomes,
     // Every message carries what you are looking at, so Liber answers about the room, space, tab or doc in front of you.
-    send: (text: string, mode?: "plan", composed?: Composed) => deliver({ text, clientMessageId: newId(), ...(mode ? { mode } : {}), ...(composed ? { composed } : {}) }),
+    send: (text: string, mode?: "plan", composed?: Composed, sourceDraft?: ChatDraft) =>
+      deliver({ text, clientMessageId: newId(), ...(mode ? { mode } : {}), ...(composed ? { composed } : {}), ...(sourceDraft ? { sourceDraft } : {}) }),
     /** Presses Start on a plan Liber wrote. A second press, here or on another device, starts nothing. */
     start: (plan: LedgerId) => deliver({ text: "Start", clientMessageId: newId(), start: plan }),
+    tryAgain,
     failure,
     retry: () => (failure ? deliver(failure.attempt) : Promise.resolve()),
     dismissFailure: () => {
