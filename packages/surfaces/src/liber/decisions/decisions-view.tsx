@@ -1,6 +1,7 @@
-import { Button, Card } from "@liberty/ds";
+import { Button, ToneTag } from "@liberty/ds";
 import type { ReactNode } from "react";
-import { SectionHead, Tag } from "../../shell/parts";
+import { SectionHead } from "../../shell/parts";
+import { Well } from "../parts";
 import { DecisionCard } from "./decision-card";
 import { GrantsList } from "./grants-list";
 import type { DecisionsModel } from "./use-decisions";
@@ -51,21 +52,19 @@ export function DecisionsView({ model, attention, busy, now, message, handlers, 
   return (
     <section aria-label="Decisions" className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SectionHead title="Needs your decision">{attention.length === 0 ? null : <Tag tone="attention">{String(attention.length)}</Tag>}</SectionHead>
+        <SectionHead title="Needs your decision">{attention.length === 0 ? null : <ToneTag tone="amber">{String(attention.length)}</ToneTag>}</SectionHead>
         {canRequest ? (
           <Button size="sm" onClick={onRequest}>
             New CRM draft
           </Button>
         ) : null}
       </div>
-      <div aria-live="polite" role="status" className="min-h-5 text-body-sm text-ink-2">
+      <div aria-live="polite" role="status" className={model.stale || message ? "text-body-sm text-ink-2" : "sr-only"}>
         {model.stale ? "Cannot reach the server. This is the last copy, and nothing here can be approved until it reconnects." : message}
       </div>
       {form}
       {attention.length === 0 ? (
-        <Card variant="inset" padding="md">
-          <p className="text-body-sm text-ink-2">{model.loaded ? "Nothing is waiting on you." : "Loading what needs a decision…"}</p>
-        </Card>
+        <Well>{model.loaded ? "Nothing is waiting on you." : "Loading what needs a decision…"}</Well>
       ) : (
         <ul className="grid gap-3">{attention.map(card)}</ul>
       )}

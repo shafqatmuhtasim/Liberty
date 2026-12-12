@@ -1,6 +1,6 @@
 import type { Job } from "@liberty/client";
 import type { StreamRef } from "@liberty/domain";
-import { Button, IconButton, StopIcon, XIcon } from "@liberty/ds";
+import { Button, Card, IconButton, StopIcon, XIcon } from "@liberty/ds";
 import { InertText } from "../../shell/inert-text";
 import { JobDot } from "./job-parts";
 import { resultHref } from "./links";
@@ -56,14 +56,14 @@ export function JobFeed({ stream }: { stream: StreamRef }) {
   const recent = latestUnseen(here, Date.now());
   if (working.length === 0 && !recent) return null;
   return (
-    <div role="status" aria-live="polite" aria-label="Background work" className="flex flex-col rounded-xs border border-line bg-sunken px-3 py-1">
-      <ul>
+    <Card variant="inset" padding="none" role="status" aria-live="polite" aria-label="Background work">
+      <ul className="divide-y divide-line px-3 py-1">
         {working.slice(0, MAX_WORKING).map((job) => (
           <WorkingRow key={job.id} job={job} store={store} busy={snapshot.busy.has(job.id)} />
         ))}
         {recent ? <FinishedRow key={recent.id} job={recent} store={store} busy={snapshot.busy.has(recent.id)} /> : null}
       </ul>
-      {working.length > MAX_WORKING ? <p className="pb-1.5 text-caption text-ink-3">and {String(working.length - MAX_WORKING)} more working</p> : null}
-    </div>
+      {working.length > MAX_WORKING ? <p className="px-3 pb-1.5 text-caption text-ink-3">and {String(working.length - MAX_WORKING)} more working</p> : null}
+    </Card>
   );
 }

@@ -1,9 +1,11 @@
 import type { ArtifactKind, StreamRef } from "@liberty/domain";
 import { ARTIFACT_KIND_LABEL } from "@liberty/domain";
-import { Button, DocIcon, Field, NavItem, PlusIcon, Segmented, Select, SparkIcon, cn } from "@liberty/ds";
+import { Button, Card, CodeIcon, DocIcon, Field, JewelTile, LayersIcon, NavItem, PlusIcon, PulseIcon, Segmented, Select, SparkIcon, TableIcon, ToneTag, cn } from "@liberty/ds";
+import type { IconComponent, JewelTone } from "@liberty/ds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePanelFocus } from "../../shell/context";
 import { Empty } from "../../shell/parts";
+import { Well } from "../parts";
 import { WorkspacePanel } from "../workspace";
 import { createArtifact, draftNew, listArtifacts } from "../../shell/artifacts/api";
 import { ArtifactDetail } from "../../shell/artifacts/detail";
@@ -125,15 +127,33 @@ function Compose({ onNew }: { onNew: (n: NewOutput) => void }) {
   );
 }
 
+/** The file type at a glance: blue reads, emerald counts, violet shows. */
+const KIND_MARK: Readonly<Record<ArtifactKind, { readonly tone: JewelTone; readonly Icon: IconComponent }>> = {
+  document: { tone: "blue", Icon: DocIcon },
+  table: { tone: "emerald", Icon: TableIcon },
+  sheet: { tone: "emerald", Icon: TableIcon },
+  slides: { tone: "violet", Icon: LayersIcon },
+  chart: { tone: "violet", Icon: PulseIcon },
+  prototype: { tone: "violet", Icon: CodeIcon },
+};
+
 function Row({ item, current, onOpen }: { item: ArtifactSummaryWire; current: boolean; onOpen: () => void }) {
+  const { tone, Icon } = KIND_MARK[item.kind];
   return (
-    <NavItem
-      label={item.title}
-      icon={<DocIcon size={16} />}
-      current={current}
-      trailing={`${ARTIFACT_KIND_LABEL[item.kind]}${item.needsReview ? " · review" : ""}`}
-      onClick={onOpen}
-    />
+    <li>
+      <NavItem
+        label={item.title}
+        icon={
+          <JewelTile tone={tone}>
+            <Icon filled />
+          </JewelTile>
+        }
+        current={current}
+        surface="canvas"
+        trailing={item.needsReview ? <ToneTag size="xs" tone="amber">Review</ToneTag> : ARTIFACT_KIND_LABEL[item.kind]}
+        onClick={onOpen}
+      />
+    </li>
   );
 }
 
@@ -194,9 +214,8 @@ export function LibraryPanel({ stream }: { stream: StreamRef }) {
   const showDetail = selected !== null || creating !== null;
 
   return (
-    <div className="grid min-h-0 w-full flex-1 grid-cols-1 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <aside aria-label="Library" className={cn("flex min-h-0 flex-col gap-3 border-line bg-sunken px-3.5 py-4 lg:border-e", showDetail && "max-lg:hidden")}>
-        <h2 className="ps-1 text-section text-ink">Library</h2>
+    <div className="grid min-h-0 w-full flex-1 grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <aside aria-label="Library" className={cn("flex min-h-0 flex-col gap-3 border-line px-4 py-4 lg:border-e", showDetail && "max-lg:hidden")}>
         <Compose
           onNew={(n) => {
             setCreating(n);
@@ -221,25 +240,31 @@ export function LibraryPanel({ stream }: { stream: StreamRef }) {
             Needs review
           </Button>
         </div>
-        <nav aria-label="Outputs" className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-quiet">
-          {(items ?? []).map((item) => (
-            <Row
-              key={item.id}
-              item={item}
-              current={selected === item.id}
-              onOpen={() => {
-                open(item.id);
-              }}
-            />
-          ))}
-          {items !== null && items.length === 0 ? <p className="px-2.5 py-6 text-center text-label text-ink-3">{error ?? (query || kind || review || scope === "here" ? "Nothing matches." : "Nothing here yet. Ask Liber to make something.")}</p> : null}
+        <nav aria-label="Outputs" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-0.5 scrollbar-quiet">
+          {items !== null && items.length > 0 ? (
+            <Card padding="sm">
+              <ul className="flex flex-col gap-0.5">
+                {items.map((item) => (
+                  <Row
+                    key={item.id}
+                    item={item}
+                    current={selected === item.id}
+                    onOpen={() => {
+                      open(item.id);
+                    }}
+                  />
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+          {items !== null && items.length === 0 ? <Well>{error ?? (query || kind || review || scope === "here" ? "Nothing matches." : "Nothing here yet. Ask Liber to make something.")}</Well> : null}
           {next !== null ? (
             <Button variant="ghost" size="sm" onClick={() => void more()}>
               Show more
             </Button>
           ) : null}
         </nav>
-        <p className="px-1 text-caption text-ink-3">{items ? `${String(items.length)} shown${items[0] ? `, latest ${when(items[0].updatedAt)}` : ""}` : "Loading."}</p>
+        <p className="px-1 text-caption text-ink-3 tabular-nums">{items ? `${String(items.length)} shown${items[0] ? `, latest ${when(items[0].updatedAt)}` : ""}` : "Loading."}</p>
       </aside>
 
       <section className={cn("flex min-h-0 min-w-0 flex-col", !showDetail && "max-lg:hidden")}>

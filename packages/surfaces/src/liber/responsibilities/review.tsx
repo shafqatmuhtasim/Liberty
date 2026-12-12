@@ -1,11 +1,12 @@
-import { Button, Field } from "@liberty/ds";
+import { Button, Field, Textarea, ToneTag } from "@liberty/ds";
+import type { Tone } from "@liberty/ds";
 import { useEffect, useId, useState } from "react";
-import { Tag } from "../../shell/parts";
 import { request, useAction } from "./api";
 import { ago, draftError, formatWhen } from "./logic";
 import type { Briefing, ReviewItem } from "./wire";
 
 const KIND_NAME = { lead_due: "Follow-up due", draft_waiting: "Drafts waiting", call_booked: "Call booked", source_stale: "Source problem" } as const;
+const KIND_TONE: Readonly<Record<ReviewItem["changeKind"], Tone>> = { lead_due: "amber", draft_waiting: "violet", call_booked: "blue", source_stale: "red" };
 
 function FollowUpForm({ item, busy, onSend }: { item: ReviewItem; busy: boolean; onSend: (draft: { subject: string; body: string }) => void }) {
   const id = useId();
@@ -26,18 +27,7 @@ function FollowUpForm({ item, busy, onSend }: { item: ReviewItem; busy: boolean;
         Subject
       </label>
       <Field id={`${id}-subject`} label="Draft subject" maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} className="w-full" />
-      <label htmlFor={`${id}-body`} className="text-caption text-ink-3">
-        Message
-      </label>
-      <textarea
-        id={`${id}-body`}
-        aria-label="Draft message"
-        rows={5}
-        maxLength={10_000}
-        value={body}
-        onChange={(event) => setBody(event.target.value)}
-        className="w-full resize-y rounded-control bg-sunken px-3 py-2 text-body text-ink outline-none"
-      />
+      <Textarea label="Draft message" rows={5} maxLength={10_000} value={body} onChange={(event) => setBody(event.target.value)} />
       {problem ? <p className="text-caption text-attention-text">{problem}</p> : null}
       <div>
         <Button type="submit" variant="primary" size="sm" loading={busy} disabled={problem !== null}>
@@ -52,8 +42,8 @@ function FollowUpState({ item }: { item: ReviewItem }) {
   const fu = item.followUp;
   if (fu === null || fu.state === "pending") return null;
   if (fu.state === "forwarded") return <a className="text-body-sm text-accent-text underline" href="?room=liber&panel=activity">Review the draft in Activity</a>;
-  if (fu.state === "forwarding") return <Tag>Handing on…</Tag>;
-  return <Tag tone="attention">{`Not handed on${fu.error ? `: ${fu.error}` : ""}`}</Tag>;
+  if (fu.state === "forwarding") return <ToneTag size="xs">Handing on…</ToneTag>;
+  return <span className="text-attention-text">{`Not handed on${fu.error ? `: ${fu.error}` : ""}`}</span>;
 }
 
 /** One thing that needs a look: what it is, where it came from, and what the owner can do about it. */
@@ -67,14 +57,14 @@ export function ItemRow({ item, reload }: { item: ReviewItem; reload: () => Prom
     if (item.readAt === null && item.status === "open") void request("POST", `/api/v1/review-items/${item.id}/read`).catch(() => undefined);
   }, [item.id, item.readAt, item.status]);
   return (
-    <li className="border-t border-line px-5 py-3 max-sheet:px-3.5">
-      <div className="flex items-start justify-between gap-3">
+    <li className="px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <span className="block text-body text-ink">{item.title}</span>
+          <span className="block text-body-sm text-ink">{item.title}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-caption text-ink-3">
-            <Tag tone={item.notify === "decision" ? "accent" : "plain"}>{KIND_NAME[item.changeKind]}</Tag>
+            <ToneTag size="xs" tone={KIND_TONE[item.changeKind]}>{KIND_NAME[item.changeKind]}</ToneTag>
             {item.sources.map((s) => (
-              <Tag key={`${s.kind}:${s.id}`}>{s.label}</Tag>
+              <ToneTag size="xs" key={`${s.kind}:${s.id}`}>{s.label}</ToneTag>
             ))}
             <span>{formatWhen(item.createdAt)}</span>
             <FollowUpState item={item} />
@@ -95,7 +85,7 @@ export function ItemRow({ item, reload }: { item: ReviewItem; reload: () => Prom
             </Button>
           </div>
         ) : (
-          <Tag>{item.status}</Tag>
+          <ToneTag tone={item.status === "resolved" ? "emerald" : "neutral"}>{item.status}</ToneTag>
         )}
       </div>
       {open && canFollowUp ? <FollowUpForm item={item} busy={busy} onSend={(draft) => void run(() => request("POST", `/api/v1/review-items/${item.id}/follow-up`, draft), "Handed on for your decision")} /> : null}
@@ -106,13 +96,13 @@ export function ItemRow({ item, reload }: { item: ReviewItem; reload: () => Prom
 export function BriefingList({ briefings, reload }: { briefings: readonly Briefing[]; reload: () => Promise<void> }) {
   const { run } = useAction(reload);
   const now = Date.now();
-  if (briefings.length === 0) return <p className="px-5 py-4 text-label text-ink-3">No briefings yet. One is written only when something changed.</p>;
+  if (briefings.length === 0) return <p className="px-4 py-4 text-label text-ink-3">No briefings yet. One is written only when something changed.</p>;
   return (
-    <ul>
+    <ul className="divide-y divide-line">
       {briefings.slice(0, 5).map((b) => (
-        <li key={b.id} className="border-t border-line px-5 py-3 max-sheet:px-3.5">
+        <li key={b.id} className="px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-body text-ink">{b.kind === "first" ? "First look" : "Briefing"} · {ago(b.createdAt, now)}</span>
+            <span className="text-section text-ink">{b.kind === "first" ? "First look" : "Briefing"} · {ago(b.createdAt, now)}</span>
             {b.readAt === null ? (
               <Button variant="ghost" size="xs" onClick={() => void run(() => request("POST", `/api/v1/briefings/${b.id}/read`, {}))}>
                 Mark read

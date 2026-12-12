@@ -1,5 +1,5 @@
 import type { Job } from "@liberty/client";
-import { Button, Dot, ExternalIcon, SendIcon, StopIcon, RefreshIcon, Textarea, cn } from "@liberty/ds";
+import { Button, Dot, ExternalIcon, SendIcon, StopIcon, RefreshIcon, Textarea } from "@liberty/ds";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { InertText } from "../../shell/inert-text";
@@ -46,7 +46,7 @@ export function Sources({ job }: { job: Job }) {
             rel="noopener noreferrer nofollow ugc"
             referrerPolicy="no-referrer"
             translate="no"
-            className="inline-flex h-6 max-w-full items-center gap-1 truncate rounded-full border border-line bg-sunken px-2 text-caption text-ink-2 hover-fine:text-ink"
+            className="inline-flex h-6 max-w-full items-center gap-1 truncate rounded-tag bg-sunken px-2 text-caption text-ink-2 hover-fine:text-ink"
           >
             <span className="truncate">{link.host}</span>
             <ExternalIcon size={12} />
@@ -62,9 +62,11 @@ export function ResultView({ job }: { job: Job }) {
   const { result } = job;
   if (!result) return null;
   return (
-    <div className="mt-3 ps-5">
+    <div className="mt-3 ps-10">
       <InertText text={result.title} variant="line" source="Title, from the job" className="text-label text-ink" />
-      <InertText text={result.body} source="Written from outside content" className="mt-1.5 max-h-72 overflow-y-auto" />
+      <div className="mt-1.5 max-h-72 overflow-y-auto rounded-row bg-sunken px-3 py-2.5 scrollbar-quiet">
+        <InertText text={result.body} source="Written from outside content" variant="plain" />
+      </div>
       <Sources job={job} />
       {result.artifactId ? (
         <p className="mt-2">
@@ -90,7 +92,7 @@ export function SteerForm({ busy, onSend, onClose }: { busy: boolean; onSend: (t
     });
   };
   return (
-    <form onSubmit={send} className="mt-3 flex flex-col gap-2 ps-5">
+    <form onSubmit={send} className="mt-3 flex flex-col gap-2 ps-10">
       <Textarea
         label="Note for this job"
         hideLabel
@@ -148,5 +150,5 @@ export function JobActions({ job, store, busy, steering, open, onSteer, onToggle
     ) : null,
   ].filter((node) => node !== null);
   if (buttons.length === 0) return null;
-  return <div className={cn("mt-2 flex flex-wrap items-center gap-2 ps-5")}>{buttons}</div>;
+  return <div className="mt-2 flex flex-wrap items-center gap-2 ps-10">{buttons}</div>;
 }

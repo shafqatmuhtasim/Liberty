@@ -6,6 +6,7 @@ import type { DelegationRequest } from "../shell/operator-slots";
 import { LibraryPanel } from "./artifacts";
 import { DecisionsPanel } from "./decisions";
 import { ActivityPanel, JobFeed, submitJob } from "./jobs";
+import { Page } from "./parts";
 import { ResponsibilitiesPanel, AutomationsPanel } from "./responsibilities";
 import { SkillsPanel } from "./skills";
 
@@ -26,7 +27,7 @@ function PageContent({ page, stream }: { page: Exclude<OperatorPage, "library">;
 
 export function OperatorPanel({ page, stream }: { page: OperatorPage; stream: StreamRef }) {
   if (page === "library") return <LibraryPanel stream={stream} />;
-  return <div className="flex min-w-0 flex-col gap-6 p-4"><PageContent page={page} stream={stream} /></div>;
+  return <Page><PageContent page={page} stream={stream} /></Page>;
 }
 
 export const OperatorFeed = JobFeed;

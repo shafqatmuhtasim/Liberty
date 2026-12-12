@@ -1,4 +1,5 @@
-import { Button, Textarea } from "@liberty/ds";
+import { Button, Card, DocIcon, JewelTile, TableIcon, TerminalIcon, Textarea, ToneTag } from "@liberty/ds";
+import type { Tone } from "@liberty/ds";
 import { createContext, useContext, useState } from "react";
 import type { WorkspaceApi } from "./api";
 import { STARTER_SCRIPT, canRun, failureWord, formatBytes, formatSeconds, previewOf, problemsOf, stateHelp, stateWord, withFile } from "./model";
@@ -20,7 +21,7 @@ function Section({ title, hint, children }: { readonly title: string; readonly h
   return (
     <section className="flex flex-col gap-3" aria-label={title}>
       <div>
-        <h3 className="text-body text-ink">{title}</h3>
+        <h3 className="text-section text-ink">{title}</h3>
         {hint ? <p className="text-label text-ink-3">{hint}</p> : null}
       </div>
       {children}
@@ -37,44 +38,60 @@ function LimitsLine({ limits }: { readonly limits: Limits }) {
   );
 }
 
+const STATE_TONE: Readonly<Record<WorkspaceView["capability"]["script"]["state"], Tone>> = {
+  ready: "emerald",
+  disabled: "neutral",
+  unavailable: "red",
+  untested: "amber",
+};
+
 function StatusSection({ state, actions }: { readonly state: WorkspaceState; readonly actions: WorkspaceActions }) {
   const view = state.view;
   const script = view?.capability.script;
   return (
-    <Section title="Script runner">
-      {state.loadError ? <p role="alert" className="text-body-sm text-attention-text">{state.loadError}</p> : null}
-      {script ? (
-        <>
-          <p className="text-body-sm text-ink">
-            {stateWord(script.state)}. {stateHelp(script.state)}
-          </p>
-          {script.reason && script.state !== "ready" ? <p className="text-label text-ink-3">{script.reason}</p> : null}
-          <p className="text-label text-ink-3">
-            Page rendering: {stateWord(view.capability.render.state)}. It stays off here: a page is only rendered from an approved web fetch.
-          </p>
-          <LimitsLine limits={view.limits} />
-        </>
-      ) : state.loadError ? null : (
-        <p className="text-body-sm text-ink-3">Checking the server…</p>
-      )}
-      <div>
-        <Button size="sm" loading={state.checking} onClick={() => void actions.refresh()}>Check again</Button>
-      </div>
-    </Section>
+    <section aria-label="Script runner">
+      <Card variant="inset">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <JewelTile tone="violet" size="md">
+              <TerminalIcon filled />
+            </JewelTile>
+            <h3 className="min-w-0 flex-1 text-section text-ink">Script runner</h3>
+            {script ? <ToneTag tone={STATE_TONE[script.state]} dot>{stateWord(script.state)}</ToneTag> : null}
+            <Button size="sm" loading={state.checking} onClick={() => void actions.refresh()}>Check again</Button>
+          </div>
+          {state.loadError ? <p role="alert" className="text-body-sm text-attention-text">{state.loadError}</p> : null}
+          {script ? (
+            <>
+              <p className="text-body-sm text-ink">{stateHelp(script.state)}</p>
+              {script.reason && script.state !== "ready" ? <p className="text-label text-ink-3">{script.reason}</p> : null}
+              <p className="text-label text-ink-3">
+                Page rendering: {stateWord(view.capability.render.state)}. It stays off here: a page is only rendered from an approved web fetch.
+              </p>
+              <LimitsLine limits={view.limits} />
+            </>
+          ) : state.loadError ? null : (
+            <p className="text-body-sm text-ink-3">Checking the server…</p>
+          )}
+        </div>
+      </Card>
+    </section>
   );
 }
 
 function FileList({ files, onRemove }: { readonly files: readonly RunInput[]; readonly onRemove: (name: string) => void }) {
   if (files.length === 0) return <p className="text-label text-ink-3">No files yet. A script can run without any.</p>;
   return (
-    <ul className="flex flex-col gap-1" aria-label="Chosen files">
-      {files.map((f) => (
-        <li key={f.name} className="flex items-center justify-between gap-2 text-body-sm text-ink">
-          <span>{f.name} · {formatBytes(new TextEncoder().encode(f.content).length)}</span>
-          <Button size="xs" variant="ghost" onClick={() => { onRemove(f.name); }}>Remove {f.name}</Button>
-        </li>
-      ))}
-    </ul>
+    <Card variant="inset" padding="none">
+      <ul className="divide-y divide-line px-3" aria-label="Chosen files">
+        {files.map((f) => (
+          <li key={f.name} className="flex items-center justify-between gap-2 py-2 text-body-sm text-ink">
+            <span className="min-w-0 break-all">{f.name} · {formatBytes(new TextEncoder().encode(f.content).length)}</span>
+            <Button size="xs" variant="ghost" onClick={() => { onRemove(f.name); }}>Remove {f.name}</Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -164,16 +181,22 @@ function AttachButton({ file }: { readonly file: RunOutputFile }) {
 
 function OutputFileRow({ file }: { readonly file: RunOutputFile }) {
   const preview = previewOf(file);
+  const table = /\.(csv|tsv)$/i.test(file.name);
   return (
-    <li className="flex flex-col gap-1 rounded-xs bg-sunken p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-body-sm text-ink">{file.name} · {formatBytes(file.size)}</span>
-        <Button size="xs" onClick={() => { saveBlob(file.name, file.base64); }}>Download {file.name}</Button>
-      </div>
-      <AttachButton file={file} />
-      <p className="break-all text-label text-ink-3">SHA-256 {file.sha256}</p>
-      {preview !== null ? <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-label text-ink-2">{preview}</pre> : null}
-    </li>
+    <Card asChild variant="inset" padding="md">
+      <li className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-2.5">
+          <JewelTile tone={table ? "emerald" : "blue"} size="sm">
+            {table ? <TableIcon filled /> : <DocIcon filled />}
+          </JewelTile>
+          <span className="min-w-0 flex-1 text-body-sm break-all text-ink">{file.name} · {formatBytes(file.size)}</span>
+          <Button size="xs" onClick={() => { saveBlob(file.name, file.base64); }}>Download {file.name}</Button>
+        </div>
+        <AttachButton file={file} />
+        <p className="text-caption break-all text-ink-3">SHA-256 {file.sha256}</p>
+        {preview !== null ? <pre className="max-h-48 overflow-auto text-label whitespace-pre-wrap text-ink-2">{preview}</pre> : null}
+      </li>
+    </Card>
   );
 }
 
@@ -189,11 +212,13 @@ function Log({ title, text }: { readonly title: string; readonly text: string })
 
 function FailureNote({ failure, kept }: { readonly failure: RunFailure; readonly kept: KeptRun | null }) {
   return (
-    <div role="alert" className="flex flex-col gap-1 rounded-xs bg-sunken p-3">
-      <p className="text-body-sm text-attention-text">{failureWord(failure.code)}</p>
-      <p className="whitespace-pre-wrap text-label text-ink-2">{failure.message}</p>
-      {kept ? <p className="text-label text-ink-3">Your last good result is unchanged and still shown below.</p> : null}
-    </div>
+    <Card variant="inset" role="alert">
+      <div className="flex flex-col items-start gap-1.5">
+        <ToneTag tone="red">{failureWord(failure.code)}</ToneTag>
+        <p className="text-label whitespace-pre-wrap text-ink-2">{failure.message}</p>
+        {kept ? <p className="text-label text-ink-3">Your last good result is unchanged and still shown below.</p> : null}
+      </div>
+    </Card>
   );
 }
 
