@@ -460,7 +460,7 @@ export function ConversationBody({ convo, openSettings }: { convo: Conversation;
   const shownPending = filterPending(turns.pendingOutcomes, proposals);
 
   return (
-    <div ref={body} className="flex min-h-full flex-col justify-end gap-4 px-4.5 pt-4 pb-3">
+    <div ref={body} className="flex min-h-full flex-1 flex-col justify-end gap-4 px-4 pt-4 pb-3">
       {temporary ? (
         <TemporaryPane />
       ) : (
