@@ -1,6 +1,9 @@
 import { ArchiveIcon, Button, DocIcon, Field, IconButton, NavItem, PlusIcon, Popover, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
-import { archive, create, edit } from "@liberty/domain";
+import { ARTIFACT_KIND_LABEL, archive, create, edit } from "@liberty/domain";
 import { useEffect, useRef, useState } from "react";
+import { ArtifactDetail } from "../liber/artifacts/detail";
+import type { ArtifactSummaryWire } from "../liber/artifacts/model";
+import { outputIdOf, outputKey, useSpaceOutputs } from "../liber/artifacts/space-outputs";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
 import { Empty } from "../shell/parts";
@@ -104,6 +107,7 @@ function GroupHead({ children }: { children: string }) {
 function Library({
   notes,
   pages,
+  outputs,
   selected,
   body,
   onSelect,
@@ -111,6 +115,8 @@ function Library({
 }: {
   notes: readonly Note[];
   pages: readonly CustomSpaceTab[];
+  /** Library outputs saved to this Space: spreadsheets, slides, charts, prototypes and generated documents. */
+  outputs: readonly ArtifactSummaryWire[];
   selected: string | null;
   body: SpaceBody;
   onSelect: (key: string) => void;
@@ -120,6 +126,7 @@ function Library({
   const needle = query.trim().toLowerCase();
   const docs = needle ? notes.filter((note) => `${note.fields.title}\n${note.body}`.toLowerCase().includes(needle)) : notes;
   const shownPages = needle ? pages.filter((page) => `${page.label}\n${page.content}`.toLowerCase().includes(needle)) : pages;
+  const shownOutputs = needle ? outputs.filter((output) => output.title.toLowerCase().includes(needle)) : outputs;
   return (
     <aside aria-label="Docs library" className="flex min-h-0 flex-col border-e border-line bg-sunken @max-split/horizon:max-h-72 @max-split/horizon:border-e-0 @max-split/horizon:border-b">
       <div className="flex flex-col gap-3 px-3.5 pt-4 pb-2">
@@ -179,7 +186,24 @@ function Library({
             ))}
           </>
         ) : null}
-        {docs.length === 0 && shownPages.length === 0 ? <p className="px-2.5 py-6 text-center text-label text-ink-3">{needle ? `No results for “${query.trim()}”.` : "No docs yet."}</p> : null}
+        {shownOutputs.length > 0 ? (
+          <>
+            <GroupHead>Outputs</GroupHead>
+            {shownOutputs.map((output) => (
+              <NavItem
+                key={output.id}
+                label={output.title}
+                icon={<DocIcon size={16} />}
+                current={selected === outputKey(output.id)}
+                trailing={ARTIFACT_KIND_LABEL[output.kind]}
+                onClick={() => {
+                  onSelect(outputKey(output.id));
+                }}
+              />
+            ))}
+          </>
+        ) : null}
+        {docs.length === 0 && shownPages.length === 0 && shownOutputs.length === 0 ? <p className="px-2.5 py-6 text-center text-label text-ink-3">{needle ? `No results for “${query.trim()}”.` : "No docs yet."}</p> : null}
       </nav>
     </aside>
   );
@@ -331,13 +355,24 @@ export interface DocsTabProps {
 /** The document studio: the library on the left, the open doc or page on the right. */
 export function DocsTab({ space, notes, body, selected, onSelect, onNewDoc }: DocsTabProps) {
   const pages = body.customTabs.filter((tab) => tab.kind !== "board");
+  const { outputs, reload } = useSpaceOutputs(space.id);
+  const outputId = outputIdOf(selected);
   const page = selected?.startsWith(CUSTOM_PREFIX) ? pages.find((each) => `${CUSTOM_PREFIX}${each.id}` === selected) : undefined;
-  const note = page ? null : (notes.find((each) => each.id === selected) ?? null);
-  const current = page ? `${CUSTOM_PREFIX}${page.id}` : (note?.id ?? null);
+  const note = page || outputId ? null : (notes.find((each) => each.id === selected) ?? null);
+  const current = outputId ? outputKey(outputId) : page ? `${CUSTOM_PREFIX}${page.id}` : (note?.id ?? null);
   return (
     <div className="grid min-h-0 w-full flex-1 grid-cols-[17rem_minmax(0,1fr)] @max-split/horizon:grid-cols-1 @max-split/horizon:grid-rows-[auto_minmax(0,1fr)]">
-      <Library notes={notes} pages={pages} selected={current} body={body} onSelect={onSelect} onDoc={onNewDoc} />
-      {page ? (
+      <Library notes={notes} pages={pages} outputs={outputs} selected={current} body={body} onSelect={onSelect} onDoc={onNewDoc} />
+      {outputId ? (
+        <ArtifactDetail
+          key={outputId}
+          id={outputId}
+          onClose={() => {
+            onSelect(notes[0]?.id ?? "");
+          }}
+          onChanged={reload}
+        />
+      ) : page ? (
         <CustomTabView
           key={page.id}
           tab={page}
