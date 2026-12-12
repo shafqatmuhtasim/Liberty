@@ -279,4 +279,6 @@ export interface LedgerMessage {
   readonly parts: readonly ReplyPart[];
   readonly evidence: readonly { readonly ref: EvidenceRef; readonly verified: boolean }[];
   readonly interrupted: boolean;
+  /** Set on a reply written in Plan mode: `open` until the owner presses Start, `started` after, from any device. */
+  readonly plan?: 'open' | 'started';
 }

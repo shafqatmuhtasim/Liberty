@@ -30,9 +30,9 @@ export function SyncPill({ variant = "plain" }: { variant?: "plain" | "glass" })
   );
 }
 
-/** The room whose picture a chooser sets. Settings has no picture of its own, so it speaks for Today. */
+/** The room whose picture a chooser sets. Settings and Liber have no picture of their own, so they speak for Today. */
 export function sceneryRoom(room: ActiveRoom): RailRoom {
-  return room === "settings" ? "today" : room;
+  return room === "settings" || room === "liber" ? "today" : room;
 }
 
 /** The room that wears a picture across the top: Today. Workbenches and Lockdown are plain. */

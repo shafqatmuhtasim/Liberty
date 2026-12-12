@@ -1,4 +1,4 @@
-import { InboxIcon, LearnIcon, LockdownIcon, SettingsIcon, SpacesIcon, TodayIcon } from "@liberty/ds";
+import { InboxIcon, LearnIcon, LockdownIcon, SettingsIcon, SparkIcon, SpacesIcon, TodayIcon } from "@liberty/ds";
 import type { IconComponent } from "@liberty/ds";
 import type { ActiveRoom } from "./context";
 
@@ -8,6 +8,7 @@ const ROOM_ICONS: Readonly<Record<ActiveRoom, IconComponent>> = {
   learn: LearnIcon,
   inbox: InboxIcon,
   lockdown: LockdownIcon,
+  liber: SparkIcon,
   settings: SettingsIcon,
 };
 

@@ -131,6 +131,8 @@ export interface LedgerRow {
   parts: StoredPart[];
   evidence: { ref: EvidenceRef; verified: boolean }[];
   interrupted: boolean;
+  /** Only the history query fills this in. */
+  plan?: 'open' | 'started' | null;
 }
 export const LEDGER_COLUMNS = 'id, principal, label, at, parts, evidence, interrupted';
 
@@ -142,4 +144,5 @@ export const toMessage = (r: LedgerRow): LedgerMessage => ({
   parts: loadParts(r.parts),
   evidence: r.evidence,
   interrupted: r.interrupted,
+  ...(r.plan ? { plan: r.plan } : {}),
 });

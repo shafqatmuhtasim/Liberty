@@ -1,0 +1,541 @@
+import { useChat, useItem, useLiberty, useThreads } from "@liberty/client";
+import { Button, CheckCircleIcon, ChipButton, Composer, EyeIcon, EyeOffIcon, IconButton, Message, RefreshIcon, Segmented, ShieldAlertIcon, Thought, Tooltip, toast } from "@liberty/ds";
+import type { LedgerId, Outcome, SpaceId, StreamRef } from "@liberty/domain";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useShell } from "./context";
+import type { Asked } from "./context";
+import { newestReadable, unreadAnchor, withSeparators } from "./conversation-model";
+import { FormattedReply } from "./formatted-reply";
+import { MessageRow } from "./message-row";
+import { ModelPicker } from "./model-picker";
+import { useOperatorSlots } from "./operator-slots";
+import { OutcomeView } from "./outcomes";
+import { ProposalView, useProposalFeed } from "./proposals";
+import { SelectionBar } from "./selection-bar";
+import { TemporaryPane } from "./temporary-pane";
+import { isReasoning, thoughtStep, useTurns } from "./turns";
+import { useVoice } from "./voice";
+
+export const streamKey = (stream: StreamRef): string =>
+  stream.stream === "companion" ? "companion" : stream.stream === "space" ? `space:${stream.spaceId}` : `thread:${stream.threadId}`;
+
+const sameStream = (a: StreamRef | null, b: StreamRef): boolean => a !== null && streamKey(a) === streamKey(b);
+
+/** Where each stream's hide point is kept, on this device. */
+const HIDDEN_KEY = "liberty.chat.hiddenBefore";
+
+function readHidden(): Readonly<Record<string, string>> {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(HIDDEN_KEY) ?? "{}");
+    return raw !== null && typeof raw === "object" ? (raw as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Hiding the chat history only tidies this panel: messages up to the moment you hid them stay out of view,
+ * while Liber still reads the whole conversation. New messages show as usual. Kept per stream, on this device.
+ */
+function useHiddenHistory(key: string): readonly [string | null, (at: string | null) => void] {
+  const [hidden, setHidden] = useState(readHidden);
+  const set = (at: string | null) => {
+    setHidden((prev) => {
+      const next = { ...prev };
+      if (at === null) delete next[key];
+      else next[key] = at;
+      try {
+        window.localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+      } catch {
+        // Private mode or full storage: hiding still works until the page reloads.
+      }
+      return next;
+    });
+  };
+  return [hidden[key] ?? null, set];
+}
+
+/** How far each conversation was scrolled when you left it, for this tab. Nothing about it is stored. */
+const SCROLLED = new Map<string, number>();
+const NEAR_BOTTOM = 160;
+
+/** Everything one conversation view needs: its messages, turns, plan and selection state, and where it is scrolled. */
+export function useConversation(stream: StreamRef, active: boolean) {
+  const shell = useShell();
+  const store = useLiberty();
+  const { listening, setListening, asked, takeAsked, temporary, temporaryChat } = shell;
+  const { channel, messages, activeTurn, taint } = useChat(stream);
+  const turns = useTurns(channel, shell.viewContext);
+  const proposals = useProposalFeed((proposal) => sameStream(proposal.stream, stream));
+  const key = streamKey(stream);
+  const thread = useThreads().find((t) => t.key === key);
+  const [hiddenBefore, setHiddenBefore] = useHiddenHistory(key);
+  const [plan, setPlan] = useState(false);
+  const [picking, setPicking] = useState<ReadonlySet<LedgerId> | null>(null);
+  const loaded = useRef(new Set<string>());
+  const [anchor, setAnchor] = useState<{ readonly key: string; readonly id: LedgerId | null }>({ key, id: null });
+  const anchored = useRef(new Set<string>());
+
+  // Each stream's history loads once, the first time it is opened.
+  useEffect(() => {
+    if (!active || loaded.current.has(key)) return;
+    loaded.current.add(key);
+    void channel.loadOlder().catch(() => undefined);
+  }, [active, key, channel]);
+
+  // The oldest unread message of a conversation is where coming back to it lands. It is fixed when the history first
+  // arrives, so the divider stays put after the read mark moves.
+  useEffect(() => {
+    if (!active || messages.length === 0 || !thread || anchored.current.has(key)) return;
+    anchored.current.add(key);
+    setAnchor({ key, id: unreadAnchor(messages, thread) });
+  }, [active, key, messages, thread]);
+
+  // Reading it is what clears the unread count, a moment after it is on screen, from whichever device is looking.
+  const newest = newestReadable(messages);
+  const unread = thread?.unread ?? 0;
+  useEffect(() => {
+    if (!active || unread === 0 || newest === null) return;
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState === "visible") void store.markRead(key, newest).catch(() => undefined);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [active, key, unread, newest, store]);
+
+  const send = (text: string, via: "typed" | "voice") => {
+    if (temporary && temporaryChat.chat) void temporaryChat.chat.send(text);
+    else void turns.send(text, via, plan ? "plan" : undefined);
+  };
+  useVoice(active && listening, setListening, (text) => send(text, "voice"));
+
+  // Words handed over from elsewhere, such as the spotlight's "Ask Liber", go out once, when Liber is free.
+  const sent = useRef<Asked | null>(null);
+  useEffect(() => {
+    if (!active || asked === null || activeTurn.running || sent.current === asked) return;
+    sent.current = asked;
+    takeAsked(asked);
+    send(asked.text, "typed");
+  });
+
+  // Instants are ISO strings, so they sort as text.
+  const visible = hiddenBefore === null ? messages : messages.filter((message) => message.at > hiddenBefore);
+
+  return {
+    stream,
+    key,
+    channel,
+    messages,
+    visible,
+    hiddenCount: messages.length - visible.length,
+    hiddenBefore,
+    setHiddenBefore,
+    activeTurn,
+    taint,
+    turns,
+    proposals,
+    thread,
+    anchorId: anchor.key === key ? anchor.id : null,
+    plan,
+    setPlan,
+    picking,
+    setPicking,
+    send,
+  };
+}
+
+export type Conversation = ReturnType<typeof useConversation>;
+
+const OPENERS: readonly { readonly label: string; readonly ask: string }[] = [
+  {
+    label: "Set up my Spaces and priorities",
+    ask: "Help me set up my Spaces and today's three priorities. Ask me what I'm working on first.",
+  },
+  {
+    label: "Build a learning track",
+    ask: "Help me pick something to master, then architect a skill graph for it, create the track, slot it, and start a diagnostic drill.",
+  },
+  {
+    label: "Plan my day",
+    ask: "Plan my day with me: read my energy check-in, today's three, my open tasks and my schedule, then propose realistic blocks I can accept.",
+  },
+];
+
+/** A fresh chat: one question, and three ways to start as bare hairline rows on the panel's ground. */
+function EmptyChat({ onAsk }: { onAsk: (text: string) => void }) {
+  return (
+    <div className="arrive flex flex-col gap-3 pb-2">
+      <p className="text-subhead text-ink">What should we work on?</p>
+      <div className="flex flex-col gap-1.5">
+        {OPENERS.map((opener) => (
+          <ChipButton
+            key={opener.label}
+            variant="line"
+            block
+            onClick={() => {
+              onAsk(opener.ask);
+            }}
+          >
+            {opener.label}
+          </ChipButton>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const filterPending = (list: readonly { readonly key: string; readonly outcome: Outcome }[], proposals: readonly { readonly id: unknown }[]) =>
+  list.filter(({ outcome }) => outcome.kind !== "proposed" || !proposals.some((p) => p.id === outcome.proposal.id));
+
+function DaySeparator({ label }: { label: string }) {
+  return (
+    <div role="separator" aria-label={label} className="flex items-center gap-3 text-caption text-ink-3">
+      <span aria-hidden="true" className="h-px flex-1 bg-line" />
+      {label}
+      <span aria-hidden="true" className="h-px flex-1 bg-line" />
+    </div>
+  );
+}
+
+function NewDivider() {
+  return (
+    <div role="separator" aria-label="New messages" className="flex items-center gap-3 text-caption text-accent-text">
+      <span aria-hidden="true" className="h-px flex-1 bg-accent" />
+      New
+      <span aria-hidden="true" className="h-px flex-1 bg-accent" />
+    </div>
+  );
+}
+
+/** Where a split or branch came from, with a way back to the message it was made at. */
+function Lineage({ convo }: { convo: Conversation }) {
+  const { openThread } = useShell();
+  const store = useLiberty();
+  const { thread } = convo;
+  if (!thread?.parentKey) return null;
+  const parent = store.thread(thread.parentKey);
+  const name = parent?.kind === "main" || thread.parentKey === "companion" ? "Main chat" : (parent?.title ?? "its source");
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-caption text-ink-3">
+      {thread.origin === "branch" ? "Branched from" : "Split from"}
+      <ChipButton
+        variant="line"
+        onClick={() => {
+          openThread(thread.parentKey ?? "companion", thread.originLedgerId);
+        }}
+      >
+        {name}
+      </ChipButton>
+    </p>
+  );
+}
+
+/** Scrolls the conversation: to a message a link points at, to the first unread, or to the newest, and remembers where you were. */
+function useScroller(convo: Conversation, body: React.RefObject<HTMLDivElement | null>) {
+  const { jump, clearJump } = useShell();
+  const [away, setAway] = useState(false);
+  const placed = useRef<string | null>(null);
+  const { key, anchorId, messages } = convo;
+
+  const scroller = () => body.current?.parentElement ?? null;
+  const toBottom = (smooth: boolean) => {
+    const el = scroller();
+    if (!el) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth && !reduced ? "smooth" : "auto" });
+  };
+
+  // Track whether the newest line is in view, and remember the position for this conversation.
+  useEffect(() => {
+    const el = scroller();
+    if (!el) return;
+    const onScroll = () => {
+      SCROLLED.set(key, el.scrollTop);
+      setAway(el.scrollHeight - el.scrollTop - el.clientHeight > NEAR_BOTTOM);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [key]);
+
+  // Arriving in a conversation: a link's message, else the first unread, else where you left off, else the newest.
+  useEffect(() => {
+    if (messages.length === 0 || placed.current === key) return;
+    const target = jump?.key === key ? jump.id : anchorId;
+    const element = target ? document.getElementById(`m-${target}`) : null;
+    if (element) {
+      element.scrollIntoView({ block: "center" });
+      placed.current = key;
+      if (jump) clearJump();
+      return;
+    }
+    if (target === null && anchorId === null && !convo.thread) return;
+    const saved = SCROLLED.get(key);
+    const el = scroller();
+    if (saved !== undefined && el) el.scrollTop = saved;
+    else toBottom(false);
+    placed.current = key;
+  });
+
+  // New lines follow the bottom, unless you scrolled up to read something.
+  const count = messages.length + convo.proposals.length + convo.turns.pendingOutcomes.length + convo.activeTurn.steps.length + convo.activeTurn.streamingText.length;
+  useEffect(() => {
+    if (placed.current !== key || away) return;
+    const id = requestAnimationFrame(() => toBottom(true));
+    return () => cancelAnimationFrame(id);
+  }, [count]);
+
+  return { away, latest: () => toBottom(true) };
+}
+
+/** The scrolling part of a conversation: messages with day separators, the unread divider, plans, live work and failures. */
+export function ConversationBody({ convo, openSettings }: { convo: Conversation; openSettings: (tab?: "brain") => void }) {
+  const { temporary, jump } = useShell();
+  const { Feed } = useOperatorSlots();
+  const body = useRef<HTMLDivElement>(null);
+  const { turns, activeTurn, taint, proposals, visible, hiddenCount, picking } = convo;
+  const { away, latest } = useScroller(convo, body);
+  const shownPending = filterPending(turns.pendingOutcomes, proposals);
+  const rows = withSeparators(visible);
+
+  if (temporary) {
+    return (
+      <div ref={body} className="flex min-h-full flex-col justify-end gap-4 px-4.5 pt-4 pb-3">
+        <TemporaryPane />
+      </div>
+    );
+  }
+
+  return (
+    <div ref={body} className="flex min-h-full flex-col justify-end gap-4 px-4.5 pt-4 pb-3">
+      <Lineage convo={convo} />
+      {taint === "tainted" ? (
+        <p className="arrive flex items-start gap-2 rounded-xs bg-accent-soft px-3 py-2.5 text-label text-accent-text">
+          <span className="inline-grid pt-0.5">
+            <ShieldAlertIcon size={16} />
+          </span>
+          External content is in this chat. Liber will ask before making changes.
+        </p>
+      ) : null}
+      {hiddenCount > 0 ? (
+        <div className="arrive flex items-center justify-between gap-3">
+          <p className="text-caption text-pretty text-ink-3">
+            {hiddenCount === 1 ? "1 earlier message hidden." : `${String(hiddenCount)} earlier messages hidden.`} Liber still remembers them.
+          </p>
+          <ChipButton
+            onClick={() => {
+              convo.setHiddenBefore(null);
+            }}
+          >
+            Show
+          </ChipButton>
+        </div>
+      ) : null}
+      {visible.length === 0 && !activeTurn.running ? <EmptyChat onAsk={(text) => convo.send(text, "typed")} /> : null}
+      {rows.map((row) => {
+        if (row.kind === "day") return <DaySeparator key={row.key} label={row.label} />;
+        const message = row.message;
+        const attached = turns.messageOutcomes.get(message.id);
+        return (
+          <Fragment key={row.key}>
+            {convo.anchorId === message.id ? <NewDivider /> : null}
+            <MessageRow
+              message={message}
+              thought={turns.thoughts.get(message.id)}
+              outcomes={attached ? filterPending(attached, proposals) : undefined}
+              picking={
+                picking
+                  ? {
+                      checked: picking.has(message.id),
+                      toggle: () => {
+                        convo.setPicking((now) => toggleIn(now, message.id));
+                      },
+                    }
+                  : undefined
+              }
+              onStart={activeTurn.running ? undefined : () => void turns.start(message.id)}
+              marked={jump?.id === message.id}
+            />
+          </Fragment>
+        );
+      })}
+      {proposals.map((proposal) => (
+        <ProposalView key={proposal.id} proposal={proposal} />
+      ))}
+      <Feed stream={convo.stream} />
+      {shownPending.map(({ key: id, outcome }) => (
+        <OutcomeView key={id} outcome={outcome} />
+      ))}
+      {activeTurn.running ? <Thought status="working" reveal={activeTurn.steps.some(isReasoning) ? "while-working" : "closed"} steps={activeTurn.steps.map(thoughtStep)} /> : null}
+      {activeTurn.running && activeTurn.streamingText ? (
+        <Message from="liber">
+          <FormattedReply text={activeTurn.streamingText} streaming />
+        </Message>
+      ) : null}
+      {turns.failure && !activeTurn.running ? (
+        <div role="alert" className="arrive flex flex-col gap-2.5 rounded-xs bg-raised px-3.5 py-3 border border-line">
+          <p className="text-label text-ink">
+            <span>{turns.failure.attempt.start ? "Couldn’t start the plan." : "Couldn’t send message."}</span> <span className="text-ink-2">{turns.failure.line}</span>
+          </p>
+          <div className="-ms-1 flex flex-wrap items-center gap-1.5">
+            <Button
+              variant="secondary"
+              size="xs"
+              icon={<RefreshIcon />}
+              onClick={() => {
+                void turns.retry();
+              }}
+            >
+              Retry
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                turns.dismissFailure();
+                openSettings("brain");
+              }}
+            >
+              Open Models settings
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {away ? (
+        <div className="sticky bottom-1 flex justify-center">
+          <ChipButton onClick={latest}>Jump to latest</ChipButton>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function toggleIn(now: ReadonlySet<LedgerId> | null, id: LedgerId): ReadonlySet<LedgerId> {
+  const next = new Set(now ?? []);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
+/** Chat, Plan or Temporary: how the next message is treated. A plan waits for Start, and a temporary chat is never saved. */
+function ModeSwitch({ convo }: { convo: Conversation }) {
+  const { temporary, setTemporary } = useShell();
+  const value = temporary ? "temporary" : convo.plan ? "plan" : "chat";
+  return (
+    <Segmented
+      label="How Liber treats this message"
+      value={value}
+      options={[
+        { value: "chat", label: "Chat" },
+        { value: "plan", label: "Plan" },
+        { value: "temporary", label: "Temporary" },
+      ]}
+      onValueChange={(next) => {
+        convo.setPlan(next === "plan");
+        setTemporary(next === "temporary");
+      }}
+      className="mb-2"
+    />
+  );
+}
+
+const PLACEHOLDER = { chat: "Ask Liber…", plan: "Talk it through. Nothing starts until you press Start.", temporary: "Temporary chat. Nothing is saved." } as const;
+
+/** The composer, with the mode switch above it, or the actions for the messages being chosen. */
+export function ConversationFooter({ convo, locked }: { convo: Conversation; locked: boolean }) {
+  const { temporary, temporaryChat, listening, setListening } = useShell();
+  const mode = temporary ? "temporary" : convo.plan ? "plan" : "chat";
+  if (convo.picking && !temporary) {
+    return (
+      <SelectionBar
+        stream={convo.stream}
+        messages={convo.messages}
+        chosen={convo.picking}
+        onDone={() => {
+          convo.setPicking(null);
+        }}
+      />
+    );
+  }
+  return (
+    <div className="px-3 pt-2 pb-3">
+      <ModeSwitch convo={convo} />
+      <Composer
+        label={mode === "temporary" ? "Message Liber in a temporary chat" : mode === "plan" ? "Message Liber in Plan mode" : "Message Liber"}
+        placeholder={locked && mode === "chat" ? "What’s distracting you?" : PLACEHOLDER[mode]}
+        controls={temporary ? undefined : <ModelPicker />}
+        disabled={temporary ? temporaryChat.state.running : convo.activeTurn.running}
+        listening={listening}
+        onListeningChange={setListening}
+        onSend={(text) => {
+          convo.send(text, "typed");
+        }}
+      />
+    </div>
+  );
+}
+
+/** The small tools every conversation header shares: choose messages, hide or show the history, and a clean reset. */
+export function ConversationTools({ convo }: { convo: Conversation }) {
+  const { temporary } = useShell();
+  const { messages, hiddenCount, taint, picking } = convo;
+  const reset = () => {
+    void convo.channel
+      .cleanReset()
+      .then(() => {
+        convo.turns.clear();
+        toast("Chat reset. External content cleared.");
+      })
+      .catch(() => {
+        toast("Couldn’t reach the server. Try again.");
+      });
+  };
+  if (temporary) return null;
+  return (
+    <>
+      {taint === "tainted" ? (
+        <Button variant="secondary" size="xs" onClick={reset}>
+          Clean reset
+        </Button>
+      ) : null}
+      {messages.length > 0 ? (
+        <Tooltip label={picking ? "Stop choosing messages" : "Choose messages"}>
+          <IconButton
+            label={picking ? "Stop choosing messages" : "Choose messages"}
+            icon={<CheckCircleIcon />}
+            pressed={picking !== null}
+            onClick={() => {
+              convo.setPicking(picking ? null : new Set());
+            }}
+          />
+        </Tooltip>
+      ) : null}
+      {messages.length > 0 ? (
+        <Tooltip label={hiddenCount > 0 ? "Show chat history" : "Hide chat history"}>
+          <IconButton
+            label={hiddenCount > 0 ? "Show chat history" : "Hide chat history"}
+            icon={hiddenCount > 0 ? <EyeIcon /> : <EyeOffIcon />}
+            onClick={() => {
+              if (hiddenCount > 0) {
+                convo.setHiddenBefore(null);
+                return;
+              }
+              const latest = messages.at(-1);
+              if (!latest) return;
+              convo.setHiddenBefore(latest.at);
+              toast("Chat history hidden. Liber still remembers it.");
+            }}
+          />
+        </Tooltip>
+      ) : null}
+    </>
+  );
+}
+
+/** What the open conversation is called, and the Space it belongs to. */
+export function useConversationName(stream: StreamRef): string {
+  const key = streamKey(stream);
+  const thread = useThreads().find((t) => t.key === key);
+  const space = useItem((stream.stream === "space" ? stream.spaceId : "") as SpaceId);
+  if (stream.stream === "companion") return "Main chat";
+  if (stream.stream === "space") return space?.kind === "space" ? space.fields.name : "Space chat";
+  return thread?.title ?? "Thread";
+}

@@ -4,6 +4,7 @@ import { LearnRoom } from "./learn/learn-room";
 import { GAUNTLET_VIEWS } from "./lockdown/gauntlet";
 import { LockdownRoom } from "./lockdown/lockdown-room";
 import { SettingsRoom } from "./settings/settings-room";
+import { LiberRoom } from "./shell/liber-room";
 import { OUTCOME_VIEWS } from "./shell/outcomes";
 import { PRESENCE_VIEWS } from "./shell/presence";
 import { PROPOSAL_VIEWS } from "./shell/proposals";
@@ -46,6 +47,7 @@ export const SURFACE_COVERAGE: SurfaceCoverage = {
     lockdown: LockdownRoom,
     gauntlet: LockdownRoom,
     settings: SettingsRoom,
+    liber: LiberRoom,
     module_page: NotYetRoom,
     spotlight: NotYetRoom,
     denied: NotYetRoom,

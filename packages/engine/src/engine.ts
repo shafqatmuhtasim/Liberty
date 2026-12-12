@@ -267,7 +267,11 @@ function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
     history: (stream, before) =>
       db.read(async (sql) => {
         const rows = await sql.rows<LedgerRow>(
-          `SELECT ${LEDGER_COLUMNS} FROM ledger_active WHERE stream_key = $1
+          `SELECT ${LEDGER_COLUMNS},
+             CASE WHEN EXISTS (SELECT 1 FROM turns t WHERE t.reply_ledger_id = ledger_active.id AND t.mode = 'plan')
+                  THEN CASE WHEN EXISTS (SELECT 1 FROM plan_starts p WHERE p.anchor_ledger_id = ledger_active.id) THEN 'started' ELSE 'open' END
+             END AS plan
+           FROM ledger_active WHERE stream_key = $1
              AND ($2::uuid IS NULL OR (at, id) < (SELECT at, id FROM ledger_active WHERE id = $2))
            ORDER BY at DESC, id DESC LIMIT ${HISTORY_PAGE}`,
           [streamKey(stream), before],

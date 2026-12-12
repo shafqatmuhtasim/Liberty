@@ -107,8 +107,11 @@ describe('plan mode and Start', () => {
   it('answers in Plan mode, then starts the plan exactly once', async () => {
     const stream = { stream: 'companion' } as const;
     const plan = doneOf(await say(stream, 'plan how I should price the audit', 'plan'));
+    const planOf = async () => (await json<{ messages: LedgerMessage[] }>('/api/v1/history?stream=companion')).messages.find((m) => m.id === plan.id)?.plan;
+    expect(await planOf()).toBe('open');
     const first = await sse<TurnEvent>('/api/v1/chat/start', { stream, plan: plan.id });
     expect(first.some((e) => e.ev === 'done')).toBe(true);
+    expect(await planOf()).toBe('started');
     const second = await json<{ started: boolean }>('/api/v1/chat/start', 'POST', { stream, plan: plan.id });
     expect(second).toEqual({ started: false });
   });

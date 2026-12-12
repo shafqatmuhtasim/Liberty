@@ -5,12 +5,16 @@ import type { CSSProperties } from "react";
 import { InboxRoom } from "./inbox/inbox-room";
 import { LearnRoom } from "./learn/learn-room";
 import { LockdownRoom } from "./lockdown/lockdown-room";
+import { OperatorFeed, OperatorPanel, submitDelegation } from "./liber/operator-panel";
 import { warmScenery } from "./scenery/images";
 import { SettingsRoom } from "./settings/settings-room";
 import { LiberCompanion } from "./shell/companion";
 import { MIN_DRAWER_WIDTH, ROOM_NAME, ShellProvider, useShell } from "./shell/context";
+import { LiberRoom } from "./shell/liber-room";
 import { ModuleRegistryProvider } from "./shell/modules";
 import type { ModuleBlockRegistry } from "./shell/modules";
+import { OperatorSlotsProvider } from "./shell/operator-slots";
+import type { OperatorSlots } from "./shell/operator-slots";
 import { Empty, RoomBody } from "./shell/parts";
 import { PhoneDock } from "./shell/phone-dock";
 import { useLiberPresence } from "./shell/presence";
@@ -54,6 +58,8 @@ function RoomScreen() {
       return <LockdownRoom />;
     case "settings":
       return <SettingsRoom />;
+    case "liber":
+      return <LiberRoom />;
   }
 }
 
@@ -90,7 +96,7 @@ function Screen() {
           >
             <LiberCompanion onResizingChange={setResizing} />
           </div>
-          {phone ? <PhoneDock presence={presence} locked={locked} /> : null}
+          {phone && room !== "liber" ? <PhoneDock presence={presence} locked={locked} /> : null}
         </main>
       </div>
       <Spotlight />
@@ -105,6 +111,9 @@ export interface LibertyAppProps {
 
 const NO_MODULES: ModuleBlockRegistry = {};
 
+/** The operator surface, plugged into the shell here because the shell may not import it. */
+const OPERATOR: OperatorSlots = { Panel: OperatorPanel, Feed: OperatorFeed, submitDelegation };
+
 /**
  * Liberty, live: the sidebar, the five rooms and Settings edge to edge, and Liber one shortcut away. Every list reads the client's replica and every
  * change goes through the store, so what you see is what the server holds, a moment ahead of it.
@@ -114,10 +123,12 @@ export function LibertyApp({ modules = NO_MODULES }: LibertyAppProps = {}) {
   return (
     <ShellProvider>
       <ModuleRegistryProvider modules={modules}>
-        <TooltipProvider>
-          <Screen />
-          <Toaster />
-        </TooltipProvider>
+        <OperatorSlotsProvider value={OPERATOR}>
+          <TooltipProvider>
+            <Screen />
+            <Toaster />
+          </TooltipProvider>
+        </OperatorSlotsProvider>
       </ModuleRegistryProvider>
     </ShellProvider>
   );

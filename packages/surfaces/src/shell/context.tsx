@@ -1,15 +1,19 @@
-import type { ViewContext } from "@liberty/client";
+import { useTemporaryChat } from "@liberty/client";
+import type { TemporaryChat, TemporaryState, ViewContext } from "@liberty/client";
 import type { ItemId, SpaceId, StreamRef } from "@liberty/domain";
-import { createContext, use, useCallback, useEffect, useState } from "react";
+import { streamOfKey } from "@liberty/domain";
+import { createContext, use, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { isSceneryId } from "../scenery/images";
 import type { SceneryId } from "../scenery/images";
+import { LINK_KEYS, linkStream, parseLink } from "./links";
+import type { OperatorPage } from "./operator-pages";
 
 /** The five rooms on the primary rail. Each is a `RoomId` from the domain's room table. */
 export type RailRoom = "today" | "space" | "learn" | "inbox" | "lockdown";
 
 /** Every top-level room rendered inside the frame, including Settings. */
-export type ActiveRoom = RailRoom | "settings";
+export type ActiveRoom = RailRoom | "liber" | "settings";
 
 export const RAIL_ROOMS: readonly RailRoom[] = ["today", "space", "learn", "inbox", "lockdown"];
 
@@ -19,6 +23,7 @@ export const ROOM_NAME: Readonly<Record<ActiveRoom, string>> = {
   learn: "Learn",
   inbox: "Inbox",
   lockdown: "Lockdown",
+  liber: "Liber",
   settings: "Settings",
 };
 
@@ -57,9 +62,25 @@ export interface Shell {
   readonly sidebarCollapsed: boolean;
   setSidebarCollapsed(collapsed: boolean): void;
   toggleSidebar(): void;
-  /** Where Liber's conversation goes: the companion, or a space's own stream. */
+  /** Where Liber's conversation goes: Main chat, a Space's own chat, or a thread. The drawer and the Liber room share it. */
   readonly stream: StreamRef;
   talkIn(stream: StreamRef): void;
+  /** Opens a conversation by its registry key (`companion`, `space:<id>` or `thread:<id>`) in the Liber room. */
+  openThread(key: string, jumpTo?: string | null): void;
+  /** A message the open conversation should scroll to and mark, such as where a split came from. */
+  readonly jump: Jump | null;
+  clearJump(): void;
+  /** The operator page open beside the conversation in the Liber room, and the job it was opened on. */
+  readonly focus: LiberFocus;
+  openPanel(page: OperatorPage, job?: string | null): void;
+  closePanel(): void;
+  /** Moves the conversation from the docked column into the Liber room, and back to where you were. */
+  expandLiber(): void;
+  collapseLiber(): void;
+  /** A temporary chat is open: it lives in memory, in `temporaryChat`, and goes when it is closed. */
+  readonly temporary: boolean;
+  setTemporary(on: boolean): void;
+  readonly temporaryChat: { readonly chat: TemporaryChat | null; readonly state: TemporaryState };
   /** Collapsible, resizable right Liber panel (closed by default so rooms breathe full-bleed). */
   readonly drawer: boolean;
   setDrawer(open: boolean): void;
@@ -88,6 +109,17 @@ export interface Shell {
   sceneryFor(room: RailRoom): SceneryId;
   setScenery(room: RailRoom, id: string): void;
   setSceneryEverywhere(id: string): void;
+}
+
+export interface Jump {
+  readonly key: string;
+  readonly id: string;
+}
+
+/** Which operator page is open in the Liber room, and which job (from a result link) it should show. */
+export interface LiberFocus {
+  readonly panel: OperatorPage | null;
+  readonly job: string | null;
 }
 
 /** A message handed to Liber from outside the composer. `n` keeps two identical asks apart. */
@@ -147,17 +179,29 @@ function readDrawerWidth(): number {
   }
 }
 
-const DEEP_LINK_KEYS = ["room", "spotlight"] as const;
 const isActiveRoom = (value: string | null): value is ActiveRoom => value !== null && Object.hasOwn(ROOM_NAME, value);
 
-/** What the native tray or the Alt+Space hotkey asked for when it opened the app: `?room=inbox`, `?spotlight=1`. */
-function readDeepLink(): { readonly room: ActiveRoom | null; readonly spotlight: boolean } {
+interface DeepLink {
+  readonly room: ActiveRoom | null;
+  readonly spotlight: boolean;
+  readonly focus: LiberFocus;
+  readonly stream: StreamRef | null;
+}
+
+const NO_LINK: DeepLink = { room: null, spotlight: false, focus: { panel: null, job: null }, stream: null };
+
+/**
+ * What a notification, the native tray or the Alt+Space hotkey asked for when it opened the app: `?room=inbox`,
+ * `?spotlight=1`, `?room=liber&panel=activity&job=<uuid>` or `?room=liber&thread=<uuid>`. A link that names a thread or a
+ * panel opens the Liber room even if it forgot to say so.
+ */
+function readDeepLink(): DeepLink {
   try {
-    const params = new URLSearchParams(window.location.search);
-    const room = params.get("room");
-    return { room: isActiveRoom(room) ? room : null, spotlight: params.get("spotlight") === "1" };
+    const link = parseLink(window.location.search);
+    const room = isActiveRoom(link.room) ? link.room : null;
+    return { room, spotlight: link.spotlight, focus: { panel: link.panel, job: link.job }, stream: linkStream(link) };
   } catch {
-    return { room: null, spotlight: false };
+    return NO_LINK;
   }
 }
 
@@ -165,8 +209,8 @@ function readDeepLink(): { readonly room: ActiveRoom | null; readonly spotlight:
 function clearDeepLink() {
   try {
     const url = new URL(window.location.href);
-    if (!DEEP_LINK_KEYS.some((key) => url.searchParams.has(key))) return;
-    for (const key of DEEP_LINK_KEYS) url.searchParams.delete(key);
+    if (!LINK_KEYS.some((key) => url.searchParams.has(key))) return;
+    for (const key of LINK_KEYS) url.searchParams.delete(key);
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   } catch {
     // Best effort: a link that stays in the bar only reopens the same room.
@@ -177,11 +221,16 @@ function clearDeepLink() {
 export function ShellProvider({ children }: { children: ReactNode }) {
   const [deepLink] = useState(readDeepLink);
   const [room, setRoom] = useState<ActiveRoom>(deepLink.room ?? "today");
+  const [focus, setFocus] = useState<LiberFocus>(deepLink.focus);
+  const [returnTo, setReturnTo] = useState<ActiveRoom>("today");
+  const [jump, setJump] = useState<Jump | null>(null);
+  const [temporary, setTemporary] = useState(false);
+  const temporaryChat = useTemporaryChat(temporary);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("brain");
   const [spaceId, setSpaceId] = useState<SpaceId | null>(null);
   const [trackId, setTrackId] = useState<ItemId<"skill_track"> | null>(null);
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(readSidebarCollapsed);
-  const [stream, setStream] = useState<StreamRef>(COMPANION_STREAM);
+  const [stream, setStream] = useState<StreamRef>(deepLink.stream ?? COMPANION_STREAM);
   // Full-bleed canvas by default: Liber stays tucked away until summoned with Ctrl+L or click.
   const [drawer, setDrawer] = useState(false);
   const [drawerWidth, setDrawerWidthState] = useState(readDrawerWidth);
@@ -191,6 +240,24 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [spotlight, setSpotlight] = useState(deepLink.spotlight);
   const [systemAsks, setSystemAsks] = useState(0);
   const [extraContext, setExtraContext] = useState<Partial<Omit<ViewContext, "room">>>({});
+  const roomRef = useRef(room);
+  const collapseRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    roomRef.current = room;
+  }, [room]);
+
+  const enterRoom = useCallback((next: ActiveRoom) => {
+    // Leaving for the Liber room remembers where you were, so folding it away goes back there.
+    if (next === "liber" && roomRef.current !== "liber") setReturnTo(roomRef.current);
+    roomRef.current = next;
+    setExtraContext({});
+    setRoom(next);
+  }, []);
+
+  collapseRef.current = () => {
+    enterRoom(returnTo === "liber" ? "today" : returnTo);
+    setDrawer(true);
+  };
 
   const setSidebarCollapsed = useCallback((collapsed: boolean) => {
     setSidebarCollapsedState(collapsed);
@@ -214,7 +281,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleDrawer = useCallback(() => {
-    setDrawer((prev) => !prev);
+    if (roomRef.current === "liber") collapseRef.current();
+    else setDrawer((prev) => !prev);
   }, []);
 
   const setDrawerWidth = useCallback((width: number, persist = true) => {
@@ -246,7 +314,9 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       const key = event.key.toLowerCase();
       if (key === "l" && !event.shiftKey) {
         event.preventDefault();
-        setDrawer((open) => !open);
+        // Inside the Liber room the conversation is already full size, so the shortcut folds it back into the docked column.
+        if (roomRef.current === "liber") collapseRef.current();
+        else setDrawer((open) => !open);
       } else if (key === "\\" && !event.shiftKey) {
         event.preventDefault();
         toggleSidebar();
@@ -275,8 +345,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     room,
     go(next) {
       if (next === "space") setSpaceId(null);
-      setExtraContext({});
-      setRoom(next);
+      enterRoom(next);
     },
     settingsTab,
     openSettings(tab) {
@@ -305,6 +374,37 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     toggleSidebar,
     stream,
     talkIn: setStream,
+    openThread(key, jumpTo = null) {
+      const next = streamOfKey(key);
+      if (next) setStream(next);
+      setJump(jumpTo === null ? null : { key, id: jumpTo });
+      setFocus({ panel: null, job: null });
+      setDrawer(false);
+      enterRoom("liber");
+    },
+    jump,
+    clearJump() {
+      setJump(null);
+    },
+    focus,
+    openPanel(page, job = null) {
+      setFocus({ panel: page, job });
+      setDrawer(false);
+      enterRoom("liber");
+    },
+    closePanel() {
+      setFocus({ panel: null, job: null });
+    },
+    expandLiber() {
+      setDrawer(false);
+      enterRoom("liber");
+    },
+    collapseLiber() {
+      collapseRef.current();
+    },
+    temporary,
+    setTemporary,
+    temporaryChat,
     drawer,
     setDrawer,
     toggleDrawer,
@@ -312,10 +412,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     setDrawerWidth,
     openLiber(next) {
       if (next) setStream(next);
-      setDrawer(true);
+      setDrawer(roomRef.current !== "liber");
     },
     ask(text) {
-      setDrawer(true);
+      setDrawer(roomRef.current !== "liber");
       setAsked((last) => ({ text, n: (last?.n ?? 0) + 1 }));
     },
     asked,

@@ -1,10 +1,12 @@
-import { useCards, useItems, useLockdownStatus } from "@liberty/client";
+import { useCards, useItems, useLockdownStatus, useThreads } from "@liberty/client";
 import { CommandBarField, Dot, IconButton, Kbd, Mark, NavItem, PlusIcon, RailItem, SearchIcon, SidebarIcon, SpaceMark, Tooltip, cn } from "@liberty/ds";
 import type { Item, Presence } from "@liberty/domain";
 import type { ReactNode } from "react";
 import { SCENIC_ROOMS, SceneryNavItem } from "./chrome";
 import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
 import type { RailRoom } from "./context";
+import { streamKey } from "./conversation";
+import { threadName } from "./conversation-model";
 import { RoomIcon } from "./icons";
 import { LiberAvatar } from "./presence";
 import { spaceHue, spaceIcon } from "./space-look";
@@ -30,7 +32,7 @@ function useSidebarState() {
   const openTasks = (space: Item<"space">) =>
     tasks.filter((task) => task.spaceId === space.id && (task.fields.state === "todo" || task.fields.state === "doing")).length;
   const isCurrent = (id: RailRoom) => shell.room === id && (id !== "space" || shell.spaceId === null);
-  const scenic = shell.room !== "settings" && SCENIC_ROOMS.includes(shell.room);
+  const scenic = shell.room !== "settings" && shell.room !== "liber" && SCENIC_ROOMS.includes(shell.room);
   return { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic };
 }
 
@@ -40,7 +42,10 @@ function useSidebarState() {
  */
 function ExpandedSidebar({ presence }: { presence: Presence }) {
   const { shell, working, workingWords, spaces, locked, urgent, openTasks, isCurrent, scenic } = useSidebarState();
-  const { room, go, spaceId, openSpace, openLiber, drawer, toggleDrawer, setSpotlight, toggleSidebar } = shell;
+  const { room, go, spaceId, openSpace, openLiber, openThread, drawer, toggleDrawer, setSpotlight, toggleSidebar } = shell;
+  const threads = useThreads();
+  const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
+  const recent = threads.filter((thread) => thread.kind !== "main" && !thread.archived).slice(0, 4);
 
   const roomItem = (id: RailRoom, extra: { trailing?: ReactNode; badge?: number; held?: boolean } = {}) => (
     <NavItem
@@ -119,12 +124,32 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
         })}
       </nav>
       <div className="flex flex-col gap-0.5 pt-3 border-t border-line">
-        {/* Liber, docked: one press (or Ctrl L) from every room, and nothing floats over a room's own controls. */}
+        {/* Liber, in full: every conversation and the operator pages. Its threads sit under it, newest first. */}
         <NavItem
           label="Liber"
+          current={room === "liber"}
+          onClick={() => {
+            go("liber");
+          }}
+          icon={<LiberAvatar presence={presence} size="xs" />}
+          {...(unread > 0 ? { badge: unread, badgeLabel: `${String(unread)} unread` } : {})}
+        />
+        {recent.map((thread) => (
+          <NavItem
+            key={thread.key}
+            label={threadName(thread)}
+            current={room === "liber" && streamKey(shell.stream) === thread.key}
+            onClick={() => {
+              openThread(thread.key);
+            }}
+            {...(thread.unread > 0 ? { badge: thread.unread, badgeLabel: `${String(thread.unread)} unread` } : {})}
+          />
+        ))}
+        {/* Liber, docked: one press (or Ctrl L) from every room, and nothing floats over a room's own controls. */}
+        <NavItem
+          label="Quick chat"
           pressed={drawer}
           onClick={toggleDrawer}
-          icon={<LiberAvatar presence={presence} size="xs" />}
           trailing={<Kbd aria-hidden="true">Ctrl L</Kbd>}
           aria-keyshortcuts="Control+L"
         />
@@ -248,11 +273,19 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
       <div className="flex flex-col items-center gap-1 pt-2 border-t border-line">
         <RailItem
           label="Liber"
-          shortcut="Ctrl L"
           tile={false}
+          current={room === "liber"}
+          icon={<LiberAvatar presence={presence} size="sm" />}
+          onClick={() => {
+            go("liber");
+          }}
+        />
+        <RailItem
+          label="Quick chat"
+          shortcut="Ctrl L"
           pressed={drawer}
           aria-keyshortcuts="Control+L"
-          icon={<LiberAvatar presence={presence} size="sm" />}
+          icon={<RoomIcon room="liber" size={20} />}
           onClick={toggleDrawer}
         />
         <RailItem
