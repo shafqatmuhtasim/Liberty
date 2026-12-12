@@ -1,4 +1,4 @@
-import { BellIcon, Button, Card, Field, JewelTile, PlusIcon, PulseIcon, Switch, ToneTag, cn } from "@liberty/ds";
+import { Button, Card, Field, JewelTile, PlusIcon, PulseIcon, ToneTag, cn } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import { pipelineControl, type StreamRef } from "@liberty/domain";
 import { useId, useRef, useState } from "react";
@@ -10,7 +10,7 @@ import { formatWhen, healthWords, localZone, presetPrompt, streamOrigin, usageWo
 import { REVEALED, elementOf, useReveal } from "./reveal";
 import { BriefingList, ItemRow } from "./review";
 import { BRIEFINGS_ID, needsLook, needsLookId, responsibilityDomId, targetOf } from "./target";
-import type { Briefing, Prefs, Responsibility, ReviewItem } from "./wire";
+import type { Briefing, Responsibility, ReviewItem } from "./wire";
 
 export interface ResponsibilitiesPanelProps {
   readonly prompt?: string;
@@ -168,76 +168,12 @@ function ResponsibilityCard({ r, items, reload, ending }: { r: Responsibility; i
   );
 }
 
-function Notifications({ prefs, reload }: { prefs: Prefs; reload: () => Promise<void> }) {
-  const id = useId();
-  const { busy, run } = useAction(reload);
-  const [from, setFrom] = useState(prefs.quietHours?.from ?? "22:00");
-  const [to, setTo] = useState(prefs.quietHours?.to ?? "07:00");
-  const [on, setOn] = useState(prefs.quietHours !== null);
-  const [reminders, setReminders] = useState(prefs.quietAppliesToReminders);
-  const [cap, setCap] = useState(prefs.globalNotificationsPerDay);
-  const save = () =>
-    run(() => request("PUT", "/api/v1/notification-prefs", { quietHours: on ? { from, to, tz: localZone() } : null, quietAppliesToReminders: reminders, globalNotificationsPerDay: cap }), "Saved");
-  return (
-    <Card asChild>
-      <form
-        aria-label="Notification settings"
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-body-sm text-ink">Quiet hours</span>
-          <Switch label="Use quiet hours" checked={on} onCheckedChange={setOn} />
-        </div>
-        {on ? (
-          <div className="grid grid-cols-2 gap-3">
-            <label htmlFor={`${id}-from`} className="flex flex-col gap-1.5 text-caption text-ink-3">From<Field id={`${id}-from`} label="Quiet from" type="time" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-            <label htmlFor={`${id}-to`} className="flex flex-col gap-1.5 text-caption text-ink-3">Until<Field id={`${id}-to`} label="Quiet until" type="time" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-          </div>
-        ) : null}
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-body-sm text-ink">Reminders also wait for quiet hours</span>
-          <Switch label="Reminders wait for quiet hours" checked={reminders} onCheckedChange={setReminders} />
-        </div>
-        <label htmlFor={`${id}-cap`} className="flex flex-col gap-1.5 text-caption text-ink-3">
-          Alerts a day, across everything
-          <Field id={`${id}-cap`} label="Alerts a day" type="number" min={0} max={100} value={String(cap)} onChange={(e) => setCap(Math.max(0, Math.min(100, Math.trunc(Number(e.target.value) || 0))))} />
-        </label>
-        <div>
-          <Button type="submit" variant="secondary" size="sm" loading={busy}>Save</Button>
-        </div>
-      </form>
-    </Card>
-  );
-}
-
 const controlHints = {
   end: "Choose the agreement to end. Check its name and confirm with End it. Separate reminders keep running.",
   pause: "Choose Pause on the agreement you want to suspend. Queued follow-ups will wait.",
   resume: "Choose Resume on a paused agreement. Liber will check the pipeline again before acting.",
   capacity: "Your agreements monitor follow-ups, drafts and calls. They don’t start prospecting automatically. Check Activity for any research you started separately.",
 };
-
-/** Quiet hours and caps are set once, so they stay folded away under the work. */
-function NotificationDisclosure({ prefs, reload }: { prefs: Prefs; reload: () => Promise<void> }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="flex flex-col items-start gap-3">
-      <Button variant="ghost" size="sm" icon={<BellIcon />} aria-expanded={open} onClick={() => setOpen((was) => !was)}>
-        Quiet hours and alerts
-      </Button>
-      {open ? (
-        <div className="flex w-full max-w-md flex-col gap-2">
-          <p className="text-label text-ink-3">Lock-screen alerts say only that something needs you. Details stay in Liberty.</p>
-          <Notifications key={JSON.stringify(prefs)} prefs={prefs} reload={reload} />
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 /** A pipeline instruction gets its hint. The form for a new agreement waits behind its button unless something filled it in. */
 function useNewAgreement(prompt: string) {
@@ -259,21 +195,20 @@ function useAgreements() {
   const list = usePolled(() => request<{ responsibilities: Responsibility[] }>("GET", "/api/v1/responsibilities").then((r) => r.responsibilities));
   const items = usePolled(() => request<{ items: ReviewItem[] }>("GET", "/api/v1/review-items").then((r) => r.items));
   const briefings = usePolled(() => request<{ briefings: Briefing[] }>("GET", "/api/v1/briefings").then((r) => r.briefings), 30_000);
-  const prefs = usePolled(() => request<{ prefs: Prefs }>("GET", "/api/v1/notification-prefs").then((r) => r.prefs), 60_000);
   const reloadAll = async () => {
-    await Promise.all([list.reload(), items.reload(), briefings.reload(), prefs.reload()]);
+    await Promise.all([list.reload(), items.reload(), briefings.reload()]);
   };
   const shown = (list.data ?? []).filter((r) => r.status !== "declined");
   const loaded = list.data !== null && items.data !== null && briefings.data !== null;
   const reviews = items.data ?? [];
   const summaries = briefings.data ?? [];
   const note = useAgreementTarget(shown, loaded, reviews, summaries);
-  return { list, prefs, reloadAll, shown, reviews, summaries, note };
+  return { list, reloadAll, shown, reviews, summaries, note };
 }
 
 /** Standing responsibilities: the agreement, what changed since the last read, and what needs the owner. */
 export function ResponsibilitiesPanel({ stream, prompt = "" }: ResponsibilitiesPanelProps) {
-  const { list, prefs, reloadAll, shown, reviews, summaries, note } = useAgreements();
+  const { list, reloadAll, shown, reviews, summaries, note } = useAgreements();
   const { hint, filled, creating, setCreating } = useNewAgreement(prompt);
   const ending = pipelineControl(prompt) === "end";
   return (
@@ -308,7 +243,6 @@ export function ResponsibilitiesPanel({ stream, prompt = "" }: ResponsibilitiesP
           </Card>
         </div>
       </Section>
-      {prefs.data ? <NotificationDisclosure prefs={prefs.data} reload={reloadAll} /> : null}
     </div>
   );
 }

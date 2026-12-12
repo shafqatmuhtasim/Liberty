@@ -16,10 +16,10 @@ const TONE_CLASS: Readonly<Record<JewelTone, string>> = {
   red: "jewel-red",
 };
 
-const SIZE: Readonly<Record<JewelTileSize, { readonly box: string; readonly icon: number }>> = {
-  xs: { box: "size-5 rounded-tag", icon: 12 },
-  sm: { box: "size-6 rounded-row", icon: 14 },
-  md: { box: "size-7 rounded-row", icon: 16 },
+const SIZE: Readonly<Record<JewelTileSize, { readonly box: string; readonly radius: string; readonly icon: number }>> = {
+  xs: { box: "size-5", radius: "rounded-tag", icon: 12 },
+  sm: { box: "size-6", radius: "rounded-row", icon: 14 },
+  md: { box: "size-7", radius: "rounded-row", icon: 16 },
 };
 
 export interface JewelTileProps extends Omit<ComponentProps<"span">, "children"> {
@@ -48,7 +48,7 @@ export function JewelTile({ tone = "blue", hue, size = "xs", shape = "squircle",
       className={cn(
         "inline-grid shrink-0 place-items-center text-white select-none",
         look.box,
-        shape === "circle" && "rounded-full",
+        shape === "circle" ? "rounded-full" : look.radius,
         hue === undefined ? TONE_CLASS[tone] : "jewel-hued",
         className,
       )}

@@ -85,7 +85,7 @@ async function checkLibrary(page, origin, completed) {
   await page.reload();
   await expect(article).toBeVisible();
   assert.equal(new URL(page.url()).searchParams.get('artifact'), id);
-  await expect(page.getByPlaceholder('Ask Liber…').filter({ visible: true })).toHaveCount(page.viewportSize().width >= 1536 ? 1 : 0);
+  await expect(page.getByPlaceholder('Ask Liber…').filter({ visible: true })).toHaveCount(0);
   await article.getByText('Edit', { exact: true }).click();
   const text = article.getByLabel('Content', { exact: true });
   await text.fill('Revision by the owner');
@@ -107,7 +107,9 @@ async function checkLibrary(page, origin, completed) {
 async function send(page, text) {
   const input = page.getByPlaceholder('Ask Liber…').filter({ visible: true }).first();
   await input.fill(text);
-  await input.press('Enter');
+  // On touch screens Enter inserts a newline so mobile users can write multiline messages; tap Send instead.
+  if (page.viewportSize().width <= 640) await page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).first().click();
+  else await input.press('Enter');
 }
 
 async function checkSkills(page, origin) {
@@ -135,7 +137,8 @@ async function checkPlan(page, origin) {
   await page.getByRole('radio', { name: 'Plan', exact: true }).click();
   const input = page.getByRole('textbox', { name: 'Message Liber in Plan mode' });
   await input.fill('Find a better acquisition strategy');
-  await input.press('Enter');
+  if (page.viewportSize().width <= 640) await page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).first().click();
+  else await input.press('Enter');
   const start = page.getByRole('button', { name: 'Start', exact: true }).filter({ visible: true });
   await start.waitFor();
   assert.equal((await jobs()).length, before.length);

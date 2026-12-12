@@ -1140,7 +1140,7 @@ function ConceptDiagram({ block }: { block: BlockOf<"concept_diagram"> }) {
           {rows.map((row) => (
             <div key={row.join("|")} className="relative flex flex-wrap justify-center gap-x-3 gap-y-2">
               {row.map((id) => (
-                <span key={id} data-node={id} className="max-w-48 rounded-2xs bg-raised px-2.5 py-1.5 text-center text-label text-pretty text-ink border border-line">
+                <span key={id} data-node={id} className="max-w-48 rounded-row bg-sunken px-2.5 py-1.5 text-center text-label text-pretty text-ink">
                   {labels.get(id) ?? id}
                 </span>
               ))}

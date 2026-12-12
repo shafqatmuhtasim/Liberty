@@ -1,6 +1,6 @@
 import type { ArtifactKind } from "@liberty/domain";
 import { INTERACTIVE_SANDBOX, STATIC_SANDBOX, renderDocument } from "@liberty/domain";
-import { Button, PlayIcon, ShieldIcon, cn } from "@liberty/ds";
+import { Button, Card, PlayIcon, ShieldIcon, cn } from "@liberty/ds";
 import { useMemo, useState } from "react";
 import type { Label } from "./model";
 
@@ -23,33 +23,37 @@ export interface PreviewProps {
 
 function Frame({ srcDoc, sandbox, title, className }: { srcDoc: string; sandbox: string; title: string; className?: string }) {
   return (
-    <iframe
-      title={title}
-      sandbox={sandbox}
-      srcDoc={srcDoc}
-      referrerPolicy="no-referrer"
-      allow=""
-      loading="lazy"
-      className={cn("size-full min-h-96 rounded-xs border border-line bg-white", className)}
-    />
+    <Card variant="raised" padding="none" clip className="size-full min-h-96">
+      <iframe
+        title={title}
+        sandbox={sandbox}
+        srcDoc={srcDoc}
+        referrerPolicy="no-referrer"
+        allow=""
+        loading="lazy"
+        className={cn("size-full min-h-96 bg-white", className)}
+      />
+    </Card>
   );
 }
 
 function RunGate({ external, onRun }: { external: boolean; onRun: () => void }) {
   return (
-    <div className="grid min-h-72 place-items-center rounded-xs border border-line bg-sunken p-6 text-center">
-      <div className="flex max-w-96 flex-col items-center gap-3">
-        <ShieldIcon size={20} />
-        <p className="text-subhead">Interactive preview</p>
-        <p className="text-label text-ink-3">
-          It runs in an isolated frame with no network and no access to Liberty or your data.
-          {external ? " It was made from outside text, so read its source before you run it." : ""}
-        </p>
-        <Button variant="primary" size="sm" icon={<PlayIcon />} onClick={onRun}>
-          Run preview
-        </Button>
+    <Card variant="inset" padding="lg">
+      <div className="grid min-h-60 place-items-center text-center">
+        <div className="flex max-w-96 flex-col items-center gap-3">
+          <ShieldIcon size={20} />
+          <p className="text-subhead">Interactive preview</p>
+          <p className="text-label text-ink-3">
+            It runs in an isolated frame with no network and no access to Liberty or your data.
+            {external ? " It was made from outside text, so read its source before you run it." : ""}
+          </p>
+          <Button variant="primary" size="sm" icon={<PlayIcon />} onClick={onRun}>
+            Run preview
+          </Button>
+        </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -88,6 +92,8 @@ export function PreviewFrame({ kind, title, body, label, version, className }: P
 
 export function SourceView({ body }: { body: string }) {
   return (
-    <pre className="max-h-full min-h-60 overflow-auto rounded-xs border border-line bg-sunken p-4 text-caption whitespace-pre-wrap text-ink-2 scrollbar-quiet">{body}</pre>
+    <Card variant="inset" padding="md">
+      <pre className="max-h-full min-h-60 overflow-auto text-caption whitespace-pre-wrap text-ink-2 scrollbar-quiet">{body}</pre>
+    </Card>
   );
 }

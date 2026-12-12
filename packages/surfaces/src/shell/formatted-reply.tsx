@@ -51,7 +51,7 @@ function renderInline(rawText: string, streaming: boolean): ReactNode[] {
       );
     } else if (token.startsWith("`") && token.endsWith("`")) {
       nodes.push(
-        <span key={String(id)} className={cn("rounded-xs bg-sunken px-1.5 py-0.5 text-[0.92em] text-ink border border-line", streaming && "stream-chunk")}>
+        <span key={String(id)} className={cn("rounded-tag bg-sunken px-1.5 py-0.5 text-[0.92em] text-ink", streaming && "stream-chunk")}>
           {token.slice(1, -1)}
         </span>,
       );

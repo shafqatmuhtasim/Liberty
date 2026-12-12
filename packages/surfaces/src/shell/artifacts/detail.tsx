@@ -1,5 +1,5 @@
 import { ARTIFACT_KIND_LABEL } from "@liberty/domain";
-import { ArchiveIcon, Button, CopyIcon, IconButton, Select, SparkIcon, Tabs, TrashIcon, UndoIcon, cn } from "@liberty/ds";
+import { ArchiveIcon, Button, CopyIcon, Field, IconButton, Select, SparkIcon, Tabs, TrashIcon, UndoIcon, cn } from "@liberty/ds";
 import { useCallback, useEffect, useState } from "react";
 import { Empty, Tag } from "../parts";
 import { download, draftRevision, exportPath, getArtifact, removeArtifact, resolveReview, saveArtifact, setArchived } from "./api";
@@ -97,8 +97,8 @@ function Revise({ art, onDraft }: { art: ArtifactWire; onDraft: (p: Pending) => 
         if (text.trim() !== "" && !busy) void ask();
       }}
     >
-      <input
-        aria-label="What should change"
+      <Field
+        label="What should change"
         autoFocus
         maxLength={1500}
         value={text}
@@ -106,7 +106,7 @@ function Revise({ art, onDraft }: { art: ArtifactWire; onDraft: (p: Pending) => 
         onChange={(event) => {
           setText(event.target.value);
         }}
-        className="h-8 min-w-48 flex-1 rounded-2xs bg-raised px-3 text-label border border-line focus:border-accent"
+        className="h-8 min-w-48 flex-1"
       />
       <Button type="submit" variant="primary" size="sm" loading={busy} disabled={text.trim() === ""}>
         Draft revision

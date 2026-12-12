@@ -10,8 +10,8 @@ const rootFlag = process.argv.indexOf('--root');
 const ROOT = resolve(rootFlag > -1 ? process.argv[rootFlag + 1] : join(dirname(fileURLToPath(import.meta.url)), '..'));
 const SURFACES = join(ROOT, 'packages', 'surfaces', 'src');
 
-/** Ceiling on raw `border border-line` wireframe boxes in surfaces; burns down toward 0 as rooms move to DS Card / wells. */
-const BORDER_BOX_CEILING = 54;
+/** Ceiling on raw `border border-line` wireframe boxes in surfaces: locked at 0 after the Rhea UI overhaul. */
+const BORDER_BOX_CEILING = 0;
 
 const RULES = [
   { name: 'weight override', pattern: /\bfont-(?:medium|semibold|bold|strong)\b/g, fix: 'drop it (Regular is the default) or use a title role such as text-section or text-subhead' },
