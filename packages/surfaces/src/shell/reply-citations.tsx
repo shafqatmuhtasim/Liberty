@@ -1,8 +1,9 @@
-import type { LedgerId, LedgerMessage } from "@liberty/domain";
+import type { LedgerMessage } from "@liberty/domain";
 import { Button } from "@liberty/ds";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getArtifact } from "./artifacts/api";
 import type { ArtifactWire } from "./artifacts/model";
+import { useOptionalShell } from "./context";
 import { useOptionalSplit } from "./split-context";
 
 export interface VerifiedCitation {
@@ -23,63 +24,25 @@ export type CitationSegment =
 const EMPTY_CITATIONS: CitationMap = new Map();
 const CITE_PATTERN = /\[([1-9]\d*)\]/g;
 
-const messageArtifacts = new Map<LedgerId, readonly string[]>();
-const artifactListeners = new Set<() => void>();
+/** The last copy read of each output. It only paints while the next read is on its way. */
 const loadedArtifacts = new Map<string, ArtifactWire>();
-const pendingArtifacts = new Map<string, Promise<ArtifactWire | null>>();
 
-function notifyArtifactBindings(): void {
-  for (const listener of artifactListeners) listener();
-}
-
-function subscribeArtifactBindings(listener: () => void): () => void {
-  artifactListeners.add(listener);
-  return () => {
-    artifactListeners.delete(listener);
-  };
-}
-
-/** Registers verified deliverable artifact IDs bound to a ledger message (called by JobReceipt). */
-export function registerMessageArtifacts(messageId: LedgerId, artifactIds: readonly string[]): void {
-  const clean = artifactIds.filter((id) => id.trim() !== "");
-  const prev = messageArtifacts.get(messageId);
-  if (clean.length === 0) {
-    if (prev !== undefined) {
-      messageArtifacts.delete(messageId);
-      notifyArtifactBindings();
-    }
-    return;
-  }
-  if (prev && prev.length === clean.length && prev.every((id, index) => id === clean[index])) return;
-  messageArtifacts.set(messageId, clean);
-  notifyArtifactBindings();
-}
-
-/** Seeds an artifact in the citation cache (primarily for deterministic unit tests). */
+/** Seeds or clears the citation cache (for deterministic unit tests). */
 export function primeCitationArtifact(artifact: ArtifactWire | null, clear = false): void {
   if (clear) loadedArtifacts.clear();
   if (artifact) loadedArtifacts.set(artifact.id, artifact);
-  notifyArtifactBindings();
 }
 
-async function loadArtifactForCitations(id: string): Promise<ArtifactWire | null> {
-  const cached = loadedArtifacts.get(id);
-  if (cached) return cached;
-  let inflight = pendingArtifacts.get(id);
-  if (!inflight) {
-    inflight = getArtifact(id)
-      .then((res) => {
-        if (!res.ok) return null;
-        loadedArtifacts.set(id, res.value.artifact);
-        return res.value.artifact;
-      })
-      .catch(() => null)
-      .finally(() => {
-        pendingArtifacts.delete(id);
-      });
-    pendingArtifacts.set(id, inflight);
+/** Reads an output afresh. Only "not found" and "archived" mean gone; a failed request says nothing, so the last copy stays. */
+export async function refreshCitationArtifact(id: string): Promise<ArtifactWire | null> {
+  const res = await getArtifact(id);
+  if (!res.ok && res.status !== 404 && res.status !== 410) return loadedArtifacts.get(id) ?? null;
+  if (res.ok && res.value.artifact.lifecycle === "live") {
+    loadedArtifacts.set(id, res.value.artifact);
+    return res.value.artifact;
   }
-  return inflight;
+  loadedArtifacts.delete(id);
+  return null;
 }
 
 /** Extracts 1-based verified citations strictly from `status === "read"` artifact sources. */
@@ -134,52 +97,52 @@ export function splitCitations(text: string, citations: CitationMap): readonly C
   return out;
 }
 
-/** Resolves verified citations for a ledger message from explicit citations or bound read artifact sources. */
-export function useMessageCitations(
-  message: LedgerMessage,
-  explicit?: readonly VerifiedCitation[],
-): CitationMap {
-  const boundIds = useSyncExternalStore(
-    subscribeArtifactBindings,
-    () => messageArtifacts.get(message.id) ?? EMPTY_IDS,
-    () => messageArtifacts.get(message.id) ?? EMPTY_IDS,
-  );
-  const [artifacts, setArtifacts] = useState<readonly ArtifactWire[]>(() =>
-    boundIds.flatMap((id) => {
-      const hit = loadedArtifacts.get(id);
-      return hit ? [hit] : [];
-    }),
-  );
+/**
+ * A reply numbers only the citations it is handed. No bracketed number is ever matched to a file by guesswork, and a
+ * job receipt, whose words are fixed, lists its sources underneath instead.
+ */
+export function useMessageCitations(_message: LedgerMessage, explicit?: readonly VerifiedCitation[]): CitationMap {
+  return useMemo(() => buildCitationMap(explicit), [explicit]);
+}
 
-  const boundKey = boundIds.join("|");
+/** The read sources of one saved output, re-read whenever a pane opens or closes, which is where outputs get removed. */
+export function useArtifactCitations(artifactId: string): readonly VerifiedCitation[] {
+  const { tabs } = useOptionalSplit();
+  const panel = useOptionalShell()?.focus.panel ?? null;
+  const [artifact, setArtifact] = useState<ArtifactWire | null>(() => loadedArtifacts.get(artifactId) ?? null);
 
   useEffect(() => {
-    if (explicit || boundIds.length === 0) return;
     let live = true;
-    void Promise.all(boundIds.map(loadArtifactForCitations)).then((loaded) => {
-      if (!live) return;
-      setArtifacts(loaded.filter((entry): entry is ArtifactWire => entry !== null));
+    void refreshCitationArtifact(artifactId).then((next) => {
+      if (live) setArtifact(next);
     });
     return () => {
       live = false;
     };
-  }, [explicit, boundKey, boundIds]);
+  }, [artifactId, tabs, panel]);
 
-  return useMemo(() => {
-    if (explicit) return buildCitationMap(explicit);
-    // Two bound outputs would each have their own [1], so a number would be a guess.
-    const [only, ...others] = boundIds;
-    if (!only || others.length > 0) return EMPTY_CITATIONS;
-    const artifact = artifacts.find((each) => each.id === only);
-    return artifact ? buildCitationMap(extractArtifactCitations(artifact)) : EMPTY_CITATIONS;
-  }, [explicit, boundIds, artifacts]);
+  return useMemo(() => (artifact?.id === artifactId ? extractArtifactCitations(artifact) : []), [artifact, artifactId]);
 }
 
-const EMPTY_IDS: readonly string[] = [];
+/** Opens the cited output in Split View at this source's real place in its saved list, not at its citation number. */
+export function useOpenCitation(): (citation: VerifiedCitation) => void {
+  const split = useOptionalSplit();
+  return (citation) => {
+    split.openSplitTab(
+      { kind: "artifact", id: citation.artifactId, sourceIndex: citation.sourceIndex },
+      citation.artifactTitle ?? citation.title,
+    );
+  };
+}
+
+/** The number in its small tag, as it sits in a chip or at the head of a source row. */
+export function CitationNumber({ index }: { readonly index: number }) {
+  return <span className="inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-tag bg-cite-bg px-1 text-caption text-cite-fg tabular-nums">{index}</span>;
+}
 
 /** Numbered inline citation chip opening the matching artifact source in Split View. */
 export function CitationChip({ citation }: { readonly citation: VerifiedCitation }) {
-  const split = useOptionalSplit();
+  const open = useOpenCitation();
   return (
     <Button
       variant="text"
@@ -187,16 +150,11 @@ export function CitationChip({ citation }: { readonly citation: VerifiedCitation
       aria-label={`Source ${String(citation.index)}: ${citation.title}`}
       title={citation.title}
       onClick={() => {
-        split.openSplitTab(
-          { kind: "artifact", id: citation.artifactId, sourceIndex: citation.sourceIndex },
-          citation.artifactTitle ?? citation.title,
-        );
+        open(citation);
       }}
       className="-mx-2 ms-0.5 h-5"
     >
-      <span className="inline-grid h-5 min-w-5 place-items-center rounded-tag bg-cite-bg px-1 text-caption text-cite-fg tabular-nums">
-        {citation.index}
-      </span>
+      <CitationNumber index={citation.index} />
     </Button>
   );
 }
