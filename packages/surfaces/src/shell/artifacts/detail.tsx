@@ -322,7 +322,7 @@ export function ArtifactDetailLoaded({ initial, showBack = true, onClose, onChan
         ) : null}
 
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
-          <h2 className="min-w-0 flex-1 text-title text-pretty text-ink">{art.title}</h2>
+          <h2 className="min-w-52 flex-1 text-title text-pretty text-ink">{art.title}</h2>
           <div className="flex shrink-0 items-center gap-1.5">
             <Button
               variant="secondary"
