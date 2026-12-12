@@ -19,7 +19,7 @@ const List = ({ items }: { items: readonly string[] }) => (
 
 function Term({ name, children }: { name: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 border-t border-line px-5 py-3 text-label max-sheet:grid-cols-1 max-sheet:gap-y-1 max-sheet:px-3.5">
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 px-4 py-2.5 text-label max-sheet:grid-cols-1 max-sheet:gap-y-1">
       <dt className="text-ink-3">{name}</dt>
       <dd className="min-w-0 text-ink-2">{children}</dd>
     </div>
@@ -30,7 +30,7 @@ function Term({ name, children }: { name: string; children: React.ReactNode }) {
 export function AgreementDetails({ terms }: { terms: Terms }) {
   const { limits } = terms;
   return (
-    <dl>
+    <dl className="divide-y divide-line border-t border-line">
       <Term name="Goal">{terms.objective}</Term>
       <Term name="May read">
         <List items={terms.scopes.sources.map((s) => SOURCE_NAME[s] ?? s)} />
@@ -88,7 +88,7 @@ export function CustomizeForm({ terms, submitLabel, busy, onSubmit, onCancel }: 
   return (
     <form
       aria-label="Customize agreement"
-      className="flex flex-col gap-4 border-t border-line px-5 py-4 max-sheet:px-3.5"
+      className="flex flex-col gap-4 border-t border-line p-4"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit({ ...terms, objective: objective.trim() || terms.objective, limits, notify: { ...terms.notify, preset } });

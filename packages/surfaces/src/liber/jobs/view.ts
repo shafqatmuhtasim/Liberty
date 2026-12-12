@@ -1,4 +1,5 @@
 import type { Job, JobStatus } from "@liberty/client";
+import type { Tone } from "@liberty/ds";
 import { isActive } from "./store";
 
 /** Words and small decisions for showing a job. Kept apart from the markup so they can be checked on their own. */
@@ -16,6 +17,17 @@ export const STATUS_LABEL: Readonly<Record<JobStatus, string>> = {
   failed: "Failed",
   stopped: "Stopped",
   forgotten: "Forgotten",
+};
+
+/** The pastel a state wears wherever it is written out. */
+export const STATUS_TAG_TONE: Readonly<Record<JobStatus, Tone>> = {
+  queued: "neutral",
+  running: "terra",
+  waiting_capacity: "amber",
+  done: "emerald",
+  failed: "red",
+  stopped: "neutral",
+  forgotten: "neutral",
 };
 
 export type JobTone = "live" | "accent" | "positive" | "attention" | "quiet";

@@ -1,13 +1,18 @@
+import type { Tone } from "@liberty/ds";
 import type { DecisionWire, GrantWire, StateKey } from "./types";
 
-export type Tone = "plain" | "accent" | "attention";
+const WAITING: ReadonlySet<StateKey> = new Set(["needs_decision", "needs_verification"]);
+const BROKEN: ReadonlySet<StateKey> = new Set(["not_applied", "failed"]);
+const SETTLED: ReadonlySet<StateKey> = new Set(["done", "existing"]);
+const HANDED_ON: ReadonlySet<StateKey> = new Set(["awaiting_review", "provider_pending"]);
 
-const ATTENTION: ReadonlySet<StateKey> = new Set(["needs_decision", "needs_verification", "not_applied", "failed"]);
-const SETTLED: ReadonlySet<StateKey> = new Set(["done", "existing", "awaiting_review", "provider_pending"]);
-
+/** The pastel a decision's state wears: amber waits on you, red did not happen, emerald is done, teal is with someone else. */
 export function toneOf(decision: Pick<DecisionWire, "state">): Tone {
-  if (ATTENTION.has(decision.state.key)) return "attention";
-  return SETTLED.has(decision.state.key) ? "accent" : "plain";
+  const { key } = decision.state;
+  if (WAITING.has(key)) return "amber";
+  if (BROKEN.has(key)) return "red";
+  if (SETTLED.has(key)) return "emerald";
+  return HANDED_ON.has(key) ? "teal" : "neutral";
 }
 
 const REFUSALS: Readonly<Record<string, string>> = {

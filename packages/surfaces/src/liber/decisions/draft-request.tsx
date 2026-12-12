@@ -1,4 +1,4 @@
-import { Button, Card, Field, SendIcon, Textarea } from "@liberty/ds";
+import { Button, Card, Field, Segmented, SendIcon, Textarea } from "@liberty/ds";
 import { useEffect, useRef, useState } from "react";
 import type { CrmDraftPrefill, DraftForm } from "./prefill";
 import { draftAccount, draftIssues, draftRequest, formOf } from "./prefill";
@@ -12,6 +12,11 @@ export interface DraftRequestProps {
   readonly onSubmitted: () => void;
   readonly onClose: () => void;
 }
+
+const EMAIL_KINDS = [
+  { value: "initial", label: "First email" },
+  { value: "follow_up", label: "Follow-up" },
+] as const;
 
 const newKey = (): string => `draft-${crypto.randomUUID()}`;
 
@@ -66,17 +71,10 @@ export function DraftRequest({ accounts, prefill, onSubmit, onSubmitted, onClose
           void submit();
         }}
       >
-        <h3 className="text-body text-ink">Draft for {prefill?.leadName ?? "a lead"}</h3>
+        <h3 className="text-section text-ink">Draft for {prefill?.leadName ?? "a lead"}</h3>
         <p className="text-caption text-ink-3">This adds the draft to the review queue in {account.label}. You will see it here first and decide before it goes anywhere.</p>
         <Field label="Lead" placeholder="Lead ID" value={form.leadId} onChange={(e) => set("leadId", e.target.value)} />
-        <div className="flex gap-2" role="group" aria-label="Type of email">
-          <Button size="xs" variant={form.kind === "initial" ? "primary" : "secondary"} aria-pressed={form.kind === "initial"} onClick={() => set("kind", "initial")}>
-            First email
-          </Button>
-          <Button size="xs" variant={form.kind === "follow_up" ? "primary" : "secondary"} aria-pressed={form.kind === "follow_up"} onClick={() => set("kind", "follow_up")}>
-            Follow-up
-          </Button>
-        </div>
+        <Segmented label="Type of email" options={EMAIL_KINDS} value={form.kind} onValueChange={(kind) => set("kind", kind === "follow_up" ? "follow_up" : "initial")} />
         <Field label="Subject" placeholder="Subject" value={form.subject} onChange={(e) => set("subject", e.target.value)} />
         <Textarea label="Email" rows={7} value={form.body} onChange={(e) => set("body", e.target.value)} />
         {problems.length === 0 ? null : (

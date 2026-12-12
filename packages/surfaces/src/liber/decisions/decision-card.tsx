@@ -1,7 +1,6 @@
-import { Button, Card, CheckIcon, ClockIcon, Field, LinkIcon, RefreshIcon, ShieldAlertIcon, Textarea, XIcon } from "@liberty/ds";
+import { Button, Card, CheckIcon, ClockIcon, Field, JewelTile, LinkIcon, RefreshIcon, ShieldAlertIcon, ShieldIcon, Textarea, ToneTag, XIcon } from "@liberty/ds";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Tag } from "../../shell/parts";
 import type { DecisionWire, GrantChoice, PreviewField } from "./types";
 import { canGrantNote, expiryWords, originWords, stageNote, toneOf } from "./words";
 
@@ -20,7 +19,7 @@ const safeUrl = (url: string | null | undefined): string | null => (url !== null
 
 function Fields({ fields }: { readonly fields: readonly PreviewField[] }) {
   return (
-    <dl className="mt-3 grid gap-2.5">
+    <dl className="mt-3 grid gap-2.5 rounded-row bg-sunken p-3">
       {fields.map((field) => (
         <div key={field.key} className="grid gap-0.5">
           <dt className="text-caption text-ink-3">{field.label}</dt>
@@ -35,7 +34,7 @@ function Why({ decision }: { readonly decision: DecisionWire }) {
   const links = decision.evidence.filter((e) => e.label.trim() !== "");
   if (decision.reason === "" && links.length === 0) return null;
   return (
-    <div className="mt-3 grid gap-1.5 rounded-xs bg-sunken p-3">
+    <div className="mt-3 grid gap-1.5">
       {decision.reason === "" ? null : <p className="text-body-sm text-ink-2">{decision.reason}</p>}
       {links.length === 0 ? null : (
         <ul className="grid gap-1">
@@ -127,7 +126,7 @@ function Remember({ onConfirm, onCancel }: { readonly onConfirm: (choice: GrantC
     </Button>
   );
   return (
-    <div className="mt-3 grid gap-2.5 rounded-xs bg-sunken p-3" role="group" aria-label="Standing permission">
+    <div className="mt-3 grid gap-2.5 rounded-row bg-sunken p-3" role="group" aria-label="Standing permission">
       <p className="text-body-sm text-ink">Also allow this again for the same target, without asking.</p>
       <p className="text-caption text-ink-3">{canGrantNote}</p>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -190,15 +189,24 @@ function Actions({ props, onEdit, onRemember }: { readonly props: DecisionCardPr
 function Heading({ decision, now }: { readonly decision: DecisionWire; readonly now: number }) {
   const waiting = decision.status === "pending";
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-      <div className="min-w-0">
-        <h3 className="text-body text-ink">{decision.preview.title}</h3>
-        <p className="text-caption text-ink-3">{decision.account.label}</p>
+    <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+      <div className="flex min-w-0 items-start gap-3">
+        <JewelTile tone={waiting ? "amber" : "teal"} size="md">
+          <ShieldIcon filled />
+        </JewelTile>
+        <div className="min-w-0">
+          <h3 className="text-section text-ink">{decision.preview.title}</h3>
+          <p className="text-caption text-ink-3">{decision.account.label}</p>
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        {decision.risk === "fresh" ? <Tag icon={<ShieldAlertIcon size={12} />} tone="attention">Needs you every time</Tag> : null}
-        <Tag tone={toneOf(decision)}>{decision.state.label}</Tag>
-        {waiting ? <Tag icon={<ClockIcon size={12} />}>{expiryWords(decision.expiresAt, now)}</Tag> : null}
+        {decision.risk === "fresh" ? (
+          <ToneTag icon={<ShieldAlertIcon />} tone="red">
+            Needs you every time
+          </ToneTag>
+        ) : null}
+        <ToneTag tone={toneOf(decision)}>{decision.state.label}</ToneTag>
+        {waiting ? <ToneTag icon={<ClockIcon />}>{expiryWords(decision.expiresAt, now)}</ToneTag> : null}
       </div>
     </header>
   );
