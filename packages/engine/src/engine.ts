@@ -41,6 +41,8 @@ import { appendLedger, assertTicket, liveTurn, mintTicket, openSession, recordRe
 import { changesSince, metricSeries } from './sync';
 import { fitHistory } from './history-window';
 import type { JobOutputStore } from './job-ports';
+import type { ArtifactsService } from './artifacts';
+import { createArtifacts } from './artifacts';
 import type { JobsService } from './jobs';
 import { createJobs } from './jobs';
 import { skillBrief, skillsPort, wipeSkills } from './skills';
@@ -457,6 +459,8 @@ export interface LibertyEngine extends Engine {
   resetWorkspace(): Promise<{ readonly version: StateVersion }>;
   /** Durable background jobs: acceptance per device, and the fenced worker port for the server's runner. */
   readonly jobs: JobsService;
+  /** Library outputs: one identity, append-only revisions, durable files. Per authenticated device. */
+  readonly artifacts: ArtifactsService;
   close(): Promise<void>;
 }
 
@@ -507,6 +511,7 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
     liber: (ticket) => liberPort(store, kinds, ticket),
     connector: (def) => connectorPort(store, def, db.resolveUrgencyRules),
     jobs: createJobs(store, assertAuth, db.jobOutputs),
+    artifacts: createArtifacts(store, assertAuth),
     device: (auth) => {
       assertAuth(auth);
       return devicePort(store, auth);

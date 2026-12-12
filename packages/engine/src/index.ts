@@ -3,5 +3,8 @@ export { createEngine, mintDeviceAuth, serializeCardView } from './engine';
 export { migrate } from './db/migrate';
 export type * from './ports';
 export type { Tx } from './db/pool';
+export type * from './artifacts/types';
+export type { ArtifactsService } from './artifacts';
+export { artifactLink, createJobOutputStore, normalizeSources, OutputRejected, sourcesFromMarkdown } from './artifacts';
 export type { JobsService, JobWire } from './jobs';
 export { serializeJobView } from './jobs';

@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { ForgetReport, ForgetTarget, ItemId, LedgerId, SessionId } from '@liberty/domain';
 import type { Tx } from './db/pool';
+import { flagForgottenArtifacts } from './artifacts';
 import { holdForgottenSources } from './skills';
 
 /** HMAC, not a hash: without the key a suppression row cannot confirm which message was forgotten. */
@@ -95,6 +96,8 @@ export async function forgetTx(tx: Tx, target: ForgetTarget): Promise<ForgetRepo
     await tx.rows('UPDATE items SET needs_review = true, version = version + 1 WHERE id = ANY($1::uuid[])', [kept]);
     for (const id of kept) tx.feed('item', id, 'upsert');
   }
+  // Library outputs made from these messages stay too, flagged the same way.
+  await flagForgottenArtifacts(tx, closure);
 
   // 5. Unlink, delete, tombstone. Decisions saved from these messages and the link a split kept back to them go first.
   const moved = await tx.rows<{ stream_key: string }>(
