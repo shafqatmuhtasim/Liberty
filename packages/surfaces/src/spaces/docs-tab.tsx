@@ -1,9 +1,9 @@
 import { ArchiveIcon, Button, DocIcon, Field, IconButton, NavItem, PlusIcon, Popover, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
 import { ARTIFACT_KIND_LABEL, archive, create, edit } from "@liberty/domain";
 import { useEffect, useRef, useState } from "react";
-import { ArtifactDetail } from "../liber/artifacts/detail";
-import type { ArtifactSummaryWire } from "../liber/artifacts/model";
-import { outputIdOf, outputKey, useSpaceOutputs } from "../liber/artifacts/space-outputs";
+import { ArtifactDetail } from "../shell/artifacts/detail";
+import type { ArtifactSummaryWire } from "../shell/artifacts/model";
+import { outputIdOf, outputKey, useSpaceOutputs } from "../shell/artifacts/space-outputs";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
 import { Empty } from "../shell/parts";

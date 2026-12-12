@@ -39,7 +39,7 @@ export function searchTextOf(kind: ArtifactKind, body: string): string {
       : kind === 'prototype'
         ? body.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
         : body;
-  return text.replace(/\u0000/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_SEARCH);
+  return text.replaceAll('\u0000', '').replace(/\s+/g, ' ').trim().slice(0, MAX_SEARCH);
 }
 
 export const summaryOf = (r: ArtifactRow): ArtifactSummary => ({

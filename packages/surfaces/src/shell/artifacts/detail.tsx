@@ -1,7 +1,7 @@
 import { ARTIFACT_KIND_LABEL } from "@liberty/domain";
 import { ArchiveIcon, Button, CopyIcon, IconButton, Select, SparkIcon, Tabs, TrashIcon, UndoIcon, cn } from "@liberty/ds";
 import { useCallback, useEffect, useState } from "react";
-import { Empty, Tag } from "../../shell/parts";
+import { Empty, Tag } from "../parts";
 import { download, draftRevision, exportPath, getArtifact, removeArtifact, resolveReview, saveArtifact, setArchived } from "./api";
 import { chartPng, downloadChoices, printPdf } from "./download";
 import type { EditResult } from "./editor";

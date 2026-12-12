@@ -3,11 +3,11 @@ import { ARTIFACT_KIND_LABEL } from "@liberty/domain";
 import { Button, DocIcon, Field, NavItem, PlusIcon, Segmented, Select, SparkIcon, cn } from "@liberty/ds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Empty } from "../../shell/parts";
-import { createArtifact, draftNew, listArtifacts } from "./api";
-import { ArtifactDetail } from "./detail";
-import { Editor } from "./editor";
-import type { ArtifactSummaryWire } from "./model";
-import { KIND_FILTERS, artifactFromSearch, conversationKey, importFile, when, withArtifact } from "./model";
+import { createArtifact, draftNew, listArtifacts } from "../../shell/artifacts/api";
+import { ArtifactDetail } from "../../shell/artifacts/detail";
+import { Editor } from "../../shell/artifacts/editor";
+import type { ArtifactSummaryWire } from "../../shell/artifacts/model";
+import { KIND_FILTERS, artifactFromSearch, conversationKey, importFile, when, withArtifact } from "../../shell/artifacts/model";
 
 interface NewOutput {
   readonly kind: ArtifactKind;

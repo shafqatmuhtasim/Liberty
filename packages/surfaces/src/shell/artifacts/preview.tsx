@@ -30,7 +30,7 @@ function Frame({ srcDoc, sandbox, title, className }: { srcDoc: string; sandbox:
       referrerPolicy="no-referrer"
       allow=""
       loading="lazy"
-      className={cn("h-full min-h-96 w-full rounded-xs border border-line bg-white", className)}
+      className={cn("size-full min-h-96 rounded-xs border border-line bg-white", className)}
     />
   );
 }
