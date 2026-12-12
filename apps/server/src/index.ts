@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import type { BlockSpec, DeviceId } from '@liberty/domain';
-import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
+import { createEngine, createJobOutputStore, migrate, mintDeviceAuth } from '@liberty/engine';
 import { createLiber } from '@liberty/liber';
 import { contract as agentsContract } from '@liberty/module-agents';
 import { contract as releasesContract } from '@liberty/module-releases';
@@ -64,6 +64,8 @@ const engine = createEngine(
   {
     url,
     resolveUrgencyRules: (connector) => compileInboxRules(settings.getInboxRules(), connector),
+    // Every published job result becomes a Library output in the same transaction.
+    jobOutputs: createJobOutputStore(),
   },
   REGISTERED_MODULES,
 );
@@ -147,6 +149,7 @@ const app = createServerApp({
   ...(authToken ? { authToken } : {}),
   ...(staticDir ? { staticDir } : {}),
   push,
+  artifacts: engine.artifacts,
   jobs: { service: engine.jobs, kinds: () => Object.keys(jobSteps), admit: () => jobsOn('LIBERTY_JOBS_ADMIT'), runner: jobRunner, hub: jobHub },
   ...(env['LIBERTY_BACKUP_DIR'] ? { backupDir: env['LIBERTY_BACKUP_DIR'] } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],

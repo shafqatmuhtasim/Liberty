@@ -31,7 +31,7 @@ import type {
   UserInput,
 } from '@liberty/domain';
 import { clampRemoteTighten, isMemoryTitle, METRICS, parseTighteningEdits } from '@liberty/domain';
-import type { DeviceAuth, Engine, LibertyEngine, TurnTicket, UserPort } from '@liberty/engine';
+import type { ArtifactsService, DeviceAuth, Engine, LibertyEngine, TurnTicket, UserPort } from '@liberty/engine';
 import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
 import { createAgyLoginManager, type AgyLoginManager } from './agy-accounts';
@@ -41,6 +41,7 @@ import { DesktopHub, isLockdownStatus, type ConnectorStatus, type DownstreamFram
 import { attachGauntletView, createLocalGauntlet, generatePersonalRoast, type LocalGauntletConfig } from './gauntlet';
 import { guardPipeReplaceRoastKit, guardPipeStartReleaseGauntlet, guardPipeStepGauntlet } from './guard-pipe';
 import { compileInboxRules } from './inbox-rules';
+import { mountArtifactRoutes } from './artifacts';
 import { mountJobRoutes, type JobRoutesDeps } from './jobs/routes';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
 import { createMemoryExtractor, type MemoryExtractor } from './memory-extractor';
@@ -93,6 +94,8 @@ export interface ServerDeps {
   readonly capacity?: OperatorCapacity;
   /** Durable background jobs: `/api/v1/jobs`. Absent, the routes are not mounted. */
   readonly jobs?: JobRoutesDeps;
+  /** Library outputs: `/api/v1/artifacts`. Absent, the routes are not mounted. Drafting uses `capacity`. */
+  readonly artifacts?: ArtifactsService;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
@@ -634,6 +637,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   if (typeof engine.skills === 'function') {
     mountSkillRoutes(app, { skills: (auth) => engine.skills(auth), autoMemory: () => settings.get().persona.autoMemory, now: nowDate, onChange: () => hub.poke() });
   }
+  if (deps.artifacts) mountArtifactRoutes(app, { service: deps.artifacts, capacity, onChange: () => hub.poke() });
 
   app.get('/api/v1/changes', async (c) => c.json(await c.var.user.changes(version(c.req.query('since')))));
 
