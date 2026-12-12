@@ -3,6 +3,7 @@ export * from './trust';
 export * from './fields';
 export * from './skill-graph';
 export * from './blocks';
+export * from './chat-mentions';
 export * from './kinds';
 export * from './commands';
 export * from './lockdown';

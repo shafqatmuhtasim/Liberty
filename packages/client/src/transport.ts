@@ -4,6 +4,9 @@ import type {
   CardView,
   ChangeSet,
   CommandId,
+  ConfirmDisposition,
+  ConfirmRef,
+  Confirmable,
   Decision,
   DecisionDraft,
   DecisionRecord,
@@ -20,7 +23,6 @@ import type {
   NewThread,
   NonEmpty,
   Outcome,
-  PrivilegedIntent,
   ProposalId,
   RecallHit,
   Rejection,
@@ -42,6 +44,19 @@ export type FetchLike = typeof fetch;
 
 /** What the user is currently looking at in Liberty, forwarded cleanly to Liber's user-context layer. */
 export type DraftHandler = (page: 'responsibilities' | 'automations', prompt: string) => void;
+export type JobStartedHandler = (jobId: string) => void;
+
+export interface ConfirmOutcome {
+  readonly applied: true;
+  readonly status?: ConfirmDisposition;
+  readonly alreadyResolved?: boolean;
+}
+
+export interface SkipConfirmResult {
+  readonly skipped: boolean;
+  readonly status: ConfirmDisposition;
+  readonly alreadyResolved: boolean;
+}
 
 export interface ViewContext {
   readonly room: string;
@@ -69,7 +84,8 @@ export interface Transport {
   decide(proposalId: ProposalId, decision: Decision): Promise<Outcome>;
   forget(target: ForgetTarget): Promise<ForgetReport>;
   resolveReview(itemId: ItemId, choice: 'keep' | 'delete'): Promise<void>;
-  confirm(intent: PrivilegedIntent): Promise<{ readonly applied: true } | Rejection>;
+  confirm(intent: Confirmable, confirmRef?: ConfirmRef, summary?: string): Promise<ConfirmOutcome | Rejection>;
+  skipConfirm(confirmRef?: ConfirmRef, summary?: string): Promise<SkipConfirmResult>;
   history(stream: StreamRef, before: LedgerId | null): Promise<readonly LedgerMessage[]>;
   say(stream: StreamRef, input: UserInput, signal?: AbortSignal, context?: ViewContext): AsyncIterable<TurnEvent>;
   capture(
@@ -94,7 +110,14 @@ export interface Transport {
   saveDecision(draft: DecisionDraft): Promise<DecisionRecord>;
   deleteDecision(id: string): Promise<void>;
   /** Streams the turn a plan's Start opens. Empty when the plan was already started, from any device. */
-  startPlan(stream: StreamRef, plan: LedgerId, signal?: AbortSignal, context?: ViewContext, openDraft?: DraftHandler): AsyncIterable<TurnEvent>;
+  startPlan(
+    stream: StreamRef,
+    plan: LedgerId,
+    signal?: AbortSignal,
+    context?: ViewContext,
+    openDraft?: DraftHandler,
+    onJobStarted?: JobStartedHandler,
+  ): AsyncIterable<TurnEvent>;
   /** Keeps exactly these lines from a temporary chat, as one note in a conversation the owner chose. */
   keepLines(stream: StreamRef, lines: readonly string[]): Promise<LedgerId>;
   /** One temporary reply. The server stores nothing of it. */
@@ -171,7 +194,13 @@ export function createHttpTransport(config: TransportConfig): Transport {
     return (await res.json()) as T;
   }
 
-  async function* streamEvents<T>(path: string, body: unknown, signal?: AbortSignal, openDraft?: DraftHandler): AsyncIterable<T> {
+  async function* streamEvents<T>(
+    path: string,
+    body: unknown,
+    signal?: AbortSignal,
+    openDraft?: DraftHandler,
+    onJobStarted?: JobStartedHandler,
+  ): AsyncIterable<T> {
     const res = await fetchImpl(`${base}${path}`, {
       method: 'POST',
       headers: headers({ accept: 'text/event-stream' }),
@@ -184,7 +213,10 @@ export function createHttpTransport(config: TransportConfig): Transport {
     }
     // A route with nothing to stream (a plan that already started) answers with plain JSON.
     if (res.headers.get('content-type')?.includes('application/json')) {
-      const result = await res.json() as { draft?: string; prompt?: string };
+      const result = (await res.json()) as { started?: boolean; job?: string; draft?: string; prompt?: string };
+      if (result.started === true && typeof result.job === 'string' && result.job !== '') {
+        onJobStarted?.(result.job);
+      }
       if ((result.draft === 'responsibilities' || result.draft === 'automations') && typeof result.prompt === 'string') {
         openDraft?.(result.draft, result.prompt);
       }
@@ -225,10 +257,17 @@ export function createHttpTransport(config: TransportConfig): Transport {
         body: JSON.stringify({ choice }),
       });
     },
-    confirm(intent) {
-      return requestJson<{ readonly applied: true } | Rejection>('/api/v1/confirm', {
+    confirm(intent, confirmRef, summary) {
+      const body = confirmRef ? { intent, confirmRef, ...(summary !== undefined ? { summary } : {}) } : intent;
+      return requestJson<ConfirmOutcome | Rejection>('/api/v1/confirm', {
         method: 'POST',
-        body: JSON.stringify(intent),
+        body: JSON.stringify(body),
+      });
+    },
+    skipConfirm(confirmRef, summary) {
+      return requestJson<SkipConfirmResult>('/api/v1/confirm/skip', {
+        method: 'POST',
+        body: JSON.stringify({ ...(confirmRef ? { confirmRef } : {}), ...(summary !== undefined ? { summary } : {}) }),
       });
     },
     async history(stream, before) {
@@ -335,8 +374,8 @@ export function createHttpTransport(config: TransportConfig): Transport {
     async deleteDecision(id) {
       await send('DELETE', `/api/v1/threads/decisions/${encodeURIComponent(id)}`);
     },
-    startPlan(stream, plan, signal, context, openDraft) {
-      return streamEvents<TurnEvent>('/api/v1/chat/start', { stream, plan, context }, signal, openDraft);
+    startPlan(stream, plan, signal, context, openDraft, onJobStarted) {
+      return streamEvents<TurnEvent>('/api/v1/chat/start', { stream, plan, context }, signal, openDraft, onJobStarted);
     },
     async keepLines(stream, lines) {
       return (await send<{ id: LedgerId }>('POST', '/api/v1/chat/keep', { stream, lines })).id;

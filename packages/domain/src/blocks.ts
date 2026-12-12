@@ -7,6 +7,7 @@ import type { ExternalText, Label, Principal } from './trust';
 import type { AnyItem, Item, ItemReader, KindName, ModuleKindName } from './kinds';
 import type { SourceRef } from './commands';
 import type { LiberDraftable } from './lockdown';
+import type { ChatMentionData } from './chat-mentions';
 
 export type StreamRef =
   | { readonly stream: 'companion' }
@@ -263,13 +264,37 @@ export const layoutSchema: Schema<readonly BlockPlacement[]> = z.array(
     .strict(),
 ) as Schema<readonly BlockPlacement[]>;
 
+export type ConfirmDisposition = 'confirmed' | 'skipped';
+
+export interface ConfirmRef {
+  readonly ledgerId: LedgerId;
+  readonly partIndex: number;
+}
+
+export interface SkillDraftPayload {
+  readonly title: string;
+  readonly summary: string;
+  readonly instructions: string;
+  readonly topics?: readonly string[];
+  readonly spaceId?: SpaceId | null;
+}
+
 export type EvidenceRef = SourceRef | { readonly kind: 'metric'; readonly metric: MetricName };
 export type ReplyPart =
-  | { readonly part: 'text'; readonly text: string }
+  | { readonly part: 'text'; readonly text: string; readonly inline?: ChatMentionData }
   | { readonly part: 'block'; readonly block: AnyBlock }
   /** Only LiberPort.draft mints these. */
-  | { readonly part: 'confirm'; readonly intent: LiberDraftable }
-  | { readonly part: 'quoted'; readonly card: CardId; readonly text: ExternalText };
+  | {
+      readonly part: 'confirm';
+      readonly intent: LiberDraftable;
+      readonly confirmId?: string;
+      readonly status?: ConfirmDisposition;
+      readonly summary?: string | null;
+      readonly resolvedAt?: Instant;
+    }
+  | { readonly part: 'quoted'; readonly card: CardId; readonly text: ExternalText }
+  | { readonly part: 'external_decision'; readonly id: string }
+  | { readonly part: 'skill_draft'; readonly draft: SkillDraftPayload };
 export interface LedgerMessage {
   readonly id: LedgerId;
   readonly principal: Principal;

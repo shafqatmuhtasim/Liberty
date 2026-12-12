@@ -12,6 +12,7 @@ const OTHER = '22222222-2222-4222-8222-222222222222' as SpaceId;
 const scope = (over: Partial<SkillScope> = {}): SkillScope => ({ global: false, streams: [], spaceIds: [], topics: [], ...over });
 const skill = (over: Partial<Skill> = {}): Skill => ({
   id: '00000000-0000-4000-8000-000000000001',
+  catalogId: null,
   kind: 'correction',
   title: 'Outreach length',
   summary: '',

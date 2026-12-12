@@ -9,6 +9,9 @@ import type {
   CardView,
   ChangeSet,
   CommandId,
+  ConfirmDisposition,
+  ConfirmRef,
+  Confirmable,
   DayAggregate,
   Decision,
   DecisionDraft,
@@ -83,6 +86,23 @@ export interface TurnReference {
   readonly reads: readonly LedgerId[];
 }
 
+export interface ConfirmOutcome {
+  readonly applied: true;
+  readonly status?: ConfirmDisposition;
+  readonly alreadyResolved?: boolean;
+}
+
+export interface SkipConfirmResult {
+  readonly skipped: boolean;
+  readonly status: ConfirmDisposition;
+  readonly alreadyResolved: boolean;
+}
+
+export interface ConfirmResolutionOutcome {
+  readonly status: ConfirmDisposition;
+  readonly alreadyResolved: boolean;
+}
+
 export interface UserPort {
   /** Commits the message and its FTS row BEFORE inference, together with what `reference` adds to the session. */
   say(stream: StreamRef, input: UserInput, reference?: TurnReference): Promise<TurnTicket>;
@@ -99,7 +119,9 @@ export interface UserPort {
   capture(stream: StreamRef, material: { readonly text: string; readonly url: string | null }): Promise<TurnTicket>;
   /** A new session built from items only: no tail, no handoff. */
   cleanReset(stream: StreamRef): Promise<SessionId>;
-  confirm(intent: PrivilegedIntent): Promise<{ readonly applied: true } | Rejection>;
+  confirm(intent: PrivilegedIntent, confirmRef?: ConfirmRef, summary?: string): Promise<ConfirmOutcome | Rejection>;
+  skipConfirm(confirmRef?: ConfirmRef, summary?: string): Promise<SkipConfirmResult>;
+  resolveConfirm(confirmRef: ConfirmRef, status: ConfirmDisposition, summary?: string, expectedDo?: Confirmable['do']): Promise<ConfirmResolutionOutcome>;
   /** Server side of the remote lockdown bridge. */
   relayTighten(edits: NonEmpty<TighteningEdit>): Promise<'applied' | 'queued_for_pc'>;
   history(stream: StreamRef, before: LedgerId | null): Promise<readonly LedgerMessage[]>;

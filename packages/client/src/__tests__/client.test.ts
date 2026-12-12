@@ -146,6 +146,9 @@ describe('packages/client LibertyStore', () => {
       async confirm() {
         return { applied: true };
       },
+      async skipConfirm() {
+        return { skipped: true, status: 'skipped' as const, alreadyResolved: false };
+      },
       async history() {
         return [...historyRows];
       },

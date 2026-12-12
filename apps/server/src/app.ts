@@ -11,6 +11,7 @@ import { cors } from 'hono/cors';
 import { streamSSE } from 'hono/streaming';
 import type {
   CommandId,
+  ConfirmRef,
   DayAggregate,
   Decision,
   DeviceId,
@@ -37,7 +38,7 @@ import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
 import { createAgyLoginManager, type AgyLoginManager } from './agy-accounts';
 import { buildDailyBrief } from './brief';
-import { refsOf, skillIdOf } from './chat/input';
+import { inlineOf, refsOf, skillIdOf } from './chat/input';
 import { resolveRefs, type ResolvedRefs } from './chat/refs';
 import { invokedSkill, SkillRefused } from './chat/skill';
 import { isPushSubscription, type PushStore } from './push';
@@ -190,6 +191,7 @@ function inputOf(raw: unknown): UserInput {
   const mode = i['mode'] === undefined ? undefined : i['mode'] === 'plan' ? ('plan' as const) : bad('input.mode must be plan');
   const refs = refsOf(i['refs']);
   const skillId = skillIdOf(i['skillId']);
+  const inline = inlineOf(i['inline'], text, refs, skillId);
   return {
     text,
     via,
@@ -197,7 +199,25 @@ function inputOf(raw: unknown): UserInput {
     ...(mode ? { mode } : {}),
     ...(refs ? { refs } : {}),
     ...(skillId ? { skillId } : {}),
+    ...(inline ? { inline } : {}),
   };
+}
+
+function confirmRefOf(raw: unknown): ConfirmRef | undefined {
+  if (raw === undefined) return undefined;
+  const r = obj(raw, 'confirmRef');
+  const ledgerId = uuid<LedgerId>(r['ledgerId'], 'confirmRef.ledgerId');
+  const partIndex = r['partIndex'];
+  if (typeof partIndex !== 'number' || !Number.isSafeInteger(partIndex) || partIndex < 0) {
+    return bad('confirmRef.partIndex must be a non-negative integer');
+  }
+  return { ledgerId, partIndex };
+}
+
+function confirmSummaryOf(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'string' || raw.length > 500) return bad('summary must be text of at most 500 characters');
+  return raw;
 }
 
 function decisionOf(raw: unknown): Decision {
@@ -884,13 +904,46 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
 
   /** A confirm card drafted as `lock.tighten` goes to the lockdown bridge, like the Lockdown room's own button. */
   app.post('/api/v1/confirm', async (c) => {
-    const intent = obj(await body(c), 'intent');
+    const raw = obj(await body(c), 'intent');
+    const confirmRef = confirmRefOf(raw['confirmRef']);
+    const summary = confirmSummaryOf(raw['summary']);
+    const intent = raw['intent'] !== undefined ? obj(raw['intent'], 'intent') : raw;
     if (intent['do'] === 'lock.tighten') {
+      const parsed = parseTighteningEdits(intent['edits']);
+      if ('issues' in parsed) bad(parsed.issues.join('; '));
+      if (confirmRef) {
+        const res = await c.var.user.resolveConfirm(confirmRef, 'confirmed', summary, 'lock.tighten');
+        if (res.alreadyResolved) {
+          if (res.status === 'skipped') {
+            return c.json({ why: 'invalid', issues: ['This action was already skipped.'] });
+          }
+          return c.json({ applied: true, status: 'confirmed', alreadyResolved: true });
+        }
+        await tighten(c.var.user, intent['edits'], 'liber');
+        hub.poke();
+        return c.json({ applied: true, status: 'confirmed', alreadyResolved: false });
+      }
       await tighten(c.var.user, intent['edits'], 'liber');
       return c.json({ applied: true });
     }
     if (typeof intent['do'] !== 'string' || !CONFIRMABLE.has(intent['do'])) bad('unknown intent');
-    return c.json(await c.var.user.confirm(intent as PrivilegedIntent));
+    const outcome = await c.var.user.confirm(intent as PrivilegedIntent, confirmRef, summary);
+    if (confirmRef) hub.poke();
+    return c.json(outcome);
+  });
+
+  app.post('/api/v1/confirm/skip', async (c) => {
+    const raw = obj(await body(c), 'body');
+    const confirmRef =
+      raw['confirmRef'] !== undefined
+        ? confirmRefOf(raw['confirmRef'])
+        : raw['ledgerId'] !== undefined
+          ? confirmRefOf({ ledgerId: raw['ledgerId'], partIndex: raw['partIndex'] })
+          : undefined;
+    const summary = confirmSummaryOf(raw['summary']);
+    const outcome = await c.var.user.skipConfirm(confirmRef, summary);
+    if (confirmRef) hub.poke();
+    return c.json(outcome);
   });
 
   app.get('/api/v1/history', async (c) => {

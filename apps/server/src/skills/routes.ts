@@ -81,7 +81,17 @@ export function mountSkillRoutes(app: Hono<Env>, deps: SkillRoutesDeps): void {
     list: async (c) => c.json({ skills: await port(c).list(), autoMemory: deps.autoMemory() }),
     create: async (c) => {
       const b = await bodyOf(c);
-      return reply(c, await port(c).create(b['skill'], sourcesOf(b['sources'])), 'skill', true);
+      let rawSkill = b['skill'];
+      let catalogId = b['catalogId'];
+      if (typeof rawSkill === 'object' && rawSkill !== null && !Array.isArray(rawSkill) && 'catalogId' in rawSkill) {
+        const { catalogId: embeddedCatalogId, ...rest } = rawSkill as Record<string, unknown>;
+        if (catalogId !== undefined && embeddedCatalogId !== undefined && catalogId !== embeddedCatalogId) {
+          return c.json({ error: 'invalid', issues: ['catalogId mismatch'] }, 400);
+        }
+        if (catalogId === undefined) catalogId = embeddedCatalogId;
+        rawSkill = rest;
+      }
+      return reply(c, await port(c).create(rawSkill, sourcesOf(b['sources']), catalogId), 'skill', true);
     },
     update: async (c) => {
       const b = await bodyOf(c);

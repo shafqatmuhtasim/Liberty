@@ -89,11 +89,21 @@ async function connectorBlock(ref: ChatRef, sources: RefSources): Promise<Block 
 }
 
 /** Every content line is quoted, so stored text can never pass for a heading or for the owner speaking. */
-const render = (block: Block): string => [`### ${block.heading}`, ...block.lines.map((line) => `> ${line}`)].join('\n');
+const render = (block: Block, ordinals: readonly number[]): string => {
+  const tag = ordinals.map((n) => `[ref:${String(n)}]`).join(' ');
+  return [`### ${tag} ${block.heading}`, ...block.lines.map((line) => `> ${line}`)].join('\n');
+};
 
 export async function resolveRefs(refs: readonly ChatRef[], sources: RefSources): Promise<ResolvedRefs> {
-  const picked = [...new Map(refs.map((ref) => [`${ref.kind}:${ref.id}`, ref])).values()];
-  const has = (kind: ChatRef['kind']) => picked.some((ref) => ref.kind === kind);
+  const pickedMap = new Map<string, { readonly ref: ChatRef; readonly ordinals: number[] }>();
+  refs.forEach((ref, index) => {
+    const key = `${ref.kind}:${ref.id}`;
+    const existing = pickedMap.get(key);
+    if (existing) existing.ordinals.push(index + 1);
+    else pickedMap.set(key, { ref, ordinals: [index + 1] });
+  });
+  const picked = [...pickedMap.values()];
+  const has = (kind: ChatRef['kind']) => picked.some((entry) => entry.ref.kind === kind);
   const items = has('space') ? (await sources.user.changes(0 as StateVersion)).upserts.flatMap((e) => (e.e === 'item' ? [e.v] : [])) : [];
   const threads = has('thread') ? await sources.user.threads() : [];
   const lookup: Readonly<Record<ChatRef['kind'], (ref: ChatRef) => Block | null | Promise<Block | null>>> = {
@@ -102,13 +112,16 @@ export async function resolveRefs(refs: readonly ChatRef[], sources: RefSources)
     thread: (ref) => threadBlock(ref, threads, sources.user),
     connector: (ref) => connectorBlock(ref, sources),
   };
+  const rendered: string[] = [];
   const blocks: Block[] = [];
-  for (const ref of picked) {
-    const block = await lookup[ref.kind](ref);
-    if (block) blocks.push(block);
+  for (const entry of picked) {
+    const block = await lookup[entry.ref.kind](entry.ref);
+    if (!block) continue;
+    blocks.push(block);
+    rendered.push(render(block, entry.ordinals));
   }
   return {
-    text: blocks.map(render).join('\n\n'),
+    text: rendered.join('\n\n'),
     reference: { external: blocks.some((b) => b.external === true), reads: blocks.flatMap((b) => b.reads ?? []) },
   };
 }

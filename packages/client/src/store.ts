@@ -6,6 +6,9 @@ import type {
   CardView,
   ChangeSet,
   CommandId,
+  ConfirmDisposition,
+  ConfirmRef,
+  Confirmable,
   Decision,
   DecisionDraft,
   DecisionRecord,
@@ -13,6 +16,7 @@ import type {
   DeviceId,
   ForgetReport,
   ForgetTarget,
+  Instant,
   Item,
   ItemId,
   ItemReader,
@@ -26,7 +30,6 @@ import type {
   NewThread,
   NonEmpty,
   Outcome,
-  PrivilegedIntent,
   Proposal,
   ProposalId,
   Receipt,
@@ -47,7 +50,16 @@ import type {
 import { newItemId } from '@liberty/domain';
 import { applyDelta, emptyReplica, hydrateReplica, overlayItems, type PendingChange, type Replica } from './replica';
 import { createTemporaryChat, type TemporaryChat } from './temporary';
-import { createHttpTransport, type DraftHandler, type FetchLike, type Transport, type ViewContext } from './transport';
+import {
+  createHttpTransport,
+  type ConfirmOutcome,
+  type DraftHandler,
+  type FetchLike,
+  type JobStartedHandler,
+  type SkipConfirmResult,
+  type Transport,
+  type ViewContext,
+} from './transport';
 import { createIndexedDbVault, type LocalVault } from './vault';
 
 const newCommandId = (): CommandId => newItemId() as unknown as CommandId;
@@ -83,7 +95,7 @@ export interface ChatChannel {
    */
   send(input: Omit<UserInput, 'clientMessageId'> & { readonly clientMessageId?: CommandId }, context?: ViewContext): AsyncIterable<TurnEvent>;
   /** Presses Start on a plan Liber wrote here. Streams nothing when the plan was already started, from any device. */
-  start(plan: LedgerId, context?: ViewContext, openDraft?: DraftHandler): AsyncIterable<TurnEvent>;
+  start(plan: LedgerId, context?: ViewContext, openDraft?: DraftHandler, onJobStarted?: JobStartedHandler): AsyncIterable<TurnEvent>;
   /** Loads the latest messages again, such as after another device answered. */
   reload(): Promise<void>;
   pull(card: CardId): Promise<void>;
@@ -107,7 +119,8 @@ export interface LibertyStore extends ItemReader {
   decide(proposal: ProposalId, decision: Decision): Submission;
   forget(target: ForgetTarget): Promise<ForgetReport>;
   resolveReview(item: ItemId, choice: 'keep' | 'delete'): Promise<void>;
-  confirm(intent: PrivilegedIntent): Promise<{ readonly applied: true } | Rejection>;
+  confirm(intent: Confirmable, confirmRef?: ConfirmRef, summary?: string): Promise<ConfirmOutcome | Rejection>;
+  skipConfirm(confirmRef?: ConfirmRef, summary?: string): Promise<SkipConfirmResult>;
   chat(stream: StreamRef): ChatChannel;
   /** Every conversation, pinned first and then most recently active. Main chat is always there. */
   threads(): readonly ThreadSummary[];
@@ -355,6 +368,29 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
     return state;
   };
 
+  const markConfirmInChats = (confirmRef: ConfirmRef | undefined, status: ConfirmDisposition, summary?: string) => {
+    if (!confirmRef) return;
+    let updated = false;
+    const resolvedAt = new Date().toISOString() as Instant;
+    for (const state of chats.values()) {
+      const idx = state.messages.findIndex((m) => m.id === confirmRef.ledgerId);
+      if (idx < 0) continue;
+      const msg = state.messages[idx]!;
+      const target = msg.parts[confirmRef.partIndex];
+      if (!target || target.part !== 'confirm') continue;
+      const nextParts = msg.parts.map((part, partIndex) =>
+        partIndex === confirmRef.partIndex && part.part === 'confirm'
+          ? { ...part, status, resolvedAt, ...(summary !== undefined ? { summary } : {}) }
+          : part,
+      );
+      const nextMessages = [...state.messages];
+      nextMessages[idx] = { ...msg, parts: nextParts };
+      state.messages = nextMessages;
+      updated = true;
+    }
+    if (updated) emit();
+  };
+
   const updateChatTurn = (state: InternalChatState, ev: TurnEvent) => {
     switch (ev.ev) {
       case 'step': {
@@ -556,8 +592,17 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
       await transport.resolveReview(itemId, choice);
       await syncNow();
     },
-    async confirm(intent) {
-      const res = await transport.confirm(intent);
+    async confirm(intent, confirmRef, summary) {
+      const res = await transport.confirm(intent, confirmRef, summary);
+      if ('applied' in res) {
+        markConfirmInChats(confirmRef, res.status ?? 'confirmed', summary);
+      }
+      await syncNow();
+      return res;
+    },
+    async skipConfirm(confirmRef, summary) {
+      const res = await transport.skipConfirm(confirmRef, summary);
+      markConfirmInChats(confirmRef, res.status, summary);
       await syncNow();
       return res;
     },
@@ -588,11 +633,11 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
           const oldest = state.messages[0]?.id ?? null;
           await loadHistory(oldest);
         },
-        async *start(plan, context, openDraft) {
+        async *start(plan, context, openDraft, onJobStarted) {
           state.activeTurn = { running: true, steps: [], streamingText: '' };
           emit();
           try {
-            for await (const ev of transport.startPlan(stream, plan, undefined, context, openDraft)) {
+            for await (const ev of transport.startPlan(stream, plan, undefined, context, openDraft, onJobStarted)) {
               updateChatTurn(state, ev);
               yield ev;
             }
@@ -613,7 +658,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
             principal: 'user',
             label: 'user',
             at: new Date().toISOString() as LedgerMessage['at'],
-            parts: [{ part: 'text', text: input.text }],
+            parts: [{ part: 'text', text: input.text, ...(input.inline ? { inline: input.inline } : {}) }],
             evidence: [],
             interrupted: false,
           };

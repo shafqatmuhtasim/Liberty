@@ -93,14 +93,18 @@ export async function splitThread(tx: Tx, req: SplitRequest, device: string): Pr
   return made;
 }
 
+const hasInlineMentions = (parts: LedgerRow['parts']): boolean =>
+  loadParts(parts).some((part) => part.part === 'text' && (part.inline?.mentions.length ?? 0) > 0);
+
 /**
  * Start for a plan, once. The plan is a reply that came from a turn in Plan mode. The first press records the start and
  * opens a normal turn; any press after that, from any device, gets nothing back.
  */
 export async function startPlan(tx: Tx, stream: StreamRef, anchor: LedgerId, allowed: readonly string[] = []) {
   const key = threadKey(stream);
-  const [plan] = await tx.rows<{ id: LedgerId; content: string }>(
-    `SELECT u.id, u.content FROM ledger_active l JOIN turns t ON t.reply_ledger_id = l.id
+  const [plan] = await tx.rows<{ id: LedgerId; content: string; parts: LedgerRow['parts']; has_structured_input: boolean }>(
+    `SELECT u.id, u.content, u.parts, t.has_structured_input
+     FROM ledger_active l JOIN turns t ON t.reply_ledger_id = l.id
      JOIN ledger_active u ON u.id = t.user_ledger_id AND u.principal = 'user' AND u.stream_key = l.stream_key
      WHERE l.id = $1 AND l.stream_key = $2 AND l.principal = 'assistant' AND t.mode = 'plan'`,
     [anchor, key],
@@ -109,8 +113,10 @@ export async function startPlan(tx: Tx, stream: StreamRef, anchor: LedgerId, all
   const turnId = uuidv5(PLAN_NAMESPACE, anchor) as TurnId;
   const first = await tx.rows('INSERT INTO plan_starts (anchor_ledger_id, stream_key, turn_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1', [anchor, key, turnId]);
   if (first.length === 0) return null;
-  // A plan can authorize only the owner's original instruction. Model prose never selects an action.
-  const request = classifyDelegation(plan.content, 'chat');
+  // A plan can authorize only the owner's original instruction. Model prose never selects an action, and turns
+  // carrying structured `/skill` or `@ref` metadata never bypass that context into a plain-text background job.
+  const structured = plan.has_structured_input || hasInlineMentions(plan.parts);
+  const request = structured ? null : classifyDelegation(plan.content, 'chat');
   if (request) {
     const { kind, instruction } = request;
     if (kind === 'reminder' || kind === 'responsibility') {

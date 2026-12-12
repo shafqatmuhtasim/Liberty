@@ -52,6 +52,35 @@ describe('parseJob', () => {
     expect(done.result?.artifactId).toBe('art-1');
   });
 
+  it('preserves requestLedgerId on jobs and ledgerId on job results', () => {
+    const job = parseJob(
+      wireJob({
+        status: 'done',
+        requestLedgerId: 'led-req-1',
+        result: {
+          id: 'r1',
+          title: 'Brief',
+          body: 'Done',
+          artifactId: 'art-1',
+          spaceId: null,
+          ledgerId: 'led-res-1',
+          revision: 2,
+          at: '2026-12-12T10:02:00.000Z',
+        },
+      }),
+    );
+    expect(job?.requestLedgerId).toBe('led-req-1');
+    expect(job?.result?.ledgerId).toBe('led-res-1');
+
+    const defaulted = parseJob(wireJob());
+    expect(defaulted?.requestLedgerId).toBeNull();
+    expect(defaulted?.result).toBeNull();
+
+    const changes = parseChanges({ cursor: 7, jobs: [job ? wireJob({ requestLedgerId: 'led-req-2', result: { id: 'r2', title: 'T', body: 'B', artifactId: null, spaceId: null, ledgerId: 'led-res-2', revision: 1, at: '2026-12-12T10:03:00.000Z' } }) : {}] });
+    expect(changes?.jobs[0]?.requestLedgerId).toBe('led-req-2');
+    expect(changes?.jobs[0]?.result?.ledgerId).toBe('led-res-2');
+  });
+
   it('drops what it does not understand instead of throwing', () => {
     expect(parseJob(null)).toBeNull();
     expect(parseJob(wireJob({ status: 'exploded' }))).toBeNull();
