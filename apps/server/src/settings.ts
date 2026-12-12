@@ -21,6 +21,8 @@ import {
 import {
   type AgyAccount,
   type AgyQuotaGroup,
+  type BackgroundReadiness,
+  backgroundReadiness,
   createSwitchingBackend,
   DEFAULT_PROFILE,
   fetchAgyUsage,
@@ -59,6 +61,8 @@ export interface StoredAiSettings {
     readonly autoSwitch: boolean;
     readonly reservePercent: number;
     readonly background: boolean;
+    /** A model this profile offers for unattended work. Empty means the chat model. Never another provider or account. */
+    readonly backgroundModel: string;
   };
   readonly anthropic: { readonly model: string; readonly apiKey: string };
   readonly gemini: { readonly model: string; readonly apiKey: string };
@@ -158,6 +162,7 @@ export interface PublicLibertySettings {
       readonly autoSwitch: boolean;
       readonly reservePercent: number;
       readonly background: boolean;
+      readonly backgroundModel: string;
     };
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
@@ -169,6 +174,8 @@ export interface PublicLibertySettings {
     readonly agyBin: string | null;
     readonly agyAuthReady: boolean;
     readonly agyModels: readonly AgyModelOption[];
+    /** Whether optional model work may start now, which model it would use, and if it is paused, why and what to do. */
+    readonly agyBackground: BackgroundReadiness;
     /** Google accounts signed in to agy on this server, the active one included. */
     readonly agyAccounts: readonly AgyAccount[];
     readonly activeBackends: readonly string[];
@@ -324,6 +331,7 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
         autoSwitch: true,
         reservePercent: 25,
         background: true,
+        backgroundModel: '',
       },
       anthropic: {
         model: env['LIBERTY_ANTHROPIC_MODEL']?.trim() || 'claude-sonnet-4-20250514',
@@ -389,6 +397,8 @@ export interface SettingsStore {
   removeAgyAccount(geminiDir: string): PublicLibertySettings;
   /** Quota left on each account, by profile folder; null where agy couldn't say. Cached for two minutes. */
   agyUsage(force?: boolean): Promise<Readonly<Record<string, readonly AgyQuotaGroup[] | null>>>;
+  /** The models agy offers on this machine: its own list once it has given one, the known list before that. */
+  agyModels(): readonly AgyModelOption[];
   agyBin(): string | null;
   testBackend(): Promise<{
     readonly ok: boolean;
@@ -593,6 +603,16 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         agyBin: agy.agyBin,
         agyAuthReady: agy.agyAuthReady,
         agyModels: discoveredAgyModels,
+        agyBackground: backgroundReadiness({
+          enabled: state.ai.agyAcp.background,
+          agyFirst: (cachedBackends ?? rebuildBackends())[0].id === 'pc_agy_acp',
+          chatModel: state.ai.agyAcp.model,
+          backgroundModel: state.ai.agyAcp.backgroundModel,
+          reservePercent: state.ai.agyAcp.reservePercent,
+          models: discoveredAgyModels,
+          // Only what the last reading said: this view never starts agy.
+          usage: usageCache?.usage[agy.geminiDir],
+        }),
         agyAccounts: listAgyAccounts(agy.geminiDir),
         activeBackends: cachedNames,
       },
@@ -627,6 +647,8 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
               autoSwitch: bool(ai['agyAcp']['autoSwitch'], nextAi.agyAcp.autoSwitch),
               reservePercent: percent(ai['agyAcp']['reservePercent'], nextAi.agyAcp.reservePercent),
               background: bool(ai['agyAcp']['background'], nextAi.agyAcp.background),
+              // Empty is a real answer: it clears the choice, so unattended work uses the chat model again.
+              backgroundModel: text(ai['agyAcp']['backgroundModel'], nextAi.agyAcp.backgroundModel).trim().slice(0, 120),
             }
           : nextAi.agyAcp;
 
@@ -973,6 +995,8 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
       usageCache = { at: Date.now(), usage };
       return usage;
     },
+
+    agyModels: () => discoveredAgyModels,
 
     agyBin: () => agyInfo().agyBin,
 

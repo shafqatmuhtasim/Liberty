@@ -10,10 +10,25 @@ export interface TurnContext {
   readonly viewContext?: string;
   readonly personaContext?: string;
 }
+/** The provider and model a backend confirmed for one request, as it names them. */
+export interface ModelSelection {
+  readonly provider: string;
+  /** The identifier the provider confirmed. */
+  readonly model: string;
+  /** The provider's display name for it, when it lists one. */
+  readonly label?: string;
+}
 export interface ModelRequest {
   /** Isolated text transformations never inherit the owner's tools or session. */
   readonly isolated?: boolean;
   readonly background?: boolean;
+  /**
+   * A model this one request should use instead of the configured one. The backend only honors a model its own
+   * provider and account already offer; it never changes provider, account or the settings live chat reads.
+   */
+  readonly model?: string;
+  /** Called once the backend has confirmed which model answers. A throwing listener cannot affect the turn. */
+  readonly onSelected?: (selection: ModelSelection) => void;
   readonly system: SystemPrompt;
   readonly prefix: EpochPrefix;
   readonly gear: Gear;

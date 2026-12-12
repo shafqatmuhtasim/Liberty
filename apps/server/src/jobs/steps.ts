@@ -22,7 +22,15 @@ export interface JobStepInput {
 
 export type JobStepOutput =
   | { readonly state: 'progress'; readonly progress: string; readonly checkpoint: unknown }
-  | { readonly state: 'done'; readonly title: string; readonly body: string; readonly artifactId?: string; readonly format?: ArtifactKind }
+  | {
+      readonly state: 'done';
+      readonly title: string;
+      readonly body: string;
+      readonly artifactId?: string;
+      readonly format?: ArtifactKind;
+      /** What Activity says about the finished job, such as the provider and model that did the work. Kept when absent. */
+      readonly progress?: string;
+    }
   | { readonly state: 'waiting_capacity'; readonly progress: string };
 
 export type JobStep = (input: JobStepInput) => Promise<JobStepOutput>;
@@ -59,7 +67,8 @@ export function parseStepOutput(raw: unknown): JobStepOutput {
       const done = { state: 'done' as const, title: text(out['title'], 'title', LIMITS.title), body: text(out['body'], 'body', LIMITS.body) };
       const format = out['format'] ?? 'document';
       if (!isArtifactKind(format)) throw new InvalidStepOutput('Unknown file format.');
-      return { ...done, format, ...(artifactId === undefined ? {} : { artifactId }) };
+      const progress = out['progress'] === undefined ? undefined : text(out['progress'], 'progress', LIMITS.progress);
+      return { ...done, format, ...(artifactId === undefined ? {} : { artifactId }), ...(progress ? { progress } : {}) };
     }
     default:
       throw new InvalidStepOutput('state must be progress, done or waiting_capacity');

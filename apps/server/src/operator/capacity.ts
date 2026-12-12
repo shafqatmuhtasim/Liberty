@@ -1,24 +1,34 @@
 import { randomUUID } from 'node:crypto';
 import type { SessionId, StateVersion } from '@liberty/domain';
 import type { ModelText } from '@liberty/engine';
-import type { ModelBackend, ModelRequest, SystemPrompt } from '@liberty/liber';
-import { isQuotaMessage, type AgyQuotaGroup } from '../agy-accounts';
+import type { AgyModelOption, ModelBackend, ModelRequest, ModelSelection, SystemPrompt } from '@liberty/liber';
+import { backgroundReadiness, isQuotaMessage, readQuota, type AgyQuotaGroup, type BackgroundReadiness, type PauseWhy } from '../agy-accounts';
 import type { SettingsStore } from '../settings';
 
-type ModelSettings = Pick<SettingsStore, 'backends' | 'get' | 'agyUsage'>;
-const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+type ModelSettings = Pick<SettingsStore, 'backends' | 'get' | 'agyUsage'> & Partial<Pick<SettingsStore, 'agyModels'>>;
 
-export function quotaForModel(groups: readonly AgyQuotaGroup[] | null | undefined, model: string): number | null {
-  const id = key(model);
-  if (!id) return null;
-  const matches = groups?.filter((group) => group.models.some((entry) => key(entry) === id)) ?? [];
-  if (!matches.length || matches.some((group) => !group.buckets.length)) return null;
-  return Math.min(...matches.flatMap((group) => group.buckets.map((bucket) => bucket.remaining)));
+/**
+ * The tightest limit left for a model, or null when it can't be known. `models` is agy's own model list: it lets a
+ * usage list that spells the model by its display name still be matched, when the list identifies the model alone.
+ */
+export function quotaForModel(groups: readonly AgyQuotaGroup[] | null | undefined, model: string, models: readonly AgyModelOption[] = []): number | null {
+  const reading = readQuota(groups, model, models);
+  return reading.kind === 'known' ? reading.remaining : null;
 }
 
 export class CapacityPause extends Error {
   readonly code = 'capacity';
+  constructor(
+    message: string,
+    /** Why optional model work is waiting, for the screens that explain it. */
+    readonly why: PauseWhy | 'live' | 'busy' | 'profile' | 'quota' = 'quota',
+  ) {
+    super(message);
+  }
 }
+
+/** `Antigravity · Gemini 4 Carbon`: the provider and the model it confirmed, by the name it lists for it. */
+export const describeSelection = (selection: ModelSelection): string => `${selection.provider} · ${selection.label ?? selection.model}`;
 
 const noTools = {
   async call(): Promise<never> {
@@ -52,7 +62,7 @@ async function collect(backend: ModelBackend, request: ModelRequest, signal: Abo
     if (text.length > 48000) throw new Error('Analysis exceeded the output limit.');
     if (event.ev === 'end') {
       if (!text.trim()) break;
-      if (text.length < 300 && isQuotaMessage(text)) throw new CapacityPause('Waiting for model quota.');
+      if (text.length < 300 && isQuotaMessage(text)) throw new CapacityPause('Waiting for model quota.', 'quota');
       return text.trim();
     }
   }
@@ -68,38 +78,71 @@ export class OperatorCapacity {
 
   foreground(active: boolean) {
     this.live = Math.max(0, this.live + (active ? 1 : -1));
-    if (active) this.current?.abort(new CapacityPause('Paused for live chat.'));
+    if (active) this.current?.abort(new CapacityPause('Paused for live chat. It resumes when chat is idle.', 'live'));
   }
 
   enabled(): boolean {
     return this.settings.get().ai.agyAcp.background && this.settings.backends()[0].id === 'pc_agy_acp';
   }
 
-  async check() {
-    if (this.live) throw new CapacityPause('Paused for live chat.');
-    if (!this.enabled()) throw new CapacityPause('Background reasoning is off.');
+  /**
+   * Resolves once optional model work may start, with the model it will use. Otherwise throws a pause that says what
+   * is wrong and what to do. Quota that can't be read pauses; it is never assumed to be plentiful.
+   */
+  async check(): Promise<BackgroundReadiness> {
+    if (this.live) throw new CapacityPause('Paused for live chat. It resumes when chat is idle.', 'live');
     const config = this.settings.get().ai.agyAcp;
-    const usage = await this.settings.agyUsage().catch(() => null);
-    const remaining = quotaForModel(usage?.[config.geminiDir], config.model);
-    if (remaining === null) throw new CapacityPause('Waiting for a quota reading for this model.');
-    if (remaining <= config.reservePercent / 100) throw new CapacityPause('Quota reserved for chat and coding.');
-    if (this.settings.get().ai.agyAcp !== config || this.live || !this.enabled()) {
-      throw new CapacityPause('Waiting for the selected profile.');
-    }
+    const models = this.settings.agyModels?.() ?? [];
+    const judge = (usage: readonly AgyQuotaGroup[] | null | undefined) =>
+      backgroundReadiness({
+        enabled: config.background,
+        agyFirst: this.settings.backends()[0].id === 'pc_agy_acp',
+        chatModel: config.model,
+        backgroundModel: config.backgroundModel,
+        reservePercent: config.reservePercent,
+        models,
+        usage,
+      });
+    const refuse = (verdict: BackgroundReadiness) => new CapacityPause(verdict.message, verdict.why ?? 'quota');
+    // With the switch off or another provider answering, agy is never asked for usage.
+    const early = judge(undefined);
+    if (early.why === 'off' || early.why === 'provider') throw refuse(early);
+    // A failed reading is `undefined`, which pauses with a retry; `null` means agy has no usage for this account.
+    const usage = await this.settings.agyUsage().then((all) => all[config.geminiDir], () => undefined);
+    const verdict = judge(usage);
+    if (!verdict.ready) throw refuse(verdict);
+    if (this.live) throw new CapacityPause('Paused for live chat. It resumes when chat is idle.', 'live');
+    if (this.settings.get().ai.agyAcp !== config || !this.enabled()) throw new CapacityPause('Waiting for the selected profile.', 'profile');
+    return verdict;
   }
 
-  async analyze(instruction: string, material: string, signal: AbortSignal) {
-    await this.check();
-    if (this.current || this.live) throw new CapacityPause('Waiting for the current turn.');
+  /**
+   * Runs one isolated, tool-free request on the selected Antigravity profile. `onSource` is told which provider and
+   * model actually answered, as the provider confirmed it, so a result can show what handled it.
+   */
+  async analyze(instruction: string, material: string, signal: AbortSignal, onSource?: (source: string) => void) {
+    const plan = await this.check();
+    if (this.current || this.live) throw new CapacityPause('Waiting for the current turn.', 'busy');
     const controller = new AbortController();
     const combined = AbortSignal.any([signal, controller.signal, AbortSignal.timeout(90_000)]);
     combined.throwIfAborted();
     this.current = controller;
+    const confirmed: { selection?: ModelSelection } = {};
+    const request: ModelRequest = {
+      ...isolatedRequest(instruction, material),
+      // The checked model is the one asked for, so the quota that was read is the quota that is spent.
+      ...(plan.model ? { model: plan.model } : {}),
+      onSelected: (selection) => {
+        confirmed.selection = selection;
+      },
+    };
     try {
-      return await collect(this.settings.backends()[0], isolatedRequest(instruction, material), combined);
+      const text = await collect(this.settings.backends()[0], request, combined);
+      if (confirmed.selection) onSource?.(describeSelection(confirmed.selection));
+      return text;
     } catch (error) {
       combined.throwIfAborted();
-      if (error instanceof Error && isQuotaMessage(error.message)) throw new CapacityPause('Waiting for model quota.');
+      if (error instanceof Error && isQuotaMessage(error.message)) throw new CapacityPause('Waiting for model quota.', 'quota');
       throw error;
     } finally {
       this.current = null;

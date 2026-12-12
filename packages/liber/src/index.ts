@@ -1,4 +1,4 @@
-export type { Gear, Liber, LiberDeps, ModelBackend, ModelEvent, ModelRequest, TurnContext } from './liber';
+export type { Gear, Liber, LiberDeps, ModelBackend, ModelEvent, ModelRequest, ModelSelection, TurnContext } from './liber';
 export { chooseGear, createLiber, latestUserText } from './liber';
 export type { SystemPrompt, ToolDef } from './prompt';
 export { buildSystemPrompt, TOOL_DEFS } from './prompt';

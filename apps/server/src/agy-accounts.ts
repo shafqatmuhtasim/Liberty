@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
-import type { ModelBackend, ModelEvent, ToolHost } from '@liberty/liber';
+import type { AgyModelOption, ModelBackend, ModelEvent, ToolHost } from '@liberty/liber';
 
 export const DEFAULT_PROFILE = '.liberty-acp';
 /** Profile folders Liberty makes and may delete: `.liberty-acp` and `.liberty-acp-<suffix>`. */
@@ -163,6 +163,140 @@ export function remainingFor(groups: readonly AgyQuotaGroup[] | null, modelName:
   const group = groups?.find((g) => g.models.some((m) => m.toLowerCase() === modelName.toLowerCase()));
   if (!group || group.buckets.length === 0) return null;
   return Math.min(...group.buckets.map((b) => b.remaining));
+}
+
+/** `gemini-4-neon` and `Gemini 4 Neon` are one key, so a usage list may spell a model either way. */
+const nameKey = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Every spelling the usage list may use for one model. The string asked for always counts. When agy's own model list
+ * identifies exactly one model by it (as an id or a display name), that model's id and display name count too, unless
+ * another listed model shares the spelling. Nothing is guessed from partial names.
+ */
+export function modelSpellings(model: string, models: readonly AgyModelOption[]): ReadonlySet<string> {
+  const wanted = nameKey(model);
+  const spellings = new Set<string>();
+  if (!wanted) return spellings;
+  spellings.add(wanted);
+  const named = models.filter((option) => nameKey(option.id) === wanted || nameKey(option.name) === wanted);
+  const only = named[0];
+  if (!only || named.some((option) => option.id !== only.id)) return spellings;
+  for (const spelling of [nameKey(only.id), nameKey(only.name)]) {
+    const shared = models.some((other) => other.id !== only.id && (nameKey(other.id) === spelling || nameKey(other.name) === spelling));
+    if (spelling && !shared) spellings.add(spelling);
+  }
+  return spellings;
+}
+
+export type QuotaReading =
+  | { readonly kind: 'known'; readonly remaining: number }
+  /** agy has no usage to give for this account (no readable token, or it said nothing). */
+  | { readonly kind: 'unavailable' }
+  /** agy gave usage, but its list does not name this model, or names it with no limit. */
+  | { readonly kind: 'unlisted' }
+  /** No reading was made, or it failed. */
+  | { readonly kind: 'unread' };
+
+/**
+ * How much is left for one model, by the tightest limit of every group that names it. `usage` is `undefined` when no
+ * reading exists, `null` or empty when agy has none for the account. Unknown stays unknown: it never counts as plenty.
+ */
+export function readQuota(usage: readonly AgyQuotaGroup[] | null | undefined, model: string, models: readonly AgyModelOption[] = []): QuotaReading {
+  if (usage === undefined) return { kind: 'unread' };
+  if (usage === null || usage.length === 0) return { kind: 'unavailable' };
+  const spellings = modelSpellings(model, models);
+  const matches = usage.filter((group) => group.models.some((entry) => spellings.has(nameKey(entry))));
+  if (matches.length === 0 || matches.some((group) => group.buckets.length === 0)) return { kind: 'unlisted' };
+  return { kind: 'known', remaining: Math.min(...matches.flatMap((group) => group.buckets.map((bucket) => bucket.remaining))) };
+}
+
+export interface BackgroundModel {
+  /** The identifier to ask agy for. */
+  readonly model: string;
+  readonly label: string;
+  /** Why the preferred model was not used, when it was not. */
+  readonly note: string | null;
+}
+
+/**
+ * The model unattended work asks for. The owner's background choice is used only when this profile's model list offers
+ * it unambiguously; otherwise work stays on the chat model. It never leaves the profile's provider or account.
+ */
+export function pickBackgroundModel(chat: string, preferred: string, models: readonly AgyModelOption[]): BackgroundModel {
+  const find = (name: string): AgyModelOption | null => {
+    const key = nameKey(name);
+    const matches = (option: AgyModelOption) => nameKey(option.id) === key || nameKey(option.name) === key;
+    const first = key ? models.find(matches) : undefined;
+    // A spelling that two different listed models share does not identify either of them.
+    return first && !models.some((option) => option.id !== first.id && matches(option)) ? first : null;
+  };
+  const named = (name: string): BackgroundModel => {
+    const option = find(name);
+    return { model: option?.id ?? name.trim(), label: option?.name ?? name.trim(), note: null };
+  };
+  const wanted = preferred.trim();
+  const fallback = named(chat);
+  if (!wanted) return fallback;
+  if (models.length === 0) return { ...fallback, note: 'Background model can be checked once agy lists its models; using the chat model.' };
+  const option = find(wanted);
+  if (!option) return { ...fallback, note: `${wanted} is not offered by this profile; background work uses ${fallback.label}.` };
+  return { model: option.id, label: option.name, note: null };
+}
+
+export type PauseWhy = 'off' | 'provider' | 'unread' | 'unavailable' | 'unlisted' | 'reserved';
+
+export interface BackgroundReadiness extends BackgroundModel {
+  readonly ready: boolean;
+  readonly why: PauseWhy | null;
+  /** What is happening and what to do about it, in words the owner sees. Empty when ready. */
+  readonly message: string;
+  readonly remaining: number | null;
+}
+
+export interface BackgroundInput {
+  /** The owner's Background reasoning switch. */
+  readonly enabled: boolean;
+  /** Whether Antigravity is the provider answering. Background work never moves to another one. */
+  readonly agyFirst: boolean;
+  readonly chatModel: string;
+  readonly backgroundModel: string;
+  readonly reservePercent: number;
+  readonly models: readonly AgyModelOption[];
+  /** The active profile's usage: `undefined` when none was read, `null` when agy has none for it. */
+  readonly usage: readonly AgyQuotaGroup[] | null | undefined;
+  readonly platform?: NodeJS.Platform;
+}
+
+const pct = (fraction: number): string => `${String(Math.round(fraction * 100))}%`;
+
+function unavailableMessage(platform: NodeJS.Platform): string {
+  const why = platform === 'win32' ? "agy keeps this Google sign-in where Liberty can't read its usage" : 'agy gave no usage for this Google account';
+  return `No quota reading is available: ${why}, so model work stays paused. Turn off Background reasoning in Settings to finish research without a model.`;
+}
+
+/**
+ * Whether optional model work may start, and if not, exactly why and what the owner can do. Unknown quota always
+ * pauses. A model that agy's usage list names differently from its model list is matched only through that model list.
+ */
+export function backgroundReadiness(input: BackgroundInput): BackgroundReadiness {
+  const plan = pickBackgroundModel(input.chatModel, input.backgroundModel, input.models);
+  const paused = (why: PauseWhy, message: string, remaining: number | null = null): BackgroundReadiness => ({ ...plan, ready: false, why, message, remaining });
+  if (!input.enabled) return paused('off', 'Background reasoning is off in Settings.');
+  if (!input.agyFirst) return paused('provider', 'Background reasoning runs only on Antigravity, and another provider is answering now. Nothing was sent to it.');
+  const reading = readQuota(input.usage, plan.model, input.models);
+  switch (reading.kind) {
+    case 'unread':
+      return paused('unread', 'Waiting for a quota reading from agy. It will try again soon.');
+    case 'unavailable':
+      return paused('unavailable', unavailableMessage(input.platform ?? process.platform));
+    case 'unlisted':
+      return paused('unlisted', `No quota reading for ${plan.label}: agy's usage list doesn't name it. Pick another background model in Settings or turn off Background reasoning.`);
+    case 'known':
+      if (reading.remaining <= input.reservePercent / 100) {
+        return paused('reserved', `Quota reserved for chat and coding: ${pct(reading.remaining)} of ${plan.label} left, keeping ${String(input.reservePercent)}%.`, reading.remaining);
+      }
+      return { ...plan, ready: true, why: null, message: '', remaining: reading.remaining };
+  }
 }
 
 const QUOTA_RE = /exhausted your (?:quota|capacity)|(?:usage|quota) limit reached|out of quota|resource_exhausted|quota exceeded|\b429\b/i;

@@ -253,6 +253,27 @@ describe('running', () => {
     await runner.runOnce();
     expect(await getJob(bad.id)).toMatchObject({ status: 'queued', error: 'title must be a string' });
   });
+
+  it('keeps what handled the work as the finished job\'s line, and the last line when none is given', async () => {
+    behavior = async (_input, step) =>
+      step === 1 ? { state: 'progress', progress: 'Read 3 pages', checkpoint: null } : { state: 'done', title: 'Brief', body: 'Body', progress: 'Finished. Model reading by Antigravity · Gemini 4 Carbon.' };
+    const named = await accept('Named');
+    await runner.runOnce();
+    await runner.runOnce();
+    expect(await getJob(named.id)).toMatchObject({ status: 'done', progress: 'Finished. Model reading by Antigravity · Gemini 4 Carbon.' });
+
+    behavior = async (_input, step) => (step === 1 ? { state: 'progress', progress: 'Read 3 pages', checkpoint: null } : { state: 'done', title: 'Brief', body: 'Body' });
+    calls = 0;
+    const plain = await accept('Plain');
+    await runner.runOnce();
+    await runner.runOnce();
+    expect(await getJob(plain.id)).toMatchObject({ status: 'done', progress: 'Read 3 pages' });
+
+    behavior = async () => ({ state: 'done', title: 'Brief', body: 'Body', progress: 7 }) as unknown as JobStepOutput;
+    const bad = await accept('Malformed progress');
+    await runner.runOnce();
+    expect(await getJob(bad.id)).toMatchObject({ status: 'queued', error: 'progress must be a string' });
+  });
 });
 
 describe('following', () => {

@@ -19,7 +19,7 @@ function researchRunner({ integrations, capacity, searchKey, overpassUrl, resear
   if (searchKey) providers.push(braveSearchProvider({ apiKey: searchKey }));
   const common = { providers, lookup: integrations.lookup, ...research };
   const read = createResearchStep(common);
-  const analyze = createResearchStep({ ...common, synthesize: (goal, pages, signal) => capacity.analyze(goal, pages, signal) });
+  const analyze = createResearchStep({ ...common, synthesize: (goal, pages, signal, onSource) => capacity.analyze(goal, pages, signal, onSource) });
   return async (input) => {
     try {
       return await (capacity.enabled() ? analyze(input) : read(input));
@@ -33,7 +33,11 @@ function researchRunner({ integrations, capacity, searchKey, overpassUrl, resear
 function artifactRunner(capacity: StepDependencies['capacity']): JobStep {
   return async ({ text, signal }) => {
     try {
-      return { state: 'done', ...await authorOutput(capacity, text, signal) };
+      const reported: { source?: string } = {};
+      const draft = await authorOutput(capacity, text, signal, undefined, (source) => {
+        reported.source = source.slice(0, 120);
+      });
+      return { state: 'done', ...draft, ...(reported.source ? { progress: `Finished. Drafted by ${reported.source}.` } : {}) };
     } catch (error) {
       signal.throwIfAborted();
       if (error instanceof CapacityPause) return { state: 'waiting_capacity', progress: error.message };

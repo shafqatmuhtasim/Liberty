@@ -444,7 +444,14 @@ function buildDeltaPromptText(request: ModelRequest): string {
   return parts.join('\n');
 }
 
-interface WarmWorker {
+/** What one agy session has confirmed so far. The warm chat session keeps its own; isolated sessions never touch it. */
+interface SessionConfigState {
+  appliedModel: string;
+  appliedThoughtLevel: string;
+  supportedThoughtLevels: readonly string[] | null;
+}
+
+interface WarmWorker extends SessionConfigState {
   readonly proc: ChildProcess;
   readonly rl: Interface;
   readonly mcp: TurnMcpHub;
@@ -454,9 +461,6 @@ interface WarmWorker {
   setTurn(turn: ActiveTurnHooks | null): void;
   cachedSessionKey: string | null;
   cachedSessionId: string | null;
-  appliedModel: string;
-  appliedThoughtLevel: string;
-  supportedThoughtLevels: readonly string[] | null;
   alive: boolean;
   dispose(): Promise<void>;
 }
@@ -693,36 +697,65 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     });
   }
 
-  async function applySessionConfig(worker: WarmWorker, sessionId: string, model: string, thoughtLevel: string, force: boolean): Promise<void> {
-    if (model && (force || worker.appliedModel !== model)) {
+  /** The newest model list agy reported, so a confirmed identifier can be shown with the name agy gives it. */
+  let knownModels: readonly AgyModelOption[] = [];
+  const remember = (models: readonly AgyModelOption[]) => {
+    if (models.length === 0) return;
+    knownModels = models;
+    options.onModelsDiscovered?.(models);
+  };
+
+  async function applySessionConfig(
+    worker: WarmWorker,
+    sessionId: string,
+    state: SessionConfigState,
+    model: string,
+    thoughtLevel: string,
+    force: boolean,
+  ): Promise<void> {
+    if (model && (force || state.appliedModel !== model)) {
       const res = await worker.requestRpc('session/set_config_option', { sessionId, configId: 'model', value: model }, 4_000);
       if (selectedModel(res) !== model) throw new Error(`Antigravity did not confirm model ${model}. Check the active profile and model.`);
-      worker.appliedModel = model;
-      const models = parseAvailableModels(res);
-      if (models.length > 0) options.onModelsDiscovered?.(models);
+      state.appliedModel = model;
+      remember(parseAvailableModels(res));
       const supported = parseThoughtOptions(res);
-      if (supported) worker.supportedThoughtLevels = supported;
+      if (supported) state.supportedThoughtLevels = supported;
       // Model switches can reset thought_level server-side (e.g. xhigh -> high), so re-apply thoughtLevel after model change.
       force = true;
     }
     if (thoughtLevel) {
-      const effective = clampThoughtLevel(thoughtLevel, worker.supportedThoughtLevels);
-      if (effective && (force || worker.appliedThoughtLevel !== effective)) {
+      const effective = clampThoughtLevel(thoughtLevel, state.supportedThoughtLevels);
+      if (effective && (force || state.appliedThoughtLevel !== effective)) {
         await worker.requestRpc('session/set_config_option', { sessionId, configId: 'thought_level', value: effective }, 4_000).catch(() => undefined);
-        worker.appliedThoughtLevel = effective;
+        state.appliedThoughtLevel = effective;
       }
     }
   }
 
-  async function ensureSession(worker: WarmWorker, request: ModelRequest): Promise<{ readonly sessionId: string; readonly reused: boolean }> {
+  /** Tells the caller which model agy confirmed, by the name agy lists for it. A failing listener never breaks the turn. */
+  function announce(request: ModelRequest, model: string): void {
+    if (!request.onSelected || !model) return;
+    const label = knownModels.find((entry) => entry.id === model)?.name;
+    try {
+      request.onSelected({ provider: 'Antigravity', model, ...(label && label !== model ? { label } : {}) });
+    } catch {
+      // Reporting is best effort.
+    }
+  }
+
+  async function ensureSession(
+    worker: WarmWorker,
+    request: ModelRequest,
+  ): Promise<{ readonly sessionId: string; readonly reused: boolean; readonly model: string }> {
     const live = options.getConfig?.();
-    const model = (live?.model ?? options.model)?.trim() || '';
+    // A request's own model wins for that request only. The live chat setting and the warm chat session are not touched.
+    const model = (request.model ?? live?.model ?? options.model)?.trim() || '';
     const thoughtLevel = request.background ? 'low' : live?.thoughtLevel ?? options.thoughtLevel ?? '';
     // ACP installs system instructions at session creation. A change in memory policy must take effect immediately.
     const key = request.session + '\n' + request.system;
     if (!request.isolated && persistent && worker.cachedSessionKey === key && worker.cachedSessionId) {
-      await applySessionConfig(worker, worker.cachedSessionId, model, thoughtLevel, false);
-      return { sessionId: worker.cachedSessionId, reused: true };
+      await applySessionConfig(worker, worker.cachedSessionId, worker, model, thoughtLevel, false);
+      return { sessionId: worker.cachedSessionId, reused: true, model: worker.appliedModel };
     }
 
     const created = (await worker.requestRpc(
@@ -757,17 +790,21 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     if (model && models.length && !models.some((entry) => entry.id === model)) {
       throw new Error(`Antigravity did not offer model ${model} on this profile.`);
     }
-    if (models.length > 0) options.onModelsDiscovered?.(models);
+    remember(models);
+    // An isolated session is its own thing: what it confirms must not look like the chat session's state.
+    const state: SessionConfigState = request.isolated ? { appliedModel: '', appliedThoughtLevel: '', supportedThoughtLevels: null } : worker;
     const supported = parseThoughtOptions(created);
-    if (supported) worker.supportedThoughtLevels = supported;
+    if (supported) state.supportedThoughtLevels = supported;
 
-    worker.appliedModel = selectedModel(created) ?? '';
-    worker.appliedThoughtLevel = '';
-    await applySessionConfig(worker, sessionId, model, thoughtLevel, false);
+    state.appliedModel = selectedModel(created) ?? '';
+    state.appliedThoughtLevel = '';
+    await applySessionConfig(worker, sessionId, state, model, thoughtLevel, false);
 
-    worker.cachedSessionKey = request.isolated ? null : key;
-    worker.cachedSessionId = sessionId;
-    return { sessionId, reused: false };
+    if (!request.isolated) {
+      worker.cachedSessionKey = key;
+      worker.cachedSessionId = sessionId;
+    }
+    return { sessionId, reused: false, model: state.appliedModel };
   }
 
   return {
@@ -851,9 +888,10 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
 
         void (async () => {
           try {
-            let { sessionId, reused } = await ensureSession(w, request);
+            let { sessionId, reused, model } = await ensureSession(w, request);
             if (signal.aborted) return;
             activeSessionId = sessionId;
+            announce(request, model);
             try {
               await w.requestRpc('session/prompt', {
                 sessionId,
@@ -867,6 +905,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
                 const fresh = await ensureSession(w, request);
                 sessionId = fresh.sessionId;
                 activeSessionId = sessionId;
+                announce(request, fresh.model);
                 await w.requestRpc('session/prompt', {
                   sessionId,
                   prompt: [{ type: 'text', text: buildFullPromptText(request) }],

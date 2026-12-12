@@ -24,14 +24,17 @@ export interface ResearchStepInput {
 
 export type ResearchStepResult =
   | { readonly state: 'progress'; readonly progress: string; readonly checkpoint: unknown }
-  | { readonly state: 'done'; readonly title: string; readonly body: string }
+  | { readonly state: 'done'; readonly title: string; readonly body: string; readonly progress?: string }
   | { readonly state: 'waiting_capacity'; readonly progress: string };
 
 export interface ResearchDeps {
   /** Read-only duplicate check against the CRM, supplied by the parent. Absent means duplicate checking is reported incomplete. */
   readonly lookup?: CrmLookup;
-  /** Optional tool-free analysis of untrusted text, supplied by the parent. Throw an error with `code: 'capacity'` to ask for a later retry. */
-  readonly synthesize?: (instruction: string, material: string, signal: AbortSignal) => Promise<string>;
+  /**
+   * Optional tool-free analysis of untrusted text, supplied by the parent. Throw an error with `code: 'capacity'` to ask for a
+   * later retry. `onSource` may be called with the provider and model that actually answered; the final status shows it.
+   */
+  readonly synthesize?: (instruction: string, material: string, signal: AbortSignal, onSource?: (source: string) => void) => Promise<string>;
   readonly providers?: readonly SearchProvider[];
   readonly fetcher?: PageFetcher;
   readonly limits?: Partial<FetchLimits>;
@@ -162,16 +165,29 @@ function nextAction(state: State, canSynthesize: boolean): Action {
 
 function finish(state: State): ResearchStepResult {
   const { title, body } = renderReport(state);
-  return { state: 'done', title, body };
+  const model = state.synthesis.status === 'done' ? state.synthesis.model : null;
+  return { state: 'done', title, body, ...(model ? { progress: `Finished. Model reading by ${model}.` } : {}) };
+}
+
+/** The host's own words for why the model is waiting, so the owner sees what to do; a generic line when it gave none. */
+function pauseReason(err: unknown): string {
+  const message = err instanceof Error ? err.message.trim().slice(0, 600) : '';
+  return message || 'The model has no capacity right now.';
 }
 
 async function synthesizeStep(state: State, synthesize: NonNullable<ResearchDeps['synthesize']>, text: string, signal: AbortSignal): Promise<ResearchStepResult> {
   try {
-    const answer = await synthesize(buildInstruction(text), buildMaterial(state), signal);
-    return progress({ ...state, synthesis: { status: 'done', text: answer, note: null } }, 'Model reading of the evidence is ready.');
+    const reported: { source?: string } = {};
+    const answer = await synthesize(buildInstruction(text), buildMaterial(state), signal, (source) => {
+      reported.source = source.slice(0, 120);
+    });
+    return progress(
+      { ...state, synthesis: { status: 'done', text: answer, note: null, model: reported.source ?? null } },
+      reported.source ? `Model reading of the evidence is ready (${reported.source}).` : 'Model reading of the evidence is ready.',
+    );
   } catch (err) {
     if (signal.aborted) throw err;
-    if ((err as { code?: unknown }).code === 'capacity') return { state: 'waiting_capacity', progress: 'The model has no capacity right now. Progress is saved.' };
+    if ((err as { code?: unknown }).code === 'capacity') return { state: 'waiting_capacity', progress: `${pauseReason(err)} Progress is saved.` };
     return progress({ ...state, synthesis: { status: 'failed', text: null, note: 'the analysis step failed' } }, 'Model reading was unavailable; finishing without it.');
   }
 }

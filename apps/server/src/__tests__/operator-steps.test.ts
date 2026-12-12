@@ -11,7 +11,7 @@ const input: JobStepInput = {
 
 function harness() {
   const integrations = createIntegrations({ getConnectorSecret: () => '' });
-  const analyze = vi.fn(async (_instruction: string, _material: string, _signal: AbortSignal) => 'A reading of the evidence.');
+  const analyze = vi.fn(async (_instruction: string, _material: string, _signal: AbortSignal, _onSource?: (source: string) => void) => 'A reading of the evidence.');
   const enabled = vi.fn(() => true);
   const fetchPage = vi.fn(async (url: string) => ({
     requestedUrl: url, finalUrl: url, status: 200, contentType: 'text/html', body: '<title>Report</title><p>Quarterly visitor numbers doubled.</p>',
@@ -46,6 +46,32 @@ describe('operator step registry', () => {
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
 
+  it('carries the provider and model that read the evidence to the finished job', async () => {
+    const { steps, analyze } = harness();
+    analyze.mockImplementationOnce(async (_instruction, _material, _signal, onSource) => {
+      onSource?.('Antigravity · Gemini 4 Carbon');
+      return 'A reading of the evidence.';
+    });
+    const read = await steps.research(input);
+    if (read.state !== 'progress') throw new Error('Expected a saved page');
+    const summary = await steps.research({ ...input, checkpoint: read.checkpoint });
+    if (summary.state !== 'progress') throw new Error('Expected a saved analysis');
+    expect(summary.progress).toContain('Antigravity · Gemini 4 Carbon');
+    expect(await steps.research({ ...input, checkpoint: summary.checkpoint })).toMatchObject({
+      state: 'done', progress: 'Finished. Model reading by Antigravity · Gemini 4 Carbon.',
+    });
+  });
+
+  it('shows the owner why the model is waiting, with what to do, and keeps the saved page', async () => {
+    const { steps, analyze } = harness();
+    analyze.mockRejectedValueOnce(new CapacityPause('No quota reading is available. Turn off Background reasoning in Settings.', 'unavailable'));
+    const read = await steps.research(input);
+    if (read.state !== 'progress') throw new Error('Expected a saved page');
+    expect(await steps.research({ ...input, checkpoint: read.checkpoint })).toEqual({
+      state: 'waiting_capacity', progress: 'No quota reading is available. Turn off Background reasoning in Settings. Progress is saved.',
+    });
+  });
+
   it('keeps supplied page research available with background reasoning off', async () => {
     const { steps, analyze, enabled } = harness();
     enabled.mockReturnValue(false);
@@ -69,5 +95,16 @@ describe('operator step registry', () => {
     expect(await steps.artifact(ask)).toMatchObject({ state: 'done', format: 'prototype', body: '<html>Quote</html>' });
     await expect(steps.artifact({ ...ask, signal: AbortSignal.abort(new Error('Stop')) })).rejects.toThrow('Stop');
     expect(analyze).toHaveBeenCalledTimes(2);
+  });
+
+  it('names the provider and model that drafted a file', async () => {
+    const { steps, analyze } = harness();
+    analyze.mockImplementationOnce(async (_instruction, _material, _signal, onSource) => {
+      onSource?.('Antigravity · Gemini 4 Hydrogen');
+      return '<html>Quote</html>';
+    });
+    expect(await steps.artifact({ ...input, text: 'Build a pricing calculator' })).toMatchObject({
+      state: 'done', format: 'prototype', progress: 'Finished. Drafted by Antigravity · Gemini 4 Hydrogen.',
+    });
   });
 });

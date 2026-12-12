@@ -4,6 +4,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { TurnEvent } from '@liberty/domain';
 import { agyAcpOptionsFromEnv, createAgyAcpBackend, createLiber, createLocalCompanionBackend, probeAgyAcp, resolveAgyGeminiDir } from '../index';
+import type { ModelSelection } from '../index';
 import { fakePort, put, ticket, world } from './fake-port';
 
 async function collect(events: AsyncIterable<TurnEvent>): Promise<TurnEvent[]> {
@@ -20,7 +21,7 @@ async function collect(events: AsyncIterable<TurnEvent>): Promise<TurnEvent[]> {
  *   calls `tools/list` and `tools/call` (`ls /spaces`), then streams `agent_message_chunk` updates
  * - In `mode === 'rogue'`, requests permission for a foreign tool (`run_shell`)
  */
-function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue' | 'wrong-model' | 'isolated'): string {
+function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue' | 'wrong-model' | 'isolated' | 'models'): string {
   const scriptPath = join(dir, `mock-agy-${mode}.mjs`);
   const source = `
 import { spawn } from 'node:child_process';
@@ -31,6 +32,9 @@ import { createInterface } from 'node:readline';
 const mode = ${JSON.stringify(mode)};
 const send = (obj) => process.stdout.write(JSON.stringify(obj) + '\\n');
 let mcpSpec = null;
+let sessionCount = 0;
+const sessionModels = {};
+const modelOption = (value) => ({ id: 'model', currentValue: value, options: [{ value: 'mock-model', name: 'Mock Model' }, { value: 'small-model', name: 'Small Model' }] });
 
 function callMcp(spec) {
   return new Promise((resolve, reject) => {
@@ -83,15 +87,31 @@ rl.on('line', async (line) => {
       return;
     }
     mcpSpec = msg.params.mcpServers?.[0];
+    if (mode === 'models') {
+      const id = 'sess-' + (++sessionCount);
+      sessionModels[id] = 'mock-model';
+      send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: id, models: { currentModelId: 'mock-model' }, configOptions: [modelOption('mock-model')] } });
+      return;
+    }
     send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'sess-mock-1', models: { currentModelId: 'mock-model' } } });
     return;
   }
   if (msg.method === 'session/set_config_option') {
+    if (mode === 'models' && msg.params.configId === 'model') {
+      sessionModels[msg.params.sessionId] = msg.params.value;
+      send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: [modelOption(msg.params.value)] } });
+      return;
+    }
     const currentValue = mode === 'wrong-model' ? 'other-model' : msg.params.value;
     send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: [{id: msg.params.configId, currentValue}] } });
     return;
   }
   if (msg.method === 'session/prompt') {
+    if (mode === 'models') {
+      send({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'model:' + sessionModels[msg.params.sessionId] } } } });
+      send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
+      return;
+    }
     if (mode === 'isolated') {
       send({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: mcpSpec ? 'tools' : 'isolated' } } } });
       send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
@@ -150,6 +170,38 @@ describe('contained agy acp backend', () => {
       };
       if (mode === 'wrong-model') await expect(run()).rejects.toThrow('did not confirm model');
       else await expect(run()).resolves.toBe('isolated');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('runs one request on another offered model and reports the model agy confirmed', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'liberty-acp-models-'));
+    try {
+      const acp = createAgyAcpBackend({
+        agyBin: process.execPath,
+        getConfig: () => ({ model: 'mock-model' }),
+        spawnOverride: { command: process.execPath, args: [writeMockAgyScript(dir, 'models')] },
+      });
+      const { buildSystemPrompt } = await import('../index');
+      const prefix = await fakePort(world(), ['user: summarize']).prefix();
+      const run = async (extra: { model?: string; onSelected?: (selection: ModelSelection) => void }) => {
+        const request = { session: prefix.session, prefix, gear: 'fast' as const, system: buildSystemPrompt(), isolated: true, background: true, ...extra };
+        let text = '';
+        for await (const event of acp.run(request, { call: async () => { throw new Error('No tools'); } }, new AbortController().signal)) {
+          if (event.ev === 'text') text += event.delta;
+        }
+        return text;
+      };
+      const seen: ModelSelection[] = [];
+      expect(await run({ model: 'small-model', onSelected: (selection) => seen.push(selection) })).toBe('model:small-model');
+      expect(await run({ onSelected: (selection) => seen.push(selection) })).toBe('model:mock-model');
+      expect(await run({ model: 'small-model', onSelected: () => { throw new Error('listener failed'); } })).toBe('model:small-model');
+      expect(seen).toEqual([
+        { provider: 'Antigravity', model: 'small-model', label: 'Small Model' },
+        { provider: 'Antigravity', model: 'mock-model', label: 'Mock Model' },
+      ]);
+      await expect(run({ model: 'not-offered' })).rejects.toThrow('did not offer model not-offered');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

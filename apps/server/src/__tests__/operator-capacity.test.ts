@@ -66,7 +66,94 @@ describe('background reasoning', () => {
     await expect(run).rejects.toBeInstanceOf(CapacityPause);
     await expect(manager.check()).rejects.toThrow('live chat');
     manager.foreground(false);
-    await expect(manager.check()).resolves.toBeUndefined();
+    await expect(manager.check()).resolves.toMatchObject({ ready: true, model: 'gemini-4-hydrogen' });
     expect(fallback).not.toHaveBeenCalled();
+  });
+});
+
+const hydrogen = { id: 'models/gemini-4-h-v2', name: 'Gemini 4 Hydrogen' };
+const carbon = { id: 'models/gemini-4-c-v2', name: 'Gemini 4 Carbon' };
+const lists = (...names: string[]) => (remaining: number) => [{
+  name: 'Gemini Models', models: names, buckets: [{ id: 'weekly', window: 'weekly', remaining, resetsAt: null }],
+}];
+
+function discovering(options: { models?: readonly { id: string; name: string }[]; usage?: Record<string, unknown>; model?: string; backgroundModel?: string }) {
+  const settings = createSettingsStore({ env: {} });
+  settings.updateSettings({ ai: { agyAcp: { model: options.model ?? hydrogen.id, backgroundModel: options.backgroundModel ?? '' } } });
+  const seen: ModelRequest[] = [];
+  const backend: ModelBackend = {
+    id: 'pc_agy_acp' as BackendId, trainingFree: true, available: async () => true,
+    async *run(request) {
+      seen.push(request);
+      const label = options.models?.find((m) => m.id === request.model)?.name;
+      request.onSelected?.({ provider: 'Antigravity', model: request.model ?? '', ...(label ? { label } : {}) });
+      yield { ev: 'text', delta: 'Reading' };
+      yield { ev: 'end' };
+    },
+  };
+  const agyUsage = vi.fn(async () => (options.usage ?? {}) as never);
+  const manager = new OperatorCapacity({ get: settings.get, agyUsage, backends: () => [backend, backend], agyModels: () => options.models ?? [] });
+  return { manager, seen, agyUsage, settings };
+}
+
+describe('model names and quota readings', () => {
+  it('matches a display-name usage list through agy\'s own model list, and only when that is unambiguous', () => {
+    const named = lists('Gemini 4 Hydrogen')(0.4);
+    expect(quotaForModel(named, hydrogen.id)).toBeNull();
+    expect(quotaForModel(named, hydrogen.id, [hydrogen, carbon])).toBe(0.4);
+    expect(quotaForModel(named, 'Gemini 4 Hydrogen', [hydrogen, carbon])).toBe(0.4);
+    // Two listed models sharing one display name cannot be told apart by it.
+    const twin = { id: 'models/gemini-4-h-v3', name: 'Gemini 4 Hydrogen' };
+    expect(quotaForModel(named, hydrogen.id, [hydrogen, twin])).toBeNull();
+    expect(quotaForModel(named, 'Gemini 4 Hydrogen', [hydrogen, twin])).toBe(0.4);
+    // Partial names are never guessed.
+    expect(quotaForModel(named, 'gemini-4', [hydrogen, carbon])).toBeNull();
+  });
+
+  it('keeps work paused when usage is missing, and says what to do about it', async () => {
+    const none = discovering({ models: [hydrogen], usage: { '.liberty-acp': null } });
+    await expect(none.manager.analyze('Compare', 'Evidence', new AbortController().signal)).rejects.toMatchObject({
+      code: 'capacity', why: 'unavailable', message: expect.stringContaining('Turn off Background reasoning'),
+    });
+    const unlisted = discovering({ models: [hydrogen], usage: { '.liberty-acp': lists('Gemini 4 Carbon')(0.9) } });
+    await expect(unlisted.manager.check()).rejects.toMatchObject({ why: 'unlisted', message: expect.stringContaining('Gemini 4 Hydrogen') });
+    expect([none.seen, unlisted.seen].flat()).toHaveLength(0);
+  });
+
+  it('resumes on a label-only usage list, and reports the model that answered', async () => {
+    const { manager, seen } = discovering({ models: [hydrogen, carbon], usage: { '.liberty-acp': lists('Gemini 4 Hydrogen')(0.8) } });
+    const sources: string[] = [];
+    await expect(manager.analyze('Compare', 'Evidence', new AbortController().signal, (source) => sources.push(source))).resolves.toBe('Reading');
+    expect(seen[0]).toMatchObject({ model: hydrogen.id, isolated: true, background: true });
+    expect(sources).toEqual(['Antigravity · Gemini 4 Hydrogen']);
+  });
+
+  it('uses the owner\'s authorized background model and spends its quota, not the chat model\'s', async () => {
+    const usage = { '.liberty-acp': [...lists('Gemini 4 Hydrogen')(0.05), ...lists('Gemini 4 Carbon')(0.9)] };
+    const { manager, seen, settings } = discovering({ models: [hydrogen, carbon], usage, backgroundModel: 'Gemini 4 Carbon' });
+    await expect(manager.analyze('Compare', 'Evidence', new AbortController().signal)).resolves.toBe('Reading');
+    expect(seen[0]?.model).toBe(carbon.id);
+    // Live chat still reads the chat model from settings; nothing about it moved.
+    expect(settings.get().ai.agyAcp.model).toBe(hydrogen.id);
+    // The chat model alone would be reserved for chat.
+    settings.updateSettings({ ai: { agyAcp: { backgroundModel: '' } } });
+    await expect(manager.check()).rejects.toMatchObject({ why: 'reserved' });
+  });
+
+  it('ignores a background model the profile does not offer', async () => {
+    const usage = { '.liberty-acp': lists('Gemini 4 Hydrogen')(0.8) };
+    const { manager, seen } = discovering({ models: [hydrogen, carbon], usage, backgroundModel: 'Some Other Model' });
+    await expect(manager.check()).resolves.toMatchObject({ model: hydrogen.id, note: expect.stringContaining('not offered') });
+    await manager.analyze('Compare', 'Evidence', new AbortController().signal);
+    expect(seen[0]?.model).toBe(hydrogen.id);
+  });
+
+  it('stores the background model and shows readiness without starting agy', () => {
+    const settings = createSettingsStore({ env: {} });
+    settings.updateSettings({ ai: { agyAcp: { backgroundModel: ' gemini-4-carbon ' } } });
+    expect(settings.publicView().ai.agyAcp.backgroundModel).toBe('gemini-4-carbon');
+    expect(settings.publicView().environment.agyBackground).toMatchObject({ model: 'gemini-4-carbon', label: 'Gemini 4 Carbon' });
+    settings.updateSettings({ ai: { agyAcp: { backgroundModel: '' } } });
+    expect(settings.publicView().ai.agyAcp.backgroundModel).toBe('');
   });
 });

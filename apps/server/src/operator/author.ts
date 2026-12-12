@@ -36,6 +36,8 @@ export async function authorOutput(
   instruction: string,
   signal: AbortSignal,
   prior?: AuthoredOutput,
+  /** Told which provider and model actually wrote the draft, when the provider confirmed it. */
+  onSource?: (source: string) => void,
 ): Promise<AuthoredOutput> {
   signal.throwIfAborted();
   const format = prior?.format ?? formatFor(instruction);
@@ -43,7 +45,7 @@ export async function authorOutput(
     prior ? 'Revise the supplied draft. Preserve unaffected content.' : '', instruction].filter(Boolean).join('\n');
   if (prior && prior.body.length > 32000) throw new Error('This draft is too large for a single edit. Select a smaller section.');
   if (prompt.length > 6000) throw new Error('Shorten the request before generating this draft.');
-  const body = unwrap(await capacity.analyze(prompt, prior?.body ?? '', signal));
+  const body = unwrap(await capacity.analyze(prompt, prior?.body ?? '', signal, onSource));
   signal.throwIfAborted();
   if (!body) throw new Error('No content was returned.');
   if (format === 'prototype' && !/<html\b[\s\S]*<\/html>/i.test(body)) throw new Error('The preview was incomplete. Try generating it again.');

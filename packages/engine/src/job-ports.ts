@@ -123,6 +123,8 @@ export interface JobDone {
   readonly body: string;
   /** Must be confirmed by the configured `JobOutputStore`, or the output is rejected. */
   readonly artifactId?: string;
+  /** The job's last line in Activity, such as the provider and model that did the work. The previous line stays when absent. */
+  readonly progress?: string;
 }
 
 export interface JobsWorkerPort {

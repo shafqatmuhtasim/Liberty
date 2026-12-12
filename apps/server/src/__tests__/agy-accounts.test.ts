@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ModelBackend, ModelEvent, ModelRequest, ToolHost } from '@liberty/liber';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createSwitchingBackend, isQuotaMessage, listAgyAccounts, nextProfileName, parseAgyUsage, remainingFor } from '../agy-accounts';
+import { backgroundReadiness, createSwitchingBackend, isQuotaMessage, listAgyAccounts, nextProfileName, parseAgyUsage, pickBackgroundModel, remainingFor } from '../agy-accounts';
 
 const USAGE = JSON.stringify({
   status: 'SUCCESS',
@@ -187,5 +187,34 @@ describe('switching backend', () => {
     const a = fake(() => says('You have exhausted your quota on this model.'));
     const b = fake(() => says('B'), false);
     expect(await collect(build({ a, b }))).toBe('You have exhausted your quota on this model.');
+  });
+});
+
+describe('background readiness', () => {
+  const models = [{ id: 'gemini-4-neon', name: 'Gemini 4 Neon' }, { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon' }];
+  const usage = parseAgyUsage(USAGE);
+  const base = { enabled: true, agyFirst: true, chatModel: 'gemini-4-neon', backgroundModel: '', reservePercent: 25, models, usage, platform: 'linux' as const };
+
+  it('explains each pause with what the owner can do, and never treats unknown as plenty', () => {
+    expect(backgroundReadiness({ ...base, enabled: false })).toMatchObject({ ready: false, why: 'off' });
+    expect(backgroundReadiness({ ...base, agyFirst: false })).toMatchObject({ ready: false, why: 'provider', message: expect.stringContaining('Nothing was sent') });
+    expect(backgroundReadiness({ ...base, usage: undefined })).toMatchObject({ ready: false, why: 'unread' });
+    const none = backgroundReadiness({ ...base, usage: null });
+    expect(none).toMatchObject({ ready: false, why: 'unavailable', message: expect.stringContaining('Turn off Background reasoning') });
+    expect(backgroundReadiness({ ...base, usage: null, platform: 'win32' }).message).toContain("where Liberty can't read its usage");
+    expect(none.message).not.toContain("where Liberty can't read");
+    expect(backgroundReadiness({ ...base })).toMatchObject({ ready: false, why: 'reserved', remaining: 0.04, message: expect.stringContaining('4% of Gemini 4 Neon') });
+  });
+
+  it('is ready on the background model\'s own, roomier limit', () => {
+    expect(backgroundReadiness({ ...base, backgroundModel: 'Claude Sonnet 5.5', models: [...models, { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' }] }))
+      .toMatchObject({ ready: true, model: 'claude-sonnet-5-5', remaining: 1, why: null, message: '' });
+  });
+
+  it('stays on the chat model when the background choice is not offered or can\'t be checked yet', () => {
+    expect(pickBackgroundModel('gemini-4-neon', 'gemini-9', models)).toMatchObject({ model: 'gemini-4-neon', label: 'Gemini 4 Neon', note: expect.stringContaining('not offered') });
+    expect(pickBackgroundModel('gemini-4-neon', 'gemini-4-carbon', [])).toMatchObject({ model: 'gemini-4-neon', note: expect.stringContaining('once agy lists') });
+    expect(pickBackgroundModel('gemini-4-neon', '', models)).toEqual({ model: 'gemini-4-neon', label: 'Gemini 4 Neon', note: null });
+    expect(pickBackgroundModel('gemini-4-neon', 'GEMINI 4 CARBON', models)).toEqual({ model: 'gemini-4-carbon', label: 'Gemini 4 Carbon', note: null });
   });
 });

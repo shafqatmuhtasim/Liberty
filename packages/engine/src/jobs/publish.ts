@@ -66,9 +66,9 @@ export async function publish(tx: Tx, lease: JobLease, done: JobDone, outputs: J
     [lease.job, row.id, spaceId, artifactId, lease.revision, done.title, done.body],
   );
   await tx.rows(
-    `UPDATE jobs SET status = 'done', result_id = $2, steps_done = steps_done + 1, error = NULL, finished_at = now(),
-       lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE id = $1`,
-    [lease.job, result!.id],
+    `UPDATE jobs SET status = 'done', result_id = $2, progress = COALESCE($3::text, progress), steps_done = steps_done + 1, error = NULL,
+       finished_at = now(), lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE id = $1`,
+    [lease.job, result!.id, done.progress ?? null],
   );
   await jobEvent(tx, lease.job, 'completed');
   tx.feed('ledger', row.id, 'upsert');

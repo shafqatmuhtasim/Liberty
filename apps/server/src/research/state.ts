@@ -53,6 +53,8 @@ export interface Synthesis {
   readonly status: 'pending' | 'done' | 'failed' | 'skipped';
   readonly text: string | null;
   readonly note: string | null;
+  /** The provider and model the host reported for the reading, such as `Antigravity · Gemini 4 Carbon`. Absent in older checkpoints. */
+  readonly model?: string | null;
 }
 
 /** The whole restartable state of one research job. Plain JSON, safe to store as the step checkpoint. */
