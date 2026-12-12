@@ -1,4 +1,4 @@
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type {
   CardMeta,
   CardView,
@@ -11,8 +11,10 @@ import type {
   SpaceId,
   StreamRef,
   SyncStatus,
+  ThreadSummary,
 } from '@liberty/domain';
 import type { ChatChannel, LibertyStore } from './store';
+import type { TemporaryChat, TemporaryState } from './temporary';
 
 const LibertyContext = createContext<LibertyStore | null>(null);
 
@@ -88,6 +90,36 @@ export function useLockdownStatus(): LockdownStatus | 'pc_offline' {
   const store = useLiberty();
   return useSyncExternalStore(store.subscribe, store.lockdownState, store.lockdownState);
 }
+
+/** Every conversation: Main chat, Space chats and threads, with this device's unread marks. */
+export function useThreads(): readonly ThreadSummary[] {
+  const store = useLiberty();
+  return useSyncExternalStore(store.subscribe, store.threads, store.threads);
+}
+
+/**
+ * A chat that lives only in this component. It opens when `active` turns on and is closed, with every line dropped, when it
+ * turns off or the component goes away.
+ */
+export function useTemporaryChat(active: boolean): { readonly chat: TemporaryChat | null; readonly state: TemporaryState } {
+  const store = useLiberty();
+  const [chat, setChat] = useState<TemporaryChat | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const opened = store.openTemporary();
+    setChat(opened);
+    return () => {
+      opened.close();
+      setChat(null);
+    };
+  }, [active, store]);
+  const state = useSyncExternalStore(chat ? chat.subscribe : noop, chat ? chat.state : closedState, closedState);
+  return { chat, state };
+}
+
+const noop = () => () => {};
+const closedState = (): TemporaryState => CLOSED;
+const CLOSED: TemporaryState = { lines: [], streaming: '', running: false, failed: false, closed: true };
 
 export function useChat(stream: StreamRef): {
   readonly channel: ChatChannel;

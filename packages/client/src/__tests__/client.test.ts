@@ -35,6 +35,24 @@ function makeTask(id = newItemId<'task'>(), title = 'Ship Liberty', state: 'todo
   };
 }
 
+const refused = async (): Promise<never> => {
+  throw new Error('unused');
+};
+const unusedThreadApi = {
+  threads: refused,
+  createThread: refused,
+  patchThread: refused,
+  deleteThread: refused,
+  markRead: refused,
+  splitThread: refused,
+  recall: refused,
+  saveDecision: refused,
+  deleteDecision: refused,
+  keepLines: refused,
+  startPlan: (): AsyncIterable<TurnEvent> => ({ [Symbol.asyncIterator]: () => ({ next: refused }) }),
+  temporary: () => ({ [Symbol.asyncIterator]: () => ({ next: refused }) }),
+} satisfies Partial<Transport>;
+
 describe('packages/client replica & anti-resurrection', () => {
   it('ignores stale/duplicate deltas and applies newer ones', () => {
     const task = makeTask();
@@ -88,6 +106,7 @@ describe('packages/client LibertyStore', () => {
     const historyRows: LedgerMessage[] = [];
 
     const transport: Transport = {
+      ...unusedThreadApi,
       async changes(since) {
         return {
           to: version as StateVersion,

@@ -7,6 +7,8 @@ import type {
   ChangeSet,
   CommandId,
   Decision,
+  DecisionDraft,
+  DecisionRecord,
   Delta,
   DeviceId,
   ForgetReport,
@@ -15,32 +17,41 @@ import type {
   ItemId,
   ItemReader,
   KindName,
+  LedgerId,
   LedgerMessage,
   LockdownBridge,
   LockdownStatus,
   MetricName,
   MetricSeries,
+  NewThread,
   NonEmpty,
   Outcome,
   PrivilegedIntent,
   Proposal,
   ProposalId,
   Receipt,
+  RecallHit,
   Rejection,
   SpaceId,
+  SplitRequest,
   StreamRef,
   SyncStatus,
   Taint,
+  ThreadId,
+  ThreadPatch,
+  ThreadSummary,
   TighteningEdit,
   TurnEvent,
   UserInput,
 } from '@liberty/domain';
 import { newItemId } from '@liberty/domain';
 import { applyDelta, emptyReplica, hydrateReplica, overlayItems, type PendingChange, type Replica } from './replica';
+import { createTemporaryChat, type TemporaryChat } from './temporary';
 import { createHttpTransport, type FetchLike, type Transport, type ViewContext } from './transport';
 import { createIndexedDbVault, type LocalVault } from './vault';
 
 const newCommandId = (): CommandId => newItemId() as unknown as CommandId;
+const newThreadId = (): ThreadId => newItemId() as unknown as ThreadId;
 
 export interface ActiveStep {
   readonly id: string;
@@ -66,7 +77,12 @@ export interface ChatChannel {
   messages(): readonly LedgerMessage[];
   activeTurn(): ActiveTurnState;
   loadOlder(): Promise<void>;
-  send(input: Omit<UserInput, 'clientMessageId'>, context?: ViewContext): AsyncIterable<TurnEvent>;
+  /** Pass `clientMessageId` to retry a message under the same id, so the server counts it once. */
+  send(input: Omit<UserInput, 'clientMessageId'> & { readonly clientMessageId?: CommandId }, context?: ViewContext): AsyncIterable<TurnEvent>;
+  /** Presses Start on a plan Liber wrote here. Streams nothing when the plan was already started, from any device. */
+  start(plan: LedgerId): AsyncIterable<TurnEvent>;
+  /** Loads the latest messages again, such as after another device answered. */
+  reload(): Promise<void>;
   pull(card: CardId): Promise<void>;
   capture(material: { readonly text: string; readonly url: string | null }): AsyncIterable<TurnEvent>;
   cleanReset(): Promise<void>;
@@ -90,6 +106,23 @@ export interface LibertyStore extends ItemReader {
   resolveReview(item: ItemId, choice: 'keep' | 'delete'): Promise<void>;
   confirm(intent: PrivilegedIntent): Promise<{ readonly applied: true } | Rejection>;
   chat(stream: StreamRef): ChatChannel;
+  /** Every conversation, pinned first and then most recently active. Main chat is always there. */
+  threads(): readonly ThreadSummary[];
+  thread(key: string): ThreadSummary | undefined;
+  createThread(title: string, spaceId?: SpaceId | null): Promise<ThreadSummary>;
+  patchThread(key: string, patch: ThreadPatch): Promise<ThreadSummary>;
+  deleteThread(key: string): Promise<void>;
+  /** Moves this device's read mark forward to a message. */
+  markRead(key: string, through: LedgerId): Promise<void>;
+  /** A new thread from chosen messages (or up to one), with a link back to where it came from. */
+  splitThread(request: Omit<SplitRequest, 'id'>): Promise<ThreadSummary>;
+  recall(query: string, scope?: StreamRef | null): Promise<readonly RecallHit[]>;
+  saveDecision(draft: Omit<DecisionDraft, 'id'>): Promise<DecisionRecord>;
+  deleteDecision(id: string): Promise<void>;
+  /** Opens a chat that exists only in memory. Close it when the sheet closes. */
+  openTemporary(): TemporaryChat;
+  /** Keeps exactly these lines from a temporary chat in a conversation the owner chose. */
+  keepLines(stream: StreamRef, lines: readonly string[]): Promise<void>;
   metric(metric: MetricName, days: number): Promise<MetricSeries>;
   syncNow(): Promise<void>;
   dispose(): void;
@@ -116,6 +149,19 @@ function streamKey(stream: StreamRef): string {
     case 'thread':
       return `thread:${stream.threadId}`;
   }
+}
+
+const stamp = (value: string | null): number => (value === null ? 0 : Date.parse(value));
+
+/** Main chat first, then pinned, then whatever moved last. A stable order, so a list does not jump while it is being read. */
+export function sortThreads(threads: Iterable<ThreadSummary>): readonly ThreadSummary[] {
+  const rank = (t: ThreadSummary) => (t.kind === 'main' ? 2 : t.pinned ? 1 : 0);
+  return [...threads].sort(
+    (a, b) =>
+      rank(b) - rank(a) ||
+      stamp(b.lastAt ?? b.createdAt) - stamp(a.lastAt ?? a.createdAt) ||
+      a.key.localeCompare(b.key),
+  );
 }
 
 interface InternalChatState {
@@ -154,6 +200,9 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
   let cachedReceipts: readonly Receipt[] = [];
   let cachedCards: readonly CardMeta[] = [];
   let cachedCardViews: readonly CardView[] = [];
+  let cachedThreads: readonly ThreadSummary[] = [];
+  const reloaders = new Map<string, () => Promise<void>>();
+  const temporaries = new Set<TemporaryChat>();
   const cardViewBySpaceCache = new Map<string, readonly CardView[]>();
   let cachedStatus: SyncStatus = { link, unsent: 0, at: replica.at };
   const listCache = new Map<string, readonly unknown[]>();
@@ -169,6 +218,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
     cachedProposals = [...replica.proposals.values()].filter((p) => p.status === 'pending');
     cachedReceipts = [...replica.receipts.values()].sort((a, b) => b.at - a.at);
     cachedCards = [...replica.confirmedCards.values()];
+    cachedThreads = sortThreads(replica.threads.values());
     cardViewBySpaceCache.clear();
     cachedStatus = { link, unsent: replica.pending.length, at: replica.at };
     listCache.clear();
@@ -207,10 +257,38 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
       cachedCardViews = cachedCardViews.filter((c) => !dead.has(c.id));
       void vault.purge(res.purgedPersistIds, delta.to).catch(() => {});
     }
+    reloadMoved(res.refreshStreams);
     const cardTouched = delta.reset || delta.upserts.some((u) => u.e === 'card') || delta.purged.some((p) => p.e === 'card');
     emit();
     if (cardTouched) {
       void refreshCardViews();
+    }
+  };
+
+  /** A conversation another device (or the background) added to is reloaded if this device has it open and is not mid-turn in it. */
+  const reloadMoved = (keys: readonly string[]) => {
+    for (const key of keys) {
+      if (chats.get(key)?.activeTurn.running) continue;
+      void reloaders.get(key)?.().catch(() => {});
+    }
+  };
+
+  const remember = (thread: ThreadSummary) => {
+    replica = { ...replica, threads: new Map(replica.threads).set(thread.key, thread) };
+    emit();
+    return thread;
+  };
+
+  /** The first call also tells the server this device exists, so what arrives after it counts as unread here. */
+  const loadThreads = async () => {
+    try {
+      const all = await transport.threads();
+      const next = new Map(replica.threads);
+      for (const thread of all) next.set(thread.key, thread);
+      replica = { ...replica, threads: next };
+      emit();
+    } catch {
+      // Offline: the registry fills in from the change feed once the link is back.
     }
   };
 
@@ -244,6 +322,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
     }
     if (disposed) return;
     await syncNow();
+    void loadThreads();
     void refreshCardViews();
     void refreshLockdown();
     if (!disposed && options.autoConnect !== false) {
@@ -495,16 +574,35 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
         emit();
       };
 
+      reloaders.set(key, () => (state.loaded ? loadHistory(null) : Promise.resolve()));
+
       const channel: ChatChannel = {
         stream,
         messages: () => state.messages,
         activeTurn: () => state.activeTurn,
+        reload: () => loadHistory(null),
         async loadOlder() {
           const oldest = state.messages[0]?.id ?? null;
           await loadHistory(oldest);
         },
-        async *send(input, context) {
-          const clientMessageId = newCommandId();
+        async *start(plan) {
+          state.activeTurn = { running: true, steps: [], streamingText: '' };
+          emit();
+          try {
+            for await (const ev of transport.startPlan(stream, plan)) {
+              updateChatTurn(state, ev);
+              yield ev;
+            }
+            await loadHistory(null);
+          } finally {
+            if (state.activeTurn.running) {
+              state.activeTurn = IDLE_TURN;
+              emit();
+            }
+          }
+        },
+        async *send({ clientMessageId: retryId, ...input }, context) {
+          const clientMessageId = retryId ?? newCommandId();
           const fullInput: UserInput = { ...input, clientMessageId };
           // Optimistically show the user's message immediately.
           const optimisticMsg: LedgerMessage = {
@@ -570,12 +668,51 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
       chatHandles.set(key, channel);
       return channel;
     },
+    threads: () => cachedThreads,
+    thread: (key) => replica.threads.get(key),
+    async createThread(title, spaceId = null) {
+      const request: NewThread = { id: newThreadId(), title, spaceId };
+      return remember(await transport.createThread(request));
+    },
+    async patchThread(key, patch) {
+      return remember(await transport.patchThread(key, patch));
+    },
+    async deleteThread(key) {
+      await transport.deleteThread(key);
+      const next = new Map(replica.threads);
+      next.delete(key);
+      replica = { ...replica, threads: next };
+      chats.delete(key);
+      chatHandles.delete(key);
+      reloaders.delete(key);
+      emit();
+    },
+    async markRead(key, through) {
+      await transport.markRead(key, through);
+    },
+    async splitThread(request) {
+      return remember(await transport.splitThread({ ...request, id: newThreadId() }));
+    },
+    recall: (query, scope = null) => transport.recall(query, scope),
+    saveDecision: (draft) => transport.saveDecision({ ...draft, id: newItemId() }),
+    deleteDecision: (id) => transport.deleteDecision(id),
+    openTemporary() {
+      const chat = createTemporaryChat(transport);
+      temporaries.add(chat);
+      return chat;
+    },
+    async keepLines(stream, lines) {
+      await transport.keepLines(stream, lines);
+      await reloaders.get(streamKey(stream))?.();
+    },
     metric(name, days) {
       return transport.metric(name, days);
     },
     syncNow,
     dispose() {
       disposed = true;
+      for (const chat of temporaries) chat.close();
+      temporaries.clear();
       stopEvents?.();
       stopEvents = null;
       listeners.clear();

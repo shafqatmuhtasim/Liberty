@@ -5,6 +5,8 @@ import type {
   ChangeSet,
   CommandId,
   Decision,
+  DecisionDraft,
+  DecisionRecord,
   Delta,
   DeviceId,
   ForgetReport,
@@ -15,15 +17,22 @@ import type {
   LockdownStatus,
   MetricName,
   MetricSeries,
+  NewThread,
   NonEmpty,
   Outcome,
   PrivilegedIntent,
   ProposalId,
+  RecallHit,
   Rejection,
   SessionId,
   SpaceId,
+  SplitRequest,
   StateVersion,
   StreamRef,
+  TemporaryEvent,
+  TemporaryLine,
+  ThreadPatch,
+  ThreadSummary,
   TighteningEdit,
   TurnEvent,
   UserInput,
@@ -73,6 +82,21 @@ export interface Transport {
   syncMirror(): Promise<{ readonly synced: number; readonly summarized: number }>;
   lockdownStatus(): Promise<LockdownStatus | 'pc_offline'>;
   lockdownTighten(edits: NonEmpty<TighteningEdit>): Promise<'applied' | 'queued_for_pc'>;
+  threads(): Promise<readonly ThreadSummary[]>;
+  createThread(thread: NewThread): Promise<ThreadSummary>;
+  patchThread(key: string, patch: ThreadPatch): Promise<ThreadSummary>;
+  deleteThread(key: string): Promise<void>;
+  markRead(key: string, through: LedgerId): Promise<void>;
+  splitThread(request: SplitRequest): Promise<ThreadSummary>;
+  recall(query: string, scope: StreamRef | null): Promise<readonly RecallHit[]>;
+  saveDecision(draft: DecisionDraft): Promise<DecisionRecord>;
+  deleteDecision(id: string): Promise<void>;
+  /** Streams the turn a plan's Start opens. Empty when the plan was already started, from any device. */
+  startPlan(stream: StreamRef, plan: LedgerId, signal?: AbortSignal): AsyncIterable<TurnEvent>;
+  /** Keeps exactly these lines from a temporary chat, as one note in a conversation the owner chose. */
+  keepLines(stream: StreamRef, lines: readonly string[]): Promise<LedgerId>;
+  /** One temporary reply. The server stores nothing of it. */
+  temporary(lines: readonly TemporaryLine[], signal?: AbortSignal): AsyncIterable<TemporaryEvent>;
   subscribeDeltas(since: StateVersion, onDelta: (delta: Delta) => void, onStatus: (link: 'live' | 'offline') => void): () => void;
 }
 
@@ -145,7 +169,7 @@ export function createHttpTransport(config: TransportConfig): Transport {
     return (await res.json()) as T;
   }
 
-  async function* streamTurn(path: string, body: unknown, signal?: AbortSignal): AsyncIterable<TurnEvent> {
+  async function* streamEvents<T>(path: string, body: unknown, signal?: AbortSignal): AsyncIterable<T> {
     const res = await fetchImpl(`${base}${path}`, {
       method: 'POST',
       headers: headers({ accept: 'text/event-stream' }),
@@ -156,8 +180,14 @@ export function createHttpTransport(config: TransportConfig): Transport {
       const text = await res.text().catch(() => '');
       throw new Error(`Liberty turn stream ${res.status}: ${text}`);
     }
-    yield* parseSseEvents<TurnEvent>(res.body);
+    // A route with nothing to stream (a plan that already started) answers with plain JSON.
+    if (res.headers.get('content-type')?.includes('application/json')) return;
+    yield* parseSseEvents<T>(res.body);
   }
+  const streamTurn = (path: string, body: unknown, signal?: AbortSignal) => streamEvents<TurnEvent>(path, body, signal);
+  const send = <T,>(method: string, path: string, body?: unknown) =>
+    requestJson<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const threadPath = (key: string) => `/api/v1/threads/${encodeURIComponent(key)}`;
 
   return {
     changes(since) {
@@ -260,6 +290,51 @@ export function createHttpTransport(config: TransportConfig): Transport {
         body: JSON.stringify({ edits }),
       });
       return res.result;
+    },
+    async threads() {
+      return (await send<{ threads: readonly ThreadSummary[] }>('GET', '/api/v1/threads')).threads;
+    },
+    async createThread(thread) {
+      return (await send<{ thread: ThreadSummary }>('POST', '/api/v1/threads', thread)).thread;
+    },
+    async patchThread(key, patch) {
+      return (await send<{ thread: ThreadSummary }>('PATCH', threadPath(key), patch)).thread;
+    },
+    async deleteThread(key) {
+      await send('DELETE', threadPath(key));
+    },
+    async markRead(key, through) {
+      await send('POST', `${threadPath(key)}/read`, { through });
+    },
+    async splitThread(request) {
+      return (await send<{ thread: ThreadSummary }>('POST', '/api/v1/threads/split', request)).thread;
+    },
+    async recall(query, scope) {
+      const qs = new URLSearchParams({ q: query });
+      if (scope) {
+        qs.set('stream', scope.stream);
+        if (scope.stream === 'space') qs.set('spaceId', scope.spaceId);
+        if (scope.stream === 'thread') {
+          qs.set('threadId', scope.threadId);
+          if (scope.spaceId) qs.set('spaceId', scope.spaceId);
+        }
+      }
+      return (await send<{ hits: readonly RecallHit[] }>('GET', `/api/v1/recall?${qs.toString()}`)).hits;
+    },
+    async saveDecision(draft) {
+      return (await send<{ decision: DecisionRecord }>('POST', '/api/v1/decisions', draft)).decision;
+    },
+    async deleteDecision(id) {
+      await send('DELETE', `/api/v1/decisions/${encodeURIComponent(id)}`);
+    },
+    startPlan(stream, plan, signal) {
+      return streamTurn('/api/v1/chat/start', { stream, plan }, signal);
+    },
+    async keepLines(stream, lines) {
+      return (await send<{ id: LedgerId }>('POST', '/api/v1/chat/keep', { stream, lines })).id;
+    },
+    temporary(lines, signal) {
+      return streamEvents<TemporaryEvent>('/api/v1/chat/temporary', { lines }, signal);
     },
     subscribeDeltas(since, onDelta, onStatus) {
       const controller = new AbortController();
