@@ -20,6 +20,7 @@ import { createIntegrations } from './integrations';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { briefNotice, createPushStore, dueBriefs, localDay, type BriefSlot } from './push';
+import { createResponsibilitiesRunner, readPipeline } from './responsibilities';
 import type { LockdownScheduler } from './scheduler';
 import { seedInitialData, seedRichWorkbenchData } from './seed';
 import { createSettingsStore } from './settings';
@@ -129,6 +130,17 @@ const jobRunner = createJobRunner({
   log,
 });
 
+// Standing responsibilities: due rules, queued dashboard reads (existing `integrations.read`) and notices. Reads only; no sends.
+const integrations = createIntegrations(settings);
+const responsibilitiesOn = () => env['LIBERTY_RESPONSIBILITIES_RUN'] !== '0';
+const responsibilitiesRunner = createResponsibilitiesRunner({
+  worker: engine.responsibilities.worker(),
+  read: (signal) => readPipeline(integrations, signal),
+  push,
+  enabled: responsibilitiesOn,
+  log,
+});
+
 let lockdownScheduler: LockdownScheduler | null = null;
 const extraOrigins = (env['LIBERTY_CORS_ORIGINS'] ?? '').split(',').map((o) => o.trim()).filter((o) => o !== '');
 const app = createServerApp({
@@ -164,6 +176,13 @@ const app = createServerApp({
   workspace: { workspace, limits: workspaceConfig.script },
   jobs: { service: engine.jobs, kinds: () => Object.keys(jobSteps), admit: () => jobsOn('LIBERTY_JOBS_ADMIT'), runner: jobRunner, hub: jobHub },
   decisions: { service: decisions },
+  // `followUp` is bound by the decisions integration; until then the follow-up route answers 501 and spends nothing.
+  responsibilities: {
+    service: engine.responsibilities,
+    poke: () => {
+      if (responsibilitiesOn()) responsibilitiesRunner.step().catch((err: unknown) => log(`responsibilities: ${err instanceof Error ? err.message : String(err)}`));
+    },
+  },
   ...(env['LIBERTY_BACKUP_DIR'] ? { backupDir: env['LIBERTY_BACKUP_DIR'] } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],
   lockdown: env['LIBERTY_LOCKDOWN'] === 'relay' ? 'relay' : 'simulate',
@@ -227,6 +246,8 @@ if (env['LIBERTY_DECISIONS_RUN'] !== '0') decisions.start(Number(env['LIBERTY_DE
 else log('decisions: delivery disabled (LIBERTY_DECISIONS_RUN=0); approved actions stay queued');
 if (jobsOn('LIBERTY_JOBS_RUN')) jobRunner.start();
 else log('jobs: runner disabled (LIBERTY_JOBS_RUN=0); accepted jobs stay parked');
+if (responsibilitiesOn()) responsibilitiesRunner.start();
+else log('responsibilities: runner disabled (LIBERTY_RESPONSIBILITIES_RUN=0); reminders and checks wait');
 
 const port = Number(env['PORT'] ?? 4180);
 const hostname = env['HOST'] ?? '127.0.0.1';
@@ -237,6 +258,7 @@ const shutdown = () => {
   if (pollTimer) clearInterval(pollTimer);
   clearInterval(briefTimer);
   decisions.stop();
+  responsibilitiesRunner.stop();
   server.close();
   void jobRunner
     .stop()

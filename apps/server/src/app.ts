@@ -44,6 +44,7 @@ import { compileInboxRules } from './inbox-rules';
 import { mountArtifactRoutes } from './artifacts';
 import { mountDecisionRoutes, type DecisionRoutesDeps } from './decisions/routes';
 import { mountJobRoutes, type JobRoutesDeps } from './jobs/routes';
+import { mountResponsibilityRoutes, type ResponsibilityRoutesDeps } from './responsibilities/routes';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
 import { createMemoryExtractor, type MemoryExtractor } from './memory-extractor';
 import { OperatorCapacity } from './operator/capacity';
@@ -102,6 +103,8 @@ export interface ServerDeps {
   readonly workspace?: WorkspaceRoutesDeps;
   /** Owner decisions and standing grants for external actions: `/api/v1/decisions`. Absent, the routes are not mounted. */
   readonly decisions?: DecisionRoutesDeps;
+  /** Standing responsibilities, reminders and review: `/api/v1/responsibilities` and friends. Absent, not mounted. */
+  readonly responsibilities?: ResponsibilityRoutesDeps;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
@@ -646,6 +649,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   }
   if (deps.artifacts) mountArtifactRoutes(app, { service: deps.artifacts, capacity, onChange: () => hub.poke() });
   if (deps.decisions) mountDecisionRoutes(app, deps.decisions);
+  if (deps.responsibilities) mountResponsibilityRoutes(app, deps.responsibilities);
 
   app.get('/api/v1/changes', async (c) => c.json(await c.var.user.changes(version(c.req.query('since')))));
 
