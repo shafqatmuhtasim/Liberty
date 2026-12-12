@@ -46,39 +46,37 @@ export function TodayHeader({ actions }: { actions?: ReactNode }) {
     void commit(`Energy: ${label}`, checkIn ? edit(checkIn, { energy: value }) : create("check_in", null, { on: today, energy: value, mood: null }));
   };
 
-  const switcher = (short: boolean, className: string) => (
-    <Segmented
-      label="Energy today"
-      variant={light ? "glass" : "sunken"}
-      value={energy ?? ""}
-      options={ENERGY.map((option) => ({
-        value: option.value,
-        label: short ? option.short : option.label,
-      }))}
-      onValueChange={choose}
-      className={className}
-    />
-  );
-
   return (
-    <RoomHeader
-      scenery={sceneryFor("today")}
-      top={<TopBar room="today" />}
-      head={
-        <>
-          <div className="min-w-0 flex-1 @max-scenery-narrow:basis-full">
-            <p className="mb-2.5 flex items-center gap-2 whitespace-nowrap text-label text-ink-art group-data-[ink=light]/scenery:text-ink-photo group-data-[ink=light]/scenery:glow-subtitle">
-              <span>{dateLine(now)}</span>
-              <span aria-hidden="true" className="size-0.75 rounded-full bg-current opacity-70" />
-              <time className="tabular-nums">{hhmm(now)}</time>
-            </p>
-            <SceneryTitle title={greeting(now)} subtitle={ENERGY_LINE[energy ?? "unset"]} />
-            {switcher(false, "mt-5 w-fit shrink-0 @max-scenery-narrow:hidden")}
-            {switcher(true, "mt-4 w-full @min-scenery-narrow:hidden")}
-          </div>
-          {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2 pb-1">{actions}</div> : null}
-        </>
-      }
-    />
+    // The picture is a short band here, so the day's work starts above the fold. The head sits in two columns: the
+    // greeting, then the energy switch over the room's actions.
+    <div className="[--scenery-max:--spacing(48)] [--scenery-min:--spacing(48)] [--scenery-narrow:--spacing(68)]">
+      <RoomHeader
+        scenery={sceneryFor("today")}
+        top={<TopBar room="today" />}
+        head={
+          <>
+            <div className="min-w-0 flex-1 @max-scenery-narrow:basis-full">
+              <p className="mb-1.5 flex items-center gap-2 whitespace-nowrap text-label text-ink-art group-data-[ink=light]/scenery:text-ink-photo group-data-[ink=light]/scenery:glow-subtitle">
+                <span>{dateLine(now)}</span>
+                <span aria-hidden="true" className="size-0.75 rounded-full bg-current opacity-70" />
+                <time className="tabular-nums">{hhmm(now)}</time>
+              </p>
+              <SceneryTitle title={greeting(now)} subtitle={ENERGY_LINE[energy ?? "unset"]} />
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-2 pb-1 @max-scenery-narrow:w-full @max-scenery-narrow:flex-row @max-scenery-narrow:flex-wrap @max-scenery-narrow:items-center">
+              <Segmented
+                label="Energy today"
+                variant={light ? "glass" : "sunken"}
+                value={energy ?? ""}
+                options={ENERGY.map((option) => ({ value: option.value, label: option.short, ariaLabel: option.label }))}
+                onValueChange={choose}
+                className="w-fit shrink-0"
+              />
+              {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+            </div>
+          </>
+        }
+      />
+    </div>
   );
 }

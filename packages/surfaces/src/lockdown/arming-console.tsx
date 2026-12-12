@@ -1,4 +1,4 @@
-import { Field, Segmented, SlideSwitch, Tile, cn, toast } from "@liberty/ds";
+import { Field, Segmented, SlideSwitch, Tile, Card, cn, toast } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { hhmm } from "../shell/time";
@@ -126,7 +126,7 @@ export function ArmingConsole({
         <h2 id={presetHead} className="text-section text-ink">
           Preset
         </h2>
-        <div role="radiogroup" aria-labelledby={presetHead} className="overflow-hidden rounded-sm bg-raised border border-line">
+        <Card padding="none" clip role="radiogroup" aria-labelledby={presetHead}>
           {presets.map((each) => (
             <PresetRow
               key={each.id}
@@ -137,61 +137,63 @@ export function ArmingConsole({
               }}
             />
           ))}
-        </div>
+        </Card>
       </section>
 
       <Section title="Session">
-        <div className="border-y border-line">
-          <FormRow
-            label="Duration"
-            hint={
-              choice === "custom" ? (
-                <p className={cn("text-caption tabular-nums", capped ? "text-accent-text" : "text-ink-3")}>
-                  {capped ? `Capped at ${String(CAP_HOURS)}h.` : `Up to ${String(CAP_HOURS)}h.`}
-                </p>
-              ) : null
-            }
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <Segmented
-                label="Duration"
-                value={choice}
-                options={DURATIONS}
-                onValueChange={(value) => {
-                  setDial({ choice: DURATIONS.find((each) => each.value === value)?.value ?? "120", custom });
+        <Card padding="none">
+          <div className="px-5">
+            <FormRow
+              label="Duration"
+              hint={
+                choice === "custom" ? (
+                  <p className={cn("text-caption tabular-nums", capped ? "text-accent-text" : "text-ink-3")}>
+                    {capped ? `Capped at ${String(CAP_HOURS)}h.` : `Up to ${String(CAP_HOURS)}h.`}
+                  </p>
+                ) : null
+              }
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Segmented
+                  label="Duration"
+                  value={choice}
+                  options={DURATIONS}
+                  onValueChange={(value) => {
+                    setDial({ choice: DURATIONS.find((each) => each.value === value)?.value ?? "120", custom });
+                  }}
+                />
+                {choice === "custom" ? (
+                  <span className="arrive inline-flex">
+                    <Field
+                      label="Custom minutes"
+                      placeholder="Minutes"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={custom}
+                      onChange={(event) => {
+                        setDial({ choice, custom: event.target.value.replace(/[^\d]/g, "").slice(0, 4) });
+                      }}
+                      className="w-28"
+                    />
+                  </span>
+                ) : null}
+              </div>
+            </FormRow>
+            <FormRow label="Goal">
+              <Field
+                label="Goal"
+                placeholder="What are you working on?"
+                autoComplete="off"
+                maxLength={120}
+                value={why}
+                onChange={(event) => {
+                  setWhy(event.target.value);
                 }}
+                className="w-full"
               />
-              {choice === "custom" ? (
-                <span className="arrive inline-flex">
-                  <Field
-                    label="Custom minutes"
-                    placeholder="Minutes"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={custom}
-                    onChange={(event) => {
-                      setDial({ choice, custom: event.target.value.replace(/[^\d]/g, "").slice(0, 4) });
-                    }}
-                    className="w-28"
-                  />
-                </span>
-              ) : null}
-            </div>
-          </FormRow>
-          <FormRow label="Goal">
-            <Field
-              label="Goal"
-              placeholder="What are you working on?"
-              autoComplete="off"
-              maxLength={120}
-              value={why}
-              onChange={(event) => {
-                setWhy(event.target.value);
-              }}
-              className="w-full"
-            />
-          </FormRow>
-        </div>
+            </FormRow>
+          </div>
+        </Card>
       </Section>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -248,27 +250,29 @@ export function ScopePreview({ preset }: { preset: Preset | undefined }) {
         {preset.name}
         {preset.line ? `. ${preset.line}` : ""}
       </p>
-      <div className="border-y border-line">
-        <ScopeRow title="Sites" total={preset.domains.length}>
-          <Words label="Blocked sites" items={preset.domains} empty="No blocked sites." />
-        </ScopeRow>
-        <ScopeRow title="Windows apps" total={preset.processes.length}>
-          {paths.map((path) => (
-            <p key={path} title={path} className="truncate text-code text-ink">
-              {path}
+      <Card variant="inset" padding="none">
+        <div className="px-5">
+          <ScopeRow title="Sites" total={preset.domains.length}>
+            <Words label="Blocked sites" items={preset.domains} empty="No blocked sites." />
+          </ScopeRow>
+          <ScopeRow title="Windows apps" total={preset.processes.length}>
+            {paths.map((path) => (
+              <p key={path} title={path} className="truncate text-code text-ink">
+                {path}
+              </p>
+            ))}
+            {names.length > 0 ? <Words label="Name-only apps" items={names} empty="" /> : null}
+            {preset.processes.length === 0 ? <p className="text-body-sm text-ink-3">No blocked apps.</p> : null}
+            <p className="text-caption text-ink-3">
+              {names.length > 0 ? `${count(names.length, "name-only entry", "name-only entries")} won’t block. ` : ""}
+              {EXACT_PATH_NOTE}
             </p>
-          ))}
-          {names.length > 0 ? <Words label="Name-only apps" items={names} empty="" /> : null}
-          {preset.processes.length === 0 ? <p className="text-body-sm text-ink-3">No blocked apps.</p> : null}
-          <p className="text-caption text-ink-3">
-            {names.length > 0 ? `${count(names.length, "name-only entry", "name-only entries")} won’t block. ` : ""}
-            {EXACT_PATH_NOTE}
-          </p>
-        </ScopeRow>
-        <ScopeRow title="Always open" total={preset.allowUrls.length}>
-          <Words label="Allowed exceptions" items={preset.allowUrls} empty="No exceptions." />
-        </ScopeRow>
-      </div>
+          </ScopeRow>
+          <ScopeRow title="Always open" total={preset.allowUrls.length}>
+            <Words label="Allowed exceptions" items={preset.allowUrls} empty="No exceptions." />
+          </ScopeRow>
+        </div>
+      </Card>
     </section>
   );
 }

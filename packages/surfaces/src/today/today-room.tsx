@@ -68,7 +68,7 @@ export function TodayRoom() {
         }
       />
       <RoomBody>
-        <div key={view} className="arrive pt-2">
+        <div key={view} className="arrive">
           {fresh ? (
             <CleanStart />
           ) : view === "today" ? (

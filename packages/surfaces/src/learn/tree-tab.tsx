@@ -1,9 +1,9 @@
-import { Button, ChipButton, Dot, IconButton, LockdownIcon, PlayIcon, PlusIcon, Ring, SparkIcon, Tile, ZapIcon, cn } from "@liberty/ds";
+import { Button, Card, ChipButton, Dot, IconButton, LockdownIcon, PlayIcon, PlusIcon, Ring, SparkIcon, Tile, ToneTag, ZapIcon, cn } from "@liberty/ds";
 import type { SubskillId } from "@liberty/domain";
 import { encompassCredit, instantMs } from "@liberty/domain";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { StatusMark, Tag } from "../shell/parts";
+import { StatusMark } from "../shell/parts";
 import { FeynmanDrawer } from "./feynman";
 import { layoutGraph } from "./graph-layout";
 import type { NodeState, TrackModel } from "./model";
@@ -43,8 +43,8 @@ const settle = (canvas: number, drawing: number, wanted: number) => (drawing <= 
 const BAR: Readonly<Record<NodeState, string>> = {
   mastered: "bg-positive",
   fading: "bg-attention",
-  progress: "bg-accent",
-  frontier: "bg-accent",
+  progress: "bg-tone-violet-fg",
+  frontier: "bg-tone-violet-fg",
   locked: "bg-ink-4",
 };
 
@@ -57,7 +57,7 @@ function StateMark({ state }: { state: NodeState }) {
       </span>
     );
   if (state === "fading") return <Dot variant="attention" />;
-  return <Dot variant="accent" halo={state === "frontier"} />;
+  return <span aria-hidden="true" className={cn("inline-block size-2 shrink-0 rounded-full bg-tone-violet-fg", state === "frontier" && "ring-3 ring-tone-violet-bg")} />;
 }
 
 interface CanvasProps {
@@ -259,8 +259,8 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
               return (
                 <g key={`${edge.from}>${edge.to}`}>
                   <path d={edge.path} strokeWidth={isNear ? 1.75 : 1.25} className={cn("fill-none transition-[stroke] duration-hover ease-out", isNear ? "stroke-ink-3" : "stroke-line-2-more")} />
-                  <path d={edge.path} strokeWidth={2.25} className={cn("fill-none stroke-accent transition-opacity duration-swell ease-out", isLit ? "opacity-100" : "opacity-0")} />
-                  <circle cx={edge.end.x} cy={edge.end.y} r={3} className={isLit ? "fill-accent" : isNear ? "fill-ink-3" : "fill-ink-4"} />
+                  <path d={edge.path} strokeWidth={2.25} className={cn("fill-none stroke-tone-violet-fg transition-opacity duration-swell ease-out", isLit ? "opacity-100" : "opacity-0")} />
+                  <circle cx={edge.end.x} cy={edge.end.y} r={3} className={isLit ? "fill-tone-violet-fg" : isNear ? "fill-ink-3" : "fill-ink-4"} />
                 </g>
               );
             })}
@@ -274,13 +274,15 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
                 key={`w:${edge.from}>${edge.to}`}
                 aria-hidden="true"
                 style={at}
-                className={cn(
-                  "pointer-events-none absolute -translate-1/2 rounded-full px-1.75 py-0.5 text-micro tabular-nums border border-line transition-opacity duration-hover ease-out",
-                  lit(edge.from, edge.to) ? "bg-accent-soft text-accent-text" : "bg-raised text-ink-2",
-                  shown ? "opacity-100" : "opacity-0",
-                )}
+                className={cn("pointer-events-none absolute flex -translate-1/2 transition-opacity duration-hover ease-out", shown ? "opacity-100" : "opacity-0")}
               >
-                {weightWords(edge.encompass)}
+                {lit(edge.from, edge.to) ? (
+                  <ToneTag tone="violet" size="xs">
+                    {weightWords(edge.encompass)}
+                  </ToneTag>
+                ) : (
+                  <span className="rounded-tag bg-raised px-1.5 text-micro text-ink-2 tabular-nums">{weightWords(edge.encompass)}</span>
+                )}
               </span>
             );
           })}
@@ -317,19 +319,19 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
                   className="h-full"
                 >
                   {state === "frontier" || state === "progress" ? (
-                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-accent" />
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-tone-violet-fg" />
                   ) : null}
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "pointer-events-none absolute inset-0 rounded-[inherit] bg-accent-soft transition-opacity duration-hover ease-out",
+                      "pointer-events-none absolute inset-0 rounded-[inherit] bg-tone-violet-bg transition-opacity duration-hover ease-out",
                       refresh === undefined ? "opacity-0" : "opacity-70",
                     )}
                   />
                   <span className={cn("relative flex h-full flex-col", state === "locked" && refresh === undefined && !chosen && "opacity-55")}>
                     <span className="flex shrink-0 items-center gap-1.5 text-caption text-ink-3">
                       <StateMark state={state} />
-                      <span className={cn(state === "frontier" || state === "progress" ? "text-accent-text" : state === "mastered" ? "text-positive-text" : state === "fading" ? "text-attention-text" : "")}>
+                      <span className={cn(state === "frontier" || state === "progress" ? "text-tone-violet-fg" : state === "mastered" ? "text-positive-text" : state === "fading" ? "text-attention-text" : "")}>
                         {refresh === undefined ? STATE_LOOK[state].label : `Refresh ${weightWords(refresh)}`}
                       </span>
                       <span className="ms-auto tabular-nums">L{level}</span>
@@ -354,7 +356,7 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
         </div>
       </div>
 
-      <div className="absolute start-4 top-4 flex items-center gap-0.5 rounded-full bg-raised p-1 border border-line">
+      <Card variant="raised" padding="sm" className="absolute start-4 top-4 flex items-center gap-0.5">
         <IconButton label="Zoom out" icon={<span className="text-body-lg leading-none">−</span>} disabled={view.k <= MIN_ZOOM} onClick={() => step(1 / STEP)} />
         <span className="min-w-12 text-center text-label text-ink-2 tabular-nums" aria-live="polite">
           {Math.round(view.k * 100)}%
@@ -376,16 +378,18 @@ function DagCanvas({ model, selected, onSelect, onStudy }: CanvasProps) {
         <Button variant="ghost" size="xs" onClick={actualSize}>
           100%
         </Button>
-      </div>
+      </Card>
 
-      <ul aria-label="Legend" className="absolute start-4 bottom-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 rounded-full bg-raised px-3.5 py-2 text-caption text-ink-2 border border-line">
+      <Card variant="raised" padding="sm" className="absolute start-4 bottom-4">
+        <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 px-2 py-0.5 text-caption text-ink-2">
         {(["frontier", "progress", "fading", "mastered", "locked"] as const).map((state) => (
           <li key={state} className="flex items-center gap-1.5">
             <StateMark state={state} />
             {STATE_LOOK[state].label}
           </li>
         ))}
-      </ul>
+        </ul>
+      </Card>
     </div>
   );
 }
@@ -468,7 +472,7 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
           <div className="min-w-0 flex-1">
             <h2 className="text-subhead text-pretty text-ink">{name}</h2>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-label text-ink-2 tabular-nums">
-              <Tag tone={STATE_LOOK[state].tone}>{STATE_LOOK[state].label}</Tag>
+              <ToneTag tone={STATE_LOOK[state].tone}>{STATE_LOOK[state].label}</ToneTag>
               <span>Level {level} of 5</span>
               <span className="text-ink-3">Recall {percent(recall)}</span>
             </p>
@@ -476,7 +480,7 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
         </div>
         <p className="text-caption text-ink-3">{STATE_LOOK[state].line}.</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="primary" size="sm" icon={<PlayIcon filled />} onClick={() => onStudy(selected)}>
+          <Button variant="secondary" size="sm" icon={<PlayIcon filled />} onClick={() => onStudy(selected)}>
             Practice
           </Button>
           <Button variant="secondary" size="sm" icon={<SparkIcon />} onClick={() => onGrill(selected)}>
@@ -485,7 +489,7 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
         </div>
       </div>
 
-      <div className="border-t border-line bg-sunken px-5 py-2.5">
+      <div className="border-t border-line px-5 py-2.5">
         <FeynmanDrawer key={selected} model={model} subskill={selected} />
       </div>
 
@@ -533,17 +537,17 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
                   <li key={id} className="flex flex-col gap-1">
                     <span className="flex items-center justify-between gap-3 text-label">
                       <span className="min-w-0 truncate text-ink-2">{model.nameOf(id)}</span>
-                      <span className="shrink-0 text-accent-text tabular-nums">{weightWords(weight)}</span>
+                      <span className="shrink-0 text-tone-violet-fg tabular-nums">{weightWords(weight)}</span>
                     </span>
                     <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-track">
-                      <span style={fill} className="block h-full rounded-full bg-accent" />
+                      <span style={fill} className="block h-full rounded-full bg-tone-violet-fg" />
                     </span>
                   </li>
                 );
               })}
             </ul>
             <p className="flex items-start gap-1.5 text-caption text-ink-3">
-              <span className="mt-0.5 inline-grid shrink-0 text-accent-text">
+              <span className="mt-0.5 inline-grid shrink-0 text-tone-violet-fg">
                 <ZapIcon size={13} />
               </span>
               An unaided pass refreshes these prerequisites.
@@ -559,9 +563,9 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
           <ul className="flex flex-col">
             {recent.map((attempt) => (
               <li key={attempt.id} className="flex items-center gap-2.5 border-t border-line py-2 first:border-t-0">
-                <Tag tone={attempt.fields.grade === "again" ? "attention" : attempt.fields.grade === "easy" || attempt.fields.grade === "good" ? "accent" : "plain"}>
+                <ToneTag tone={attempt.fields.grade === "again" ? "amber" : attempt.fields.grade === "easy" || attempt.fields.grade === "good" ? "emerald" : "neutral"}>
                   {GRADE_WORDS[attempt.fields.grade]}
-                </Tag>
+                </ToneTag>
                 <span className="min-w-0 flex-1 truncate text-label text-ink-2">
                   {MODE_WORDS[attempt.fields.mode]} · {HELP_WORDS[attempt.fields.help]}
                   {attempt.fields.edgeCase ? " · edge case" : ""}

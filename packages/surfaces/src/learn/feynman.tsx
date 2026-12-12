@@ -1,5 +1,5 @@
 import { useItems } from "@liberty/client";
-import { ArchiveIcon, Button, ChevronDownIcon, IconButton, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
+import { ArchiveIcon, Card, Button, ChevronDownIcon, IconButton, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
 import type { Item, SubskillId } from "@liberty/domain";
 import { archive, create, edit } from "@liberty/domain";
 import { useEffect, useRef, useState } from "react";
@@ -100,12 +100,12 @@ function Editor({ model, subskill, note }: EditorProps) {
           }}
         />
       ) : (
-        <div className="min-h-20 rounded-xs bg-raised px-4.5 py-4 border border-line">
+        <Card variant="inset" className="min-h-20">
           <Prose text={draft} empty={<p className="text-body-sm text-ink-3">Nothing written yet.</p>} compact />
-        </div>
+        </Card>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
-        <Button variant={dirty ? "primary" : "secondary"} size="xs" disabled={!dirty} aria-keyshortcuts="Control+S" onClick={save}>
+        <Button variant="secondary" size="xs" disabled={!dirty} aria-keyshortcuts="Control+S" onClick={save}>
           {dirty ? "Save note" : "Saved"}
         </Button>
         <Button

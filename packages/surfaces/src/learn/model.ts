@@ -12,7 +12,7 @@ import {
   nextDrill,
   prerequisitesOf,
 } from "@liberty/domain";
-import type { TagTone } from "../shell/parts";
+import type { Tone } from "@liberty/ds";
 
 export type Track = Item<"skill_track">;
 export type Slots = Item<"learn_slots">;
@@ -62,12 +62,12 @@ export const HELP_WORDS: Readonly<Record<Help, string>> = { unaided: "Unaided", 
 /** Where a subskill stands, in the words the academy uses. */
 export type NodeState = "mastered" | "fading" | "progress" | "frontier" | "locked";
 
-export const STATE_LOOK: Readonly<Record<NodeState, { readonly label: string; readonly tone: TagTone; readonly line: string }>> = {
-  mastered: { label: "Mastered", tone: "plain", line: "Level 3+ with >90% recall" },
-  fading: { label: "Review due", tone: "attention", line: "Recall below 90%" },
-  progress: { label: "In progress", tone: "accent", line: "In progress on the frontier" },
-  frontier: { label: "Frontier", tone: "accent", line: "Ready to learn" },
-  locked: { label: "Locked", tone: "plain", line: "Prerequisites needed" },
+export const STATE_LOOK: Readonly<Record<NodeState, { readonly label: string; readonly tone: Tone; readonly line: string }>> = {
+  mastered: { label: "Mastered", tone: "emerald", line: "Level 3+ with >90% recall" },
+  fading: { label: "Review due", tone: "amber", line: "Recall below 90%" },
+  progress: { label: "In progress", tone: "violet", line: "In progress on the frontier" },
+  frontier: { label: "Frontier", tone: "violet", line: "Ready to learn" },
+  locked: { label: "Locked", tone: "neutral", line: "Prerequisites needed" },
 };
 
 export interface QueueEntry {

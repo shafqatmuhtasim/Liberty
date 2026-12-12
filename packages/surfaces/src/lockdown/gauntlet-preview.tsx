@@ -1,4 +1,4 @@
-import { ChevronDownIcon, Segmented, Tile, cn, toast } from "@liberty/ds";
+import { ChevronDownIcon, Segmented, Tile, Card, cn, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletStage } from "@liberty/domain";
 import { useState } from "react";
 import { useNow } from "../shell/time";
@@ -89,14 +89,14 @@ function Rehearsal() {
 }
 
 /**
- * The early-unlock flow, on demand: one hairline row counts the four steps, and opening it runs a rehearsal with
+ * The early-unlock flow, on demand: one quiet row counts the four steps, and opening it runs a rehearsal with
  * short clocks right here, so the real thing is never a surprise.
  */
 export function GauntletPreview() {
   const [open, setOpen] = useState(false);
   return (
     <section aria-label="Early unlock preview" className="flex min-w-0 flex-col">
-      <div className="overflow-hidden rounded-sm bg-raised border border-line">
+      <Card padding="none" clip>
         <Tile
           variant="row"
           aria-expanded={open}
@@ -111,7 +111,7 @@ export function GauntletPreview() {
             <ChevronDownIcon size={16} />
           </span>
         </Tile>
-      </div>
+      </Card>
       {open ? (
         <div className="arrive pt-5">
           <Rehearsal />

@@ -1,11 +1,11 @@
-import { ArchiveIcon, Button, Card, CheckCircleIcon, CheckIcon, ClockIcon, Field, IconButton, KanbanIcon, ListIcon, PlayIcon, PlusIcon, RocketIcon, Segmented, Select, ShieldAlertIcon, SparkIcon, StopIcon, UndoIcon, cn } from "@liberty/ds";
+import { ArchiveIcon, Button, Card, CheckIcon, ClockIcon, Field, IconButton, KanbanIcon, ListIcon, PlayIcon, PlusIcon, RocketIcon, Segmented, Select, ShieldAlertIcon, SparkIcon, StopIcon, UndoIcon, ToneTag, cn } from "@liberty/ds";
+import type { Tone } from "@liberty/ds";
 import { archive, create, edit } from "@liberty/domain";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
 import { ModuleBlockSlot } from "../shell/modules";
-import { Tag } from "../shell/parts";
 import { TaskAdd, TaskRow } from "../shell/tasks";
 import { localDay } from "../shell/time";
 import type { Space, Task, TaskState } from "./model";
@@ -46,14 +46,14 @@ const RELEASE_VIEW = viewOption("release", "Release", <RocketIcon size={15} />);
 interface Lane {
   readonly state: Exclude<TaskState, "dropped">;
   readonly title: string;
-  readonly icon: ReactNode;
+  readonly tone: Tone;
   readonly empty: string;
 }
 
 const LANES: readonly Lane[] = [
-  { state: "doing", title: "In progress", icon: <PlayIcon size={16} filled />, empty: "No active tasks." },
-  { state: "todo", title: "To do", icon: <ClockIcon size={16} />, empty: "No tasks queued." },
-  { state: "done", title: "Done", icon: <CheckCircleIcon size={16} filled />, empty: "No completed tasks." },
+  { state: "doing", title: "In progress", tone: "blue", empty: "No active tasks." },
+  { state: "todo", title: "To do", tone: "neutral", empty: "No tasks queued." },
+  { state: "done", title: "Done", tone: "emerald", empty: "No completed tasks." },
 ];
 
 /** The board reads left to right, the way work moves. */
@@ -81,9 +81,9 @@ function BoardCard({ task }: { task: Task }) {
           <p className={cn("text-body-sm text-pretty wrap-break-word", state === "done" ? "text-ink-3 line-through decoration-line-2" : "text-ink")}>{title}</p>
           {due || size === "micro" || task.labels.title === "external" ? (
             <p className="flex flex-wrap items-center gap-1.5">
-              {due ? <Tag tone={due.carried ? "attention" : "plain"}>{due.words}</Tag> : null}
-              {size === "micro" ? <Tag icon={<ClockIcon size={13} />}>Micro</Tag> : null}
-              {task.labels.title === "external" ? <Tag icon={<ShieldAlertIcon size={13} />}>External</Tag> : null}
+              {due ? <ToneTag tone={due.carried ? "amber" : "neutral"}>{due.words}</ToneTag> : null}
+              {size === "micro" ? <ToneTag icon={<ClockIcon />}>Micro</ToneTag> : null}
+              {task.labels.title === "external" ? <ToneTag icon={<ShieldAlertIcon />}>External</ToneTag> : null}
             </p>
           ) : null}
           <div className="-mx-1 flex items-center gap-1 border-t border-line pt-2">
@@ -167,10 +167,11 @@ function Board({ space, tasks }: { space: Space; tasks: readonly Task[] }) {
             <Card variant="inset" padding="none">
               <div className="flex flex-col gap-3 p-3">
                 <div className="flex min-h-8 items-center gap-2 px-1.5">
-                  <span aria-hidden="true" className={cn("inline-grid", state === "doing" ? "text-accent" : state === "done" ? "text-positive" : "text-ink-3")}>
-                    {lane.icon}
-                  </span>
-                  <h2 className="text-section text-ink">{lane.title}</h2>
+                  <h2 className="flex">
+                    <ToneTag tone={lane.tone} dot>
+                      {lane.title}
+                    </ToneTag>
+                  </h2>
                   <Count>{cards.length}</Count>
                 </div>
                 {cards.length > 0 ? (

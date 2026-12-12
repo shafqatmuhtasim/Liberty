@@ -1,11 +1,13 @@
 import { useItems } from "@liberty/client";
-import { Button, Dot, Ring, Select, TextShimmer, cn } from "@liberty/ds";
+import { Button, Card, Dot, Ring, Select, TextShimmer, ToneTag, cn } from "@liberty/ds";
+import type { Tone } from "@liberty/ds";
 import { archive } from "@liberty/domain";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
 import { ModuleBlockSlot } from "../shell/modules";
 import { SectionHead, Tally } from "../shell/parts";
+import { localDay } from "../shell/time";
 import { ProposalView, useProposalFeed } from "../shell/proposals";
 import { agentName, useSystemStatus, workingAgents } from "../shell/system";
 import type { AgentPresence } from "../shell/system";
@@ -18,8 +20,8 @@ import { Schedule } from "./schedule";
 const PICK_THREE = "Pick my three priorities for today from my open tasks. Weigh my energy check-in and anything due, then pin them for me.";
 
 /**
- * The one to three things today is for: the pinned tasks as flat rows, and while fewer than three are pinned, one
- * quiet line that says how many slots are free with a way to fill them.
+ * The one to three things today is for: the pinned tasks as rows in one card, and while fewer than three are pinned,
+ * one quiet line that says how many slots are free with a way to fill them.
  */
 function Priorities() {
   const { pinned, toggle } = usePlan();
@@ -40,34 +42,36 @@ function Priorities() {
           </span>
         ) : null}
       </SectionHead>
-      {tasks.length > 0 ? (
-        <ul aria-label="Today’s priorities" className="-mx-2 flex flex-col">
-          {tasks.map((task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              pinned
-              onPin={() => {
-                toggle(task);
+      <Card variant="raised" padding="sm" clip>
+        {tasks.length > 0 ? (
+          <ul aria-label="Today’s priorities" className="flex flex-col">
+            {tasks.map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                pinned
+                onPin={() => {
+                  toggle(task);
+                }}
+              />
+            ))}
+          </ul>
+        ) : null}
+        {free > 0 ? (
+          <p className={cn("flex min-h-10 items-center gap-3 ps-2 pe-1 text-label text-ink-3", tasks.length > 0 && "mt-1 border-t border-line pt-1")}>
+            <span className="min-w-0 flex-1">{tasks.length === 0 ? "Pin up to three tasks from below." : `${String(free)} ${free === 1 ? "slot" : "slots"} open.`}</span>
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                ask(PICK_THREE);
               }}
-            />
-          ))}
-        </ul>
-      ) : null}
-      {free > 0 ? (
-        <p className={cn("flex min-h-10 items-center gap-3 text-label text-ink-3", tasks.length > 0 && "mt-1 border-t border-line pt-1")}>
-          <span className="min-w-0 flex-1">{tasks.length === 0 ? "Pin up to three tasks from below." : `${String(free)} ${free === 1 ? "slot" : "slots"} open.`}</span>
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => {
-              ask(PICK_THREE);
-            }}
-          >
-            {tasks.length === 0 ? "Pick with Liber" : "Fill with Liber"}
-          </Button>
-        </p>
-      ) : null}
+            >
+              {tasks.length === 0 ? "Pick with Liber" : "Fill with Liber"}
+            </Button>
+          </p>
+        ) : null}
+      </Card>
     </section>
   );
 }
@@ -75,13 +79,20 @@ function Priorities() {
 const ALL = "all";
 const LOOSE = "loose";
 
-const GROUPS: readonly { readonly id: string; readonly title: string; readonly keep: (task: Task) => boolean }[] = [
-  { id: "doing", title: "In progress", keep: (task) => task.fields.state === "doing" },
-  { id: "todo", title: "Up next", keep: (task) => task.fields.state === "todo" },
-  { id: "done", title: "Done", keep: (task) => task.fields.state === "done" },
+const GROUPS: readonly { readonly id: string; readonly title: string; readonly tone: Tone; readonly keep: (task: Task) => boolean }[] = [
+  { id: "doing", title: "In progress", tone: "blue", keep: (task) => task.fields.state === "doing" },
+  { id: "todo", title: "Up next", tone: "neutral", keep: (task) => task.fields.state === "todo" },
+  { id: "done", title: "Done", tone: "emerald", keep: (task) => task.fields.state === "done" },
 ];
 
-/** Every live task not pinned above, narrowed to one Space by a quiet select, grouped by where it stands, flat on the canvas. */
+/** The last day that counts as due soon: tomorrow. */
+function soonDay(): string {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return localDay(tomorrow.getTime());
+}
+
+/** Every live task not pinned above, narrowed to one Space by a quiet select, grouped by where it stands, in one card. */
 function Tasks() {
   const commit = useCommit();
   const { pinned, toggle } = usePlan();
@@ -97,6 +108,9 @@ function Tasks() {
   const visible = tasks.filter(inScope);
   const openIn = (keep: (task: Task) => boolean) => tasks.filter((task) => isOpen(task) && keep(task)).length;
   const finished = visible.filter((task) => task.fields.state === "done");
+  const soon = soonDay();
+  const dueSoon = visible.filter((task) => isOpen(task) && task.fields.due !== null && task.fields.due <= soon).length;
+  const small = visible.filter((task) => isOpen(task) && task.fields.size === "micro").length;
 
   const options = [
     { value: ALL, label: `All Spaces · ${String(openIn(() => true))}` },
@@ -112,7 +126,9 @@ function Tasks() {
   return (
     <section aria-label="Tasks">
       <SectionHead title="Tasks">
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center justify-end gap-2">
+          {dueSoon > 0 ? <ToneTag tone="amber">{dueSoon} due soon</ToneTag> : null}
+          {small > 0 ? <ToneTag>{small === 1 ? "1 small task" : `${String(small)} small tasks`}</ToneTag> : null}
           {finished.length > 0 ? (
             <Button variant="ghost" size="xs" onClick={clear}>
               Clear {finished.length} done
@@ -121,38 +137,42 @@ function Tasks() {
           {options.length > 2 ? <Select label="Filter tasks by Space" size="sm" value={scope} options={options} onValueChange={setFilter} className="w-44" /> : null}
         </span>
       </SectionHead>
-      <div className="-mx-2 flex flex-col">
-        {visible.length > 0 ? (
-          GROUPS.map((group) => {
-            const rows = visible.filter(group.keep);
-            if (rows.length === 0) return null;
-            return (
-              <div key={group.id} className="pt-4 first:pt-0">
-                <p className="flex items-center justify-between gap-3 px-2 pb-1.5 text-caption text-ink-3">
-                  <span>{group.title}</span>
-                  <span className="tabular-nums">{rows.length}</span>
-                </p>
-                <ul aria-label={group.title} className="flex flex-col border-t border-line">
-                  {rows.map((task) => (
-                    <TaskRow
-                      key={task.id}
-                      task={task}
-                      showSpace={scope === ALL}
-                      sizable
-                      onPin={() => {
-                        toggle(task);
-                      }}
-                    />
-                  ))}
-                </ul>
-              </div>
-            );
-          })
-        ) : (
-          <p className="px-2 pb-3 text-label text-ink-3">{scope === ALL ? "No tasks yet." : "Nothing open in this Space."}</p>
-        )}
-        <TaskAdd spaceId={space ? space.id : null} sizable placeholder={space ? `Add a task to ${space.fields.name}` : "Add a task"} />
-      </div>
+      <Card variant="raised" padding="sm" clip>
+        <div className="flex flex-col divide-y divide-line">
+          {visible.length > 0 ? (
+            GROUPS.map((group) => {
+              const rows = visible.filter(group.keep);
+              if (rows.length === 0) return null;
+              return (
+                <div key={group.id} className="pb-1">
+                  <p className="flex items-center justify-between gap-3 px-2 py-2">
+                    <ToneTag tone={group.tone} size="xs" dot>
+                      {group.title}
+                    </ToneTag>
+                    <span className="text-caption text-ink-3 tabular-nums">{rows.length}</span>
+                  </p>
+                  <ul aria-label={group.title} className="flex flex-col">
+                    {rows.map((task) => (
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        showSpace={scope === ALL}
+                        sizable
+                        onPin={() => {
+                          toggle(task);
+                        }}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              );
+            })
+          ) : (
+            <p className="px-2 py-3 text-label text-ink-3">{scope === ALL ? "No tasks yet." : "Nothing open in this Space."}</p>
+          )}
+          <TaskAdd spaceId={space ? space.id : null} sizable placeholder={space ? `Add a task to ${space.fields.name}` : "Add a task"} />
+        </div>
+      </Card>
     </section>
   );
 }
@@ -173,31 +193,33 @@ function WhileYouWait() {
   if (working.length === 0 && small === 0) return null;
   const said = working.find((agent) => agent.summary)?.summary;
   return (
-    <section aria-label="While you wait" className="flex flex-col gap-2.5">
-      {working.length > 0 ? (
-        <p role="status" className="flex min-w-0 items-center gap-2.5 px-0.5 text-label">
-          <span aria-hidden="true" className="inline-grid animate-breathe">
-            <Dot variant="live" />
-          </span>
-          <span className="shrink-0 text-ink">
-            <TextShimmer speed="calm">{workingWords(working)}</TextShimmer>
-          </span>
-          {said ? <span className="min-w-0 truncate text-ink-3">{said}</span> : null}
-        </p>
-      ) : null}
-      <ModuleBlockSlot
-        moduleId="agents"
-        blockId="queue"
-        space={null}
-        live
-        done="Cleared"
-        fallback={
-          <p className="flex items-center gap-2.5 border-t border-line pt-3 text-label text-ink-2">
-            <span className="min-w-0 flex-1">While you wait</span>
-            <span className="text-ink-3 tabular-nums">{small === 1 ? "1 small task" : `${String(small)} small tasks`}</span>
+    <section aria-label="While you wait">
+      <Card variant="inset" className="flex flex-col gap-2.5">
+        {working.length > 0 ? (
+          <p role="status" className="flex min-w-0 items-center gap-2.5 px-0.5 text-label">
+            <span aria-hidden="true" className="inline-grid animate-breathe">
+              <Dot variant="live" />
+            </span>
+            <span className="shrink-0 text-ink">
+              <TextShimmer speed="calm">{workingWords(working)}</TextShimmer>
+            </span>
+            {said ? <span className="min-w-0 truncate text-ink-3">{said}</span> : null}
           </p>
-        }
-      />
+        ) : null}
+        <ModuleBlockSlot
+          moduleId="agents"
+          blockId="queue"
+          space={null}
+          live
+          done="Cleared"
+          fallback={
+            <p className="flex items-center gap-2.5 text-label text-ink-2">
+              <span className="min-w-0 flex-1">While you wait</span>
+              <ToneTag>{small === 1 ? "1 small task" : `${String(small)} small tasks`}</ToneTag>
+            </p>
+          }
+        />
+      </Card>
     </section>
   );
 }

@@ -33,7 +33,7 @@ function Condition({ condition }: { condition: GateCondition }) {
         <p className="text-caption text-pretty text-ink-3">{condition.line}</p>
       </div>
       <span aria-hidden="true" className="block h-1 w-24 shrink-0 overflow-hidden rounded-full bg-track @max-room-narrow/horizon:hidden">
-        <span style={fill} className={cn("block h-full rounded-full transition-[width] duration-ring ease-out", met ? "bg-positive" : "bg-accent")} />
+        <span style={fill} className={cn("block h-full rounded-full transition-[width] duration-ring ease-out", met ? "bg-positive" : "bg-tone-violet-fg")} />
       </span>
       <span className="w-12 shrink-0 text-end text-label text-ink tabular-nums">
         {condition.have}
@@ -57,11 +57,11 @@ function Gate({ model }: { model: TrackModel }) {
       note={gate.ready ? "Open" : `${plural(gate.missing.length, "requirement")} left`}
       actions={
         gate.ready && phase !== "assessing" && phase !== "complete" ? (
-          <Button variant="primary" size="xs" onClick={() => void commit(`${track.fields.goal} is ready for assessment`, edit(track, { phase: "assessing" }))}>
+          <Button variant="secondary" size="xs" onClick={() => void commit(`${track.fields.goal} is ready for assessment`, edit(track, { phase: "assessing" }))}>
             Start assessment
           </Button>
         ) : gate.ready && phase === "assessing" ? (
-          <Button variant="primary" size="xs" icon={<CheckCircleIcon />} onClick={() => void commit(`${track.fields.goal} complete`, edit(track, { phase: "complete" }))}>
+          <Button variant="secondary" size="xs" icon={<CheckCircleIcon />} onClick={() => void commit(`${track.fields.goal} complete`, edit(track, { phase: "complete" }))}>
             Complete track
           </Button>
         ) : null

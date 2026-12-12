@@ -87,7 +87,7 @@ function DayPills({ days }: { days: readonly string[] }) {
         return (
           <li
             key={day}
-            className={cn("grid size-6 place-items-center rounded-full text-micro", on ? "bg-ink text-ink-inverse" : "bg-wash text-ink-3 border border-line")}
+            className={cn("grid size-6 place-items-center rounded-full text-micro", on ? "bg-ink text-ink-inverse" : "bg-wash text-ink-3")}
           >
             <span aria-hidden="true">{day.slice(0, 1)}</span>
             <span className="sr-only">

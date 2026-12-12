@@ -1,10 +1,10 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, ChevronsUpDownIcon, IconButton, LearnIcon, NavItem, Popover, SparkIcon } from "@liberty/ds";
+import { Button, Card, ChevronsUpDownIcon, IconButton, JewelTile, LearnIcon, NavItem, PlayIcon, Popover, SparkIcon, ToneTag } from "@liberty/ds";
 import type { ItemId, SubskillId } from "@liberty/domain";
 import { instantFromMs, instantMs } from "@liberty/domain";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useShell } from "../shell/context";
-import { LiberStart, StartAside, StartCard, StartGrid } from "../shell/liber-start";
+import { LiberStart, StartAside, StartGrid } from "../shell/liber-start";
 import type { Starter } from "../shell/liber-start";
 import { useNow } from "../shell/time";
 import { Workbench, WorkbenchBody, WorkbenchHeader } from "../shell/workbench";
@@ -33,7 +33,7 @@ function AskLiber() {
   const { openLiber } = useShell();
   return (
     <Button
-      variant="primary"
+      variant="secondary"
       size="sm"
       icon={<SparkIcon />}
       onClick={() => {
@@ -86,11 +86,12 @@ function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreate
             starters={STARTERS}
           />
           <StartAside label="Start by hand">
-            <StartCard title="Create a track">
-              <div>
+            <Card>
+              <div className="flex flex-col items-start gap-3">
+                <h3 className="text-subhead text-ink">Create a track</h3>
                 <NewTrack slots={slots} variant="secondary" align="start" onCreated={onCreated} />
               </div>
-            </StartCard>
+            </Card>
           </StartAside>
         </StartGrid>
       </WorkbenchBody>
@@ -183,7 +184,29 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
 
   const slotLabel = model.slot ? (SLOTS.find((each) => each.name === model.slot)?.label ?? "Slot") : "Parked";
   const phase = track.fields.phase === "assessing" || track.fields.phase === "complete" ? PHASE_WORDS[track.fields.phase] : null;
-  const meta = [slotLabel, phase, `${String(model.overall)}% mastered`].filter(Boolean).join(" · ");
+  const meta = (
+    <span className="inline-flex items-center gap-1.5">
+      <ToneTag tone="violet" size="xs">
+        {slotLabel}
+      </ToneTag>
+      {phase ? <ToneTag size="xs">{phase}</ToneTag> : null}
+      <ToneTag tone="emerald" size="xs">
+        {model.overall}% mastered
+      </ToneTag>
+    </span>
+  );
+
+  // Continue: back to the next best rep, with the caret already in the answer.
+  const studio = useRef<HTMLDivElement>(null);
+  const [resumed, setResumed] = useState(0);
+  const resume = () => {
+    setPicked(null);
+    onMode("practice");
+    setResumed((n) => n + 1);
+  };
+  useEffect(() => {
+    if (resumed > 0) studio.current?.querySelector("textarea")?.focus();
+  }, [resumed]);
   const modes = MODES.map((each) => ({ id: each.value, label: each.label, ...(each.value === "practice" && model.due > 0 ? { count: model.due } : {}) }));
   const flush = mode === "tree";
 
@@ -191,7 +214,11 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
     <Workbench flush={flush}>
       <WorkbenchHeader
         title={track.fields.goal}
-        icon={<LearnIcon />}
+        mark={
+          <JewelTile tone="violet">
+            <LearnIcon filled />
+          </JewelTile>
+        }
         chip
         {...(tracks.length > 1 ? { menu: <TrackSwitch track={track} tracks={tracks} onTrack={onTrack} /> } : {})}
         meta={meta}
@@ -208,6 +235,11 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
           <>
             <NewTrack slots={slots} variant="ghost" onCreated={onTrack} />
             <AskLiber />
+            {model.graph.subskills.length > 0 ? (
+              <Button variant="primary" size="sm" icon={<PlayIcon filled />} onClick={resume}>
+                Continue
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -219,7 +251,7 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
         <WorkbenchBody>
           <div key={mode} className="arrive">
             {mode === "practice" ? (
-              <div className="flex flex-col gap-8">
+              <div ref={studio} className="flex flex-col gap-8">
                 <SlotStrip model={model} tracks={tracks} slots={slots} attempts={attempts} onFocus={onTrack} />
                 <PracticeTab model={model} subskill={studying} onSelect={setPicked} />
               </div>

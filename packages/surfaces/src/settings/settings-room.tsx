@@ -1,4 +1,4 @@
-import { Button, DocIcon, LayersIcon, NavItem, RefreshIcon, Segmented, SlidersIcon, SparkIcon } from "@liberty/ds";
+import { Button, DocIcon, LayersIcon, NavItem, PlugIcon, RefreshIcon, Segmented, SlidersIcon, SparkIcon } from "@liberty/ds";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { SyncPill } from "../shell/chrome";
@@ -20,7 +20,7 @@ const SECTIONS: readonly { readonly id: SettingsTab; readonly label: string; rea
   { id: "brain", label: "Models", icon: <SparkIcon size={18} /> },
   { id: "persona", label: "Persona", icon: <SlidersIcon size={18} /> },
   { id: "memories", label: "Memories", icon: <DocIcon size={18} /> },
-  { id: "connectors", label: "Connectors", icon: <RefreshIcon size={18} /> },
+  { id: "connectors", label: "Connectors", icon: <PlugIcon size={18} /> },
   { id: "workspace", label: "Workspace", icon: <LayersIcon size={18} /> },
 ];
 

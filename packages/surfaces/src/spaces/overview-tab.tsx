@@ -1,8 +1,8 @@
-import { Button, Dot, Textarea } from "@liberty/ds";
+import { Button, Textarea, ToneTag } from "@liberty/ds";
+import type { Tone } from "@liberty/ds";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { InertText } from "../shell/inert-text";
-import { Sep, Tag } from "../shell/parts";
 import type { Signal } from "../shell/signals";
 import { URGENCY, sourceLook } from "../shell/signals";
 import { TaskAdd, TaskRow } from "../shell/tasks";
@@ -92,6 +92,9 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
   );
 }
 
+/** How soon a signal wants you, as its tag's tone. */
+const URGENCY_TONE: Readonly<Record<Signal["urgency"], Tone>> = { now: "red", soon: "amber", fyi: "blue" };
+
 function SignalLine({ signal }: { signal: Signal }) {
   const urgency = URGENCY[signal.urgency];
   const source = sourceLook(signal.source);
@@ -107,11 +110,11 @@ function SignalLine({ signal }: { signal: Signal }) {
         ) : (
           <span className="block text-body-sm text-ink-3">Content not synced yet</span>
         )}
-        <span className="mt-0.5 flex items-center gap-1.75 text-caption text-ink-3">
-          <Dot variant={urgency.dot} />
+        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-caption text-ink-3">
+          <ToneTag tone={URGENCY_TONE[signal.urgency]} size="xs">
+            {urgency.line}
+          </ToneTag>
           <span>{source.name}</span>
-          <Sep />
-          <span>{urgency.line}</span>
         </span>
       </span>
     </li>
@@ -179,7 +182,7 @@ export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: 
                       <span className="block text-body-sm text-pretty text-ink">{decision.fields.title}</span>
                       <span className="mt-0.5 line-clamp-1 text-label text-ink-3">{decision.fields.choice ? `Chose ${decision.fields.choice}` : "Undecided"}</span>
                     </span>
-                    <Tag tone={look.tone}>{look.label}</Tag>
+                    <ToneTag tone={look.tone}>{look.label}</ToneTag>
                   </li>
                 );
               })}

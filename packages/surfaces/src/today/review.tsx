@@ -438,7 +438,7 @@ function BriefStrip({ brief }: { brief: DailyBrief }) {
   );
 }
 
-/** The server's brief for the day, straight on the canvas: one headline, then the real counts under a hairline. Morning looks ahead, evening looks back. */
+/** The server's brief for the day, in a soft well: one headline, then the real counts under a hairline. Morning looks ahead, evening looks back. */
 function DailyBriefCard({ nonce }: { nonce: number }) {
   const [side, setSide] = useState<BriefSide>(() => (new Date().getHours() < 15 ? "morning" : "evening"));
   const { brief, loading, failed } = useDailyBrief(side, nonce);
@@ -454,12 +454,12 @@ function DailyBriefCard({ nonce }: { nonce: number }) {
           }}
         />
       </SectionHead>
-      <div className="flex flex-col gap-3">
+      <Card variant="inset" className="flex flex-col gap-3">
         <p aria-live="polite" className={cn("max-w-180 text-body text-pretty", brief ? "text-ink" : "text-ink-3")}>
           {brief ? brief.headline : loading ? "Loading brief…" : failed ? "Unable to load brief. Server is offline." : "No brief yet."}
         </p>
         {brief ? <BriefStrip brief={brief} /> : null}
-      </div>
+      </Card>
     </section>
   );
 }
@@ -506,11 +506,13 @@ export function ReviewView({ onBack }: { onBack: () => void }) {
         </div>
         <section aria-label="Last 7 days">
           <SectionHead title="Last 7 days">{failed ? <Tally>Offline</Tally> : null}</SectionHead>
-          <ul aria-label="This week" className="-mx-2 flex flex-col">
-            {TRENDS.map((spec) => (
-              <Trend key={spec.name} spec={spec} series={series[spec.name]} loading={loading} />
-            ))}
-          </ul>
+          <Card variant="raised" padding="sm">
+            <ul aria-label="This week" className="flex flex-col">
+              {TRENDS.map((spec) => (
+                <Trend key={spec.name} spec={spec} series={series[spec.name]} loading={loading} />
+              ))}
+            </ul>
+          </Card>
         </section>
       </div>
     </div>

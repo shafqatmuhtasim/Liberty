@@ -1,10 +1,8 @@
-import { ArrowRightIcon, Button, CheckIcon, ChevronDownIcon, ChipButton, Dot, Field, IconButton, LockdownIcon, Segmented, Select, Switch, ZapIcon, cn, toast } from "@liberty/ds";
-import type { DotVariant, SelectOption } from "@liberty/ds";
+import { ArrowRightIcon, Button, CheckIcon, ChevronDownIcon, ChipButton, Dot, Field, IconButton, LockdownIcon, Segmented, Select, Switch, ToneTag, ZapIcon, cn, toast } from "@liberty/ds";
+import type { DotVariant, SelectOption, Tone } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { AnthropicLogo, AntigravityLogo, GeminiLogo, OpenAiLogo } from "../shell/brand-logos";
-import { Tag } from "../shell/parts";
-import type { TagTone } from "../shell/parts";
 import { AGY_FALLBACK_MODELS, THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, testLiberBackend } from "../shell/settings-api";
 import type { AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch, ThoughtLevel } from "../shell/settings-api";
 import { AgyAccountsGroup } from "./agy-accounts";
@@ -105,7 +103,7 @@ function hostOf(url: string): string | null {
 
 /**
  * The live readout: a lamp and its word, the chain Liber answers through in order, the last round trip in
- * milliseconds and the test that times one. A failed or passed test reads on its own line under it.
+ * milliseconds once a test has timed one, and the test itself. A failed or passed test reads on its own line under it.
  */
 function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; onResult?: (result: BackendTestResult) => void }) {
   const chain = settings.environment.activeBackends;
@@ -114,7 +112,7 @@ function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; on
   const [result, setResult] = useState<BackendTestResult | null>(null);
   const lamp: DotVariant = result ? (result.ok ? "live" : "attention") : thinking ? "positive" : "attention";
   const state = result ? (result.ok ? "Connected" : "Unavailable") : thinking ? "Ready" : "Offline only";
-  const latency = result && result.latencyMs > 0 ? result.latencyMs.toLocaleString() : "—";
+  const latency = result && result.latencyMs > 0 ? result.latencyMs.toLocaleString() : null;
 
   const test = () => {
     setTesting(true);
@@ -156,13 +154,19 @@ function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; on
             <p className="mt-1 ps-4.25 text-label text-pretty text-ink-3">No model configured. Enable Antigravity or add an API key below.</p>
           )}
         </div>
-        <p aria-live="polite" className="flex shrink-0 items-baseline gap-1">
-          <span className="text-body-lg tracking-tight text-ink tabular-nums">{latency}</span>
-          <span className="text-caption text-ink-3">ms</span>
-        </p>
-        <Button variant="secondary" size="sm" icon={<ZapIcon />} loading={testing} onClick={test}>
-          Test
-        </Button>
+        <div className="flex shrink-0 items-center">
+          <p aria-live="polite">
+            {latency === null ? null : (
+              <span className="me-5 flex items-baseline gap-1">
+                <span className="text-body-lg tracking-tight text-ink tabular-nums">{latency}</span>
+                <span className="text-caption text-ink-3">ms</span>
+              </span>
+            )}
+          </p>
+          <Button variant="secondary" size="sm" icon={<ZapIcon />} loading={testing} onClick={test}>
+            Test
+          </Button>
+        </div>
       </div>
       {result ? (
         <p role="status" className="arrive flex items-start gap-2.5 bg-wash px-5 py-2.75 text-label text-pretty">
@@ -220,7 +224,7 @@ function ProviderRow({
         onClick={pressRow}
         className="flex min-h-16 cursor-pointer items-center gap-3.5 px-5 py-3 transition-[background-color] duration-hover ease-out hover-fine:bg-wash"
       >
-        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xs bg-raised text-ink-2 border border-line">
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-row bg-sunken text-ink-2">
           {icon}
         </span>
         <div className="min-w-0 flex-1">
@@ -354,8 +358,13 @@ function QuickChips({ label, choices, value, onChoose }: { label: string; choice
   );
 }
 
-const tag = (tone: TagTone, words: string) => <Tag tone={tone}>{words}</Tag>;
-const keyTag = (hasKey: boolean, clear: boolean) => (hasKey && !clear ? tag("accent", "Key saved") : tag("plain", "No key"));
+/** A provider's state. A working one wears green with a dot; the rest stay quiet unless they need you. */
+const tag = (tone: Tone, words: string) => (
+  <ToneTag tone={tone} dot={tone === "emerald"}>
+    {words}
+  </ToneTag>
+);
+const keyTag = (hasKey: boolean, clear: boolean) => (hasKey && !clear ? tag("emerald", "Key saved") : tag("neutral", "No key"));
 
 /**
  * Models: the live status and routing in one card, then every provider as a row that opens onto its fields.
@@ -390,7 +399,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
   const inUse = env.agyAccounts?.find((account) => account.geminiDir === profile)?.email ?? profile;
   const inChain = [chainHas(/^agy acp/), chainHas(/^anthropic ·/), chainHas(/^gemini ·/), savedHost !== null && env.activeBackends.some((name) => name.endsWith(`(${savedHost})`))];
 
-  const agyTag = !draft.agyEnabled ? tag("plain", "Off") : !env.agyInstalled ? tag("attention", "Not found") : env.agyAuthReady ? tag("accent", "Ready") : tag("attention", "Sign in");
+  const agyTag = !draft.agyEnabled ? tag("neutral", "Off") : !env.agyInstalled ? tag("amber", "Not found") : env.agyAuthReady ? tag("emerald", "Ready") : tag("amber", "Sign in");
 
   const save = () => {
     update(patchOf(draft))
@@ -570,7 +579,7 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
           icon={<OpenAiLogo size={18} />}
           name="OpenAI-compatible"
           summary={endpointHost ? `${endpointHost}${draft.openaiModel.trim() ? ` · ${draft.openaiModel.trim()}` : ""}` : "OpenAI, OpenRouter, or Ollama"}
-          status={draft.openaiUrl.trim() ? tag("plain", "Set") : tag("plain", "Not set")}
+          status={draft.openaiUrl.trim() ? tag("neutral", "Set") : tag("neutral", "Not set")}
           live={inChain[3] === true}
           open={open === "openai"}
           onToggle={toggle("openai")}

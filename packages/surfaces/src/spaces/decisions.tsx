@@ -1,9 +1,8 @@
-import { ArchiveIcon, Button, CheckCircleIcon, ChevronDownIcon, Field, IconButton, ResetIcon, Textarea, UndoIcon, XIcon, cn } from "@liberty/ds";
+import { ArchiveIcon, Button, CheckCircleIcon, ChevronDownIcon, Field, IconButton, ResetIcon, Textarea, UndoIcon, XIcon, ToneTag, cn } from "@liberty/ds";
+import type { Tone } from "@liberty/ds";
 import { archive, create, edit } from "@liberty/domain";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
-import { Tag } from "../shell/parts";
-import type { TagTone } from "../shell/parts";
 import type { Decision, Space } from "./model";
 import { newestFirst, plural } from "./model";
 import { Panel, PanelEmpty } from "./parts";
@@ -11,10 +10,10 @@ import { Prose } from "./prose";
 
 type DecisionState = Decision["fields"]["state"];
 
-export const DECISION_STATE: Readonly<Record<DecisionState, { readonly label: string; readonly tone: TagTone; readonly rank: number }>> = {
-  open: { label: "Open", tone: "accent", rank: 0 },
-  decided: { label: "Decided", tone: "plain", rank: 1 },
-  reversed: { label: "Reversed", tone: "attention", rank: 2 },
+export const DECISION_STATE: Readonly<Record<DecisionState, { readonly label: string; readonly tone: Tone; readonly rank: number }>> = {
+  open: { label: "Open", tone: "blue", rank: 0 },
+  decided: { label: "Decided", tone: "emerald", rank: 1 },
+  reversed: { label: "Reversed", tone: "amber", rank: 2 },
 };
 
 /** Open calls first, then the newest. */
@@ -105,7 +104,7 @@ function DecisionRow({ decision, number }: { decision: Decision; number: number 
             )}
           </p>
         </div>
-        <Tag tone={look.tone}>{look.label}</Tag>
+        <ToneTag tone={look.tone}>{look.label}</ToneTag>
         <IconButton
           label={open ? `Close ${title}` : `Open ${title}`}
           aria-expanded={open}

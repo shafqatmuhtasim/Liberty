@@ -1,5 +1,5 @@
 import { useItems } from "@liberty/client";
-import { Button, SpaceMark, SparkIcon } from "@liberty/ds";
+import { Button, SpaceMark, SparkIcon, ToneTag } from "@liberty/ds";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "../shell/actions";
@@ -54,7 +54,21 @@ function SpaceWorkbench({ space, onBack }: { space: Space; onBack: () => void })
     setMode("docs");
   };
 
-  const status = [doing > 0 ? `${String(doing)} in progress` : null, calls > 0 ? plural(calls, "open decision") : null].filter(Boolean).join(" · ");
+  const status =
+    doing > 0 || calls > 0 ? (
+      <span className="inline-flex items-center gap-1.5">
+        {doing > 0 ? (
+          <ToneTag tone="blue" size="xs">
+            {doing} in progress
+          </ToneTag>
+        ) : null}
+        {calls > 0 ? (
+          <ToneTag tone="amber" size="xs">
+            {plural(calls, "open decision")}
+          </ToneTag>
+        ) : null}
+      </span>
+    ) : null;
   const modes = SPACE_MODES.map((each) => ({ id: each.value, label: each.label, ...(each.value === "tasks" && open > 0 ? { count: open } : {}) }));
 
   let content: ReactNode = null;

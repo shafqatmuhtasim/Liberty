@@ -118,7 +118,7 @@ function inline(text: string): ReactNode[] {
     const key = `${String(start)}:${token}`;
     if (match[1]) {
       out.push(
-        <code key={key} className="rounded-2xs bg-sunken px-1.25 py-px text-body-sm text-ink border border-line">
+        <code key={key} className="rounded-2xs bg-sunken px-1.25 py-px text-body-sm text-ink">
           {token.slice(1, -1)}
         </code>,
       );
@@ -173,7 +173,7 @@ function BlockView({ block }: { block: Block }) {
     case "quote":
       return <blockquote className="border-s-2 border-line-2 ps-4 text-body text-pretty text-ink-3">{inline(block.text)}</blockquote>;
     case "code":
-      return <pre className="overflow-x-auto rounded-sm bg-sunken px-4 py-3 text-body-sm whitespace-pre-wrap text-ink-2 border border-line scrollbar-quiet">{block.text}</pre>;
+      return <pre className="overflow-x-auto rounded-sm bg-sunken px-4 py-3 text-body-sm whitespace-pre-wrap text-ink-2 scrollbar-quiet">{block.text}</pre>;
     case "rule":
       return <hr className="my-2 border-line" />;
     case "list": {
