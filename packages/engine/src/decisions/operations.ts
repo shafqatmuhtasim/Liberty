@@ -154,7 +154,9 @@ const GITHUB: readonly OperationSpec[] = [
     provider: 'github',
     name: 'comment_issue',
     label: 'Comment on an issue or pull request',
-    revisioned: true,
+    // The GitHub adapter has no read for an issue's state, so a revision could never be observed and a required one
+    // would make this operation impossible to approve. The repository allowlist and the account binding still apply.
+    revisioned: false,
     grantPins: 'targets',
     shape: { repo: req(repo), number: req(int(1, 10_000_000)), body: req(text(1, 65_000)) },
     fields: [{ key: 'body', label: 'Comment', multiline: true, editable: true }],

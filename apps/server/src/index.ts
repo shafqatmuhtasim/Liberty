@@ -11,11 +11,12 @@ import { contract as releasesContract } from '@liberty/module-releases';
 import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
 import { compileInboxRules } from './inbox-rules';
 import { createJobNotifier, createJobRunner, JobHub } from './jobs';
-import { createIntegrations } from './integrations';
 import { OperatorCapacity } from './operator/capacity';
 import { operatorSteps } from './operator/steps';
 import { researchFetcher } from './research/render';
 import { createWorkspace, loadWorkspaceConfig } from './workspace';
+import { createDecisionAccounts, createDecisionService } from './decisions';
+import { createIntegrations } from './integrations';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { briefNotice, createPushStore, dueBriefs, localDay, type BriefSlot } from './push';
@@ -62,15 +63,20 @@ const push = createPushStore({ filePath: env['LIBERTY_PUSH_PATH'] ?? join(dirnam
 log(`Liber backends: ${settings.backendNames().join(' → ')}`);
 
 const url = await database();
+// External actions: only accounts whose credential is verified right now can be named by a decision.
+const integrations = createIntegrations(settings);
+const decisionAccounts = createDecisionAccounts(integrations, settings);
 const engine = createEngine(
   {
     url,
     resolveUrgencyRules: (connector) => compileInboxRules(settings.getInboxRules(), connector),
     // Every published job result becomes a Library output in the same transaction.
     jobOutputs: createJobOutputStore(),
+    decisions: { accounts: () => decisionAccounts.accounts() },
   },
   REGISTERED_MODULES,
 );
+const decisions = createDecisionService({ engine, integrations, accounts: decisionAccounts, log });
 const seedDemo = env['LIBERTY_SEED_DEMO'] === '1';
 if (seedDemo) {
   const seedUser = engine.user(mintDeviceAuth('server-seed' as DeviceId));
@@ -100,7 +106,6 @@ const authToken = env['LIBERTY_AUTH_TOKEN']?.trim() || undefined;
 if (authToken) log('bearer auth enabled (LIBERTY_AUTH_TOKEN)');
 
 // The live chat and background queue share one capacity gate and one authorized account.
-const integrations = createIntegrations(settings);
 const capacity = new OperatorCapacity(settings);
 const workspaceConfig = loadWorkspaceConfig(env);
 const workspace = createWorkspace(workspaceConfig);
@@ -158,6 +163,7 @@ const app = createServerApp({
   artifacts: engine.artifacts,
   workspace: { workspace, limits: workspaceConfig.script },
   jobs: { service: engine.jobs, kinds: () => Object.keys(jobSteps), admit: () => jobsOn('LIBERTY_JOBS_ADMIT'), runner: jobRunner, hub: jobHub },
+  decisions: { service: decisions },
   ...(env['LIBERTY_BACKUP_DIR'] ? { backupDir: env['LIBERTY_BACKUP_DIR'] } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],
   lockdown: env['LIBERTY_LOCKDOWN'] === 'relay' ? 'relay' : 'simulate',
@@ -217,6 +223,8 @@ const briefTimer = setInterval(() => void sendDueBriefs(), 60_000);
 
 // A completion that committed just before a restart is announced now; one already announced is not.
 void jobNotifier.drain().catch((err) => log(`job notifications failed: ${err instanceof Error ? err.message : String(err)}`));
+if (env['LIBERTY_DECISIONS_RUN'] !== '0') decisions.start(Number(env['LIBERTY_DECISIONS_MS'] ?? '5000'));
+else log('decisions: delivery disabled (LIBERTY_DECISIONS_RUN=0); approved actions stay queued');
 if (jobsOn('LIBERTY_JOBS_RUN')) jobRunner.start();
 else log('jobs: runner disabled (LIBERTY_JOBS_RUN=0); accepted jobs stay parked');
 
@@ -228,6 +236,7 @@ const shutdown = () => {
   if (schedulerTimer) clearInterval(schedulerTimer);
   if (pollTimer) clearInterval(pollTimer);
   clearInterval(briefTimer);
+  decisions.stop();
   server.close();
   void jobRunner
     .stop()

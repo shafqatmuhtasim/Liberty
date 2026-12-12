@@ -42,6 +42,7 @@ import { attachGauntletView, createLocalGauntlet, generatePersonalRoast, type Lo
 import { guardPipeReplaceRoastKit, guardPipeStartReleaseGauntlet, guardPipeStepGauntlet } from './guard-pipe';
 import { compileInboxRules } from './inbox-rules';
 import { mountArtifactRoutes } from './artifacts';
+import { mountDecisionRoutes, type DecisionRoutesDeps } from './decisions/routes';
 import { mountJobRoutes, type JobRoutesDeps } from './jobs/routes';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
 import { createMemoryExtractor, type MemoryExtractor } from './memory-extractor';
@@ -99,6 +100,8 @@ export interface ServerDeps {
   readonly artifacts?: ArtifactsService;
   /** The isolated script runner for the Library: `/api/v1/library/workspace`. Absent, the routes are not mounted. */
   readonly workspace?: WorkspaceRoutesDeps;
+  /** Owner decisions and standing grants for external actions: `/api/v1/decisions`. Absent, the routes are not mounted. */
+  readonly decisions?: DecisionRoutesDeps;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
@@ -642,6 +645,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     mountSkillRoutes(app, { skills: (auth) => engine.skills(auth), autoMemory: () => settings.get().persona.autoMemory, now: nowDate, onChange: () => hub.poke() });
   }
   if (deps.artifacts) mountArtifactRoutes(app, { service: deps.artifacts, capacity, onChange: () => hub.poke() });
+  if (deps.decisions) mountDecisionRoutes(app, deps.decisions);
 
   app.get('/api/v1/changes', async (c) => c.json(await c.var.user.changes(version(c.req.query('since')))));
 

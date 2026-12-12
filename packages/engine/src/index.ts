@@ -9,7 +9,7 @@ export { artifactLink, createJobOutputStore, normalizeSources, OutputRejected, s
 export type {
   AccountConfig, ApproveOptions, ClaimedRun, ClaimResult, DecisionConfig, DecisionFilter, DecisionsAgentPort, DecisionsExecutorPort, DecisionsOwnerPort, DecisionsService,
   DecisionView, EditOptions, EffectOutcome, EffectState, GrantRequest, GrantResult, GrantView, McpToolConfig, OfferedAccount, ProposalInput, ProposeResult, ReadbackResult,
-  RemoteStage, TransitionResult, WorkItem,
+  ReceiptInput, RemoteStage, TransitionResult, WorkItem,
 } from './decisions';
 export { prospectKey } from './decisions';
 export type { JobsService, JobWire } from './jobs';
