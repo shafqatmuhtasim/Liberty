@@ -82,6 +82,15 @@ export interface TemporaryLine {
   readonly text: string;
 }
 
+/** What a temporary chat streams back. There is no message id because nothing is stored. */
+export type TemporaryEvent =
+  | { readonly ev: 'text'; readonly delta: string }
+  | { readonly ev: 'done' }
+  | { readonly ev: 'interrupted'; readonly why: 'cancelled' | 'backend_lost' };
+
+export const TEMPORARY_LINES_MAX = 40;
+export const TEMPORARY_TEXT_MAX = 8_000;
+
 export const TITLE_MAX = 80;
 
 /** A title as it is stored: trimmed, one line, clipped. Null when nothing is left. */

@@ -53,6 +53,7 @@ import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
 import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
 import { mountSkillRoutes } from './skills/routes';
 import { mountWorkspaceRoutes, type WorkspaceRoutesDeps } from './workspace/routes';
+import { mountThreadRoutes } from './threads';
 
 export interface ServerDeps {
   readonly engine: Engine;
@@ -182,7 +183,8 @@ function inputOf(raw: unknown): UserInput {
   const i = obj(raw, 'input');
   const text = typeof i['text'] === 'string' && i['text'].trim() !== '' ? i['text'] : bad('input.text must be non-empty');
   const via = i['via'] === undefined ? 'typed' : typeof i['via'] === 'string' && VIA.has(i['via']) ? (i['via'] as UserInput['via']) : bad('input.via is invalid');
-  return { text, via, clientMessageId: uuid<CommandId>(i['clientMessageId'], 'input.clientMessageId') };
+  const mode = i['mode'] === undefined ? undefined : i['mode'] === 'plan' ? ('plan' as const) : bad('input.mode must be plan');
+  return { text, via, clientMessageId: uuid<CommandId>(i['clientMessageId'], 'input.clientMessageId'), ...(mode ? { mode } : {}) };
 }
 
 function decisionOf(raw: unknown): Decision {
@@ -269,7 +271,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     cors({
       origin: [...(deps.corsOrigins ?? DEFAULT_CORS_ORIGINS)],
       allowHeaders: ['content-type', 'accept', 'x-liberty-device', 'authorization'],
-      allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     }),
   );
 
@@ -642,6 +644,15 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       },
     );
 
+  mountThreadRoutes(app, {
+    turn: (c, ticket) => turn(c, ticket),
+    poke: () => hub.poke(),
+    temporary: {
+      backends: () => settings.backends(),
+      persona: () => settings.personaPrompt() || undefined,
+      busy: (on) => capacity.foreground(on),
+    },
+  });
   if (deps.jobs) mountJobRoutes(app, deps.jobs, { pollMs, keepaliveMs, onChange: () => hub.poke() });
   if (deps.workspace) mountWorkspaceRoutes(app, deps.workspace);
   if (typeof engine.skills === 'function') {
@@ -865,7 +876,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       ...(ctxLines.length > 0 ? { viewContext: ctxLines.join(' | ') } : {}),
       ...(personaContext ? { personaContext } : {}),
     };
-    return turn(c, ticket, turnContext, parsedInput.text);
+    return turn(c, ticket, turnContext, ticket.mode === 'plan' ? undefined : parsedInput.text);
   });
 
   app.post('/api/v1/chat/capture', async (c) => {
