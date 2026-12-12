@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
 import { ConversationActions } from "./conversation-menu";
-import { ConversationBody, ConversationFooter, streamKey, useConversation, useConversationName } from "./conversation";
+import { streamKey, useConversation, useConversationName } from "./conversation";
+import { ConversationLayout } from "./conversation-layout";
 import { RoomIcon } from "./icons";
 import { OPERATOR_PAGE_NAME } from "./operator-pages";
 import type { OperatorPage } from "./operator-pages";
@@ -280,14 +281,7 @@ export function LiberRoom() {
             <h1 className="min-w-0 flex-1 truncate text-subhead text-ink">{shell.temporary ? "Temporary chat" : name}</h1>
             <ConversationActions convo={convo} onQuickDrawer={collapseLiber} />
           </RoomBar>
-          <div className="min-h-0 flex-1 overflow-y-auto scrollbar-quiet">
-            <div className="mx-auto flex min-h-full w-full max-w-180 flex-col">
-              <ConversationBody convo={convo} openSettings={openSettings} />
-            </div>
-          </div>
-          <div className="mx-auto w-full max-w-184 shrink-0">
-            <ConversationFooter convo={convo} locked={locked} />
-          </div>
+          <ConversationLayout convo={convo} openSettings={openSettings} locked={locked} />
         </section>
       )}
       {split ? <SplitPane /> : null}

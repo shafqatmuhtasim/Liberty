@@ -7,7 +7,8 @@ export type NonTextReplyPart = Exclude<ReplyPart, { readonly part: "text" }>;
 export type ReplyGroup =
   | { readonly kind: "text"; readonly key: string; readonly text: string; readonly inline?: ChatMentionData }
   | { readonly kind: "grid"; readonly key: string; readonly variant: ReplyGridVariant; readonly blocks: readonly CoreBlock[] }
-  | { readonly kind: "part"; readonly key: string; readonly part: NonTextReplyPart };
+  /** `index` is the part's place in `message.parts`: a saved confirm card is answered by that position. */
+  | { readonly kind: "part"; readonly key: string; readonly index: number; readonly part: NonTextReplyPart };
 
 type TextReplyPart = Extract<ReplyPart, { readonly part: "text" }>;
 type GridBlockType = "habit_rhythm" | "metric_chart";
@@ -62,7 +63,7 @@ function flushBlockRun(out: ReplyGroup[], run: { type: GridBlockType; parts: rea
   }
   const only = run.parts[0];
   if (only) {
-    out.push({ kind: "part", key: `part-${String(run.start)}`, part: only });
+    out.push({ kind: "part", key: `part-${String(run.start)}`, index: run.start, part: only });
   }
 }
 
@@ -87,7 +88,7 @@ export function groupReplyParts(parts: readonly ReplyPart[]): readonly ReplyGrou
     }
     const gridType = gridTypeOf(part);
     if (gridType === null) {
-      out.push({ kind: "part", key: `part-${String(i)}`, part });
+      out.push({ kind: "part", key: `part-${String(i)}`, index: i, part });
       i += 1;
       continue;
     }

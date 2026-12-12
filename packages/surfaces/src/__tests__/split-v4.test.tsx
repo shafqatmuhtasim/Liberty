@@ -14,6 +14,7 @@ import { SplitContent } from "../liber/split-content";
 const world = vi.hoisted(() => ({
   split: null as unknown,
   panel: null as string | null,
+  convo: {} as Record<string, unknown>,
   items: {} as Record<string, readonly unknown[]>,
 }));
 
@@ -35,7 +36,8 @@ vi.mock("../shell/context", async (original) => ({
 }));
 vi.mock("../shell/conversation", () => ({
   streamKey: () => "companion",
-  useConversation: () => ({}),
+  useConversation: () => world.convo,
+  renderedDecisionIds: () => new Set<string>(),
   useConversationName: () => "Main chat",
   ConversationBody: () => <p>Earlier words</p>,
   ConversationFooter: () => <textarea aria-label="Message" defaultValue="half typed" />,
@@ -94,6 +96,7 @@ const two = () =>
 beforeEach(() => {
   world.split = controller(EMPTY_SPLIT);
   world.panel = null;
+  world.convo = {};
   world.items = {};
 });
 
@@ -103,6 +106,14 @@ describe("the Liber room with the side panel", () => {
     expect(out).toContain('aria-label="Liber navigation"');
     expect(out).not.toContain('aria-label="Side panel"');
     expect(out).not.toContain("liber-split-chat");
+  });
+
+  it("centres a chat with nothing in it around the same composer", () => {
+    world.convo = { isEmptyChat: true, visible: [], stream: { stream: "companion" } };
+    const out = withSlots(<LiberRoom />);
+    expect(out).toContain("my-auto");
+    expect(out).toContain("half typed");
+    expect(out).not.toContain("Earlier words");
   });
 
   it("folds the sidebar, narrows the chat and keeps the half typed words in place", () => {

@@ -44,7 +44,14 @@ function TextGroup({ group, from, citations }: { readonly group: Extract<ReplyGr
   );
 }
 
-function Group({ group, from, citations }: { readonly group: ReplyGroup; readonly from: "user" | "liber"; readonly citations: CitationMap }) {
+interface GroupProps {
+  readonly group: ReplyGroup;
+  readonly from: "user" | "liber";
+  readonly citations: CitationMap;
+  readonly ledgerId: LedgerId;
+}
+
+function Group({ group, from, citations, ledgerId }: GroupProps) {
   switch (group.kind) {
     case "text":
       return <TextGroup group={group} from={from} citations={citations} />;
@@ -57,14 +64,14 @@ function Group({ group, from, citations }: { readonly group: ReplyGroup; readonl
         </WidgetGrid>
       );
     case "part":
-      return <PartView part={group.part} />;
+      return <PartView part={group.part} ledgerId={ledgerId} partIndex={group.index} />;
   }
 }
 
 /** A message's parts in the order they were written: prose, then a table, then more prose, never prose first. */
 export function ReplySequence({ message, from }: { readonly message: LedgerMessage; readonly from: "user" | "liber" }) {
   const citations = useMessageCitations(message);
-  return groupReplyParts(message.parts).map((group) => <Group key={group.key} group={group} from={from} citations={citations} />);
+  return groupReplyParts(message.parts).map((group) => <Group key={group.key} group={group} from={from} citations={citations} ledgerId={message.id} />);
 }
 
 const TRACE_STATUS: Readonly<Record<ThoughtStep["status"], RunTraceStep["status"]>> = { done: "done", active: "running", pending: undefined };

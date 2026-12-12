@@ -150,7 +150,29 @@ describe('external_action draft tool', () => {
     expect(toolOutput).toContain('server-owned');
   });
 
-  it('documents external_action drafts in the static system prompt', () => {
+  it('keeps a skill draft and an external approval working in the same turn', async () => {
+    const spy = vi.fn(async () => ({ kind: 'proposed' as const, id: 'dec-both' }));
+    const backend = scriptedBackend(
+      async (tools) => {
+        await tools.call('draft', { intent: { do: 'skill.draft', title: 'Tidy inbox', summary: 'Sort mail.', instructions: 'Group by sender.' } }, 'tc-skill');
+        await tools.call('draft', { kind: 'external_action', provider: 'gmail', operation: 'send_message', payload: { to: ['alex@acme.test'], subject: 'Hi', body: 'Hello' } }, 'tc-send');
+      },
+      'Both are waiting for you.',
+    );
+    const w = world();
+    const liber = createLiber({ open: () => fakePort(w, ['user: make a skill and email Alex']), backends: [backend], proposeExternalAction: spy });
+
+    const events: TurnEvent[] = [];
+    for await (const e of liber.respond({ ...ticket(), mode: 'chat' as const } as TurnTicket, new AbortController().signal)) events.push(e);
+
+    const { parts, steps } = collect(events);
+    expect(parts.map((p) => p.part)).toEqual(expect.arrayContaining(['skill_draft', 'external_decision']));
+    expect(steps.map((s) => s.label)).toEqual(expect.arrayContaining(['Drafting a skill', 'Drafting an approval card']));
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('documents external_action and skill drafts in the static system prompt', () => {
     expect(buildSystemPrompt()).toContain('external_action');
+    expect(buildSystemPrompt()).toContain('skill.draft');
   });
 });
