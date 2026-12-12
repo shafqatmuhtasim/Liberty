@@ -108,8 +108,6 @@ export interface Shell {
   /** Counts each request to open the System popover from elsewhere, such as the spotlight. */
   readonly systemAsks: number;
   openSystem(): void;
-  readonly listening: boolean;
-  setListening(on: boolean): void;
   sceneryFor(room: RailRoom): SceneryId;
   setScenery(room: RailRoom, id: string): void;
   setSceneryEverywhere(id: string): void;
@@ -248,7 +246,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   // Full-bleed canvas by default: Liber stays tucked away until summoned with Ctrl+L or click.
   const [drawer, setDrawer] = useState(false);
   const [drawerWidth, setDrawerWidthState] = useState(readDrawerWidth);
-  const [listening, setListening] = useState(false);
   const [scenes, setScenes] = useState(readScenes);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [spotlight, setSpotlight] = useState(deepLink.spotlight);
@@ -467,8 +464,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     openSystem() {
       setSystemAsks((n) => n + 1);
     },
-    listening,
-    setListening,
     sceneryFor: (which) => scenes[which] ?? DEFAULT_SCENERY[which],
     setScenery(which, id) {
       if (isSceneryId(id)) changeScenes({ ...scenes, [which]: id });

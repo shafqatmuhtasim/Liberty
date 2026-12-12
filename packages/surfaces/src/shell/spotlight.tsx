@@ -90,14 +90,17 @@ export function Spotlight() {
     ...(capture.length > 0 ? [{ heading: "Quick capture", items: capture }] : []),
     {
       heading: "Go to room",
-      items: RAIL_ROOMS.map((id) => ({
+      items: [
+        { label: "Liber", keywords: ["chat", "threads", "assistant"], current: room === "liber", onSelect: () => shell.openLiber() },
+        ...RAIL_ROOMS.map((id) => ({
         label: ROOM_NAME[id],
         keywords: ROOM_WORDS[id],
         current: room === id && (id !== "space" || spaceId === null),
         onSelect: () => {
           go(id);
         },
-      })),
+        })),
+      ],
     },
     ...(spaces.length > 0
       ? [

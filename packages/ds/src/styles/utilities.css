@@ -328,13 +328,6 @@
   }
 }
 
-/* One bar of the live waveform. It only scales, so it never touches layout. --k is its place. */
-@utility wave-bar {
-  scale: 1 var(--wave-rest);
-  animation: var(--animate-wave);
-  animation-delay: calc(var(--k) * var(--wave-lag) * -1);
-}
-
 /* ───────────────────────── 3 · Interruptible spatial transitions ───────────────────────── */
 
 /* A tooltip arrives from the side it points away from, by --tip-shift, and leaves quicker. */

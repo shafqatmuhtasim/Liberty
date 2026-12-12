@@ -1,3 +1,4 @@
+import { hasAttachedContext } from '@liberty/domain';
 import type {
   CalendarSpan,
   CardId,
@@ -164,7 +165,9 @@ function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
         if (replay) return mintTicket(turnId, replay.session_id, 'user', replay.mode);
         const mode = input.mode === 'plan' ? 'plan' : 'chat';
         const session = await openSession(tx, stream);
-        const row = await appendLedger(tx, session, stream, { principal: 'user', label: 'user', parts: [{ part: 'text', text: input.text }] });
+        const attached = hasAttachedContext(input.text);
+        if (attached) await taintSession(tx, session);
+        const row = await appendLedger(tx, session, stream, { principal: 'user', label: attached ? 'external' : 'user', parts: [{ part: 'text', text: input.text }] });
         await tx.rows('INSERT INTO turns (id, session_id, user_ledger_id, cause, mode) VALUES ($1, $2, $3, $4, $5)', [turnId, session, row.id, JSON.stringify('user'), mode]);
         tx.feed('ledger', row.id, 'upsert');
         return mintTicket(turnId, session, 'user', mode);

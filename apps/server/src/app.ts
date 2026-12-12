@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { hasAttachedContext } from '@liberty/domain';
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
@@ -891,7 +892,8 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const ticket = await c.var.user.say(streamOf(b['stream']), parsedInput);
     hub.poke();
     const turnContext = chatContext(b['context']);
-    return turn(c, ticket, turnContext, ticket.mode === 'plan' ? undefined : parsedInput.text);
+    const canLearn = ticket.mode !== 'plan' && !hasAttachedContext(parsedInput.text);
+    return turn(c, ticket, turnContext, canLearn ? parsedInput.text : undefined);
   });
 
   app.post('/api/v1/chat/capture', async (c) => {

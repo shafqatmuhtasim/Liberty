@@ -48,13 +48,13 @@ export const PRESENCE_VIEWS: PresenceViews = {
 };
 
 /** Liber's presence, derived the one way the domain allows: connectivity, then lock, then its turn, then taint. */
-export function useLiberPresence(stream: StreamRef, listening: boolean): Presence {
+export function useLiberPresence(stream: StreamRef): Presence {
   const sync = useSyncStatus();
   const lockdown = useLockdownStatus();
   const { activeTurn, taint } = useChat(stream);
   return derivePresence({
     link: sync.link,
-    turn: activeTurn.running ? "running" : listening ? "listening" : "idle",
+    turn: activeTurn.running ? "running" : "idle",
     agent: null,
     taint,
     lock: lockdown === "pc_offline" ? "open" : lockdown.lock.state,

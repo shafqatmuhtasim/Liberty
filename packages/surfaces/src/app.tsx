@@ -64,10 +64,10 @@ function RoomScreen() {
 }
 
 function Screen() {
-  const { room, spaceId, drawer, drawerWidth, stream, listening } = useShell();
+  const { room, spaceId, drawer, drawerWidth, stream } = useShell();
   const phone = useSheet();
   const lockdown = useLockdownStatus();
-  const presence = useLiberPresence(stream, listening);
+  const presence = useLiberPresence(stream);
   const [resizing, setResizing] = useState(false);
   const locked = lockdown !== "pc_offline" && lockdown.lock.state === "locked";
   const dark = locked || room === "lockdown";

@@ -140,7 +140,7 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
   const { stream, drawer, setDrawer, openSettings: showSettings, expandLiber } = shell;
   const phone = useSheet();
   const convo = useConversation(stream, drawer);
-  const presence = useLiberPresence(stream, false);
+  const presence = useLiberPresence(stream);
   const lockdown = useLockdownStatus();
   const locked = lockdown !== "pc_offline" && lockdown.lock.state === "locked";
 

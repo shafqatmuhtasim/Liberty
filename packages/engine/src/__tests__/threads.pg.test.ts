@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { DeviceId, LedgerId, LedgerMessage, SpaceId, StateVersion, StreamRef, ThreadId, ThreadSummary } from '@liberty/domain';
-import { create } from '@liberty/domain';
+import { ATTACHED_MARK, create } from '@liberty/domain';
 import type { TurnTicket } from '../index';
 import { mintDeviceAuth } from '../index';
 import { cmd, committed, useEngine } from './harness';
@@ -349,6 +349,15 @@ describe('Plan mode', () => {
     // Once started, the turn that follows may change things.
     const op = create('task', null, { title: 'Move', state: 'todo', size: 'normal', due: null, parent: null });
     committed(await h.engine.liber(started).submit({ toolCallId: 'go', stance: 'clear', cites: [], ops: [op] }));
+  });
+
+  it('keeps an attached document out of delegation and owner-only recall sources', async () => {
+    const t = await pc().createThread(newThread('Attached reference'));
+    const stream = streamOf(t);
+    const plan = await exchange(stream, 'Read this document\n\n' + ATTACHED_MARK + '\n\nhttps://example.org', 'A plan', 'plan');
+    const result = await pc().startPlan(stream, plan.reply.id, ['research']);
+    expect(result).toMatchObject({ mode: 'chat' });
+    expect(await h.q("SELECT label FROM ledger_active WHERE stream_key=$1 AND content LIKE 'Read this%'", [t.key])).toEqual([{ label: 'external' }]);
   });
 
   it('starts a research assignment once from the owner request, never the plan response', async () => {
