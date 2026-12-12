@@ -11,6 +11,8 @@ interface ErrorBody {
 
 export interface DecisionsApi {
   list(scope: DecisionScope): Promise<readonly DecisionWire[]>;
+  /** One decision by id, or null when the server has none. Throws when it could not be asked. */
+  get(id: string): Promise<DecisionWire | null>;
   offered(): Promise<readonly OfferedAccount[]>;
   grants(): Promise<readonly GrantWire[]>;
   propose(body: ProposeBody): Promise<ActionResult<DecisionWire>>;
@@ -59,6 +61,13 @@ export function createDecisionsApi(doFetch: FetchLike = (input, init) => fetch(i
 
   return {
     list: (scope) => read(`/decisions?scope=${scope}&limit=100`, (b) => (b["decisions"] as DecisionWire[] | undefined) ?? []),
+    async get(id) {
+      const res = await send(`/decisions/${encodeURIComponent(id)}`);
+      if (res.status === 404) return null;
+      const body = res.ok ? ((await res.json().catch(() => null)) as { readonly decision?: DecisionWire } | null) : null;
+      if (!body?.decision) throw new Error(`Request failed (${String(res.status)})`);
+      return body.decision;
+    },
     offered: () => read("/decisions/offered", (b) => (b["accounts"] as OfferedAccount[] | undefined) ?? []),
     grants: () => read("/decision-grants", (b) => (b["grants"] as GrantWire[] | undefined) ?? []),
     propose: (body) => act("/decisions", body, decisionOf),

@@ -73,14 +73,14 @@ function html(model: Partial<DecisionsModel>, attention: readonly DecisionWire[]
 }
 
 describe("the decision card", () => {
-  it("shows the exact account, destination and content with allow once, edit and deny", () => {
+  it("shows the exact account, destination and content with allow, skip and edit", () => {
     const out = html({ attention: [decision()] }, [decision()]);
     expect(out).toContain("Zitemaker CRM");
     expect(out).toContain("review queue (a person approves and sends)");
     expect(out).toContain("Hello there.");
-    expect(out).toContain("Allow once");
+    expect(out).toContain(">Allow<");
     expect(out).toContain(">Edit<");
-    expect(out).toContain(">Deny<");
+    expect(out).toContain(">Skip<");
     expect(out).toContain("Always allow this");
     expect(out).toContain("only submits the draft for review");
     expect(out).toContain("Prepared by your pipeline");
@@ -115,7 +115,7 @@ describe("the decision card", () => {
     expect(out).toContain("Awaiting review");
     expect(out).toContain("Receipt draft-9");
     expect(out).toContain("never approves, sends or marks a draft sent");
-    expect(out).not.toContain("Allow once");
+    expect(out).not.toContain(">Allow<");
     expect(out).not.toMatch(/Mark(ed)? sent<|>Send</);
   });
 
@@ -130,7 +130,7 @@ describe("the decision card", () => {
     expect(out).toContain("Needs verification");
     expect(out).toContain("Check now");
     expect(out).not.toContain("Try again");
-    expect(out).not.toContain("Allow once");
+    expect(out).not.toContain(">Allow<");
   });
 
   it("shows a changed target as stale with no actions", () => {
@@ -138,7 +138,7 @@ describe("the decision card", () => {
     const out = html({ recent: [stale] }, []);
     expect(out).toContain("Target changed");
     expect(out).toContain("needs a new decision");
-    expect(out).not.toContain("Allow once");
+    expect(out).not.toContain(">Allow<");
   });
 
   it("disables every action while another is running or the server cannot be reached", () => {

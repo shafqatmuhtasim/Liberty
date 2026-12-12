@@ -1,5 +1,5 @@
 import { JobsRequestError } from "@liberty/client";
-import type { Job, JobChanges, JobsClient, JobsLink, JobSubmission } from "@liberty/client";
+import type { Job, JobChanges, JobsClient, JobsLink, JobSubmission, JobWrite } from "@liberty/client";
 import type { StreamRef } from "@liberty/domain";
 
 /**
@@ -28,7 +28,7 @@ export interface JobsStore {
   /** Starts following the server. Several screens may ask; the stream closes when the last one lets go. */
   open(): () => void;
   /** Throws when the job could not be accepted, after retrying what could be retried. */
-  submit(request: JobSubmission): Promise<void>;
+  submit(request: JobSubmission): Promise<JobWrite>;
   steer(id: string, text: string): Promise<boolean>;
   stop(id: string): Promise<boolean>;
   retry(id: string): Promise<boolean>;
@@ -173,8 +173,9 @@ export function createJobsStore(client: JobsClient, options: JobsStoreOptions = 
     },
     async submit(request) {
       checked(request);
-      const { job } = await sendAgain(() => client.submit(request));
-      absorb([job]);
+      const write = await sendAgain(() => client.submit(request));
+      absorb([write.job]);
+      return write;
     },
     steer(id, text) {
       const note = text.trim();

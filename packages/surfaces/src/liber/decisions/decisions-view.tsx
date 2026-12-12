@@ -10,7 +10,7 @@ import type { DecisionWire, GrantChoice } from "./types";
 export interface DecisionHandlers {
   readonly approve: (decision: DecisionWire, grant?: GrantChoice) => void;
   readonly deny: (decision: DecisionWire) => void;
-  readonly edit: (decision: DecisionWire, changes: Readonly<Record<string, string>>) => void;
+  readonly edit: (decision: DecisionWire, changes: Readonly<Record<string, string>>, hash: string) => void | Promise<boolean>;
   readonly retry: (decision: DecisionWire) => void;
   readonly verify: (decision: DecisionWire) => void;
   readonly revoke: (grantId: string) => void;
@@ -43,7 +43,7 @@ export function DecisionsView({ model, attention, busy, now, message, handlers, 
         now={now}
         onApprove={(grant) => handlers.approve(decision, grant)}
         onDeny={() => handlers.deny(decision)}
-        onEdit={(changes) => handlers.edit(decision, changes)}
+        onEdit={(changes, hash) => handlers.edit(decision, changes, hash)}
         onRetry={() => handlers.retry(decision)}
         onVerify={() => handlers.verify(decision)}
       />
