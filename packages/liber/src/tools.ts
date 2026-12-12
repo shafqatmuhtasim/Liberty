@@ -10,13 +10,35 @@ export interface ToolHost {
   call(name: ToolName, args: unknown, toolCallId: string): Promise<ModelText>;
 }
 
+export interface ExternalActionDraft {
+  readonly provider?: string;
+  readonly account?: string;
+  readonly operation: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly reason?: string;
+  readonly evidence?: readonly { readonly label: string; readonly url?: string | null; readonly note?: string | null }[];
+  readonly targetRevision?: string | null;
+}
+
+export type ExternalActionOutcome =
+  | { readonly kind: 'proposed'; readonly id: string; readonly replayed?: boolean; readonly summary?: string }
+  | { readonly kind: 'refused'; readonly why: string };
+
+export type ProposeExternalAction = (input: {
+  readonly toolCallId: string;
+  readonly draft: ExternalActionDraft;
+  readonly cites: readonly SourceRef[];
+}) => Promise<ExternalActionOutcome>;
+
 /** What one tool may touch during one turn: the port, symbolic $ref bindings, and the two channels back to the UI. */
 export interface TurnScope {
   readonly port: LiberPort;
+  readonly mode?: 'chat' | 'plan';
   readonly canWriteMemory?: () => boolean;
   /** Per-turn `$ref` -> generated UUID map so atomic `record` + `show` calls wire newly created items seamlessly. */
   readonly refs?: Map<string, string>;
   readonly moduleBlocks?: Readonly<Record<string, BlockSpec>>;
+  readonly proposeExternalAction?: ProposeExternalAction;
   emitPart(part: ReplyPart): void;
   outcome(outcome: Outcome): void;
 }
@@ -544,6 +566,69 @@ function describeOutcome(o: Outcome, ops: readonly AnyOp[]): string {
   }
 }
 
+const FORBIDDEN_DRAFT_KEYS: ReadonlySet<string> = new Set([
+  'auth',
+  'token',
+  'credentials',
+  'credential',
+  'secret',
+  'approval',
+  'approved',
+  'approvedAt',
+  'decidedAt',
+  'grant',
+  'grantId',
+  'receipt',
+  'status',
+  'effect',
+  'origin',
+  'taint',
+  'device',
+]);
+
+function parseExternalEvidence(raw: unknown): ExternalActionDraft['evidence'] {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) throw new ToolArgsError('evidence must be an array');
+  return raw.slice(0, 10).map((entry, i) => {
+    const e = obj(entry, `evidence[${i}]`);
+    const label = str(e['label'], `evidence[${i}].label`);
+    const url = e['url'] === undefined || e['url'] === null ? null : str(e['url'], `evidence[${i}].url`);
+    const noteText = e['note'] === undefined || e['note'] === null ? null : str(e['note'], `evidence[${i}].note`);
+    return { label, url, note: noteText };
+  });
+}
+
+function parseExternalActionDraft(raw: Obj): ExternalActionDraft {
+  for (const key of Object.keys(raw)) {
+    if (FORBIDDEN_DRAFT_KEYS.has(key)) {
+      throw new ToolArgsError(`external_action cannot set "${key}": account auth, origins, grants, and approvals are server-owned`);
+    }
+  }
+  const operation = str(raw['operation'], 'operation');
+  const rawPayload = obj(raw['payload'], 'payload');
+  const payload: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rawPayload)) {
+    if (FORBIDDEN_DRAFT_KEYS.has(k)) {
+      throw new ToolArgsError(`external_action payload cannot set "${k}"`);
+    }
+    payload[k] = v;
+  }
+  const provider = typeof raw['provider'] === 'string' && raw['provider'].trim() !== '' ? raw['provider'].trim() : undefined;
+  const account = typeof raw['account'] === 'string' && raw['account'].trim() !== '' ? raw['account'].trim() : undefined;
+  const reason = typeof raw['reason'] === 'string' && raw['reason'].trim() !== '' ? raw['reason'].trim() : undefined;
+  const evidence = parseExternalEvidence(raw['evidence']);
+  const targetRevision = typeof raw['targetRevision'] === 'string' && raw['targetRevision'].trim() !== '' ? raw['targetRevision'].trim() : undefined;
+  return {
+    ...(provider === undefined ? {} : { provider }),
+    ...(account === undefined ? {} : { account }),
+    operation,
+    payload,
+    ...(reason === undefined ? {} : { reason }),
+    ...(evidence === undefined ? {} : { evidence }),
+    ...(targetRevision === undefined ? {} : { targetRevision }),
+  };
+}
+
 export const TOOL_TABLE: ToolTable = {
   ls: (s, args) => s.port.vfs.ls(vfsPath(obj(args, 'args')['path'])),
 
@@ -577,8 +662,20 @@ export const TOOL_TABLE: ToolTable = {
     return note(describeOutcome(outcome, ops));
   },
 
-  draft: async (s, args) => {
+  draft: async (s, args, toolCallId) => {
     const a = obj(args, 'args');
+    const rawIntent = isObj(a['intent']) ? a['intent'] : null;
+    const externalRaw = a['kind'] === 'external_action' ? a : rawIntent?.['kind'] === 'external_action' ? rawIntent : null;
+    if (externalRaw !== null) {
+      if (s.mode === 'plan') return note('draft refused: Plan mode cannot propose external actions');
+      if (!s.proposeExternalAction) return note('draft refused: external actions are not available on this turn');
+      const parsed = parseExternalActionDraft(externalRaw);
+      const outcome = await s.proposeExternalAction({ toolCallId, draft: parsed, cites: cites(a['cites']) });
+      if (outcome.kind === 'refused') return note(`draft refused: ${outcome.why}`);
+      s.emitPart({ part: 'external_decision', id: outcome.id });
+      const detail = outcome.summary ? ` (${outcome.summary})` : '';
+      return note(`drafted external approval card ${outcome.id}${detail}: wait for the owner to Allow, Edit, or Skip; nothing has been sent`);
+    }
     const result = await s.port.draft(obj(a['intent'], 'intent') as LiberDraftable, cites(a['cites']));
     if ('why' in result) return note(`draft refused: ${result.why}`);
     s.emitPart(result);

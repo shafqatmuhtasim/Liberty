@@ -2,7 +2,7 @@ export type { Gear, Liber, LiberDeps, ModelBackend, ModelEvent, ModelRequest, Mo
 export { chooseGear, createLiber, latestUserText } from './liber';
 export type { SystemPrompt, ToolDef } from './prompt';
 export { buildSystemPrompt, TOOL_DEFS } from './prompt';
-export type { ToolHost, ToolName, ToolTable, TurnScope } from './tools';
+export type { ExternalActionDraft, ExternalActionOutcome, ProposeExternalAction, ToolHost, ToolName, ToolTable, TurnScope } from './tools';
 export { isToolName, LIBER_TOOLS, TOOL_TABLE } from './tools';
 export type { LocalCompanionOptions } from './local';
 export { createLocalCompanionBackend, parseDue, parseMinutes } from './local';

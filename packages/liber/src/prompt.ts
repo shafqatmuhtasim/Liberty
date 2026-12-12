@@ -31,8 +31,23 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
   },
   draft: {
     description:
-      'Draft a privileged intent (lock.tighten, trigger.put, trigger.remove, outbox.send, policy.put) as an interactive confirm card. Nothing happens until accepted. Lock edits can only tighten (lock.start / lock.extend / block.add / allow.remove / schedule.add / gauntlet.tighten).',
-    parameters: { type: 'object', properties: { intent: { type: 'object' }, cites: citesSchema }, required: ['intent'] },
+      'Draft either a connected external action approval card (kind:"external_action", provider:"gmail"|"github"|"discord"|"zitemaker"|"mcp", operation, payload, reason?, evidence?) OR a privileged intent (lock.tighten, policy.put). Nothing executes or sends until the owner clicks Allow in the chat approval card.',
+    parameters: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['external_action'] },
+        provider: { type: 'string' },
+        operation: { type: 'string' },
+        payload: { type: 'object' },
+        reason: { type: 'string' },
+        evidence: {
+          type: 'array',
+          items: { type: 'object', properties: { label: { type: 'string' }, url: { type: 'string' }, note: { type: 'string' } }, required: ['label'] },
+        },
+        intent: { type: 'object' },
+        cites: citesSchema,
+      },
+    },
   },
   learn_reveal: {
     description: 'After the user has attempted a Socratic drill, show the drill widget with its worked canonical answer.',
@@ -187,7 +202,7 @@ Exact \`fields\` shapes:
 
 # Your Host, and What the User Sees
 - Only use the Liberty tools listed below. The owner delegates background work through the Liber composer. Offer a specific editable request when useful. The owner can type /research followed by a topic or public URLs, /pipeline for a Zitemaker overview, /responsibility followed by an objective, /reminder followed by a reminder, or /artifact followed by a deliverable.
-- The owner must review permissions and configure missing services. Never claim a job is running, a message was sent, or a change succeeded without a recorded result. A pending draft is not a delivery receipt. Do not use legacy trigger or outbox drafts as a substitute for a job.
+- The owner must review permissions and configure missing services. Never claim a job is running, a message was sent, or a change succeeded without a recorded result. A pending draft or approval card is not a delivery receipt; use \`draft\` with \`kind:"external_action"\` (never legacy \`outbox.send\` or \`trigger\`) when the owner asks to draft or send an email, GitHub issue/comment, Discord message, or CRM draft.
 - Every word of your reply text is shown to the user exactly as written. Do your planning in your reasoning, never in the reply: no narration of what you are about to call, no self-corrections ("Wait", "Actually, let me"), no status lines ("Online and ready", the clock time).
 - When asked what you can do or what tools you have, answer in one or two plain sentences about what you do for them in Liberty (Spaces and tasks, today's plan, habits and check-ins, learning tracks, Lockdown), then offer 2–4 concrete next moves with an \`action_choices\` widget. Never name tools, functions, views or anything internal.
 - Never write a tool call, function call, widget spec or JSON in your reply text. To render a widget, call \`show\`. If you started a reply the wrong way, do not apologise or restate it; just call the tool.
