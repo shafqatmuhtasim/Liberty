@@ -74,14 +74,14 @@ function ForgetButton({ message, from }: { message: LedgerMessage; from: "user" 
       });
   };
   return (
-    <span
+    <div
       className={cn(
-        "absolute -top-1.5 opacity-0 transition-opacity duration-hover ease-out group-hover/line:opacity-100 focus-within:opacity-100",
-        from === "user" ? "start-0" : "end-0",
+        "-mt-3 -mb-6 flex h-6 items-center opacity-0 transition-opacity duration-hover ease-out group-hover/line:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+        from === "user" ? "justify-end" : "justify-start",
       )}
     >
-      <IconButton label="Forget this message" icon={<TrashIcon />} onClick={forget} />
-    </span>
+      <IconButton label="Forget this message" icon={<TrashIcon />} size="xs" shape="square" onClick={forget} />
+    </div>
   );
 }
 
@@ -119,11 +119,11 @@ export function MessageRow({ message, thought, outcomes, picking, onStart, marke
           <Check label={`Choose this message: ${combinedText.slice(0, 40)}`} checked={picking.checked} onCheckedChange={picking.toggle} />
         </span>
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         <Words message={message} thought={thought} text={combinedText} from={from} />
         <Beneath message={message} rest={rest} outcomes={outcomes} onStart={onStart} />
+        {durable && !picking ? <ForgetButton message={message} from={from} /> : null}
       </div>
-      {durable && !picking ? <ForgetButton message={message} from={from} /> : null}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import type { Job } from "@liberty/client";
 import type { StreamRef } from "@liberty/domain";
-import { Button, Card, ClockIcon, CubeIcon, DocIcon, IconButton, JewelTile, PulseIcon, SearchIcon, Segmented, ToneTag, XIcon, cn } from "@liberty/ds";
-import type { IconComponent, JewelTone } from "@liberty/ds";
+import { Button, Card, ClockIcon, IconButton, Segmented, ToneTag, XIcon, cn } from "@liberty/ds";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { usePanelFocus } from "../../shell/context";
@@ -16,13 +15,6 @@ import { useFocusJob, useMarkSeen } from "./use-focus";
 import { STATUS_LABEL, STATUS_TAG_TONE, ago, kindLabel, needsSeen, partition, stepNote } from "./view";
 
 const FINISHED_PAGE = 15;
-
-const KIND_MARK: Readonly<Record<string, { readonly tone: JewelTone; readonly Icon: IconComponent }>> = {
-  research: { tone: "blue", Icon: SearchIcon },
-  artifact: { tone: "violet", Icon: DocIcon },
-  pipeline: { tone: "teal", Icon: PulseIcon },
-};
-const OTHER_MARK = { tone: "teal", Icon: CubeIcon } as const;
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -45,12 +37,8 @@ interface RowProps {
 
 function RowHead({ job, here, now }: { job: Job; here: boolean; now: number }) {
   const note = stepNote(job, now);
-  const { tone, Icon } = KIND_MARK[job.kind] ?? OTHER_MARK;
   return (
     <div className="flex items-start gap-3">
-      <JewelTile tone={tone} size="md">
-        <Icon filled />
-      </JewelTile>
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-section text-ink">
           <span>{kindLabel(job.kind)}</span>

@@ -3,19 +3,15 @@ import type { LibertyStore } from "@liberty/client";
 import {
   Button,
   Card,
-  Check,
   CheckCircleIcon,
   CheckIcon,
   ChipButton,
   CopyIcon,
   DotMatrix,
-  Field,
-  IconButton,
   LockdownIcon,
-  PinIcon,
   Ring,
+  Rows,
   Segmented,
-  SpaceMark,
   Textarea,
   cn,
   toast,
@@ -30,9 +26,9 @@ import { MAX_PRIORITIES, usePlan } from "./day-plan";
 import { PRESETS, durationWords, presetName, startEdits, untilFrom, useTighten } from "./lock-presets";
 import { StatusMark, Tag } from "./parts";
 import type { StatusState } from "./parts";
-import { spaceHue, spaceIcon } from "./space-look";
 import { parseSpaceBody } from "./space-tabs";
-import { hhmm, lastDays, localDay, nowInstant } from "./time";
+import { TaskAdd, TaskRow } from "./tasks";
+import { dueLabel, hhmm, lastDays, localDay, nowInstant } from "./time";
 import { valueWords } from "./words";
 
 /*
@@ -153,97 +149,24 @@ function Quiet({ children }: { children: ReactNode }) {
   return <p className="text-label text-pretty text-ink-3">{children}</p>;
 }
 
-function SpaceChip({ spaceId }: { spaceId: SpaceId }) {
-  const space = useItem(spaceId);
-  if (!space) return null;
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
-      <span className="truncate">{space.fields.name}</span>
-    </span>
-  );
-}
-
-/** One live task: a check that commits at once, the title, where it lives and when, and a pin to today. */
-function TaskLine({ task, showSpace }: { task: Task; showSpace: boolean }) {
-  const commit = useCommit();
+/** Live tasks as the same plain rows Today uses: the check commits at once, and the pin waits for hover or focus. */
+function TaskLines({ tasks, showSpace, label, spaceId, add }: { tasks: readonly Task[]; showSpace: boolean; label: string; spaceId?: SpaceId; add?: string }) {
   const { pinned, toggle } = usePlan();
-  const done = task.fields.state === "done";
-  const { title, due } = task.fields;
-  const carried = due !== null && !done && due < localDay();
-  const isPinned = pinned.includes(task.id);
-  const meta: ReactNode[] = [];
-  if (showSpace && task.spaceId) meta.push(<SpaceChip key="space" spaceId={task.spaceId} />);
-  if (due) meta.push(<span key="due" className="tabular-nums">{carried ? `Carried from ${due}` : `Due ${due}`}</span>);
-  if (task.fields.state === "doing") meta.push(<span key="doing">In progress</span>);
   return (
-    <li className="flex min-h-12 items-center gap-3 border-t border-line py-2.5">
-      <Check
-        label={`Mark done: ${title}`}
-        checked={done}
-        onCheckedChange={() => {
-          void commit(done ? `Reopened “${title}”` : `Done: ${title}`, edit(task, { state: done ? "todo" : "done" }));
-        }}
-      />
-      <div className="min-w-0 flex-1">
-        <p className={cn("text-label text-pretty wrap-break-word", done ? "text-ink-3" : "text-ink")}>{title}</p>
-        {meta.length > 0 ? <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-ink-3">{meta}</p> : null}
-      </div>
-      {done ? null : (
-        <IconButton
-          label={isPinned ? `Unpin “${title}” from today` : `Pin “${title}” to today`}
-          pressed={isPinned}
-          icon={<PinIcon size={16} filled={isPinned} />}
-          onClick={() => {
+    <Rows label={label}>
+      {tasks.map((task) => (
+        <TaskRow
+          key={task.id}
+          task={task}
+          showSpace={showSpace}
+          pinned={pinned.includes(task.id)}
+          onPin={() => {
             toggle(task);
           }}
-          className="size-7.5"
         />
-      )}
-    </li>
-  );
-}
-
-function TaskLines({ tasks, showSpace, label }: { tasks: readonly Task[]; showSpace: boolean; label: string }) {
-  return (
-    <ul aria-label={label} className="flex flex-col">
-      {tasks.map((task) => (
-        <TaskLine key={task.id} task={task} showSpace={showSpace} />
       ))}
-    </ul>
-  );
-}
-
-/** A one-line form that adds a real task, in a Space or loose. */
-function InlineAdd({ spaceId, placeholder = "Add a task" }: { spaceId: SpaceId | null; placeholder?: string }) {
-  const commit = useCommit();
-  const [text, setText] = useState("");
-  const title = text.trim();
-  return (
-    <form
-      aria-label="Add a task"
-      className="flex items-center gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!title) return;
-        setText("");
-        void commit(`Added “${title}”`, create("task", spaceId, { title, state: "todo", size: "normal", due: null, parent: null }));
-      }}
-    >
-      <Field
-        label="New task"
-        placeholder={placeholder}
-        autoComplete="off"
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-        className="h-9 min-w-0 flex-1"
-      />
-      <Button type="submit" variant="secondary" size="sm" disabled={!title}>
-        Add
-      </Button>
-    </form>
+      {spaceId === undefined ? null : <TaskAdd spaceId={spaceId} {...(add ? { placeholder: add } : {})} />}
+    </Rows>
   );
 }
 
@@ -271,7 +194,6 @@ function SpaceOverview({ block }: { block: BlockOf<"space_overview"> }) {
   return (
     <WidgetCard
       title={space.fields.name}
-      lead={<SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="sm" />}
       meta={tally}
       action={
         <Jump
@@ -283,9 +205,8 @@ function SpaceOverview({ block }: { block: BlockOf<"space_overview"> }) {
       }
     >
       {brief ? <p className="text-label text-pretty text-ink-2">{brief}</p> : null}
-      {open.length > 0 ? <TaskLines tasks={open.slice(0, 5)} showSpace={false} label={`Open tasks in ${space.fields.name}`} /> : <Quiet>Nothing open. Add the next move.</Quiet>}
+      <TaskLines tasks={open.slice(0, 5)} showSpace={false} label={`Open tasks in ${space.fields.name}`} spaceId={space.id} add={`Add to ${space.fields.name}`} />
       {open.length > 5 ? <p className="text-caption text-ink-3 tabular-nums">{plural(open.length - 5, "more open task")}</p> : null}
-      <InlineAdd spaceId={space.id} placeholder={`Add to ${space.fields.name}`} />
     </WidgetCard>
   );
 }
@@ -297,7 +218,7 @@ function PriorityStack({ block }: { block: BlockOf<"priority_stack"> }) {
   const today = block.params.on === localDay();
   return (
     <WidgetCard
-      title={today ? BLOCK_NAME.priority_stack : `Priorities for ${block.params.on}`}
+      title={today ? BLOCK_NAME.priority_stack : `Priorities for ${dueLabel(block.params.on).words}`}
       lead={tasks.length > 0 ? <Ring value={(done / tasks.length) * 100} size="lg" label={`${String(done)} of ${String(tasks.length)} done`} /> : null}
       meta={tasks.length > 0 ? `${String(done)} of ${String(tasks.length)} done` : `Pin up to ${String(MAX_PRIORITIES)} tasks`}
       action={
@@ -324,7 +245,6 @@ function TaskBoard({ block }: { block: BlockOf<"task_board"> }) {
   return (
     <WidgetCard
       title={name ?? BLOCK_NAME.task_board}
-      lead={space?.kind === "space" ? <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="sm" /> : null}
       meta={`${plural(open.length, "open task")}${done > 0 ? ` · ${String(done)} done` : ""}`}
       action={
         <Jump
@@ -335,9 +255,8 @@ function TaskBoard({ block }: { block: BlockOf<"task_board"> }) {
         />
       }
     >
-      {open.length > 0 ? <TaskLines tasks={open.slice(0, 8)} showSpace={false} label="Open tasks" /> : <Quiet>Nothing open here.</Quiet>}
+      <TaskLines tasks={open.slice(0, 8)} showSpace={false} label="Open tasks" spaceId={block.params.spaceId} />
       {open.length > 8 ? <p className="text-caption text-ink-3 tabular-nums">{plural(open.length - 8, "more open task")}</p> : null}
-      <InlineAdd spaceId={block.params.spaceId} />
     </WidgetCard>
   );
 }
@@ -474,7 +393,7 @@ function DayTimeline({ block }: { block: BlockOf<"day_timeline"> }) {
   const events = ofKind(useHydrated(block), "event");
   return (
     <WidgetCard
-      title={block.params.on === localDay() ? BLOCK_NAME.day_timeline : `Schedule for ${block.params.on}`}
+      title={block.params.on === localDay() ? BLOCK_NAME.day_timeline : `Schedule for ${dueLabel(block.params.on).words}`}
       meta={events.length > 0 ? plural(events.length, "block") : null}
       action={
         <Jump
@@ -535,7 +454,7 @@ function DayBrief({ block }: { block: BlockOf<"day_brief"> }) {
   const habitsDone = new Set(logs.filter((log) => log.fields.result === "done").map((log) => log.fields.habit)).size;
   const energy = ENERGY.find((each) => each.value === checkIn?.fields.energy)?.label;
   return (
-    <WidgetCard title={block.params.on === localDay() ? BLOCK_NAME.day_brief : `The day of ${block.params.on}`} meta={energy ? `Energy: ${energy}` : "No check-in yet"}>
+    <WidgetCard title={block.params.on === localDay() ? BLOCK_NAME.day_brief : `At a glance: ${dueLabel(block.params.on).words}`} meta={energy ? `Energy: ${energy}` : "No check-in yet"}>
       <p className="flex items-baseline gap-2">
         <span className="text-heading text-ink tabular-nums">{`${String(prioritiesDone)}/${String(priorities.length || MAX_PRIORITIES)}`}</span>
         <span className="text-label text-ink-3">priorities done</span>
@@ -586,7 +505,7 @@ function CheckInCard({ block }: { block: BlockOf<"check_in_card"> }) {
     void commit(`Mood: ${String(value)} of 5`, checkIn ? edit(checkIn, { mood: value }) : create("check_in", null, { on, energy: "normal", mood: value }));
   };
   return (
-    <WidgetCard title={on === localDay() ? "How are you today?" : `Check-in for ${on}`} meta={checkIn ? "Saved. Change it any time today." : "Two taps. Liber plans around it."}>
+    <WidgetCard title={on === localDay() ? "How are you today?" : `Check-in for ${dueLabel(on).words}`} meta={checkIn ? "Saved. Change it any time today." : "Two taps. Liber plans around it."}>
       <div className="flex flex-col gap-1.5">
         <p className="text-caption text-ink-3">Energy</p>
         <Segmented label="Energy" value={energy ?? ""} options={ENERGY} onValueChange={setEnergy} className="w-full" />

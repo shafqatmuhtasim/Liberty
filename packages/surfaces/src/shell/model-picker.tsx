@@ -1,6 +1,5 @@
-import { Button, ChevronDownIcon, NavItem, Popover, Segmented, SlidersIcon, SparkIcon, toast } from "@liberty/ds";
+import { Button, NavItem, Popover, Segmented, SlidersIcon, toast } from "@liberty/ds";
 import { useState } from "react";
-import { AnthropicLogo, AntigravityLogo, GeminiLogo, OpenAiLogo } from "./brand-logos";
 import { useShell } from "./context";
 import { THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, useLibertySettings } from "./settings-api";
 import type { AiProviderMode, PublicLibertySettings, SettingsUpdatePatch } from "./settings-api";
@@ -13,40 +12,25 @@ const onAgy = (settings: PublicLibertySettings): boolean =>
 
 const levelWords = (ai: Ai): string => THOUGHT_LEVELS.find((each) => each.value === ai.agyAcp.thoughtLevel)?.label ?? "High";
 
-/** Model name + quiet effort label (Ref 3 inline typography: `Opus 4.7  Max`). */
-function activeParts(settings: PublicLibertySettings): { readonly name: string; readonly effort: string | null; readonly brand: "agy" | "anthropic" | "gemini" | "openai" | "local" } {
+/** The model's name and, when it has one, its effort in lighter grey (`Opus 4.7  Max`). */
+function activeParts(settings: PublicLibertySettings): { readonly name: string; readonly effort: string | null } {
   const { ai } = settings;
   if (onAgy(settings)) {
     const name = agyModelsOf(settings).find((each) => each.id === ai.agyAcp.model)?.name ?? (ai.agyAcp.model || "Antigravity");
-    return { name, effort: levelWords(ai), brand: "agy" };
+    return { name, effort: levelWords(ai) };
   }
   switch (ai.provider) {
     case "anthropic":
-      return { name: ai.anthropic.model || "Anthropic", effort: null, brand: "anthropic" };
+      return { name: ai.anthropic.model || "Anthropic", effort: null };
     case "gemini":
-      return { name: ai.gemini.model || "Google Gemini", effort: null, brand: "gemini" };
+      return { name: ai.gemini.model || "Google Gemini", effort: null };
     case "openai_compatible":
-      return { name: ai.openaiCompatible.model || "OpenAI-compatible", effort: null, brand: "openai" };
+      return { name: ai.openaiCompatible.model || "OpenAI-compatible", effort: null };
     case "local":
-      return { name: "Offline only", effort: null, brand: "local" };
+      return { name: "Offline only", effort: null };
     case "auto":
     case "agy_acp":
-      return { name: "Auto", effort: null, brand: "agy" };
-  }
-}
-
-function ProviderMark({ brand }: { brand: "agy" | "anthropic" | "gemini" | "openai" | "local" }) {
-  switch (brand) {
-    case "agy":
-      return <AntigravityLogo size={14} />;
-    case "anthropic":
-      return <AnthropicLogo size={14} />;
-    case "gemini":
-      return <GeminiLogo size={14} />;
-    case "openai":
-      return <OpenAiLogo size={14} />;
-    case "local":
-      return <SparkIcon size={14} />;
+      return { name: "Auto", effort: null };
   }
 }
 
@@ -71,7 +55,7 @@ function providerChoices(ai: Ai): readonly ProviderChoice[] {
 }
 
 /**
- * The model Liber answers with, one press from the composer: a hairline pill that sits in the composer's bottom bar naming the live model and its effort,
+ * The model Liber answers with, one press from the composer: plain words in the composer's bottom row naming the live model and its effort in lighter grey,
  * and a popover that grows out of it listing agy's models, the reasoning effort, the other providers that are set up,
  * and the way to Settings. The chosen row is a sunken fill in full ink, never a tick; hairlines, not eyebrows,
  * separate the groups. Every choice saves at once through the shared settings store, so Settings shows it too and the warm
@@ -107,15 +91,9 @@ export function ModelPicker() {
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button variant="ghost" size="xs" aria-label={`Model: ${fullLabel}`} className="max-w-full min-w-0 gap-1.5">
-          <span aria-hidden="true" className="inline-flex shrink-0 text-ink-2">
-            <ProviderMark brand={active.brand} />
-          </span>
-          <span className="min-w-0 truncate text-ink tabular-nums">{active.name}</span>
-          {active.effort ? <span className="shrink-0 text-ink-3">{active.effort}</span> : null}
-          <span aria-hidden="true" className="inline-grid shrink-0 text-ink-3">
-            <ChevronDownIcon size={12} />
-          </span>
+        <Button variant="ghost" size="sm" aria-label={`Model: ${fullLabel}`} className="max-w-full min-w-0 gap-1.5">
+          <span className="min-w-0 truncate">{active.name}</span>
+          {active.effort ? <span className="shrink-0 text-body-sm text-ink-3">{active.effort}</span> : null}
         </Button>
       }
     >

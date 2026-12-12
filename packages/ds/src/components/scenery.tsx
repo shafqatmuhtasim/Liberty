@@ -61,7 +61,7 @@ function ArtLayer({ art, onFaded }: { art: Art; onFaded: () => void }) {
       onTransitionEnd={(event) => {
         if (event.propertyName === "opacity") onFaded();
       }}
-      className={cn("scenery-in absolute inset-0 overflow-hidden", light && "rounded-lg after:absolute after:inset-0 after:rounded-[inherit] after:shadow-edge after:content-['']")}
+      className={cn("scenery-in absolute inset-0 overflow-hidden", light && "rounded-control after:absolute after:inset-0 after:rounded-[inherit] after:shadow-edge after:content-['']")}
     >
       <i
         className={cn(
@@ -110,7 +110,7 @@ export function Scenery({ src, blurSrc, position = "50%", focus = "50%", zoom = 
         data-ink={ink}
         className={cn(
           "group/scenery relative flex scenery-height flex-col justify-between @max-scenery-narrow:h-(--scenery-narrow)",
-          ink === "light" ? "mx-2 mt-2 px-2 pt-2 pb-5.5" : "px-4 pt-4 pb-1",
+          ink === "light" ? "mx-1.5 mt-1.5 px-1.5 pt-2 pb-5" : "px-4 pt-4 pb-1",
         )}
       >
         {layers.map(({ item, open }) => (

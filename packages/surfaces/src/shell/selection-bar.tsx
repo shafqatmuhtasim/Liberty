@@ -48,7 +48,7 @@ export function SelectionBar({
     attempt(async () => {
       const thread = await store.splitThread({ title: shownTitle, from: stream, mode, ledgerIds: mode === "branch" && last ? [last.id] : ids });
       openThread(thread.key);
-    }, "Couldn’t make the thread. Try again.");
+    }, "Couldn’t make the chat. Try again.");
 
   const keep = () =>
     attempt(async () => {
@@ -60,7 +60,7 @@ export function SelectionBar({
   return (
     <div role="group" aria-label="Chosen messages" className="flex flex-col gap-2 px-3 pt-2 pb-3">
       <p className="px-0.5 text-caption text-ink-3">{picked.length === 0 ? "Tick the messages to use." : `${String(picked.length)} chosen`}</p>
-      <Field label="Name for the thread or decision" value={shownTitle} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
+      <Field label="Name for the chat or decision" value={shownTitle} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
       <div className="flex flex-wrap items-center gap-1.5">
         <Button variant="primary" size="xs" disabled={busy || picked.length === 0} onClick={() => void split("selected")}>
           New thread

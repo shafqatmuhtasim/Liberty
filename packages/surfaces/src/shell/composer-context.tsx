@@ -1,6 +1,6 @@
 import { useItem } from "@liberty/client";
 import type { ViewContext } from "@liberty/client";
-import { Button, ChipButton, DocIcon, IconButton, ImageIcon, PlusIcon, Tooltip, XIcon } from "@liberty/ds";
+import { Button, ChipButton, DocIcon, ImageIcon, XIcon } from "@liberty/ds";
 import type { SpaceId } from "@liberty/domain";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -114,7 +114,7 @@ export function useComposerContext(scope: string): Compose {
 /** A chip that is its own remove key: the words say what it is, and the cross says pressing it takes it off this message. */
 function Removable({ remove, name, children, onRemove }: { remove: string; name: string; children: ReactNode; onRemove: () => void }) {
   return (
-    <ChipButton variant="line" aria-label={remove} title={name} onClick={onRemove} className="max-w-full min-w-0 gap-1.5">
+    <ChipButton aria-label={remove} title={name} onClick={onRemove} className="max-w-full min-w-0 gap-1.5">
       {children}
       <span aria-hidden="true" className="inline-grid shrink-0 text-ink-3">
         <XIcon size={12} />
@@ -243,21 +243,18 @@ export function ComposerContext({ compose, temporary }: { compose: Compose; temp
   );
 }
 
-/** The key that opens the file picker. Choosing is the only way anything is added: nothing is read until you pick it. */
-export function AttachButton({ compose, disabled }: { compose: Compose; disabled: boolean }) {
+/**
+ * The file picker behind "Add a file or image": `open` shows the system dialog and `input` is the hidden field that
+ * receives the choice, to be rendered once beside whatever calls `open`. Choosing is the only way anything is added:
+ * nothing is read until you pick it.
+ */
+export function useFilePicker(compose: Compose): { readonly open: () => void; readonly input: ReactNode } {
   const input = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <Tooltip label="Add a file or image">
-        <IconButton
-          label="Add a file or image"
-          icon={<PlusIcon />}
-          disabled={disabled}
-          onClick={() => {
-            input.current?.click();
-          }}
-        />
-      </Tooltip>
+  return {
+    open: () => {
+      input.current?.click();
+    },
+    input: (
       <input
         ref={input}
         type="file"
@@ -272,8 +269,8 @@ export function AttachButton({ compose, disabled }: { compose: Compose; disabled
           if (picked.length > 0) void compose.add(picked);
         }}
       />
-    </>
-  );
+    ),
+  };
 }
 
 /** A sent message's words with what was attached under them as one quiet line each, in place of the attached text itself. */

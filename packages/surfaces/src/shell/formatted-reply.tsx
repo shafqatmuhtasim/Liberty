@@ -83,7 +83,20 @@ type Block =
   | { readonly type: "paragraph"; readonly lines: readonly string[] }
   | { readonly type: "ul"; readonly items: readonly string[] }
   | { readonly type: "ol"; readonly items: readonly { readonly num: string; readonly text: string }[] }
-  | { readonly type: "quote"; readonly lines: readonly string[] };
+  | { readonly type: "quote"; readonly lines: readonly string[] }
+  | { readonly type: "table"; readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] };
+
+/** The cells of one `| a | b |` line. */
+const cellsOf = (line: string): string[] =>
+  line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+
+const isRow = (line: string): boolean => line.trim().startsWith("|") && line.includes("|", line.indexOf("|") + 1);
+const isRule = (line: string): boolean => isRow(line) && cellsOf(line).every((cell) => /^:?-{2,}:?$/.test(cell));
 
 function parseBlocks(raw: string): Block[] {
   const lines = raw.replace(/\r\n/g, "\n").split("\n");
@@ -103,6 +116,19 @@ function parseBlocks(raw: string): Block[] {
     if (heading?.[1]) {
       blocks.push({ type: "heading", text: heading[1].trim() });
       i++;
+      continue;
+    }
+
+    if (isRow(trimmed) && isRule(lines[i + 1] ?? "")) {
+      const head = cellsOf(trimmed);
+      const rows: string[][] = [];
+      i += 2;
+      while (i < lines.length && isRow(lines[i] ?? "")) {
+        const cells = cellsOf(lines[i] ?? "");
+        rows.push(head.map((_, column) => cells[column] ?? ""));
+        i++;
+      }
+      blocks.push({ type: "table", head, rows });
       continue;
     }
 
@@ -147,7 +173,7 @@ function parseBlocks(raw: string): Block[] {
     const paraLines: string[] = [];
     while (i < lines.length) {
       const cur = (lines[i] ?? "").trim();
-      if (cur === "" || /^#{1,3}\s+/.test(cur) || /^[-*•]\s+/.test(cur) || /^\d+[.)]\s+/.test(cur) || cur.startsWith("> ")) {
+      if (cur === "" || /^#{1,3}\s+/.test(cur) || /^[-*•]\s+/.test(cur) || /^\d+[.)]\s+/.test(cur) || cur.startsWith("> ") || (isRow(cur) && isRule(lines[i + 1] ?? ""))) {
         break;
       }
       paraLines.push(cur);
@@ -163,7 +189,7 @@ function parseBlocks(raw: string): Block[] {
 
 /**
  * Formats Liber's text responses with clean editorial spacing, crisp headings,
- * bullet/numbered lists, bold emphasis, and subtle callouts — 100% pure Inter.
+ * bullet/numbered lists, tables, bold emphasis, and subtle callouts — 100% pure Inter.
  * When `streaming` is true, each new block glides in and each new phrase settles out of a soft blur.
  */
 export function FormattedReply({ text, streaming = false }: { readonly text: string; readonly streaming?: boolean }) {
@@ -171,19 +197,19 @@ export function FormattedReply({ text, streaming = false }: { readonly text: str
   if (blocks.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2.5 text-body-sm leading-relaxed text-ink">
+    <div className="flex flex-col gap-3 text-body leading-relaxed text-ink">
       {blocks.map((block, index) => {
         const blockClass = streaming ? "stream-block" : undefined;
         switch (block.type) {
           case "heading":
             return (
-              <p key={String(index)} className={cn("pt-0.5 text-section text-ink", blockClass)}>
+              <p key={String(index)} className={cn("pt-0.5 text-subhead text-ink", blockClass)}>
                 {renderInline(block.text, streaming)}
               </p>
             );
           case "paragraph":
             return (
-              <p key={String(index)} className={cn("text-body-sm leading-relaxed text-ink", blockClass)}>
+              <p key={String(index)} className={cn("text-body leading-relaxed text-ink", blockClass)}>
                 {block.lines.map((line, lineIdx) => (
                   <span key={String(lineIdx)}>
                     {lineIdx > 0 ? <br /> : null}
@@ -196,8 +222,8 @@ export function FormattedReply({ text, streaming = false }: { readonly text: str
             return (
               <ul key={String(index)} className="flex flex-col gap-1.5 ps-0.5">
                 {block.items.map((item, itemIdx) => (
-                  <li key={String(itemIdx)} className={cn("flex items-start gap-2.5 text-body-sm leading-relaxed", blockClass)}>
-                    <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-ink-3" />
+                  <li key={String(itemIdx)} className={cn("flex items-start gap-2.5 text-body leading-relaxed", blockClass)}>
+                    <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 rounded-full bg-ink-3" />
                     <span className="min-w-0 flex-1">{renderInline(item, streaming)}</span>
                   </li>
                 ))}
@@ -207,16 +233,45 @@ export function FormattedReply({ text, streaming = false }: { readonly text: str
             return (
               <ol key={String(index)} className="flex flex-col gap-1.5 ps-0.5">
                 {block.items.map((item, itemIdx) => (
-                  <li key={String(itemIdx)} className={cn("flex items-start gap-2.5 text-body-sm leading-relaxed", blockClass)}>
+                  <li key={String(itemIdx)} className={cn("flex items-start gap-2.5 text-body leading-relaxed", blockClass)}>
                     <span className="mt-px min-w-4 shrink-0 text-label text-ink-3 tabular-nums">{item.num}.</span>
                     <span className="min-w-0 flex-1">{renderInline(item.text, streaming)}</span>
                   </li>
                 ))}
               </ol>
             );
+          case "table":
+            return (
+              <div key={String(index)} className={cn("overflow-hidden rounded-sm ring-1 ring-line", blockClass)}>
+                <div className="overflow-x-auto scrollbar-quiet">
+                  <table className="w-full min-w-max border-collapse text-body-sm">
+                    <thead>
+                      <tr className="bg-rail text-ink-3">
+                        {block.head.map((cell, cellIdx) => (
+                          <th key={String(cellIdx)} scope="col" className="h-10.5 px-4 text-start text-body-sm">
+                            {renderInline(cell, streaming)}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {block.rows.map((row, rowIdx) => (
+                        <tr key={String(rowIdx)} className="border-t border-line">
+                          {row.map((cell, cellIdx) => (
+                            <td key={String(cellIdx)} className={cn("h-10.5 px-4 text-start tabular-nums", cellIdx === 0 && "text-control")}>
+                              {renderInline(cell, streaming)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
           case "quote":
             return (
-              <blockquote key={String(index)} className={cn("border-s-2 border-accent/40 ps-3 text-body-sm text-ink-2", blockClass)}>
+              <blockquote key={String(index)} className={cn("border-s-2 border-line-2 ps-3 text-body text-ink-2", blockClass)}>
                 {block.lines.map((line, lineIdx) => (
                   <span key={String(lineIdx)}>
                     {lineIdx > 0 ? <br /> : null}

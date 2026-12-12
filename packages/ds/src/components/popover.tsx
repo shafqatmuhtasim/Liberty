@@ -61,6 +61,8 @@ export interface PopoverProps {
   onOpenChange?: (open: boolean) => void;
   /** Controls how a popover opened from outside appears. A click on the trigger or a key sets it by itself. */
   origin?: PopoverOrigin;
+  /** Called as it closes, before focus goes back to the trigger. Call preventDefault() to send focus somewhere else, such as a field the choice was for. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -80,6 +82,7 @@ function PopoverRoot({
   defaultOpen = false,
   onOpenChange,
   origin: forcedOrigin,
+  onCloseAutoFocus,
 }: PopoverProps) {
   const [inner, setInner] = useState(defaultOpen);
   const [opened, setOpened] = useState<PopoverOrigin>("pointer");
@@ -110,6 +113,7 @@ function PopoverRoot({
             forceMount
             aria-label={label}
             data-origin={origin}
+            {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
             inert={!isOpen}
             side={side}
             align={align}

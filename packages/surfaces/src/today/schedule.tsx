@@ -1,13 +1,12 @@
 import { useItems } from "@liberty/client";
-import { Button, Card, Field, IconButton, PinIcon, PlusIcon, Select, SpaceMark, XIcon, cn } from "@liberty/ds";
+import { AddRow, Button, Field, IconButton, PinIcon, Popover, ROW_EXTRA, Row, Rows, Select, XIcon, cn } from "@liberty/ds";
 import { archive, create, edit, instantFromMs } from "@liberty/domain";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useCommit } from "../shell/actions";
-import { SectionHead, Tally } from "../shell/parts";
-import { spaceHue, spaceIcon } from "../shell/space-look";
 import { hhmm, useNow } from "../shell/time";
 import type { Block } from "./day";
 import { blocksOn, dayStartMs, endOf, minutesWords, nextFreeSlot, nextQuarter, overlaps, parseClock, startOf } from "./day";
+import { Heading } from "./heading";
 
 const LENGTHS = [
   { value: "30", label: "30m" },
@@ -17,92 +16,87 @@ const LENGTHS = [
   { value: "120", label: "2h" },
 ] as const;
 
-/** A new block in one line: what, when and how long. It lands movable; the lock on its row fixes it. */
-function AddBlock({ blocks, now, onDone }: { blocks: readonly Block[]; now: number; onDone: () => void }) {
+/**
+ * "Add a block" as the last row of the schedule. The row takes the name; the start and the length sit at its end as one
+ * quiet range (14:00–15:00) that opens a small panel. A block lands movable, and the lock on its row fixes it.
+ */
+function AddBlock({ blocks, now }: { blocks: readonly Block[]; now: number }) {
   const commit = useCommit();
-  const [title, setTitle] = useState("");
-  const [start, setStart] = useState(() => hhmm(nextFreeSlot(blocks, 60, now) ?? nextQuarter(now)));
+  const [start, setStart] = useState<string | null>(null);
   const [length, setLength] = useState("60");
+  const [picking, setPicking] = useState(false);
 
+  const shownStart = start ?? hhmm(nextFreeSlot(blocks, 60, now) ?? nextQuarter(now));
   const minutes = Number(length);
-  const startMinute = parseClock(start);
+  const startMinute = parseClock(shownStart);
   const from = startMinute === null ? null : dayStartMs(now) + startMinute * 60_000;
   const to = from === null ? null : from + minutes * 60_000;
   const clash = from !== null && to !== null ? blocks.find((block) => overlaps(from, to, block)) : undefined;
-  const ready = title.trim().length > 0 && from !== null;
 
   return (
-    <form
-      aria-label="Add a time block"
-      className="arrive flex flex-col gap-2.5 border-b border-line px-2 pt-2 pb-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!ready || from === null) return;
-        const name = title.trim();
+    <AddRow
+      label="Add a block"
+      inputLabel="Block title"
+      holding={picking}
+      onAdd={(name) => {
+        if (from === null) return false;
         void commit(`Blocked ${hhmm(from)} · ${name}`, create("event", null, { title: name, start: instantFromMs(from), minutes, flex: "movable" }, ""));
-        setTitle("");
         setStart(hhmm(to ?? from));
       }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onDone();
-      }}
-    >
-      <Field
-        label="Block title"
-        placeholder="Deep work, standup, review…"
-        autoComplete="off"
-        autoFocus
-        value={title}
-        onChange={(event) => {
-          setTitle(event.target.value);
-        }}
-        className="w-full"
-      />
-      <div className="flex items-center gap-2">
-        <Field
-          label="Start time"
-          placeholder="14:00"
-          inputMode="numeric"
-          autoComplete="off"
-          value={start}
-          onChange={(event) => {
-            setStart(event.target.value.slice(0, 5));
-          }}
-          className="w-20"
-        />
-        <Select label="Length" value={length} options={LENGTHS} onValueChange={setLength} className="w-28" />
-        <Button type="submit" variant="primary" icon={<PlusIcon />} disabled={!ready} className="ms-auto">
-          Add
-        </Button>
-      </div>
-      <p className="min-h-4.5 text-caption tabular-nums">
-        {from === null ? (
+      extra={
+        <Popover
+          label="Start and length"
+          size="sm"
+          align="end"
+          open={picking}
+          onOpenChange={setPicking}
+          trigger={
+            <Button variant="text" size="xs" aria-label="Start and length" className="-me-2.5">
+              <span className="tabular-nums">{from === null || to === null ? shownStart : `${hhmm(from)}–${hhmm(to)}`}</span>
+            </Button>
+          }
+        >
+          <Popover.Header title="When" />
+          <div className="flex flex-col gap-2.5 px-2.5 pb-2.5">
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="w-14 text-label text-ink-3">
+                Starts
+              </span>
+              <Field
+                label="Start time"
+                placeholder="14:00"
+                inputMode="numeric"
+                autoComplete="off"
+                value={shownStart}
+                onChange={(event) => {
+                  setStart(event.target.value.slice(0, 5));
+                }}
+                className="w-24"
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="w-14 text-label text-ink-3">
+                Length
+              </span>
+              <Select label="Length" value={length} options={LENGTHS} onValueChange={setLength} className="w-28" />
+            </div>
+          </div>
+        </Popover>
+      }
+      note={
+        from === null ? (
           <span className="text-attention-text">Use a time like 14:00.</span>
         ) : clash ? (
-          <span className="text-attention-text">
+          <span className="text-attention-text tabular-nums">
             Overlaps “{clash.fields.title}” at {hhmm(startOf(clash))}
           </span>
-        ) : (
-          <span className="text-ink-3">
-            {hhmm(from)}–{hhmm(to ?? from)}
-          </span>
-        )}
-      </p>
-    </form>
+        ) : null
+      }
+    />
   );
 }
 
-/** The terracotta line for now, between the block that ended and the one to come. */
-function NowLine({ now }: { now: number }) {
-  return (
-    <li aria-hidden="true" className="relative z-10 -my-px flex h-0 items-center ps-1 pe-2">
-      <span className="rounded-full bg-accent px-1.5 text-micro text-white tabular-nums">{hhmm(now)}</span>
-      <span className="h-px flex-1 bg-accent" />
-    </li>
-  );
-}
-
-/** One block: its start, a bar that is dark when fixed, its name and length, a lock to fix or free it, and a way off the day. */
+/** One block: its start, its name, and at the end its Space and length. Fix it in place, or take it off the day, from the hover actions. */
 function BlockRow({ block, now }: { block: Block; now: number }) {
   const commit = useCommit();
   const space = useItems("space").find((each) => each.id === block.spaceId);
@@ -113,99 +107,65 @@ function BlockRow({ block, now }: { block: Block; now: number }) {
   const fixed = block.fields.flex === "fixed";
   const title = block.fields.title;
   return (
-    <li
+    <Row
       aria-current={current ? "time" : undefined}
-      className={cn(
-        "flex min-h-12 items-center gap-3 border-t border-line py-2 ps-2 pe-1 transition-[background-color] duration-hover ease-out first:border-t-0",
-        current ? "bg-accent-soft" : "hover-fine:bg-sunken",
-      )}
-    >
-      <span className={cn("w-10 shrink-0 text-label tabular-nums", past ? "text-ink-3" : "text-ink")}>{hhmm(start)}</span>
-      <span aria-hidden="true" className={cn("h-7 w-0.75 shrink-0 rounded-full", current ? "bg-accent" : fixed ? "bg-ink" : "bg-line-2")} />
-      <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-label", past ? "text-ink-3" : "text-ink")}>{title}</p>
-        <p className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3 tabular-nums">
-          <span>
-            {hhmm(end)} · {minutesWords(block.fields.minutes)}
-          </span>
-          {space ? (
-            <>
-              <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
-              <span className="truncate">{space.fields.name}</span>
-            </>
-          ) : null}
-        </p>
-      </div>
-      <IconButton
-        label={fixed ? `Let “${title}” move` : `Fix “${title}” in place`}
-        pressed={fixed}
-        icon={<PinIcon filled={fixed} />}
-        onClick={() => {
-          void commit(fixed ? `“${title}” can move` : `“${title}” is fixed`, edit(block, { flex: fixed ? "movable" : "fixed" }));
-        }}
-      />
-      <IconButton
-        label={`Remove “${title}”`}
-        icon={<XIcon />}
-        onClick={() => {
-          void commit(`Removed “${title}”`, archive(block));
-        }}
-      />
-    </li>
+      arrive
+      dimmed={past}
+      leading={
+        <time className={cn("w-11 shrink-0 tabular-nums", current ? "text-accent-text" : "text-ink-3")}>
+          {hhmm(start)}
+        </time>
+      }
+      title={title}
+      meta={
+        <>
+          {current ? <span className="text-accent-text">Now</span> : null}
+          {fixed ? <span className={ROW_EXTRA}>Fixed</span> : null}
+          {space ? <span className={cn("truncate", ROW_EXTRA)}>{space.fields.name}</span> : null}
+          <span>{minutesWords(block.fields.minutes)}</span>
+        </>
+      }
+      actionsLabel={`More for “${title}”`}
+      actions={
+        <>
+          <IconButton
+            label={fixed ? `Let “${title}” move` : `Fix “${title}” in place`}
+            pressed={fixed}
+            size="xs"
+            shape="square"
+            icon={<PinIcon filled={fixed} />}
+            onClick={() => {
+              void commit(fixed ? `“${title}” can move` : `“${title}” is fixed`, edit(block, { flex: fixed ? "movable" : "fixed" }));
+            }}
+          />
+          <IconButton
+            label={`Remove “${title}”`}
+            size="xs"
+            shape="square"
+            icon={<XIcon />}
+            onClick={() => {
+              void commit(`Removed “${title}”`, archive(block));
+            }}
+          />
+        </>
+      }
+    />
   );
 }
 
-/** Today's blocks as rows in one card beside the day's work, with now marked in place and a one-line form to add one. */
+/** Today's blocks as plain rows: time, name, and a quiet end. The current block is marked in its time, and "Add a block" ends the list. */
 export function Schedule() {
   const now = useNow(30_000);
   const blocks = blocksOn(useItems("event"), now);
-  const [adding, setAdding] = useState(false);
-  const scheduled = blocks.reduce((sum, block) => sum + block.fields.minutes, 0);
-  const anyCurrent = blocks.some((block) => startOf(block) <= now && now < endOf(block));
-  const nextIndex = anyCurrent ? -1 : blocks.findIndex((block) => startOf(block) > now);
-
   return (
     <section aria-label="Schedule">
-      <SectionHead title="Schedule">
-        <span className="flex items-center gap-2">
-          {blocks.length > 0 ? <Tally>{minutesWords(scheduled)}</Tally> : null}
-          <Button
-            variant="ghost"
-            size="xs"
-            icon={<PlusIcon />}
-            aria-expanded={adding}
-            onClick={() => {
-              setAdding((last) => !last);
-            }}
-          >
-            {adding ? "Done" : "Add block"}
-          </Button>
-        </span>
-      </SectionHead>
-      <Card variant="raised" padding="sm" clip>
-        {adding ? (
-          <AddBlock
-            blocks={blocks}
-            now={now}
-            onDone={() => {
-              setAdding(false);
-            }}
-          />
-        ) : null}
-        {blocks.length > 0 ? (
-          <ol aria-label="Today’s blocks" className="flex flex-col">
-            {blocks.map((block, index) => (
-              <Fragment key={block.id}>
-                {index > 0 && index === nextIndex ? <NowLine now={now} /> : null}
-                <BlockRow block={block} now={now} />
-              </Fragment>
-            ))}
-          </ol>
-        ) : (
-          <p className="px-2 py-2 text-label text-ink-3">No blocks scheduled.</p>
-        )}
-      </Card>
+      <Heading title="Schedule" />
+      <Rows label="Today’s blocks">
+        {blocks.map((block) => (
+          <BlockRow key={block.id} block={block} now={now} />
+        ))}
+        <AddBlock blocks={blocks} now={now} />
+      </Rows>
     </section>
   );
 }
-

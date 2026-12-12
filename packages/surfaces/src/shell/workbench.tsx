@@ -205,7 +205,7 @@ export interface MetricTileProps {
 
 /**
  * One reading on an instrument panel: the label small and quiet, the figure large in tabular Inter so a changing
- * number never shifts, a unit set smaller beside it, and a caption under it. A point of terracotta, emerald or the
+ * number never shifts, a unit set smaller beside it, and a caption under it. A point of blue, emerald or the
  * attention tone by the label says how to read it; there is never a coloured figure.
  */
 export function MetricTile({ label, value, unit, caption, tone = "plain", icon, className }: MetricTileProps) {

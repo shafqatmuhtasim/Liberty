@@ -2,7 +2,7 @@ import { CheckIcon, ChevronDownIcon } from "../icons/glyphs";
 import { useId, useState } from "react";
 import type { ComponentProps, CSSProperties } from "react";
 import { cn } from "../lib/cn";
-import { Presence } from "./presence";
+import { Mark } from "./mark";
 import { TextShimmer } from "./text-shimmer";
 
 export type ThoughtStepStatus = "done" | "active" | "pending";
@@ -32,7 +32,7 @@ function Marker({ status }: { status: ThoughtStepStatus }) {
       <span className={cn(layer, "grid size-3.5 place-items-center rounded-full bg-sunken text-ink-2 shadow-hairline", status !== "done" && gone)}>
         <CheckIcon size={8} bold />
       </span>
-      <span className={cn(layer, "size-1.75 rounded-full bg-attention shadow-dot-soft", status !== "active" && gone)} />
+      <span className={cn(layer, "size-1.75 rounded-full bg-accent shadow-dot-soft", status !== "active" && gone)} />
       <span className={cn(layer, "size-1.75 rounded-full shadow-check", status !== "pending" && gone)} />
     </span>
   );
@@ -83,13 +83,6 @@ export type ThoughtProps = ThoughtCommon &
       }
   );
 
-/**
- * What Liber is doing, or did, before it answered. One quiet line of muted words over a hairline, no box, led by
- * Liber's avatar: while working "Thinking…" shimmers, and once done it says how long it took and in how many steps. Press
- * it, at any time, for the steps on a hairline rail; the rows arrive one after the next on a transition, so a
- * change of mind mid-way retargets instead of restarting. Open, the light moves to the step under way, so only one
- * line shimmers at a time.
- */
 function formatWorkedDuration(seconds: number): string {
   if (seconds < 60) return `${String(seconds)}s`;
   const m = Math.floor(seconds / 60);
@@ -97,6 +90,13 @@ function formatWorkedDuration(seconds: number): string {
   return s === 0 ? `${String(m)}m` : `${String(m)}m ${String(s)}s`;
 }
 
+/**
+ * What Liber is doing, or did, before it answered. One quiet line of muted words, no box and no rule, led by Liber's
+ * bare mark: while working the mark blooms and "Thinking…" shimmers, and once done it says how long it took and in how
+ * many steps. Press it, at any time, for the steps on a hairline rail; the rows arrive one after the next on a
+ * transition, so a change of mind mid-way retargets instead of restarting. Open, the light moves to the step under way,
+ * so only one line shimmers at a time.
+ */
 export function Thought({ status = "done", seconds, label = "Working…", steps = [], reveal = "closed", className, ...props }: ThoughtProps) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const panel = useId();
@@ -104,10 +104,12 @@ export function Thought({ status = "done", seconds, label = "Working…", steps 
   const expandable = steps.length > 0;
   const open = expandable && (chosen ?? (reveal === "open" || (reveal === "while-working" && working)));
 
-  const line = "flex w-full items-center gap-2 pb-2.5 text-start text-label text-ink-3 shadow-rule-bottom";
+  const line = "flex w-fit max-w-full items-center gap-2.5 text-start text-body-sm text-ink-3";
   const summary = (
     <>
-      {working ? <Presence state="thinking" size="xs" /> : null}
+      <span aria-hidden="true" className={cn("block w-4.5 shrink-0 text-accent", working && "animate-orbit-think")}>
+        {working ? <Mark brand="liber" motion="bloom" /> : <Mark brand="liber" />}
+      </span>
       {working ? (
         <TextShimmer active={!open}>{label}</TextShimmer>
       ) : (

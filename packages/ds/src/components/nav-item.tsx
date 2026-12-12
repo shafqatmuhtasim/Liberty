@@ -64,7 +64,7 @@ export function NavItem({
         aria-current={current ? "page" : undefined}
         className={cn(
           "relative flex min-h-11 min-w-14 flex-col items-center justify-center gap-0.5 text-micro detent-small",
-          current ? "text-ink" : "text-ink-3",
+          current ? "text-accent" : "text-ink-3",
           className,
         )}
         {...props}
@@ -104,7 +104,7 @@ export function NavItem({
     >
       {glyph ? (
         <IconScale size={18}>
-          <span aria-hidden="true" className={cn("inline-grid shrink-0 place-items-center", raised ? "text-ink" : "text-ink-3")}>
+          <span aria-hidden="true" className={cn("inline-grid shrink-0 place-items-center", raised ? "text-accent" : "text-ink-3")}>
             {glyph}
           </span>
         </IconScale>

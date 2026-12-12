@@ -39,7 +39,7 @@ function makeDemo(): () => number {
 }
 
 /**
- * A fine dot-matrix display of live activity, drawn on a canvas into a recessed well: lit dots are terracotta
+ * A fine dot-matrix display of live activity, drawn on a canvas into a recessed well: lit dots are blue
  * (ember in Lockdown) and brighten toward the newest column, unlit dots are a quiet grey. It is the Claude Code
  * waiting-room's heartbeat. Shown without `values` it plays a gentle demo, one column every 600ms; that demo
  * stops under reduced motion, and while the tab is hidden, and shows a still picture instead.

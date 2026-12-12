@@ -1,4 +1,4 @@
-import { Button, Card, CheckIcon, ClockIcon, Field, JewelTile, LinkIcon, RefreshIcon, ShieldAlertIcon, ShieldIcon, Textarea, ToneTag, XIcon } from "@liberty/ds";
+import { Button, Card, CheckIcon, ClockIcon, Field, LinkIcon, RefreshIcon, ShieldAlertIcon, Textarea, ToneTag, XIcon } from "@liberty/ds";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { DecisionWire, GrantChoice, PreviewField } from "./types";
@@ -191,9 +191,6 @@ function Heading({ decision, now }: { readonly decision: DecisionWire; readonly 
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
       <div className="flex min-w-0 items-start gap-3">
-        <JewelTile tone={waiting ? "amber" : "teal"} size="md">
-          <ShieldIcon filled />
-        </JewelTile>
         <div className="min-w-0">
           <h3 className="text-section text-ink">{decision.preview.title}</h3>
           <p className="text-caption text-ink-3">{decision.account.label}</p>

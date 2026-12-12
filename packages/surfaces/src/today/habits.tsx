@@ -1,173 +1,166 @@
-import { useItems } from "@liberty/client";
-import { ArrowRightIcon, Button, Card, CheckIcon, Field, IconButton, XIcon, cn } from "@liberty/ds";
-import type { IsoDate, Item } from "@liberty/domain";
+import { useItems, useLiberty } from "@liberty/client";
+import { AddRow, ArrowRightIcon, IconButton, PlusIcon, Row, Rows, Square, XIcon, toast } from "@liberty/ds";
+import type { CommandId, IsoDate, Item } from "@liberty/domain";
 import { create } from "@liberty/domain";
-import { useState } from "react";
-import type { ReactNode } from "react";
-import { useCommit } from "../shell/actions";
-import { SectionHead, Tally } from "../shell/parts";
+import { useRef, useState } from "react";
+import { announce, undoCommand, useCommit } from "../shell/actions";
 import { lastDays, localDay } from "../shell/time";
+import { Heading, ON_HEADING } from "./heading";
 
 type Habit = Item<"habit">;
 type HabitLog = Item<"habit_log">;
 type Result = HabitLog["fields"]["result"];
 
 /** Logs are append-only, so the newest log for a day is that day's answer. Ids are time-ordered. */
-export function answerFor(logs: readonly HabitLog[], day: IsoDate): Result | null {
+function answerFor(logs: readonly HabitLog[], day: IsoDate): Result | null {
   let newest: HabitLog | null = null;
   for (const log of logs) if (log.fields.on === day && (newest === null || log.id > newest.id)) newest = log;
   return newest?.fields.result ?? null;
 }
 
-const WORDS: Readonly<Record<Habit["fields"]["direction"], { readonly yes: string; readonly no: string; readonly kind: string }>> = {
-  build: { yes: "Did it", no: "Missed", kind: "Build" },
-  break: { yes: "Held", no: "Slipped", kind: "Break" },
+/** What each answer is called for a habit you build and one you break. */
+const WORDS: Readonly<Record<Habit["fields"]["direction"], { readonly done: string; readonly missed: string; readonly did: string; readonly miss: string }>> = {
+  build: { done: "done", missed: "missed", did: "Did it", miss: "Missed" },
+  break: { done: "held", missed: "slipped", did: "Held", miss: "Slipped" },
 };
 
-/** The three answers to a day, in the order a hand reaches for them. */
-const ANSWERS: readonly { readonly result: Result; readonly icon: ReactNode; readonly word: (words: (typeof WORDS)["build"]) => string }[] = [
-  { result: "done", icon: <CheckIcon />, word: (words) => words.yes },
-  { result: "skipped", icon: <ArrowRightIcon />, word: () => "Skipped" },
-  { result: "slipped", icon: <XIcon />, word: (words) => words.no },
-];
-
-/** A day of the week as a pip: done is solid charcoal, a skip is a quiet grey, a slip is terracotta, nothing yet is an empty well. */
-const PIP: Readonly<Record<Result | "none", string>> = {
-  done: "bg-ink",
-  skipped: "bg-ink-4",
-  slipped: "bg-attention",
-  none: "bg-track",
+const SQUARE_WORD: Readonly<Record<Result | "none", string>> = {
+  done: "done",
+  skipped: "skipped",
+  slipped: "missed",
+  none: "no answer",
 };
 
 const weekdayLong = (day: IsoDate) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long" });
 
-/** One habit on one line: its name and the week as seven pips, then today's three answers a press away. */
+/**
+ * One habit as a line: its name and the last seven days as small squares. Today's is a button: pressing it marks the
+ * habit done, and pressing it again takes that back. Skipped and missed wait behind hover or focus (a More menu on touch).
+ */
 function HabitRow({ habit, logs }: { habit: Habit; logs: readonly HabitLog[] }) {
+  const store = useLiberty();
   const commit = useCommit();
   const today = localDay();
+  const title = habit.fields.title;
   const mine = logs.filter((log) => log.fields.habit === habit.id);
   const answer = answerFor(mine, today);
   const week = lastDays(7).map((day) => ({ day, result: answerFor(mine, day) }));
-  const hit = week.filter((each) => each.result === "done").length;
   const words = WORDS[habit.fields.direction];
-  const log = (result: Result) => {
-    if (result === answer) return;
-    const said = ANSWERS.find((each) => each.result === result)?.word(words) ?? result;
-    void commit(`${habit.fields.title}: ${said}`, create("habit_log", habit.spaceId, { habit: habit.id, on: today, result }));
+  // Logs cannot be deleted, so only what was logged here, this visit, can be taken back (it is undone, like the toast's Undo).
+  const made = useRef<CommandId | null>(null);
+
+  const log = (result: Result, said: string) => {
+    const op = create("habit_log", habit.spaceId, { habit: habit.id, on: today, result });
+    if (result !== "done") {
+      void commit(`${title}: ${said}`, op);
+      return;
+    }
+    const { commandId, settled } = store.submit(op);
+    made.current = commandId;
+    void settled.then((outcome) => {
+      announce(store, outcome, `${title}: ${said}`, commandId);
+    });
   };
-  return (
-    <li className="arrive flex min-h-12 items-center gap-3 border-t border-line py-2 ps-2 pe-1 first:border-t-0">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-label text-ink">{habit.fields.title}</p>
-        <div className="mt-1 flex items-center gap-2">
-          <ol aria-label={`${habit.fields.title}, the last 7 days`} className="flex items-center gap-0.75">
-            {week.map(({ day, result }) => (
-              <li key={day} className="flex">
-                <span
-                  aria-hidden="true"
-                  className={cn("size-1.5 rounded-full transition-[background-color] duration-hover ease-out", PIP[result ?? "none"], day === today && "ring-1 ring-ink-3 ring-offset-1 ring-offset-canvas")}
-                />
-                <span className="sr-only">
-                  {weekdayLong(day)}: {result === null ? "no answer" : result}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <span className="text-caption text-ink-3 tabular-nums">
-            {hit}/{habit.fields.perWeek}
-          </span>
-        </div>
-      </div>
-      <div role="group" aria-label={`Today, ${habit.fields.title}`} className="flex shrink-0 items-center gap-0.5 rounded-control bg-sunken p-0.5">
-        {ANSWERS.map((each) => (
-          <IconButton
-            key={each.result}
-            label={`${each.word(words)} today`}
-            pressed={answer === each.result}
-            icon={each.icon}
-            onClick={() => {
-              log(each.result);
-            }}
-          />
-        ))}
-      </div>
-    </li>
-  );
-}
 
-function HabitAdd() {
-  const commit = useCommit();
-  const [text, setText] = useState("");
-  return (
-    <form
-      className="flex items-center gap-2 border-t border-line ps-2 pe-1 pt-2 pb-0.5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const title = text.trim();
-        if (!title) return;
-        setText("");
-        void commit(`Added “${title}”`, create("habit", null, { title, direction: "build", perWeek: 7 }));
-      }}
-    >
-      <Field
-        label="New habit"
-        placeholder="Add a habit"
-        autoComplete="off"
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
+  const toggleToday = () => {
+    if (answer !== "done") {
+      log("done", words.did);
+      return;
+    }
+    const target = made.current;
+    if (target === null) {
+      toast(`${title} was marked ${words.done} earlier, so it stays.`);
+      return;
+    }
+    made.current = null;
+    void undoCommand(store, target);
+  };
+
+  const squares = (
+    <ol aria-label={`${title}, the last 7 days`} className="flex items-center gap-1.25">
+      {week.map(({ day, result }) => {
+        const key = result ?? "none";
+        if (day !== today) {
+          return (
+            <li key={day} className="flex">
+              <Square tone={key} />
+              <span className="sr-only">
+                {weekdayLong(day)}: {SQUARE_WORD[key]}
+              </span>
+            </li>
+          );
+        }
+        return (
+          <li key={day} className="flex">
+            <Square tone={key} variant="today" aria-label={`Mark ${title} ${words.done} today`} aria-pressed={result === "done"} onClick={toggleToday} />
+          </li>
+        );
+      })}
+    </ol>
+  );
+
+  const answers = (
+    <>
+      <IconButton
+        label={`Skip ${title} today`}
+        pressed={answer === "skipped"}
+        size="xs"
+        shape="square"
+        icon={<ArrowRightIcon />}
+        onClick={() => {
+          if (answer !== "skipped") log("skipped", "Skipped");
         }}
-        className="min-w-0 flex-1"
       />
-      <Button type="submit" variant="secondary" size="sm" disabled={!text.trim()}>
-        Add
-      </Button>
-    </form>
+      <IconButton
+        label={`Mark ${title} ${words.missed} today`}
+        pressed={answer === "slipped"}
+        size="xs"
+        shape="square"
+        icon={<XIcon />}
+        onClick={() => {
+          if (answer !== "slipped") log("slipped", words.miss);
+        }}
+      />
+    </>
   );
+
+  return <Row arrive title={title} meta={squares} actions={answers} actionsLabel={`More for ${title}`} keepMeta />;
 }
 
-/** How many habits are answered today, and the week's done days over every habit's weekly aim. */
-export function useHabitPulse() {
+/** Habits as lines with their week. "Add a habit" waits behind the heading (always there when there are none, and on touch). */
+export function HabitsSection() {
+  const commit = useCommit();
   const habits = useItems("habit");
   const logs = useItems("habit_log");
-  const today = localDay();
-  const days = lastDays(7);
-  let answered = 0;
-  let done = 0;
-  let aim = 0;
-  for (const habit of habits) {
-    const mine = logs.filter((log) => log.fields.habit === habit.id);
-    if (answerFor(mine, today) !== null) answered += 1;
-    done += days.filter((day) => answerFor(mine, day) === "done").length;
-    aim += Math.max(1, Math.min(7, habit.fields.perWeek));
-  }
-  return { habits, logs, answered, done, aim };
-}
-
-/** Habits today, in one card: one press for today's answer on each, and its week as seven pips. */
-export function HabitsSection() {
-  const { habits, logs, answered } = useHabitPulse();
+  const [adding, setAdding] = useState(false);
+  const plus = useRef<HTMLButtonElement>(null);
+  const add = (title: string) => {
+    void commit(`Added “${title}”`, create("habit", null, { title, direction: "build", perWeek: 7 }));
+  };
   return (
     <section aria-label="Habits">
-      <SectionHead title="Habits">
+      <Heading title="Habits">
         {habits.length > 0 ? (
-          <Tally>
-            {answered}/{habits.length} today
-          </Tally>
+          <IconButton
+            ref={plus}
+            label="Add a habit"
+            size="xs"
+            shape="square"
+            icon={<PlusIcon size={14} />}
+            className={ON_HEADING}
+            onClick={() => {
+              setAdding(true);
+            }}
+          />
         ) : null}
-      </SectionHead>
-      <Card variant="raised" padding="sm" clip>
-        {habits.length > 0 ? (
-          <ul aria-label="Habits" className="flex flex-col">
-            {habits.map((habit) => (
-              <HabitRow key={habit.id} habit={habit} logs={logs} />
-            ))}
-          </ul>
-        ) : (
-          <p className="px-2 py-3 text-label text-ink-3">No habits yet.</p>
-        )}
-        <HabitAdd />
-      </Card>
+      </Heading>
+      <Rows label="Habits">
+        {habits.map((habit) => (
+          <HabitRow key={habit.id} habit={habit} logs={logs} />
+        ))}
+        {habits.length === 0 ? <AddRow label="Add a habit" inputLabel="New habit" onAdd={add} /> : null}
+        {habits.length > 0 && adding ? <AddRow open label="Add a habit" inputLabel="New habit" onAdd={add} returnFocus={plus} onOpenChange={setAdding} /> : null}
+      </Rows>
     </section>
   );
 }

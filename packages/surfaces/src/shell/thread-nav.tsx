@@ -1,7 +1,7 @@
 import { useLiberty, useThreads } from "@liberty/client";
-import { ArchiveIcon, Button, ChipButton, Field, IconButton, NavItem, PinIcon, PlusIcon, Tooltip, TrashIcon, toast } from "@liberty/ds";
+import { Field, IconButton, NavItem, PinIcon, SearchIcon, XIcon } from "@liberty/ds";
 import type { RecallHit, ThreadSummary } from "@liberty/domain";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useShell } from "./context";
 import { threadName, visibleThreads } from "./conversation-model";
 import { streamKey } from "./conversation";
@@ -40,13 +40,13 @@ function RecallRows({ hits }: { hits: readonly RecallHit[] }) {
   const store = useLiberty();
   if (hits.length === 0) return null;
   return (
-    <div role="group" aria-label="Found in your conversations" className="flex flex-col gap-0.5 pb-2">
-      <p className="px-2.5 pb-1 text-caption text-ink-3">Found</p>
+    <div role="group" aria-label="Found in your conversations" className="flex flex-col pb-2">
+      <p className="px-2.25 pb-1 text-group text-ink-3">Found</p>
       {hits.map((hit, index) => {
         const where = hit.kind === "decision" ? hit.decision.streamKey : hit.streamKey;
         const thread = store.thread(where);
         const label = hit.kind === "decision" ? hit.decision.title : hit.kind === "message" ? hit.excerpt : thread ? threadName(thread) : "Conversation";
-        const kind = hit.kind === "decision" ? "Decision" : hit.kind === "message" ? "Message" : "Thread";
+        const kind = hit.kind === "decision" ? "Decision" : hit.kind === "message" ? "Message" : "Chat";
         return (
           <NavItem
             key={`${hit.kind}-${String(index)}`}
@@ -73,193 +73,97 @@ function ThreadRow({ thread, current, onPick }: { thread: ThreadSummary; current
         onPick();
       }}
       {...(thread.unread > 0 ? { badge: thread.unread, badgeLabel: `${String(thread.unread)} unread` } : {})}
-      {...(thread.pinned ? { icon: <PinIcon size={14} /> } : {})}
+      {...(thread.pinned && thread.unread === 0 ? { trailing: <PinIcon size={13} /> } : {})}
     />
   );
 }
 
 /**
- * Every conversation Liber keeps, newest and pinned first, with the Main chat at the top. Search finds them by name
- * and Liber's decisions and messages by topic. Used in the Liber room and, in a phone's menu, over the whole screen.
+ * The "Chats" group of the Liber sidebar: every conversation Liber keeps besides the Main chat, newest and pinned first,
+ * as plain text rows. A small search icon beside the heading shows on hover or focus (always on touch) and opens the
+ * field; it finds chats by name and Liber's decisions and messages by topic. With no chats, there is no group at all.
+ * Used in the Liber room and, in a phone's menu, over the whole screen.
  */
-export function ThreadNav({ onPick = () => undefined, hideMain = false, hideCreate = false }: { onPick?: () => void; hideMain?: boolean; hideCreate?: boolean }) {
-  const store = useLiberty();
-  const { stream, focus, openThread } = useShell();
+export function ChatsGroup({ onPick = () => undefined }: { onPick?: () => void }) {
+  const { stream, focus } = useShell();
   const threads = useThreads();
   const [filter, setFilter] = useState("");
+  const [searching, setSearching] = useState(false);
   const [archived, setArchived] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const hits = useRecall(filter);
-  const shown = visibleThreads(threads, { archived, filter }).filter((t) => !(hideMain && t.kind === "main"));
+  const shown = visibleThreads(threads, { archived, filter }).filter((t) => t.kind !== "main");
   const current = focus.panel === null ? streamKey(stream) : null;
+  const hasChats = threads.some((t) => t.kind !== "main");
   const hasArchived = threads.some((t) => t.archived);
+  if (!hasChats) return null;
 
-  const create = () => {
-    store.createThread("").then(
-      (thread) => {
-        openThread(thread.key);
-        onPick();
-      },
-      () => {
-        toast("Couldn’t start a thread. Try again.");
-      },
-    );
+  const stopSearching = () => {
+    setSearching(false);
+    setFilter("");
   };
 
   return (
-    <nav aria-label="Conversations" className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex items-center gap-1.5 px-0.5">
-        <Field
-          label="Search conversations"
-          placeholder="Search threads"
-          value={filter}
-          className="h-8 min-w-0 flex-1"
-          onChange={(event) => {
-            setFilter(event.target.value);
-          }}
-        />
-        {hideCreate ? null : (
-          <Tooltip label="New thread">
-            <IconButton label="New thread" icon={<PlusIcon />} shape="square" onClick={create} />
-          </Tooltip>
-        )}
+    <nav aria-label="Chats" className="group/chats flex min-h-0 flex-col">
+      <div className="flex items-center justify-between h-12 ps-2.25 pt-5">
+        <h2 className="text-group text-ink-3">Chats</h2>
+        <span
+          className={
+            searching
+              ? undefined
+              : "opacity-0 transition-opacity duration-hover ease-out group-hover/chats:opacity-100 group-focus-within/chats:opacity-100 pointer-coarse:opacity-100"
+          }
+        >
+          <IconButton
+            ref={toggle}
+            label={searching ? "Close search" : "Search chats"}
+            icon={searching ? <XIcon /> : <SearchIcon />}
+            size="xs"
+            shape="square"
+            aria-expanded={searching}
+            onClick={() => {
+              if (searching) stopSearching();
+              else setSearching(true);
+            }}
+          />
+        </span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-0.5 scrollbar-quiet">
+      {searching ? (
+        <div className="pb-2">
+          <Field
+            label="Search chats"
+            placeholder="Search chats"
+            value={filter}
+            autoFocus
+            className="h-8 w-full"
+            onChange={(event) => {
+              setFilter(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              event.preventDefault();
+              stopSearching();
+              toggle.current?.focus();
+            }}
+          />
+        </div>
+      ) : null}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-quiet">
         <RecallRows hits={hits} />
         {shown.map((thread) => (
           <ThreadRow key={thread.key} thread={thread} current={thread.key === current} onPick={onPick} />
         ))}
-        {shown.length === 0 ? <p className="px-2 py-1.5 text-caption text-ink-3">{archived ? "Nothing archived." : "No threads yet."}</p> : null}
-      </div>
-      {hasArchived || archived ? (
-        <div className="px-2">
-          <ChipButton
-            variant="line"
+        {shown.length === 0 ? <p className="px-2.25 py-1.5 text-label text-ink-3">{archived ? "Nothing archived." : "No chats match."}</p> : null}
+        {hasArchived || archived ? (
+          <NavItem
+            label={archived ? "Back to chats" : "Archived"}
+            held
             onClick={() => {
               setArchived((now) => !now);
             }}
-          >
-            {archived ? "Back to threads" : "Archived"}
-          </ChipButton>
-        </div>
-      ) : null}
-    </nav>
-  );
-}
-
-/** Rename, pin, archive or delete the open conversation. The Main chat is the one that cannot be changed. */
-export function ThreadActions({ thread }: { thread: ThreadSummary }) {
-  const store = useLiberty();
-  const { openThread } = useShell();
-  const [renaming, setRenaming] = useState(false);
-  const [name, setName] = useState(thread.title ?? "");
-  const [confirming, setConfirming] = useState(false);
-  if (thread.kind === "main") return null;
-  const failed = () => {
-    toast("Couldn’t change the thread. Try again.");
-  };
-  const patch = (change: { title?: string | null; pinned?: boolean; archived?: boolean }) => {
-    store.patchThread(thread.key, change).catch(failed);
-  };
-  const remove = () => {
-    store.deleteThread(thread.key).then(() => {
-      openThread("companion");
-    }, failed);
-  };
-
-  if (renaming) {
-    return (
-      <form
-        className="flex items-center gap-1.5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          patch({ title: name.trim() === "" ? null : name });
-          setRenaming(false);
-        }}
-      >
-        <Field
-          label="Thread name"
-          value={name}
-          maxLength={80}
-          autoFocus
-          className="h-8.5 w-48"
-          onChange={(event) => {
-            setName(event.target.value);
-          }}
-        />
-        <Button variant="primary" size="xs" type="submit">
-          Save
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => {
-            setRenaming(false);
-          }}
-        >
-          Cancel
-        </Button>
-      </form>
-    );
-  }
-  if (confirming) {
-    return (
-      <div role="alert" className="flex items-center gap-1.5">
-        <span className="text-caption text-ink-2">Delete this thread and its messages?</span>
-        <Button variant="danger" size="xs" onClick={remove}>
-          Delete
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => {
-            setConfirming(false);
-          }}
-        >
-          Keep
-        </Button>
+          />
+        ) : null}
       </div>
-    );
-  }
-  return (
-    <div className="flex items-center gap-0.5">
-      <Button
-        variant="ghost"
-        size="xs"
-        onClick={() => {
-          setName(thread.title ?? "");
-          setRenaming(true);
-        }}
-      >
-        Rename
-      </Button>
-      <Tooltip label={thread.pinned ? "Unpin" : "Pin"}>
-        <IconButton
-          label={thread.pinned ? "Unpin thread" : "Pin thread"}
-          icon={<PinIcon />}
-          pressed={thread.pinned}
-          onClick={() => {
-            patch({ pinned: !thread.pinned });
-          }}
-        />
-      </Tooltip>
-      <Tooltip label={thread.archived ? "Restore" : "Archive"}>
-        <IconButton
-          label={thread.archived ? "Restore thread" : "Archive thread"}
-          icon={<ArchiveIcon />}
-          onClick={() => {
-            patch({ archived: !thread.archived });
-          }}
-        />
-      </Tooltip>
-      <Tooltip label="Delete">
-        <IconButton
-          label="Delete thread"
-          icon={<TrashIcon />}
-          onClick={() => {
-            setConfirming(true);
-          }}
-        />
-      </Tooltip>
-    </div>
+    </nav>
   );
 }

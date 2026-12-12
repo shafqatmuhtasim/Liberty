@@ -1,4 +1,4 @@
-import { Button, Card, ClockIcon, Field, JewelTile, PlusIcon, PulseIcon, Segmented, Switch, ToneTag } from "@liberty/ds";
+import { Button, Card, Field, PlusIcon, Segmented, Switch, ToneTag } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import type { StreamRef } from "@liberty/domain";
 import { useId, useRef, useState } from "react";
@@ -121,9 +121,6 @@ function ReminderRow({ reminder, reload }: { reminder: Automation; reload: () =>
   return (
     <li id={reminderDomId(reminder.id)} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div className="flex min-w-0 items-start gap-3">
-        <JewelTile tone="amber" size="md">
-          <ClockIcon filled />
-        </JewelTile>
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-section text-ink">{reminder.title}</p>
           <p className="flex flex-wrap items-center gap-1.5 text-caption text-ink-3 tabular-nums">
@@ -153,9 +150,6 @@ function Owned({ responsibilities }: { responsibilities: readonly Responsibility
     <Rows>
       {owned.map(({ r, rule }) => (
         <li key={rule.id} className="flex items-start gap-3 px-4 py-3">
-          <JewelTile tone="terra" size="md">
-            <PulseIcon filled />
-          </JewelTile>
           <div className="min-w-0">
             <p className="text-section text-ink">{rule.title}</p>
             <p className="mt-0.5 text-label text-ink-3">{`${rule.ruleText ?? "When something changes"} · ${r.status === "paused" ? "paused with " : "part of "}“${r.terms.objective.slice(0, 60)}”`}</p>

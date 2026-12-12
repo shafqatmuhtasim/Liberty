@@ -10,7 +10,7 @@ export function ComposerPage() {
     <>
       <Section
         title="States"
-        note="The send button waits for something to send. While the field has focus the bar takes the charcoal focus ring. Context that goes with the message sits at the top of the card."
+        note="The send button waits for something to send. While the field has focus the bar takes the charcoal focus ring. Context that goes with the message sits at the top of the box; the plus, model and mode chips sit in the bottom row."
         code={`<Composer label="Message Liber" onSend={send} />
 <Composer label="Message Liber" defaultValue="Move gym to tomorrow" onSend={send} />
 <Composer label="Message Liber" above={<Chips />} onSend={send} />
@@ -69,7 +69,7 @@ export function ComposerPage() {
             { name: "onSend", type: "(text: string) => void (required)", description: "Called with the trimmed text on Enter or the send button. The field clears." },
             { name: "value / defaultValue / onValueChange", type: "string / string / (value) => void", description: "Controlled or uncontrolled text." },
             { name: "above", type: "ReactNode", description: "Context that goes with the message, such as chips for what is attached. It sits at the top of the card." },
-            { name: "controls", type: "ReactNode", description: "Quiet controls in the bottom bar before send: an attach key, a model picker." },
+            { name: "controls", type: "ReactNode", description: "Quiet controls at the start of the bottom row: a plus menu, a model picker." },
             { name: "placeholder", type: "string", description: "Default Message Liber." },
             { name: "disabled", type: "boolean", description: "Disables the field and send." },
             { name: "sendLabel", type: "string", description: "The name of the send button." },

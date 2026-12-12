@@ -68,7 +68,7 @@ export function ThoughtPage() {
     <>
       <Section
         title="Working"
-        note="While Liber works it is one quiet line over a hairline, with a shimmering word. Press it at any time for the steps: done ones are ticked, the one under way has the terracotta dot, the rest wait."
+        note="While Liber works it is one quiet line with the bare Liber mark and a shimmering word. Press it at any time for the steps: done ones are ticked, the one under way has the terracotta dot, the rest wait."
         code={`<Thought status="working" steps={steps} />
 <Thought status="working" steps={steps} reveal="open" />`}
       >

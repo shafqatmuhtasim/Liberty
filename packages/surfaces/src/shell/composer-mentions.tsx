@@ -6,7 +6,6 @@ import {
   FilePdfIcon,
   FolderIcon,
   IconButton,
-  JewelTile,
   PlugIcon,
   PulseIcon,
   SearchIcon,
@@ -18,7 +17,6 @@ import {
   XIcon,
   cn,
 } from "@liberty/ds";
-import type { JewelTone, Tone } from "@liberty/ds";
 import { useEffect, useId, useMemo, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { listArtifacts } from "./artifacts/api";
@@ -34,7 +32,6 @@ export interface MentionRef {
   readonly kind: MentionRefKind;
   readonly id: string;
   readonly label: string;
-  readonly tone: Tone;
 }
 
 /** Explicitly selected /skill attached to the current composer draft. */
@@ -60,48 +57,34 @@ interface MenuOption {
   readonly kind: "command" | "skill" | "ref";
   readonly name: string;
   readonly description: string;
-  readonly tone: Tone;
-  readonly jewel: JewelTone;
   readonly icon: ReactNode;
   readonly commandText?: string;
   readonly skill?: SelectedSkill;
   readonly ref?: MentionRef;
 }
 
-const SLASH_COMMANDS: readonly { readonly cmd: string; readonly label: string; readonly description: string; readonly tone: Tone; readonly jewel: JewelTone; readonly icon: ReactNode }[] = [
-  { cmd: "/research ", label: "/research", description: "Deep web research and cited brief", tone: "teal", jewel: "teal", icon: <SearchIcon filled /> },
-  { cmd: "/artifact ", label: "/artifact", description: "Create a doc, sheet, PDF, or slides", tone: "blue", jewel: "blue", icon: <DocIcon filled /> },
-  { cmd: "/reminder ", label: "/reminder", description: "Schedule a one-off or recurring reminder", tone: "amber", jewel: "amber", icon: <ClockIcon filled /> },
-  { cmd: "/responsibility ", label: "/responsibility", description: "Set up ongoing monitoring and briefings", tone: "terra", jewel: "terra", icon: <ShieldIcon filled /> },
-  { cmd: "/pipeline", label: "/pipeline", description: "Review sales pipeline and follow-ups", tone: "violet", jewel: "violet", icon: <PulseIcon filled /> },
+const SLASH_COMMANDS: readonly { readonly cmd: string; readonly label: string; readonly description: string; readonly icon: ReactNode }[] = [
+  { cmd: "/research ", label: "/research", description: "Deep web research and cited brief", icon: <SearchIcon /> },
+  { cmd: "/artifact ", label: "/artifact", description: "Create a doc, sheet, PDF, or slides", icon: <DocIcon /> },
+  { cmd: "/reminder ", label: "/reminder", description: "Schedule a one-off or recurring reminder", icon: <ClockIcon /> },
+  { cmd: "/responsibility ", label: "/responsibility", description: "Set up ongoing monitoring and briefings", icon: <ShieldIcon /> },
+  { cmd: "/pipeline", label: "/pipeline", description: "Review sales pipeline and follow-ups", icon: <PulseIcon /> },
 ];
 
-const TEXT_TONE: Readonly<Record<Tone, string>> = {
-  neutral: "text-ink",
-  blue: "text-tone-blue-fg",
-  violet: "text-tone-violet-fg",
-  pink: "text-tone-pink-fg",
-  teal: "text-tone-teal-fg",
-  amber: "text-tone-amber-fg",
-  terra: "text-tone-terra-fg",
-  emerald: "text-tone-emerald-fg",
-  red: "text-tone-red-fg",
-};
-
-function artifactAppearance(kind: string): { readonly tone: Tone; readonly jewel: JewelTone; readonly icon: ReactNode; readonly label: string } {
+function artifactAppearance(kind: string): { readonly icon: ReactNode; readonly label: string } {
   switch (kind) {
     case "sheet":
     case "spreadsheet":
     case "csv":
-      return { tone: "emerald", jewel: "emerald", icon: <TableIcon filled />, label: "Sheet" };
+      return { icon: <TableIcon />, label: "Sheet" };
     case "pdf":
-      return { tone: "red", jewel: "red", icon: <FilePdfIcon filled />, label: "PDF" };
+      return { icon: <FilePdfIcon />, label: "PDF" };
     case "html":
     case "slides":
     case "deck":
-      return { tone: "violet", jewel: "violet", icon: <FolderIcon filled />, label: "Page" };
+      return { icon: <FolderIcon />, label: "Page" };
     default:
-      return { tone: "blue", jewel: "blue", icon: <DocIcon filled />, label: "Doc" };
+      return { icon: <DocIcon />, label: "Doc" };
   }
 }
 
@@ -221,9 +204,7 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
         kind: "skill",
         name: `/${s.title}`,
         description: s.summary ?? s.description ?? "Saved Liber skill",
-        tone: "pink",
-        jewel: "pink",
-        icon: <WandIcon filled />,
+        icon: <WandIcon />,
         skill: { id: s.id, title: s.title },
       }));
       const cmdOpts: MenuOption[] = SLASH_COMMANDS.map((c) => ({
@@ -231,8 +212,6 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
         kind: "command",
         name: c.label,
         description: c.description,
-        tone: c.tone,
-        jewel: c.jewel,
         icon: c.icon,
         commandText: c.cmd,
       }));
@@ -245,10 +224,8 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
         kind: "ref",
         name: s.fields.name,
         description: "Space",
-        tone: "blue",
-        jewel: "blue",
         icon: <SpaceMark name={s.fields.name} icon={spaceIcon(s)} hue={spaceHue(s)} size="xs" />,
-        ref: { kind: "space", id: s.id, label: s.fields.name, tone: "blue" },
+        ref: { kind: "space", id: s.id, label: s.fields.name },
       }));
       const artifactOpts: MenuOption[] = artifacts.map((a) => {
         const look = artifactAppearance(a.kind);
@@ -257,10 +234,8 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
           kind: "ref",
           name: a.title,
           description: look.label,
-          tone: look.tone,
-          jewel: look.jewel,
           icon: look.icon,
-          ref: { kind: "artifact", id: a.id, label: a.title, tone: look.tone },
+          ref: { kind: "artifact", id: a.id, label: a.title },
         };
       });
       const threadOpts: MenuOption[] = threads
@@ -272,11 +247,9 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
             id: `thread:${t.key}`,
             kind: "ref",
             name: title,
-            description: "Thread",
-            tone: "terra",
-            jewel: "terra",
-            icon: <DocIcon filled />,
-            ref: { kind: "thread", id: t.key, label: title, tone: "terra" },
+            description: "Chat",
+            icon: <DocIcon />,
+            ref: { kind: "thread", id: t.key, label: title },
           };
         });
       // Only show actually connected live connectors — never leak disconnected ones.
@@ -289,10 +262,8 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
             kind: "ref",
             name: title,
             description: "Connected source",
-            tone: "teal",
-            jewel: "teal",
-            icon: <PlugIcon filled />,
-            ref: { kind: "connector", id: c.id, label: title, tone: "teal" },
+            icon: <PlugIcon />,
+            ref: { kind: "connector", id: c.id, label: title },
           };
         });
       const all = [...spaceOpts, ...artifactOpts, ...connectorOpts, ...threadOpts];
@@ -375,13 +346,12 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
         </div>
         {options.length === 0 ? (
           <p className="px-2.5 py-2 text-caption text-ink-3">
-            {mode === "/" ? "No matching commands or skills." : "No matching spaces, docs, threads, or connected sources."}
+            {mode === "/" ? "No matching commands or skills." : "No matching spaces, docs, chats or connected sources."}
           </p>
         ) : (
           <div role="listbox" id={listboxId} aria-label={mode === "/" ? "Skills and commands" : "Mention context"} className="flex flex-col gap-0.5">
             {options.map((option, index) => {
               const highlighted = index === safeIndex;
-              const isSpace = option.ref?.kind === "space";
               return (
                 <div
                   key={option.id}
@@ -401,14 +371,10 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
                     highlighted ? "bg-sunken-active" : "hover-fine:bg-sunken",
                   )}
                 >
-                  {isSpace ? (
-                    option.icon
-                  ) : (
-                    <JewelTile tone={option.jewel} size="xs" shape="circle">
-                      {option.icon}
-                    </JewelTile>
-                  )}
-                  <span className={cn("shrink-0", TEXT_TONE[option.tone])}>{option.name}</span>
+                  <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center text-ink-3">
+                    {option.icon}
+                  </span>
+                  <span className="max-w-3/5 shrink-0 truncate text-ink">{option.name}</span>
                   <span className="min-w-0 flex-1 truncate text-caption text-ink-3">{option.description}</span>
                 </div>
               );
@@ -424,7 +390,7 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
     <>
       {skill ? (
         <span className="inline-flex items-center gap-0.5">
-          <ToneTag tone="pink" size="sm">
+          <ToneTag tone="blue" size="sm">
             /{skill.title}
           </ToneTag>
           <IconButton
@@ -440,7 +406,7 @@ export function useComposerMentions(draft: string, setDraft: (next: string) => v
       ) : null}
       {refs.map((ref) => (
         <span key={`${ref.kind}:${ref.id}`} className="inline-flex items-center gap-0.5">
-          <ToneTag tone={ref.tone} size="sm">
+          <ToneTag tone="blue" size="sm">
             @{ref.label}
           </ToneTag>
           <IconButton

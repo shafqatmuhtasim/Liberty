@@ -1,13 +1,13 @@
 import { useItem } from "@liberty/client";
-import { ArchiveIcon, Button, Check, ClockIcon, Field, IconButton, PinIcon, ShieldAlertIcon, SpaceMark, cn } from "@liberty/ds";
+import { AddRow, ArchiveIcon, Check, ClockIcon, IconButton, PinIcon, ROW_EXTRA, Row, ShieldAlertIcon, cn } from "@liberty/ds";
 import type { Item, SpaceId } from "@liberty/domain";
 import { archive, create, edit } from "@liberty/domain";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useCommit } from "./actions";
-import { Sep, Tag } from "./parts";
-import { spaceHue, spaceIcon } from "./space-look";
-import { localDay } from "./time";
+import { Tag } from "./parts";
+import { dueLabel } from "./time";
+import type { DueTone } from "./time";
 
 export type Task = Item<"task">;
 
@@ -20,15 +20,15 @@ export function byOpenThenId(a: Task, b: Task): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-function SpaceMeta({ spaceId }: { spaceId: SpaceId }) {
+const DUE_INK: Readonly<Record<DueTone, string>> = {
+  today: "text-attention-text",
+  overdue: "text-danger",
+  later: "",
+};
+
+function SpaceName({ spaceId }: { spaceId: SpaceId }) {
   const space = useItem(spaceId);
-  if (!space) return null;
-  return (
-    <>
-      <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
-      <span>{space.fields.name}</span>
-    </>
-  );
+  return space ? <span className="truncate">{space.fields.name}</span> : null;
 }
 
 export interface TaskRowProps {
@@ -38,111 +38,115 @@ export interface TaskRowProps {
   /** Pinned to today's priority stack, and how to change that. */
   readonly pinned?: boolean;
   readonly onPin?: () => void;
-  /** Offer to mark it a small task for the While-You-Wait queue. */
+  /** Offer to mark it a small task, one to clear in a spare minute. */
   readonly sizable?: boolean;
 }
 
 /**
- * One task as a flat row straight on its ground: a check, what it is, where it lives and when, and at the end a pin
- * and a way to archive it. Rows are divided by hairlines and each fades its own sunken fill in under the pointer.
- * Put them in a list with `-mx-2` so the text lines up with the section head while the fill reaches past it.
+ * One task as a plain 44px row: a round check, what it is, and at the end where it lives and when, as words (Today,
+ * Tomorrow, Mon, 12 Jan; overdue in the alert ink). Pin, small task and archive take the place of those words while
+ * the row is hovered or focused, and fold into a More menu on touch. A done task is muted. Put it in a Rows list.
  */
 export function TaskRow({ task, showSpace = true, pinned = false, onPin, sizable = false }: TaskRowProps) {
   const commit = useCommit();
   const done = task.fields.state === "done";
   const { title, due } = task.fields;
-  const carried = due !== null && !done && due < localDay();
   const outside = task.labels.title === "external";
-  const meta: ReactNode[] = [];
-  if (showSpace && task.spaceId) meta.push(<SpaceMeta key="space" spaceId={task.spaceId} />);
-  if (due) meta.push(<span key="due" className="tabular-nums">{carried ? `Carried from ${due}` : `Due ${due}`}</span>);
-  if (task.fields.state === "doing") meta.push(<span key="doing">In progress</span>);
   const micro = task.fields.size === "micro";
-  if (micro) meta.push(<span key="micro">Small task</span>);
-  return (
-    <li
-      data-done={done}
-      className="arrive flex min-h-12 items-center gap-3 border-t border-line py-2 ps-2 pe-1 transition-[background-color] duration-hover ease-out first:border-t-0 hover-fine:bg-sunken"
-    >
-      <Check
-        label={`Mark done: ${title}`}
-        checked={done}
-        onCheckedChange={() => {
-          void commit(done ? `Reopened “${title}”` : `Done: ${title}`, edit(task, { state: done ? "todo" : "done" }));
-        }}
-      />
-      <div className="min-w-0 flex-1">
-        <p className={cn("text-label wrap-break-word", done ? "text-ink-3" : "text-ink")}>{title}</p>
-        {meta.length > 0 || outside ? (
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.75 gap-y-0.5 text-caption text-ink-3">
-            {meta.flatMap((piece, index) => (index === 0 ? [piece] : [<Sep key={`sep-${String(index)}`} />, piece]))}
-            {outside ? <Tag icon={<ShieldAlertIcon size={13} />}>External</Tag> : null}
-          </p>
-        ) : null}
-      </div>
+  const when = due && !done ? dueLabel(due) : null;
+  const meta: ReactNode[] = [];
+  if (outside) meta.push(<Tag key="external" icon={<ShieldAlertIcon size={13} />}>External</Tag>);
+  if (task.fields.state === "doing") meta.push(<span key="doing" className={ROW_EXTRA}>In progress</span>);
+  if (micro && !done) meta.push(<span key="micro" className={ROW_EXTRA}>Small task</span>);
+  if (showSpace && task.spaceId) meta.push(<SpaceName key="space" spaceId={task.spaceId} />);
+  if (when) meta.push(<span key="due" className={cn(DUE_INK[when.tone])}>{when.words}</span>);
+
+  const actions = (
+    <>
       {onPin && !done ? (
-        <IconButton label={pinned ? `Unpin “${title}” from today` : `Pin “${title}” to today`} pressed={pinned} icon={<PinIcon filled={pinned} />} onClick={onPin} />
+        <IconButton
+          label={pinned ? `Unpin “${title}” from today` : `Pin “${title}” to today`}
+          pressed={pinned}
+          size="xs"
+          shape="square"
+          icon={<PinIcon filled={pinned} />}
+          onClick={onPin}
+        />
       ) : null}
       {sizable && !done ? (
         <IconButton
           label={micro ? `Make “${title}” a regular task` : `Mark “${title}” as a small task`}
           pressed={micro}
+          size="xs"
+          shape="square"
           icon={<ClockIcon />}
           onClick={() => {
-            void commit(micro ? `Removed “${title}” from While you wait` : `Added “${title}” to While you wait`, edit(task, { size: micro ? "normal" : "micro" }));
+            void commit(micro ? `“${title}” is a regular task` : `“${title}” is a small task`, edit(task, { size: micro ? "normal" : "micro" }));
           }}
         />
       ) : null}
       <IconButton
         label={`Archive “${title}”`}
+        size="xs"
+        shape="square"
         icon={<ArchiveIcon />}
         onClick={() => {
           void commit(`Archived “${title}”`, archive(task));
         }}
       />
-    </li>
+    </>
+  );
+
+  return (
+    <Row
+      data-done={done}
+      arrive
+      dimmed={done}
+      leading={
+        <Check
+          label={`Mark done: ${title}`}
+          checked={done}
+          onCheckedChange={() => {
+            void commit(done ? `Reopened “${title}”` : `Done: ${title}`, edit(task, { state: done ? "todo" : "done" }));
+          }}
+        />
+      }
+      title={title}
+      meta={meta.length > 0 ? meta : undefined}
+      actions={actions}
+      actionsLabel={`More for “${title}”`}
+    />
   );
 }
 
-/** A one-line form that adds a real task, in a space or loose: an inline row under a hairline, no box round it. */
+/**
+ * "Add a task" as the last row of a task list, in a Space or loose. Enter adds and keeps the row open for the next one.
+ * With `sizable`, a small clock beside the words makes the next ones small tasks. Put it in a Rows list.
+ */
 export function TaskAdd({ spaceId, placeholder = "Add a task", sizable = false }: { spaceId: SpaceId | null; placeholder?: string; sizable?: boolean }) {
   const commit = useCommit();
-  const [text, setText] = useState("");
   const [micro, setMicro] = useState(false);
   return (
-    <form
-      className="flex items-center gap-2 border-t border-line ps-2 pe-1 pt-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const title = text.trim();
-        if (!title) return;
-        setText("");
-        void commit(micro ? `Added “${title}” to While you wait` : `Added “${title}”`, create("task", spaceId, { title, state: "todo", size: micro ? "micro" : "normal", due: null, parent: null }));
+    <AddRow
+      label={placeholder}
+      inputLabel="New task"
+      extra={
+        sizable ? (
+          <IconButton
+            label="New tasks are small"
+            pressed={micro}
+            size="xs"
+            shape="square"
+            icon={<ClockIcon />}
+            onClick={() => {
+              setMicro(!micro);
+            }}
+          />
+        ) : null
+      }
+      onAdd={(title) => {
+        void commit(`Added “${title}”`, create("task", spaceId, { title, state: "todo", size: micro ? "micro" : "normal", due: null, parent: null }));
       }}
-    >
-      <Field
-        label="New task"
-        placeholder={placeholder}
-        autoComplete="off"
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-        className="min-w-0 flex-1"
-      />
-      {sizable ? (
-        <IconButton
-          label="Small task (While you wait)"
-          pressed={micro}
-          icon={<ClockIcon />}
-          onClick={() => {
-            setMicro(!micro);
-          }}
-        />
-      ) : null}
-      <Button type="submit" variant="secondary" size="sm" disabled={!text.trim()}>
-        Add
-      </Button>
-    </form>
+    />
   );
 }

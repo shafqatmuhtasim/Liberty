@@ -7,8 +7,8 @@ Liberty is an instrument, not a dashboard. It should feel like a well-made tool 
 **A calm off-white instrument.** Minimal, with tactile craft where your hand lands: a press that gives, a well that is recessed, a switch with mass. Everything else is quiet.
 
 - **Two seconds.** Anyone should know what a screen is for and what to do next within two seconds of seeing it.
-- **One decision per screen.** One primary action, in charcoal. Everything else is secondary, ghost or words.
-- **Colour is earned.** The screen is zinc and charcoal. Colour appears only where it means something.
+- **One decision per screen.** One primary action, in blue. Everything else is secondary, ghost or words.
+- **Colour is earned.** The screen is neutral grey and ink with one blue accent. Any other colour appears only where it means something.
 - **Real over decorative.** Real data, real states, real empty states. A screen with nothing in it says so and offers the first step.
 
 ## 2. Anti-slop laws
@@ -60,7 +60,7 @@ All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `re
 | --- | --- | --- |
 | `rail` | Chrome `#fafafa` (`oklch(0.985 0 0)`) | The outer window chrome, expanded sidebar, and collapsed icon rail |
 | `canvas` / `raised` | Pure white (`oklch(1 0 0)`) | The inset rounded room pane, lifted cards, active rail squircle, popovers, composer input |
-| `sunken` | Soft neutral well, about `#f5f5f5` (`oklch(0.970 0 0)`) | Borderless filled inputs, composer outer well, user message bubbles, inset grouped panels |
+| `sunken` | Soft neutral well, about `#f5f5f5` (`oklch(0.970 0 0)`) | Borderless filled inputs, file chips, table headers, inset grouped panels |
 | `sunken-active` | Selected grey `#ededed` (`oklch(0.946 0 0)`) | The current sidebar row and rail square (flat, no lift or shadow), pressed subtle controls. Hover on chrome is `#f3f3f3` |
 
 **Inset browser-window frame & single-expanded-nav rule.** Neutral chrome fills the window; the active room sits inside a rounded white inset sheet (`rounded-pane`, `shadow-card`, `8px` gutter top/right/bottom on desktop). Multi-pane rooms (`Liber`, `Settings`) automatically fold the outer sidebar to a 56px icon rail while the inset sheet carries its own contextual sidebar, so there are never two full sidebars side by side.
@@ -70,7 +70,7 @@ All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `re
 **Semantic colour, earned — never grayscale wireframe.**
 - **8 semantic pastel tones** (`blue`, `violet`, `pink`, `teal`, `amber`, `terra`, `emerald`, `red` via `ToneTag`) give instant visual parsing to categories, statuses, connectors, skills, and inline `@`/`/` tokens (soft pastel fill + deep readable hue ink, all passing WCAG AA & APCA).
 - **Mesh tiles** (`JewelTile`, `SpaceMark`) mark Spaces, Liber's operator tools and deliverables: three or four soft radial glows of neighbouring hues over a base, a pale inner light edge, no dark border. A built-in Space (Life, Minecraft, Startup, Zitemaker, and Liber's Activity, Library, Responsibilities, Automations, Skills) carries a translucent glass pictograph (`GlassGlyph`: white gradient fading to about 62%, overlapping shapes at different opacities, a tiny drop shadow). A custom Space gets a mesh built from its hue (glows at hue +45, -40, +90 and a lighter one) and its letter, or the icon its owner picked, in near-white. Lockdown re-binds the mesh tokens to deep, muted versions. The mesh colours live in `tokens.css` as `--color-mesh-*`; the `mesh-*` utilities paint them.
-- **Alert red** (`alert`, `#dc3235`) is the flat square count on Inbox, white 12px Medium text on it. **Terracotta** (`accent`, terra-700) remains Liber's primary accent; **emerald** (`positive`, `live`) means live/ready/done; **red** (`danger`) means blocked, urgent count badges, or irreversible confirmation.
+- **Alert red** (`alert`, `#dc3235`) is the flat square count on Inbox, white 12px Medium text on it. **Blue** (`accent`, blue-600, `#2563eb`) is the one accent: the logo tile, primary buttons and send, the icon of the current place, ticks, habits, links, the current hour, your bubble (`accent-soft`) and Liber's mark in a conversation. It never colours headings, borders or large grounds, and never means a warning. **Orange** (`attention`) is something due today or waiting on you; **emerald** (`positive`, `live`) means live/ready/done; **red** (`danger`) means blocked, urgent count badges, or irreversible confirmation.
 
 **Lockdown is night, not a theme.** `[data-mode="lockdown"]` on a room re-binds every semantic token: an obsidian ladder (obsidian-950 chrome → 850 pane → 800 raised card → 700 sunken well), muted pastel tags, pale obsidian ink, and ember as the sole warm light. Components never ask which mode they are in; there are no `dark:` classes.
 
@@ -80,11 +80,11 @@ All colour is OKLCH, in three tiers: primitives (`zinc`, `terra`, `emerald`, `re
 
 **Materials are where touch lives.** Texture exists only inside a material, never as a page overlay.
 
-- `material-charcoal`: the crisp primary control. Near-black fill, subtle top edge, crisp press squeeze (`scale(0.97)`).
+- `material-charcoal`: the primary control (the name is historical). Flat blue fill, pale in Lockdown, crisp press squeeze (`scale(0.97)`).
 - `material-well`: a recessed cup for a meter, a segmented track, a clock.
 - Hardware: the dot-matrix display, the slide switch (knurled knob in a machined slot with ember lamp), the meter's dot-screen cells and needle.
 
-**Rhea radii & density.** Controls use crisp rounded rectangles (`10px` radius, `32px` compact default height) rather than all-pills; sidebar rows are 34px high at `9px` (`radius-nav`), the Today and Inbox pills `17px` (`radius-nav-pill`), the collapsed rail square `38px` at `11px` (`radius-rail`); concentric radii pair outer and inner containers cleanly (`pane 12px`, `card 14px`, `control 10px`, `row 8px`, `tag 6px`, `menu 14px`, `composer 18px`).
+**Rhea radii & density.** Controls use crisp rounded rectangles (`10px` radius, `32px` compact default height) rather than all-pills; sidebar rows are 34px high at `9px` (`radius-nav`), the Today and Inbox pills `17px` (`radius-nav-pill`), the collapsed rail square `38px` at `11px` (`radius-rail`); concentric radii pair outer and inner containers cleanly (`pane 12px`, `card 14px`, `control 10px`, `row 8px`, `tag 6px`, `menu 14px`, `composer 20px`).
 
 ## 6. Motion
 
@@ -108,7 +108,7 @@ Animate `transform` and `opacity` (plus `clip-path` and `filter` where a compone
 - **Spacing rhythm** is Tailwind's 4px scale, used in steps that mean something: 4 inside a control, 8–12 between related things, 16–24 between groups, 48 between page sections. Never an odd value to make something fit.
 - **One primary per view.** If two things look primary, one of them is wrong.
 - **Density follows the task.** The sidebar and inbox are dense (32–34px rows). Lists everywhere read at 13px with 12px meta. Today and Learn breathe in the space between groups, not in the rows.
-- **The chat reads like a document.** Your message is a pale hairline box at the end edge. Liber's words are plain prose with no bubble. Thinking is a quiet line over a hairline. A widget is one white hairline container. Follow-ups and choices are bare hairline pills on the canvas: no card around them, no icons, no subtitles.
+- **The chat reads like a document.** Your message is a pale bubble (radius 18) at the end edge. Liber's words are plain prose with no bubble, in a column no wider than 720px. Thinking is one quiet line with Liber's bare mark. The composer is one white box with a plus menu, the model name and a send key; modes and the rest of the chat's actions live in menus. A widget is one white hairline container. Follow-ups and choices are bare hairline pills on the canvas: no card around them, no icons, no subtitles.
 - **Copy is short and plain.** Buttons are verbs ("Start", "Add to today"). Errors say what happened and what to do. No exclamation marks.
 - **Empty states and onboarding are real.** Say what this place is for in one line, offer the one first action, and show nothing invented. A demo row that looks like data is a lie the person has to delete.
 - **Every control** has a visible `:focus-visible` ring, is reachable and operable by keyboard, and has at least a 40px hit area on touch, grown with a pseudo-element rather than padding that moves layout.

@@ -1,10 +1,11 @@
 import { useItem, useLockdownStatus } from "@liberty/client";
-import { ChatIcon, Drawer, ExpandIcon, IconButton, MoreIcon, Popover, Segmented, Tooltip, XIcon, cn, trackPointer, useSheet } from "@liberty/ds";
+import { Drawer, ExpandIcon, IconButton, Segmented, Tooltip, XIcon, cn, trackPointer, useSheet } from "@liberty/ds";
 import type { SpaceId } from "@liberty/domain";
 import { useState } from "react";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { COMPANION_STREAM, DEFAULT_DRAWER_WIDTH, MAX_DRAWER_WIDTH, MIN_DRAWER_WIDTH, useShell } from "./context";
-import { ConversationBody, ConversationFooter, ConversationTools, useConversation, useConversationName } from "./conversation";
+import { ConversationActions } from "./conversation-menu";
+import { ConversationBody, ConversationFooter, useConversation, useConversationName } from "./conversation";
 
 function StreamSwitch() {
   const { stream, spaceId, talkIn } = useShell();
@@ -160,31 +161,14 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
         className="h-full w-[var(--drawer-width)] max-sheet:w-auto"
         header={
           <>
-            {/* Ref 2 minimal header: soft chat-title pill + ··· menu left, Expand + Close right. */}
-            <div className="flex h-12 items-center gap-1.5 border-b border-line ps-3.5 pe-2.5">
-              <div className="inline-flex h-8 min-w-0 max-w-[70%] items-center gap-1.5 rounded-row bg-sunken px-2.5 text-label text-ink">
-                <span aria-hidden="true" className="inline-flex shrink-0 text-ink-2">
-                  <ChatIcon size={15} />
-                </span>
-                <span className="min-w-0 truncate">{temporary ? "Temporary chat" : name}</span>
-              </div>
-              <Popover
-                label="Conversation options"
-                side="bottom"
-                align="start"
-                size="sm"
-                trigger={<IconButton label="Conversation options" icon={<MoreIcon size={18} />} shape="square" />}
-              >
-                <Popover.Header title="Conversation" />
-                <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
-                  <ConversationTools convo={convo} />
-                </div>
-              </Popover>
-              <div className="ms-auto flex shrink-0 items-center gap-0.5">
+            <div className="flex h-13 items-center gap-1 border-b border-line ps-5 pe-2.5">
+              <h2 className="min-w-0 flex-1 truncate text-subhead text-ink">{temporary ? "Temporary chat" : name}</h2>
+              <ConversationActions convo={convo} />
+              <div className="flex shrink-0 items-center gap-0.5">
                 <Tooltip label="Open Liber full screen">
                   <IconButton
                     label="Open Liber full screen"
-                    icon={<ExpandIcon size={16} />}
+                    icon={<ExpandIcon />}
                     shape="square"
                     onClick={() => {
                       expandLiber();
@@ -195,7 +179,7 @@ export function LiberCompanion({ onResizingChange }: LiberCompanionProps = {}) {
                 <Tooltip label="Hide Liber" shortcut="Ctrl L">
                   <IconButton
                     label="Hide Liber"
-                    icon={<XIcon size={16} />}
+                    icon={<XIcon />}
                     shape="square"
                     aria-keyshortcuts="Control+L"
                     onClick={() => {

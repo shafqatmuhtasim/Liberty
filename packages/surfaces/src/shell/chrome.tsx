@@ -1,5 +1,5 @@
 import { useSyncStatus } from "@liberty/client";
-import { Dot, ImageIcon, Mark, NavItem, Pill, Popover, RailItem, SceneryPicker, SearchIcon, cn, useSheet } from "@liberty/ds";
+import { Dot, ImageIcon, Mark, Pill, Popover, SceneryPicker, SearchIcon, useSheet } from "@liberty/ds";
 import type { DotVariant } from "@liberty/ds";
 import type { SyncStatus } from "@liberty/domain";
 import type { ReactElement } from "react";
@@ -72,8 +72,12 @@ export function SceneryChooser({
   );
 }
 
-/** The bar along the top of a room: where you are, plus a direct Scenery switcher right on the banner. */
-export function TopBar({ room, title }: { room: RailRoom; title?: string }) {
+/**
+ * The bar along the top of the picture. On a desktop only the sync state can show here (when offline or when changes
+ * wait); the picture is chosen from the Liberty menu. A phone has no sidebar, so Search, Scenery, Lockdown and
+ * Settings sit here as small pills.
+ */
+export function TopBar() {
   const phone = useSheet();
   const { go, setSpotlight } = useShell();
   return (
@@ -83,68 +87,52 @@ export function TopBar({ room, title }: { room: RailRoom; title?: string }) {
           <Mark brand="liberty" />
         </span>
       ) : null}
-      <div className={cn(phone && "sr-only")}>
-        <Pill variant="glass" leading={<RoomIcon room={room} size={15} />}>
-          <span className="text-section text-ink">{title ?? ROOM_NAME[room]}</span>
-        </Pill>
-      </div>
       <div className="ms-auto flex items-center gap-2">
         <SyncPill variant="glass" />
         {phone ? (
-          <Pill
-            variant="glass"
-            as="button"
-            leading={<SearchIcon size={15} />}
-            onClick={() => {
-              setSpotlight(true);
-            }}
-          >
-            <span className="sr-only">Search</span>
-          </Pill>
-        ) : null}
-        <SceneryChooser
-          side="bottom"
-          align="end"
-          trigger={
-            <Pill variant="glass" as="button" leading={<ImageIcon size={15} />}>
-              <span className={cn(phone && "sr-only")}>Scenery</span>
+          <>
+            <Pill
+              variant="glass"
+              as="button"
+              leading={<SearchIcon size={15} />}
+              onClick={() => {
+                setSpotlight(true);
+              }}
+            >
+              <span className="sr-only">Search</span>
             </Pill>
-          }
-        />
-        {phone ? (
-          <Pill
-            variant="glass"
-            as="button"
-            leading={<RoomIcon room="lockdown" size={15} />}
-            onClick={() => {
-              go("lockdown");
-            }}
-          >
-            <span className="sr-only">Lockdown</span>
-          </Pill>
-        ) : null}
-        {phone ? (
-          <Pill
-            variant="glass"
-            as="button"
-            leading={<RoomIcon room="settings" size={15} />}
-            onClick={() => {
-              go("settings");
-            }}
-          >
-            <span className="sr-only">Settings</span>
-          </Pill>
+            <SceneryChooser
+              side="bottom"
+              align="end"
+              trigger={
+                <Pill variant="glass" as="button" leading={<ImageIcon size={15} />}>
+                  <span className="sr-only">Scenery</span>
+                </Pill>
+              }
+            />
+            <Pill
+              variant="glass"
+              as="button"
+              leading={<RoomIcon room="lockdown" size={15} />}
+              onClick={() => {
+                go("lockdown");
+              }}
+            >
+              <span className="sr-only">Lockdown</span>
+            </Pill>
+            <Pill
+              variant="glass"
+              as="button"
+              leading={<RoomIcon room="settings" size={15} />}
+              onClick={() => {
+                go("settings");
+              }}
+            >
+              <span className="sr-only">Settings</span>
+            </Pill>
+          </>
         ) : null}
       </div>
     </div>
-  );
-}
-
-/** The foot of the sidebar on a scenic room: its picture, as a row, or as a rail button when the sidebar is folded. */
-export function SceneryNavItem({ compact = false }: { compact?: boolean }) {
-  return compact ? (
-    <SceneryChooser side="right" trigger={<RailItem label="Scenery" tile={false} icon={<ImageIcon />} />} />
-  ) : (
-    <SceneryChooser trigger={<NavItem label="Scenery" icon={<ImageIcon size={18} />} />} />
   );
 }

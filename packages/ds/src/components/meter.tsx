@@ -34,7 +34,7 @@ export interface MeterProps extends Omit<ComponentProps<"div">, "children" | "ro
 }
 
 /**
- * A recessed well holding a row of cells, each lit cell terracotta with a fine dot screen printed over it (in
+ * A recessed well holding a row of cells, each lit cell blue with a fine dot screen printed over it (in
  * Lockdown, lit ember). Used for sleep, deep focus and the Lockdown session tape. When the value changes the cells
  * fade up one after the next, a few milliseconds apart, so a fill reads as a sweep with weight; nothing is
  * resized. The optional needle marks where you are now. Data is never animated beyond that: the figure is shown,

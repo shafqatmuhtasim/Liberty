@@ -27,6 +27,8 @@ export interface SegmentedProps {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   variant?: SegmentedVariant;
+  /** Fill the width of its container, each option taking an equal share, instead of the width of its labels. */
+  block?: boolean;
   className?: string;
 }
 
@@ -37,14 +39,12 @@ export interface SegmentedProps {
  * so choosing again mid-slide retargets from where it is. Arrow keys move focus and the choice with it, as in a
  * radio group. Track, thumb and options are all pills, with 4px between track and thumb: concentric.
  */
-export function Segmented({ label, options, value, defaultValue, onValueChange, variant = "sunken", className }: SegmentedProps) {
+export function Segmented({ label, options, value, defaultValue, onValueChange, variant = "sunken", block = false, className }: SegmentedProps) {
   const first = options[0]?.value ?? "";
   const [inner, setInner] = useState(defaultValue ?? first);
   const current = value ?? inner;
-  const index = Math.max(
-    0,
-    options.findIndex((option) => option.value === current),
-  );
+  const found = options.findIndex((option) => option.value === current);
+  const index = Math.max(0, found);
   const geometry = { "--seg-count": options.length, "--seg-index": index } as CSSProperties;
   const choose = (next: string) => {
     if (next === current) return;
@@ -60,13 +60,15 @@ export function Segmented({ label, options, value, defaultValue, onValueChange, 
         if (next) choose(next);
       }}
       style={geometry}
-      className={cn("relative inline-grid w-max max-w-full auto-cols-fr grid-flow-col rounded-control p-1", VARIANT[variant], className)}
+      className={cn("relative inline-grid max-w-full auto-cols-fr grid-flow-col rounded-control p-1", block ? "w-full" : "w-max", VARIANT[variant], className)}
     >
       <span
         aria-hidden="true"
         className={cn(
           "absolute inset-y-1 start-1 w-[calc((100%-var(--spacing)*2)/var(--seg-count))] rounded-row material-thumb",
-          "translate-x-[calc(var(--seg-index)*100%)] transition-[translate] duration-thumb ease-detent",
+          "translate-x-[calc(var(--seg-index)*100%)] duration-thumb ease-detent",
+          // Nothing chosen yet: no thumb, and the first choice fades in where it is rather than sliding from the start.
+          found < 0 ? "opacity-0 transition-none" : "transition-[translate,opacity]",
         )}
       />
       {options.map(({ value: optionValue, label: optionLabel, ariaLabel, ...data }) => (

@@ -1,5 +1,4 @@
 import { useItems } from "@liberty/client";
-import { CheckCircleIcon, Dot, Pill, SparkIcon } from "@liberty/ds";
 import { useEffect, useState } from "react";
 import { useShell } from "../shell/context";
 import { RoomBody } from "../shell/parts";
@@ -7,20 +6,18 @@ import { localDay } from "../shell/time";
 import { CleanStart } from "./clean-start";
 import { CommandCenter } from "./command-center";
 import { TodayHeader } from "./header";
+import { PlanDay } from "./plan-day";
 import { ReviewView } from "./review";
 
 type TodayView = "today" | "review";
 
-const PLAN_DAY =
-  "Plan my day with me: read my energy check-in, today's three, my open tasks and the time blocks already on my schedule, then propose a realistic schedule of blocks I can accept.";
-
 /**
- * Today: the picture, the greeting and your energy across the top, with Plan day and Check-in at the end of the
- * head. Under it, one canvas: priorities and tasks beside the hours, habits and anything Liber is waiting on.
- * Check-in swaps the canvas for today's check-in and the week, with a way straight back.
+ * Today: the picture with the greeting and one button, Plan day, whose panel holds your energy, the check-in and the
+ * ask to Liber. Under it, one plain canvas: priorities and tasks beside habits and the hours. The check-in swaps the
+ * canvas for today's check-in and the week, with a way straight back.
  */
 export function TodayRoom() {
-  const { setViewContext, ask } = useShell();
+  const { setViewContext } = useShell();
   const [view, setView] = useState<TodayView>("today");
   const today = localDay();
   const checkedIn = useItems("check_in").some((item) => item.fields.on === today);
@@ -38,32 +35,12 @@ export function TodayRoom() {
       <TodayHeader
         actions={
           fresh ? null : (
-          <>
-            <Pill
-              as="button"
-              variant="glass"
-              leading={<SparkIcon size={15} />}
-              onClick={() => {
-                ask(PLAN_DAY);
+            <PlanDay
+              checkedIn={checkedIn}
+              onCheckIn={() => {
+                setView("review");
               }}
-            >
-              <span className="text-ink">Plan day</span>
-            </Pill>
-            <Pill
-              as="button"
-              variant="glass"
-              aria-pressed={view === "review"}
-              leading={<CheckCircleIcon size={15} filled={view === "review"} />}
-              onClick={() => {
-                setView((last) => (last === "review" ? "today" : "review"));
-              }}
-            >
-              <span className="inline-flex items-center gap-2 text-ink">
-                Check-in
-                {checkedIn ? null : <Dot variant="accent" label="Not checked in yet" />}
-              </span>
-            </Pill>
-          </>
+            />
           )
         }
       />

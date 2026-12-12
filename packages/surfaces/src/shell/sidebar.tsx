@@ -135,7 +135,7 @@ function WorkspaceMenu({ compact = false, scenic }: { compact?: boolean; scenic:
 /** Liberty's mark on its near-black tile: the workspace button in the sidebar and the logo of the rail. */
 function BrandTile() {
   return (
-    <span aria-hidden="true" className="grid size-5.5 shrink-0 place-items-center rounded-tag bg-ink text-ink-inverse">
+    <span aria-hidden="true" className="grid size-5.5 shrink-0 place-items-center rounded-tag bg-brand-tile text-brand-mark">
       <span className="size-3.25">
         <Mark brand="liberty" />
       </span>

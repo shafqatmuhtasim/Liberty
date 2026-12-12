@@ -12,7 +12,7 @@ export interface CheckProps
 }
 
 /**
- * A cupped check, 22px: a shallow recessed cup with a 3:1 ring. Ticking fills it with charcoal (the same
+ * A check, 18px: a shallow recessed cup with a 3:1 ring. Ticking fills it with the accent (the same
  * material as the primary pill) and the tick materialises from a quarter of its size and out of focus on a
  * spring that never overshoots; it leaves faster than it arrives. Done is muted, never struck through, by the
  * row around it. A pseudo-element grows the hit area to 42px.
@@ -24,8 +24,8 @@ export function Check({ label, checked, defaultChecked, className, ...props }: C
       {...(checked === undefined ? {} : { checked })}
       {...(defaultChecked === undefined ? {} : { defaultChecked })}
       className={cn(
-        "group relative inline-grid size-5.5 shrink-0 place-items-center rounded-full material-cup",
-        "detent-small after:absolute after:-inset-2.5 after:content-['']",
+        "group relative inline-grid size-4.5 shrink-0 place-items-center rounded-full material-cup",
+        "detent-small after:absolute after:-inset-3 after:content-['']",
         "hover-fine:shadow-check-hover",
         "disabled:opacity-50",
         className,
@@ -41,7 +41,7 @@ export function Check({ label, checked, defaultChecked, className, ...props }: C
         )}
       />
       <CheckIcon
-        size={12}
+        size={11}
         bold
         aria-hidden="true"
         className={cn(

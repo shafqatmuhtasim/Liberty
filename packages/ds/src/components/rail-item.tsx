@@ -79,7 +79,7 @@ export function RailItem({
         "group/rail relative grid size-9.5 shrink-0 place-items-center rounded-rail",
         "max-sheet:size-auto max-sheet:h-11 max-sheet:min-w-0 max-sheet:flex-1",
         "transition-[background-color,color] duration-hover ease-out detent",
-        active ? "bg-sunken-active text-ink" : "text-ink-3 hover-fine:bg-rail-hover hover-fine:text-ink",
+        active ? "bg-sunken-active text-accent" : "text-ink-3 hover-fine:bg-rail-hover hover-fine:text-ink",
         className,
       )}
       {...props}

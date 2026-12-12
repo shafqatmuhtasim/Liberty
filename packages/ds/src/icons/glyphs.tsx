@@ -8,6 +8,7 @@ import HugeAt from "@hugeicons/core-free-icons/AtIcon";
 import HugeNotification03 from "@hugeicons/core-free-icons/Notification03Icon";
 import HugeCalendar03 from "@hugeicons/core-free-icons/Calendar03Icon";
 import HugeBubbleChat from "@hugeicons/core-free-icons/BubbleChatIcon";
+import HugeBubbleChatTemporary from "@hugeicons/core-free-icons/BubbleChatTemporaryIcon";
 import HugeTick02 from "@hugeicons/core-free-icons/Tick02Icon";
 import HugeCheckmarkCircle02 from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
 import HugeArrowDown01 from "@hugeicons/core-free-icons/ArrowDown01Icon";
@@ -134,6 +135,7 @@ export const SparkIcon = /* @__PURE__ */ icon("spark", HugeSparkles);
 export const StarIcon = /* @__PURE__ */ icon("star", HugeStar, true);
 export const StopIcon = /* @__PURE__ */ icon("stop", HugeStop, true);
 export const TableIcon = /* @__PURE__ */ icon("table", HugeTable);
+export const TemporaryChatIcon = /* @__PURE__ */ icon("temporary-chat", HugeBubbleChatTemporary);
 export const TerminalIcon = /* @__PURE__ */ icon("terminal", HugeComputerTerminal01);
 export const TodayIcon = /* @__PURE__ */ icon("today", HugeHome03);
 export const TrashIcon = /* @__PURE__ */ icon("trash", HugeDelete02);
@@ -207,6 +209,7 @@ export const ICONS = {
   star: StarIcon,
   stop: StopIcon,
   table: TableIcon,
+  "temporary-chat": TemporaryChatIcon,
   terminal: TerminalIcon,
   today: TodayIcon,
   trash: TrashIcon,

@@ -65,7 +65,7 @@
  * Only what truly floats (a popover, the composer, a toast) carries a soft ambient shadow, and that is a token too.
  */
 
-/* The charcoal pill: a solid charcoal fill with a crisp edge ring. In Lockdown it is the pale pill. */
+/* The primary pill: a flat blue fill. In Lockdown it is the pale pill. */
 @utility material-charcoal {
   position: relative;
   isolation: isolate;
@@ -693,13 +693,11 @@
   );
 }
 
-/* Light ink: a soft dark floor under white type. */
+/* Light ink: a soft dark floor under white type, deepest where the title sits, so the sky and the far side stay bright. */
 @utility scenery-floor {
-  background-image: linear-gradient(
-    var(--color-floor-clear) 4%,
-    var(--color-floor-soft) 34%,
-    var(--color-floor-deep) 70%
-  );
+  background-image:
+    radial-gradient(84% 124% at 8% 100%, var(--color-floor-deep) 12%, var(--color-floor-soft) 58%, var(--color-floor-clear) 100%),
+    linear-gradient(var(--color-floor-clear) 22%, var(--color-floor-soft) 100%);
 }
 
 /* Light ink in a narrow banner: the floor rises to sit under a title and a wrapped line. */

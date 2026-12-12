@@ -3,14 +3,16 @@ import { Slot } from "radix-ui";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { cn } from "../lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "light" | "quiet" | "plain";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "light" | "quiet" | "plain" | "raised" | "text";
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 /**
- * primary is the one near-black action that says "do this next": a bevelled charcoal pill with a lit top edge and a
- * little grain (a pale metal pill in Lockdown). secondary is a quiet hairline pill. ghost has no surface. danger is
+ * primary is the one blue action that says "do this next": a flat accent pill (a pale one in Lockdown).
+ * secondary is a quiet hairline pill. ghost has no surface. danger is
  * only for the last confirm of something that cannot be taken back. light and quiet are the pale pill and the quiet
  * text for Lockdown's dark ground. plain is ink-coloured text that greys on hover, for a menu trigger that is a name.
+ * raised is a white pill for a photograph or any ground that is not the page. text is quiet grey words with no surface that
+ * darken when reached for, for the end of a heading or a row.
  */
 const VARIANT: Readonly<Record<ButtonVariant, string>> = {
   primary: "material-charcoal veil detent",
@@ -19,6 +21,8 @@ const VARIANT: Readonly<Record<ButtonVariant, string>> = {
   danger: "relative bg-danger text-white shadow-danger veil detent [--veil:var(--color-primary-veil)]",
   light: "relative bg-lock-button text-lock-floor shadow-primary veil detent [--veil:var(--color-wash)]",
   plain: "text-ink hover-fine:bg-rail-hover detent",
+  raised: "bg-raised text-ink hover-fine:bg-rail-hover detent",
+  text: "text-ink-3 hover-fine:text-ink detent",
   quiet: "text-lock-ink-3 hover-fine:bg-lock-wash hover-fine:text-lock-ink detent",
 };
 

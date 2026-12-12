@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { InboxRoom } from "./inbox/inbox-room";
 import { LearnRoom } from "./learn/learn-room";
 import { LockdownRoom } from "./lockdown/lockdown-room";
-import { OperatorFeed, OperatorPanel, submitDelegation } from "./liber/operator-panel";
+import { OperatorFeed, OperatorPanel, submitDelegation, useOperatorCounts } from "./liber/operator-panel";
 import { warmScenery } from "./scenery/images";
 import { SettingsRoom } from "./settings/settings-room";
 import { LiberCompanion } from "./shell/companion";
@@ -72,6 +72,8 @@ function Screen() {
   const [resizing, setResizing] = useState(false);
   const locked = lockdown !== "pc_offline" && lockdown.lock.state === "locked";
   const dark = locked || room === "lockdown";
+  const drawerSize = `min(${String(drawerWidth)}px, max(${String(MIN_DRAWER_WIDTH)}px, 100vw - 26rem))`;
+  const beside = drawer && !phone && room !== "liber";
 
   useEffect(warmScenery, []);
   useEffect(() => {
@@ -87,8 +89,13 @@ function Screen() {
       <div className="flex h-full">
         <Sidebar presence={presence} />
         <main className="inset-pane relative my-2 me-2 flex min-w-0 flex-1 overflow-hidden rounded-pane max-sheet:m-0 max-sheet:rounded-none">
-          {/* The room: full height inside the rounded inset sheet, scrolling independently. */}
-          <div key={`${room}:${spaceId ?? ""}`} className="@container/horizon flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet">
+          {/* The room: full height inside the rounded inset sheet, scrolling independently. It makes way for the open drawer, so nothing is covered. */}
+          <div
+            key={`${room}:${spaceId ?? ""}`}
+            data-resizing={resizing ? "" : undefined}
+            style={{ width: beside ? `calc(100% - ${drawerSize})` : "100%" }}
+            className="@container/horizon layout-glide flex min-w-0 shrink-0 flex-col overflow-x-hidden overflow-y-auto scrollbar-quiet"
+          >
             <RoomScreen />
           </div>
           {/* Liber's mini quick-chat drawer: only mounted outside the full Liber room; composited transform slide on desktop. */}
@@ -97,7 +104,7 @@ function Screen() {
               data-resizing={resizing ? "" : undefined}
               aria-hidden={!drawer && !phone ? true : undefined}
               inert={!drawer && !phone ? true : undefined}
-              style={{ "--drawer-width": `min(${String(drawerWidth)}px, max(${String(MIN_DRAWER_WIDTH)}px, 100vw - 26rem))` } as CSSProperties}
+              style={{ "--drawer-width": drawerSize } as CSSProperties}
               className={cn(
                 "absolute inset-y-0 end-0 z-20 w-[var(--drawer-width)] border-s border-line bg-drawer",
                 "transition-[transform,opacity,visibility] duration-drawer ease-drawer data-resizing:transition-none",
@@ -124,7 +131,7 @@ export interface LibertyAppProps {
 const NO_MODULES: ModuleBlockRegistry = {};
 
 /** The operator surface, plugged into the shell here because the shell may not import it. */
-const OPERATOR: OperatorSlots = { Panel: OperatorPanel, Feed: OperatorFeed, submitDelegation };
+const OPERATOR: OperatorSlots = { Panel: OperatorPanel, Feed: OperatorFeed, useCounts: useOperatorCounts, submitDelegation };
 
 /**
  * Liberty, live: the sidebar, the five rooms and Settings edge to edge, and Liber one shortcut away. Every list reads the client's replica and every

@@ -103,7 +103,7 @@ describe("thread lists", () => {
 
   it("names an untitled thread by its date", () => {
     expect(threadName(thread("companion"))).toBe("Main chat");
-    expect(threadName(thread("thread:c"))).toMatch(/^Thread · /);
+    expect(threadName(thread("thread:c"))).toMatch(/^Chat · /);
   });
 });
 

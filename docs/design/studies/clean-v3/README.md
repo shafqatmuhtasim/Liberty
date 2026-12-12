@@ -14,3 +14,12 @@ mesh gradients and the glass glyphs are all in it. Chats, scores and habit histo
 7. Dates read as Today, Tomorrow, Mon.
 8. On Today the energy picker and check-in live inside Plan day, scenery lives in the Liberty menu, and "While you wait" is gone.
 9. Existing motion is kept.
+
+## Accent (chosen 2026-12-12)
+
+Blue, `#2563eb`. The pictures here were made before it, so they show black where the app is now blue.
+
+- Blue: the logo tile, the main button and send, the icon of the page you are on, ticks, habits, links, "Now", your chat bubble (palest tint) and Liber’s mark.
+- Orange: due today or waiting on you. Red: overdue, urgent or delete.
+- Mesh colours stay on Spaces and Liber’s tools only.
+- Never on headings, borders or large backgrounds. Lockdown keeps its ember.

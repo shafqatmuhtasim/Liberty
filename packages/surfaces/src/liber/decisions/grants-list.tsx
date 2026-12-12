@@ -1,4 +1,4 @@
-import { Button, JewelTile, ShieldIcon, ToneTag } from "@liberty/ds";
+import { Button, ToneTag } from "@liberty/ds";
 import { Rows, Well } from "../parts";
 import type { GrantWire } from "./types";
 import { expiryWords, grantWords } from "./words";
@@ -19,9 +19,6 @@ export function GrantsList({ grants, now, busy, onRevoke }: GrantsListProps) {
       {active.map((grant) => (
         <li key={grant.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
           <div className="flex min-w-0 items-start gap-3">
-            <JewelTile tone="emerald" size="md">
-              <ShieldIcon filled />
-            </JewelTile>
             <div className="min-w-0">
               <p className="text-body-sm text-ink">
                 {grant.account.label} · {grant.operation}

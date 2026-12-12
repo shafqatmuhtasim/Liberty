@@ -1,12 +1,12 @@
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
-export type ChipButtonVariant = "soft" | "line";
+export type ChipButtonVariant = "soft" | "line" | "quiet";
 
 export interface ChipButtonProps extends ComponentProps<"button"> {
   /**
    * soft is the quiet top-lit pill of a quick reply. line is a bare 1px hairline pill straight on the ground that
-   * turns white under the pointer: a follow-up, a starter, a choice Liber offers.
+   * turns white under the pointer: a follow-up, a choice Liber offers. quiet is a flat grey fill with no edge: the ways to begin in an empty chat.
    */
   variant?: ChipButtonVariant;
   /** Fill the column and let the words wrap, reading from the start edge: a follow-up row. */
@@ -16,6 +16,7 @@ export interface ChipButtonProps extends ComponentProps<"button"> {
 const VARIANT: Readonly<Record<ChipButtonVariant, string>> = {
   soft: "material-soft veil",
   line: "text-ink-2 shadow-hairline hover-fine:bg-raised hover-fine:text-ink aria-pressed:bg-raised",
+  quiet: "bg-sunken text-ink-2 hover-fine:bg-sunken-active hover-fine:text-ink",
 };
 
 /**

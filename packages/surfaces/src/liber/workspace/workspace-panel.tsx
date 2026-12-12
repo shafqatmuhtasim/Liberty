@@ -1,4 +1,4 @@
-import { Button, Card, DocIcon, JewelTile, TableIcon, TerminalIcon, Textarea, ToneTag } from "@liberty/ds";
+import { Button, Card, Textarea, ToneTag } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import { createContext, useContext, useState } from "react";
 import type { WorkspaceApi } from "./api";
@@ -53,9 +53,6 @@ function StatusSection({ state, actions }: { readonly state: WorkspaceState; rea
       <Card variant="inset">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <JewelTile tone="violet" size="md">
-              <TerminalIcon filled />
-            </JewelTile>
             <h3 className="min-w-0 flex-1 text-section text-ink">Script runner</h3>
             {script ? <ToneTag tone={STATE_TONE[script.state]} dot>{stateWord(script.state)}</ToneTag> : null}
             <Button size="sm" loading={state.checking} onClick={() => void actions.refresh()}>Check again</Button>
@@ -181,14 +178,10 @@ function AttachButton({ file }: { readonly file: RunOutputFile }) {
 
 function OutputFileRow({ file }: { readonly file: RunOutputFile }) {
   const preview = previewOf(file);
-  const table = /\.(csv|tsv)$/i.test(file.name);
   return (
     <Card asChild variant="inset" padding="md">
       <li className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2.5">
-          <JewelTile tone={table ? "emerald" : "blue"} size="sm">
-            {table ? <TableIcon filled /> : <DocIcon filled />}
-          </JewelTile>
           <span className="min-w-0 flex-1 text-body-sm break-all text-ink">{file.name} · {formatBytes(file.size)}</span>
           <Button size="xs" onClick={() => { saveBlob(file.name, file.base64); }}>Download {file.name}</Button>
         </div>

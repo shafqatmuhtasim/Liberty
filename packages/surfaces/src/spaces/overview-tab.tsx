@@ -1,4 +1,4 @@
-import { Button, Textarea, ToneTag } from "@liberty/ds";
+import { Button, Rows, Textarea, ToneTag } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -157,16 +157,13 @@ export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: 
             </SeeAll>
           }
         >
-          {open.length > 0 ? (
-            <ul aria-label="Active tasks" className="flex flex-col">
-              {open.slice(0, 7).map((task) => (
-                <TaskRow key={task.id} task={task} showSpace={false} sizable />
-              ))}
-            </ul>
-          ) : (
-            <PanelEmpty>Nothing open.</PanelEmpty>
-          )}
-          <TaskAdd spaceId={space.id} placeholder="Add a task" sizable />
+          {open.length === 0 ? <PanelEmpty>Nothing open.</PanelEmpty> : null}
+          <Rows label="Active tasks" inset>
+            {open.slice(0, 7).map((task) => (
+              <TaskRow key={task.id} task={task} showSpace={false} sizable />
+            ))}
+            <TaskAdd spaceId={space.id} placeholder="Add a task" sizable />
+          </Rows>
         </Panel>
       </div>
 

@@ -28,9 +28,10 @@ export const PAIRS = [
   { scope: "day", group: "Secondary and muted ink", lc: LC_SECONDARY, text: ["ink-2", "ink-3"], on: SURFACES },
   { scope: "day", group: "Ink over a painted scene (measured on pixels in the browser as well)", lc: LC_SECONDARY, text: ["ink-art"], on: ["canvas", "rail"] },
   { scope: "day", group: "Muted ink under prefers-contrast: more", lc: LC_PRIMARY, text: ["ink-3-more"], on: SURFACES },
-  { scope: "day", group: "Meaning: terracotta words, emerald words, danger", lc: LC_SECONDARY, text: ["accent-text", "attention-text", "positive-text", "danger"], on: ["canvas", "raised", "sunken", "rail"] },
-  { scope: "day", group: "Terracotta words on their pale fills (a tag, a proposal's plus)", lc: LC_SECONDARY, text: ["accent-text"], on: ["accent-soft", "accent-soft-hover"] },
-  { scope: "day", group: "Pale type on the charcoal pill, top to bottom (primary button, your bubble, send)", lc: LC_PRIMARY, text: ["primary-fg"], on: ["primary-top", "primary-mid", "primary-bot"] },
+  { scope: "day", group: "Meaning: blue accent words, orange attention words, emerald words, danger", lc: LC_SECONDARY, text: ["accent-text", "attention-text", "positive-text", "danger"], on: ["canvas", "raised", "sunken", "rail"] },
+  { scope: "day", group: "Accent words on their pale fills (a tag, a proposal's plus)", lc: LC_SECONDARY, text: ["accent-text"], on: ["accent-soft", "accent-soft-hover"] },
+  { scope: "day", group: "Ink in your own bubble", lc: LC_PRIMARY, text: ["ink"], on: ["bubble"] },
+  { scope: "day", group: "White type on the blue pill (primary button, send)", lc: LC_PRIMARY, text: ["primary-fg"], on: ["primary-top", "primary-mid", "primary-bot"] },
   { scope: "day", group: "Pale type on a done check", lc: LC_PRIMARY, text: ["primary-fg"], on: ["check-done-top", "check-done-bot"] },
   { scope: "day", group: "White on a solid fill (danger confirm, the receipt's tick)", lc: LC_PRIMARY, text: ["white"], on: ["danger", "danger-hover"] },
   { scope: "day", group: "White on the alert count badge (12px Medium)", lc: LC_SECONDARY, text: ["white"], on: ["alert"] },
@@ -57,6 +58,7 @@ export const PAIRS = [
 
 /** Non-text boundaries and marks (WCAG 1.4.11), gated at 3:1. */
 export const GRAPHICS = [
+  { scope: "day", text: "check-line", on: ["raised", "canvas"] },
   { scope: "day", text: "control-line", on: ["rail", "canvas", "raised", "sunken", "drawer"] },
   { scope: "day", text: "focus", on: ["rail", "canvas", "raised", "sunken", "sunken-active", "drawer"] },
   { scope: "day", text: "accent", on: ["canvas", "raised", "sunken"] },

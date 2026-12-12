@@ -1,17 +1,18 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { ArrowLeftIcon, Button, Card, ChipButton, Field, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
+import { ArrowLeftIcon, Button, ChipButton, Field, Segmented, SparkIcon, Textarea, cn } from "@liberty/ds";
 import type { IsoDate, MetricName, MetricSeries } from "@liberty/domain";
 import { create, edit, instantFromMs } from "@liberty/domain";
 import { useEffect, useId, useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
-import { SectionHead, Sep, Tally } from "../shell/parts";
+import { Sep, Tally } from "../shell/parts";
 import { useDailyBrief } from "../shell/settings-api";
 import type { DailyBrief } from "../shell/settings-api";
 import { localDay } from "../shell/time";
 import { dayStartMs, minutesWords, parseClock } from "./day";
-import { ENERGY, isEnergy } from "./header";
-import type { Energy } from "./header";
+import { Heading } from "./heading";
+import { ENERGY, isEnergy } from "./plan-day";
+import type { Energy } from "./plan-day";
 
 const WEEK = 7;
 const SERIES: readonly MetricName[] = ["tasks_done", "habit_hit_rate", "sleep_hours", "mood"];
@@ -90,77 +91,73 @@ function CheckIn({ onSaved }: { onSaved: () => void }) {
   };
 
   return (
-    <Card padding="none">
-      <form
-        aria-label="Daily check-in"
-        className="flex flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          save();
-        }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 px-5 py-4 max-sheet:px-3.5">
-          <span className="text-label text-ink">Energy</span>
-          <Segmented
-            label="Energy today"
-            value={shown.energy ?? ""}
-            options={ENERGY.map((option) => ({ value: option.value, label: option.short, ariaLabel: option.label }))}
-            onValueChange={(value) => {
-              if (isEnergy(value)) change({ energy: value });
-            }}
-          />
-        </div>
+    <form
+      aria-label="Daily check-in"
+      className="flex flex-col"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-line py-2">
+        <span className="text-body-sm text-ink">Energy</span>
+        <Segmented
+          label="Energy today"
+          value={shown.energy ?? ""}
+          options={ENERGY.map((option) => ({ value: option.value, label: option.short, ariaLabel: option.label }))}
+          onValueChange={(value) => {
+            if (isEnergy(value)) change({ energy: value });
+          }}
+        />
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 border-t border-line px-5 py-4 max-sheet:px-3.5">
-          <span className="inline-flex items-center gap-1.5 text-label text-ink">
-            Mood
-            <span className="font-regular text-ink-3">{shown.mood === null ? "· optional" : `· ${moodWord(shown.mood)}`}</span>
-          </span>
-          <Segmented
-            label="Mood, 1 to 5"
-            value={shown.mood === null ? "skip" : String(shown.mood)}
-            options={MOOD_OPTIONS}
-            onValueChange={(value) => {
-              change({ mood: value === "skip" ? null : Number(value) });
-            }}
-          />
-        </div>
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-line py-2">
+        <span className="inline-flex items-center gap-1.5 text-body-sm text-ink">
+          Mood
+          <span className="text-ink-3">{shown.mood === null ? "· optional" : `· ${moodWord(shown.mood)}`}</span>
+        </span>
+        <Segmented
+          label="Mood, 1 to 5"
+          value={shown.mood === null ? "skip" : String(shown.mood)}
+          options={MOOD_OPTIONS}
+          onValueChange={(value) => {
+            change({ mood: value === "skip" ? null : Number(value) });
+          }}
+        />
+      </div>
 
-        <div className="border-t border-line px-5 py-4 max-sheet:px-3.5">
-          <Textarea
-            label="Notes"
-            placeholder="Anything worth noting…"
-            rows={2}
-            autoGrow
-            maxLength={600}
-            value={shown.note}
-            onChange={(event) => {
-              change({ note: event.target.value });
-            }}
-          />
-        </div>
+      <div className="border-t border-line py-3">
+        <Textarea
+          label="Notes"
+          placeholder="Anything worth noting…"
+          rows={2}
+          autoGrow
+          maxLength={600}
+          value={shown.note}
+          onChange={(event) => {
+            change({ note: event.target.value });
+          }}
+        />
+      </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 max-sheet:px-3.5">
-          <p className="min-w-0 flex-1 text-label text-ink-3">
-            {checkIn ? (dirty ? "Unsaved changes" : "Saved for today") : "Not logged today"}
-          </p>
-          {dirty ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setDraft(null);
-              }}
-            >
-              Reset
-            </Button>
-          ) : null}
-          <Button type="submit" variant="primary" size="sm" disabled={!shown.energy || (checkIn !== undefined && !dirty)}>
-            {checkIn ? "Update" : "Check in"}
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+        <p className="min-w-0 flex-1 text-label text-ink-3">{checkIn ? (dirty ? "Unsaved changes" : "Saved for today") : "Not logged today"}</p>
+        {dirty ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setDraft(null);
+            }}
+          >
+            Reset
           </Button>
-        </div>
-      </form>
-    </Card>
+        ) : null}
+        <Button type="submit" variant="primary" size="sm" disabled={!shown.energy || (checkIn !== undefined && !dirty)}>
+          {checkIn ? "Update" : "Check in"}
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -198,87 +195,85 @@ function SleepLogger({ onSaved }: { onSaved: () => void }) {
   };
 
   return (
-    <Card padding="none">
-      <form
-        aria-label="Log sleep"
-        className="flex flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          log();
-        }}
-      >
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 px-5 pt-4.5 max-sheet:px-3.5 @max-room-narrow/horizon:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor={`${id}-bed`} className="text-caption text-ink-3">
-              Bedtime
-            </label>
-            <Field
-              id={`${id}-bed`}
-              label="Bedtime"
-              placeholder="23:30"
-              inputMode="numeric"
-              autoComplete="off"
-              value={bed}
-              onChange={(event) => {
-                setBed(event.target.value.slice(0, 5));
-              }}
-              className="w-full"
-            />
-          </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor={`${id}-wake`} className="text-caption text-ink-3">
-              Wake time
-            </label>
-            <Field
-              id={`${id}-wake`}
-              label="Wake time"
-              placeholder="07:00"
-              inputMode="numeric"
-              autoComplete="off"
-              value={wake}
-              onChange={(event) => {
-                setWake(event.target.value.slice(0, 5));
-              }}
-              className="w-full"
-            />
-          </div>
-          <p className="pb-2 text-end @max-room-narrow/horizon:col-span-2 @max-room-narrow/horizon:text-start">
-            <span className="block text-title-sm text-ink tabular-nums">{ready ? minutesWords(slept) : "—"}</span>
-            <span className="block text-caption text-ink-3">{ready ? "slept" : "Use HH:MM"}</span>
-          </p>
+    <form
+      aria-label="Log sleep"
+      className="flex flex-col border-t border-line"
+      onSubmit={(event) => {
+        event.preventDefault();
+        log();
+      }}
+    >
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3 pt-4 @max-room-narrow/horizon:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor={`${id}-bed`} className="text-caption text-ink-3">
+            Bedtime
+          </label>
+          <Field
+            id={`${id}-bed`}
+            label="Bedtime"
+            placeholder="23:30"
+            inputMode="numeric"
+            autoComplete="off"
+            value={bed}
+            onChange={(event) => {
+              setBed(event.target.value.slice(0, 5));
+            }}
+            className="w-full"
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 px-5 pt-3 pb-4.5 max-sheet:px-3.5">
-          <span className="me-1 text-caption text-ink-3">Quick set</span>
-          {HOURS.map((hours) => (
-            <ChipButton
-              key={hours}
-              onClick={() => {
-                if (wakeMinute === null) return;
-                setBed(fromClock((((wakeMinute - hours * 60) % 1440) + 1440) % 1440));
-              }}
-            >
-              <span className="tabular-nums">{hours}h</span>
-            </ChipButton>
-          ))}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor={`${id}-wake`} className="text-caption text-ink-3">
+            Wake time
+          </label>
+          <Field
+            id={`${id}-wake`}
+            label="Wake time"
+            placeholder="07:00"
+            inputMode="numeric"
+            autoComplete="off"
+            value={wake}
+            onChange={(event) => {
+              setWake(event.target.value.slice(0, 5));
+            }}
+            className="w-full"
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 max-sheet:px-3.5">
-          <p className="min-w-0 flex-1 text-label text-ink-3 tabular-nums">
-            {nights.length > 0
-              ? `Last logged: ${nights
-                  .map((night) => {
-                    const to = Date.parse(night.fields.to ?? "");
-                    const from = Date.parse(night.fields.from ?? "");
-                    return `${new Date(to).toLocaleDateString(undefined, { weekday: "short" })} ${minutesWords((to - from) / 60_000)}`;
-                  })
-                  .join(" · ")}`
-              : "No recent logs"}
-          </p>
-          <Button type="submit" variant="secondary" size="sm" disabled={!ready}>
-            Log sleep
-          </Button>
-        </div>
-      </form>
-    </Card>
+        <p className="pb-2 text-end @max-room-narrow/horizon:col-span-2 @max-room-narrow/horizon:text-start">
+          <span className="block text-title-sm text-ink tabular-nums">{ready ? minutesWords(slept) : "—"}</span>
+          <span className="block text-caption text-ink-3">{ready ? "slept" : "Use HH:MM"}</span>
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 pt-3 pb-4">
+        <span className="me-1 text-caption text-ink-3">Quick set</span>
+        {HOURS.map((hours) => (
+          <ChipButton
+            key={hours}
+            onClick={() => {
+              if (wakeMinute === null) return;
+              setBed(fromClock((((wakeMinute - hours * 60) % 1440) + 1440) % 1440));
+            }}
+          >
+            <span className="tabular-nums">{hours}h</span>
+          </ChipButton>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+        <p className="min-w-0 flex-1 text-label text-ink-3 tabular-nums">
+          {nights.length > 0
+            ? `Last logged: ${nights
+                .map((night) => {
+                  const to = Date.parse(night.fields.to ?? "");
+                  const from = Date.parse(night.fields.from ?? "");
+                  return `${new Date(to).toLocaleDateString(undefined, { weekday: "short" })} ${minutesWords((to - from) / 60_000)}`;
+                })
+                .join(" · ")}`
+            : "No recent logs"}
+        </p>
+        <Button type="submit" variant="secondary" size="sm" disabled={!ready}>
+          Log sleep
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -358,7 +353,7 @@ function Trend({ spec, series, loading }: { spec: TrendSpec; series: MetricSerie
   const points = series?.points ?? [];
   const lastIndex = points.length - 1;
   return (
-    <li className="flex items-center gap-5 border-t border-line px-2 py-3.5 first:border-t-0">
+    <li className="flex items-center gap-5 border-t border-line py-3.5">
       <div className="min-w-0 flex-1">
         <p className="text-caption text-ink-3">{spec.title}</p>
         <p className="mt-1 flex items-baseline gap-1">
@@ -438,13 +433,13 @@ function BriefStrip({ brief }: { brief: DailyBrief }) {
   );
 }
 
-/** The server's brief for the day, in a soft well: one headline, then the real counts under a hairline. Morning looks ahead, evening looks back. */
+/** The server's brief for the day: one headline, then the real counts under a hairline. Morning looks ahead, evening looks back. */
 function DailyBriefCard({ nonce }: { nonce: number }) {
   const [side, setSide] = useState<BriefSide>(() => (new Date().getHours() < 15 ? "morning" : "evening"));
   const { brief, loading, failed } = useDailyBrief(side, nonce);
   return (
     <section aria-label="Daily brief">
-      <SectionHead title="Daily brief">
+      <Heading title="Daily brief">
         <Segmented
           label="Brief"
           value={side}
@@ -453,16 +448,17 @@ function DailyBriefCard({ nonce }: { nonce: number }) {
             if (isBriefSide(value)) setSide(value);
           }}
         />
-      </SectionHead>
-      <Card variant="inset" className="flex flex-col gap-3">
+      </Heading>
+      <div className="flex flex-col gap-3 border-t border-line pt-3">
         <p aria-live="polite" className={cn("max-w-180 text-body text-pretty", brief ? "text-ink" : "text-ink-3")}>
           {brief ? brief.headline : loading ? "Loading brief…" : failed ? "Unable to load brief. Server is offline." : "No brief yet."}
         </p>
         {brief ? <BriefStrip brief={brief} /> : null}
-      </Card>
+      </div>
     </section>
   );
 }
+
 
 /**
  * Check-in, one press from Today and back: today's energy, mood and a line of reflection, last night's sleep, and
@@ -476,7 +472,7 @@ export function ReviewView({ onBack }: { onBack: () => void }) {
     setNonce((n) => n + 1);
   };
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-9">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="ghost" size="sm" icon={<ArrowLeftIcon />} onClick={onBack} className="-ms-3">
           Back to Today
@@ -493,26 +489,24 @@ export function ReviewView({ onBack }: { onBack: () => void }) {
         </Button>
       </div>
       <DailyBriefCard nonce={nonce} />
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-8 gap-y-9 @max-split/horizon:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start gap-x-16 gap-y-9 @max-split/horizon:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-9">
           <section aria-label="Check-in">
-            <SectionHead title="Check-in" />
+            <Heading title="Check-in" />
             <CheckIn onSaved={refresh} />
           </section>
           <section aria-label="Sleep">
-            <SectionHead title="Sleep" />
+            <Heading title="Sleep" />
             <SleepLogger onSaved={refresh} />
           </section>
         </div>
         <section aria-label="Last 7 days">
-          <SectionHead title="Last 7 days">{failed ? <Tally>Offline</Tally> : null}</SectionHead>
-          <Card variant="raised" padding="sm">
-            <ul aria-label="This week" className="flex flex-col">
-              {TRENDS.map((spec) => (
-                <Trend key={spec.name} spec={spec} series={series[spec.name]} loading={loading} />
-              ))}
-            </ul>
-          </Card>
+          <Heading title="Last 7 days">{failed ? <Tally>Offline</Tally> : null}</Heading>
+          <ul aria-label="This week" className="flex flex-col">
+            {TRENDS.map((spec) => (
+              <Trend key={spec.name} spec={spec} series={series[spec.name]} loading={loading} />
+            ))}
+          </ul>
         </section>
       </div>
     </div>

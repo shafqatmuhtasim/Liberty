@@ -3,6 +3,9 @@ import { createContext, useContext } from "react";
 import type { ComponentType } from "react";
 import type { OperatorPage } from "./operator-pages";
 
+/** The live count beside a page's name in the sidebar, such as the jobs running on Activity. */
+export type OperatorCounts = Readonly<Partial<Record<OperatorPage, number>>>;
+
 export interface DelegationRequest {
   readonly openDraft: (page: "responsibilities" | "automations", prompt: string) => void;
   readonly text: string;
@@ -18,13 +21,18 @@ export interface DelegationRequest {
  */
 export interface OperatorSlots {
   readonly Panel: ComponentType<{ page: OperatorPage; stream: StreamRef }>;
+  /** A hook: how much is waiting on each page, for the end of its sidebar row. A page with nothing to show has no entry. */
+  readonly useCounts: () => OperatorCounts;
   readonly Feed: ComponentType<{ stream: StreamRef }>;
   /** True when the operator took the message, so it is not also sent to chat. Never called for plans or temporary chats. */
   submitDelegation(request: DelegationRequest): Promise<boolean>;
 }
 
+const NO_COUNTS: OperatorCounts = {};
+
 const NONE: OperatorSlots = {
   Panel: () => null,
+  useCounts: () => NO_COUNTS,
   Feed: () => null,
   submitDelegation: () => Promise.resolve(false),
 };

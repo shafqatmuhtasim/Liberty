@@ -1,4 +1,4 @@
-import { Button, Card, Field, JewelTile, PlusIcon, PulseIcon, ToneTag, cn } from "@liberty/ds";
+import { Button, Card, Field, PlusIcon, ToneTag, cn } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import { pipelineControl, type StreamRef } from "@liberty/domain";
 import { useId, useRef, useState } from "react";
@@ -102,9 +102,6 @@ function ResponsibilityHeader({ r }: { r: Responsibility }) {
   const health = healthWords(r.health, Date.now());
   return (
     <header className="flex items-start gap-3 px-4 pt-4 pb-3">
-      <JewelTile tone="terra" size="md">
-        <PulseIcon filled />
-      </JewelTile>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 text-subhead text-ink">{r.terms.objective}</h3>

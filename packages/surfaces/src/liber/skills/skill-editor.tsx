@@ -6,7 +6,7 @@ import type { Skill, SkillDraft, SkillExample, SkillKind, SkillScope, SkillTempl
 const STREAMS: readonly { readonly value: StreamKind; readonly label: string }[] = [
   { value: "companion", label: "Companion chat" },
   { value: "space", label: "Space chats" },
-  { value: "thread", label: "Threads" },
+  { value: "thread", label: "Chats" },
 ];
 
 const KINDS = [

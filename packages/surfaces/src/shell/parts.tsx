@@ -12,17 +12,18 @@ export function SectionHead({ title, children, className }: { title: string; chi
   );
 }
 
-/** The count at the end of a section head, in the ink that reads over a picture. */
+/** The quiet count at the end of a section head, such as "0 of 3". */
 export function Tally({ children }: { children: ReactNode }) {
-  return <span className="text-label text-ink-art tabular-nums">{children}</span>;
+  return <span className="text-body-sm text-ink-3 tabular-nums">{children}</span>;
 }
 
-export type TagTone = "plain" | "accent" | "attention";
+export type TagTone = "plain" | "accent" | "attention" | "urgent";
 
 const TAG_TONE: Readonly<Record<TagTone, string>> = {
   plain: "bg-sunken text-ink-2",
   accent: "bg-accent-soft text-accent-text",
   attention: "bg-sunken text-attention-text",
+  urgent: "bg-tone-red-bg text-tone-red-fg",
 };
 
 /** A small tag on a line of meta. */
@@ -42,7 +43,7 @@ export function Tag({ icon, tone = "plain", children }: { icon?: ReactNode; tone
 export type StatusState = "done" | "doing" | "todo" | "off";
 
 /**
- * Where a piece of work stands, as one small mark: done is an emerald tick, doing a terracotta play, still to do an
+ * Where a piece of work stands, as one small mark: done is an emerald tick, doing a blue play, still to do an
  * empty well, and off (dropped, or not met) the same well in a fainter ink.
  */
 export function StatusMark({ state, size = 16 }: { state: StatusState; size?: 16 | 18 }) {
@@ -100,7 +101,7 @@ export function RoomEmpty({ title, line, children }: { title: string; line: stri
   );
 }
 
-/** The body of a room under its picture. */
+/** The body of a room under its picture: 32px in from the edge, the first heading 30px under the picture. */
 export function RoomBody({ children }: { children: ReactNode }) {
-  return <div className="mx-auto w-full max-w-room px-9 pt-5.5 pb-20 @max-room-narrow/horizon:px-4 max-sheet:pb-24">{children}</div>;
+  return <div className="mx-auto w-full max-w-room px-8 pt-7.5 pb-20 @max-room-narrow/horizon:px-4 @max-room-narrow/horizon:pt-5 max-sheet:pb-24">{children}</div>;
 }

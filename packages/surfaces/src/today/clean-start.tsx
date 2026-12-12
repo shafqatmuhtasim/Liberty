@@ -1,4 +1,4 @@
-import { Button, Card, Field, PlusIcon, SparkIcon } from "@liberty/ds";
+import { AddRow, Button, PlusIcon, Rows, SparkIcon } from "@liberty/ds";
 import { create } from "@liberty/domain";
 import { useId, useState } from "react";
 import { useCommit } from "../shell/actions";
@@ -9,42 +9,25 @@ import { SpaceCreator } from "../shell/space-identity";
 const PLAN_WITH_LIBER =
   "I'm starting fresh in Liberty. Ask me what I'm working on, set up my first Spaces with their opening tasks, then plan today with me and pin up to three priorities.";
 
-/** One loose task, typed and added: the quickest first step when a Space is more than you need yet. */
+/** One loose task, typed in place as a row: the quickest first step when a Space is more than you need yet. */
 function QuickTask() {
   const commit = useCommit();
-  const [text, setText] = useState("");
-  const title = text.trim();
   return (
-    <form
-      aria-label="Add a quick task"
-      className="flex items-center gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!title) return;
-        setText("");
-        void commit(`Added “${title}”`, create("task", null, { title, state: "todo", size: "normal", due: null, parent: null }));
-      }}
-    >
-      <Field
-        label="Quick task"
-        placeholder="A task for today"
-        autoComplete="off"
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
+    <Rows label="Quick task">
+      <AddRow
+        label="Add a task"
+        inputLabel="Quick task"
+        onAdd={(title) => {
+          void commit(`Added “${title}”`, create("task", null, { title, state: "todo", size: "normal", due: null, parent: null }));
         }}
-        className="min-w-0 flex-1"
       />
-      <Button type="submit" variant="secondary" size="sm" disabled={!title}>
-        Add
-      </Button>
-    </form>
+    </Rows>
   );
 }
 
 /**
  * The first day, before there is a Space or a task: one short line, one primary way in (a first Space), Liber as the
- * other, and a quick task for when a Space is more than you need yet. Nothing invented fills the room.
+ * other, and a plain "Add a task" row for when a Space is more than you need yet. Nothing invented fills the room.
  */
 export function CleanStart() {
   const { ask } = useShell();
@@ -59,15 +42,13 @@ export function CleanStart() {
         <p className="mt-1.5 text-body text-pretty text-ink-2">A Space holds one area of your work or life.</p>
       </div>
       {creating ? (
-        <Card>
-          <SpaceCreator
-            focus
-            primary
-            onCancel={() => {
-              setCreating(false);
-            }}
-          />
-        </Card>
+        <SpaceCreator
+          focus
+          primary
+          onCancel={() => {
+            setCreating(false);
+          }}
+        />
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -98,9 +79,7 @@ export function CleanStart() {
           </Button>
         </div>
       )}
-      <Card>
-        <QuickTask />
-      </Card>
+      <QuickTask />
     </section>
   );
 }

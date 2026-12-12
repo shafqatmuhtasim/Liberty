@@ -62,7 +62,7 @@ export interface UrgencyLook {
 }
 
 export const URGENCY: Readonly<Record<Urgency, UrgencyLook>> = {
-  now: { label: "Now", tone: "accent", dot: "accent", rank: 0, line: "Urgent" },
+  now: { label: "Now", tone: "urgent", dot: "alert", rank: 0, line: "Urgent" },
   soon: { label: "Soon", tone: "attention", dot: "attention", rank: 1, line: "Today" },
   fyi: { label: "FYI", tone: "plain", dot: "positive", rank: 2, line: "No reply needed" },
 };

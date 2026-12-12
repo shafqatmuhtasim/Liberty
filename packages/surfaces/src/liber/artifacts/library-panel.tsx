@@ -1,7 +1,7 @@
 import type { ArtifactKind, StreamRef } from "@liberty/domain";
 import { ARTIFACT_KIND_LABEL } from "@liberty/domain";
-import { Button, Card, CodeIcon, DocIcon, Field, JewelTile, LayersIcon, NavItem, PlusIcon, PulseIcon, Segmented, Select, SparkIcon, TableIcon, ToneTag, cn } from "@liberty/ds";
-import type { IconComponent, JewelTone } from "@liberty/ds";
+import { Button, Card, CodeIcon, DocIcon, Field, LayersIcon, NavItem, PlusIcon, PulseIcon, Segmented, Select, SparkIcon, TableIcon, ToneTag, cn } from "@liberty/ds";
+import type { IconComponent } from "@liberty/ds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePanelFocus } from "../../shell/context";
 import { Empty } from "../../shell/parts";
@@ -127,27 +127,23 @@ function Compose({ onNew }: { onNew: (n: NewOutput) => void }) {
   );
 }
 
-/** The file type at a glance: blue reads, emerald counts, violet shows. */
-const KIND_MARK: Readonly<Record<ArtifactKind, { readonly tone: JewelTone; readonly Icon: IconComponent }>> = {
-  document: { tone: "blue", Icon: DocIcon },
-  table: { tone: "emerald", Icon: TableIcon },
-  sheet: { tone: "emerald", Icon: TableIcon },
-  slides: { tone: "violet", Icon: LayersIcon },
-  chart: { tone: "violet", Icon: PulseIcon },
-  prototype: { tone: "violet", Icon: CodeIcon },
+/** The file type at a glance, as a plain icon: the one mesh-tile list on this screen is the sidebar's tools. */
+const KIND_ICON: Readonly<Record<ArtifactKind, IconComponent>> = {
+  document: DocIcon,
+  table: TableIcon,
+  sheet: TableIcon,
+  slides: LayersIcon,
+  chart: PulseIcon,
+  prototype: CodeIcon,
 };
 
 function Row({ item, current, onOpen }: { item: ArtifactSummaryWire; current: boolean; onOpen: () => void }) {
-  const { tone, Icon } = KIND_MARK[item.kind];
+  const Icon = KIND_ICON[item.kind];
   return (
     <li>
       <NavItem
         label={item.title}
-        icon={
-          <JewelTile tone={tone}>
-            <Icon filled />
-          </JewelTile>
-        }
+        icon={<Icon />}
         current={current}
         surface="canvas"
         trailing={item.needsReview ? <ToneTag size="xs" tone="amber">Review</ToneTag> : ARTIFACT_KIND_LABEL[item.kind]}

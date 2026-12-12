@@ -1,5 +1,5 @@
 import { useItem, useLiberty, useSyncStatus } from "@liberty/client";
-import { Button, Card, Check, CheckCircleIcon, ChevronDownIcon, JewelTile, LearnIcon, Receipt, ShieldAlertIcon, SpaceMark, TodayIcon, UndoIcon, cn } from "@liberty/ds";
+import { Button, Card, Check, CheckCircleIcon, ChevronDownIcon, LearnIcon, Receipt, ShieldAlertIcon, SpacesIcon, TodayIcon, UndoIcon, cn } from "@liberty/ds";
 import type { AnyItem, ItemChange, ItemId, KindName, Outcome, Proposal, Receipt as ReceiptRecord, Rejection } from "@liberty/domain";
 import { edit } from "@liberty/domain";
 import { useState } from "react";
@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { undoCommand, useCommit } from "./actions";
 import { useShell } from "./context";
 import { ProposalView } from "./proposals";
-import { spaceHue, spaceIcon } from "./space-look";
 import type { OutcomeViews } from "./views";
 import { changeTitle, rejectionWords } from "./words";
 
@@ -16,6 +15,11 @@ const CARD_KINDS: ReadonlySet<KindName> = new Set<KindName>(["space", "task", "s
 const SHOWN = 3;
 
 const ENERGY_WORDS: Readonly<Record<string, string>> = { low_battery: "Low battery", normal: "Normal", full_send: "Full send" };
+
+/** A quiet icon at the start of a row, in the grey of the words around it. Outcomes carry no colour tiles. */
+function Lead({ children }: { children: ReactNode }) {
+  return <span className="inline-grid size-5 place-items-center text-ink-3">{children}</span>;
+}
 
 /** A row of an action card: what it is, then a jump to where it lives. */
 function Row({ lead, children, jump }: { lead: ReactNode; children: ReactNode; jump?: { readonly label: string; readonly go: () => void } }) {
@@ -42,7 +46,11 @@ function ChangedThing({ change }: { change: ItemChange }) {
     case "space":
       return (
         <Row
-          lead={<SpaceMark name={item.fields.name} icon={spaceIcon(item)} hue={spaceHue(item)} size="sm" />}
+          lead={
+            <Lead>
+              <SpacesIcon />
+            </Lead>
+          }
           jump={{
             label: "Open",
             go: () => {
@@ -87,9 +95,9 @@ function ChangedThing({ change }: { change: ItemChange }) {
       return (
         <Row
           lead={
-            <JewelTile tone="violet" size="xs">
-              <LearnIcon filled />
-            </JewelTile>
+            <Lead>
+              <LearnIcon />
+            </Lead>
           }
           jump={{
             label: "Open",
@@ -105,9 +113,9 @@ function ChangedThing({ change }: { change: ItemChange }) {
       return (
         <Row
           lead={
-            <JewelTile tone="emerald" size="xs">
-              <CheckCircleIcon filled />
-            </JewelTile>
+            <Lead>
+              <CheckCircleIcon />
+            </Lead>
           }
         >
           {item.fields.title}
@@ -118,9 +126,9 @@ function ChangedThing({ change }: { change: ItemChange }) {
       return (
         <Row
           lead={
-            <JewelTile tone="amber" size="xs">
-              <TodayIcon filled />
-            </JewelTile>
+            <Lead>
+              <TodayIcon />
+            </Lead>
           }
           jump={{
             label: "Today",
@@ -137,9 +145,9 @@ function ChangedThing({ change }: { change: ItemChange }) {
       return (
         <Row
           lead={
-            <JewelTile tone="terra" size="xs">
-              <TodayIcon filled />
-            </JewelTile>
+            <Lead>
+              <TodayIcon />
+            </Lead>
           }
         >
           {`Energy: ${ENERGY_WORDS[item.fields.energy] ?? item.fields.energy}`}
@@ -152,9 +160,10 @@ function ChangedThing({ change }: { change: ItemChange }) {
 }
 
 /**
- * What Liber did. Made or changed Spaces, tasks, tracks, habits and plans come back as one white hairline container:
- * a quiet title line with Undo, then the things themselves as plain rows, live (a task ticks off right here), each
- * with a jump to where it lives. No box inside it. Anything else, and anything undone, is one receipt line.
+ * What Liber did. Made or changed Spaces, tasks, tracks, habits and plans come back as one pale container with no
+ * outline: a quiet title line with Undo, then the things themselves as plain rows with a small grey icon, live (a task
+ * ticks off right here), each with a jump to where it lives. No box and no colour tile inside it. Anything else, and
+ * anything undone, is one receipt line.
  */
 function Committed({ receipt, compact = false }: { readonly kind: "committed"; readonly receipt: ReceiptRecord; readonly compact?: boolean }) {
   const store = useLiberty();
@@ -186,7 +195,7 @@ function Committed({ receipt, compact = false }: { readonly kind: "committed"; r
 
   return (
     <div className="arrive">
-      <Card variant="raised" padding="none" clip>
+      <Card variant="inset" padding="none" clip>
         <div className="flex flex-col px-4 pt-3 pb-2">
           <div className="flex min-h-7 items-center gap-2.5 pb-2">
             <p className="min-w-0 flex-1 text-caption text-pretty text-ink-3">{line}</p>

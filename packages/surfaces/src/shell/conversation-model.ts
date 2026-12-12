@@ -97,5 +97,5 @@ export function visibleThreads(threads: readonly ThreadSummary[], opts: { readon
 export function threadName(thread: Pick<ThreadSummary, "kind" | "title" | "createdAt">): string {
   if (thread.kind === "main") return "Main chat";
   if (thread.title) return thread.title;
-  return `Thread · ${new Date(thread.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+  return `Chat · ${new Date(thread.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
 }

@@ -6,7 +6,7 @@ export function MessagePage() {
     <>
       <Section
         title="Voices"
-        note="Liber speaks in Inter, plainly, in the open: no bubble and no avatar, so a long answer reads like a page. You speak in a pale 8px box on a hairline at the end edge."
+        note="Liber speaks in Inter, plainly, in the open: no bubble and no avatar, so a long answer reads like a page. You speak in a pale 18px bubble at the end edge."
         code={`<Message from="liber">Morning. You were up until 01:20, so I kept today to three things.</Message>
 <Message from="user">ugh the sign bug is lowkey scaring me</Message>`}
       >
@@ -57,7 +57,7 @@ export function MessagePage() {
       <Section title="Props">
         <Props
           rows={[
-            { name: "from", type: '"liber" | "user" (required)', description: "Whose line it is. liber is plain prose; user is a pale hairline box at the end." },
+            { name: "from", type: '"liber" | "user" (required)', description: "Whose line it is. liber is plain prose; user is a pale bubble at the end." },
             { name: "children", type: "ReactNode (required)", description: "The line." },
             { name: "cite", type: "ReactNode", description: "A line under Liber's words that points back at what it is about, such as a chip that links to a Mirror Card. Ignored for the user." },
             { name: "replies", type: "ReactNode", description: "ChipButtons under Liber's line. Ignored for the user." },

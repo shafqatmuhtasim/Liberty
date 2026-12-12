@@ -2,10 +2,12 @@ import { browserDevice } from "@liberty/client";
 import { classifyDelegation, type StreamRef } from "@liberty/domain";
 import { useShell } from "../shell/context";
 import type { OperatorPage } from "../shell/operator-pages";
-import type { DelegationRequest } from "../shell/operator-slots";
+import type { DelegationRequest, OperatorCounts } from "../shell/operator-slots";
 import { LibraryPanel } from "./artifacts";
 import { DecisionsPanel } from "./decisions";
 import { ActivityPanel, JobFeed, submitJob } from "./jobs";
+import { useJobs } from "./jobs/runtime";
+import { isActive } from "./jobs/store";
 import { Page } from "./parts";
 import { ResponsibilitiesPanel, AutomationsPanel } from "./responsibilities";
 import { SkillsPanel } from "./skills";
@@ -31,6 +33,15 @@ export function OperatorPanel({ page, stream }: { page: OperatorPage; stream: St
 }
 
 export const OperatorFeed = JobFeed;
+
+const NO_COUNTS: OperatorCounts = {};
+
+/** What the sidebar counts: the background jobs running now, beside Activity. Nothing running, nothing shown. */
+export function useOperatorCounts(): OperatorCounts {
+  const { snapshot } = useJobs();
+  const running = snapshot.jobs.filter(isActive).length;
+  return running > 0 ? { activity: running } : NO_COUNTS;
+}
 
 export async function submitDelegation({ text, stream, clientMessageId, openDraft }: DelegationRequest): Promise<boolean> {
   const request = classifyDelegation(text, "chat");

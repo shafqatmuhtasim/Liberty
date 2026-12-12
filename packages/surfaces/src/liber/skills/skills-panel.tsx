@@ -1,5 +1,5 @@
 import type { StreamRef } from "@liberty/domain";
-import { Button, Card, Field, JewelTile, PlusIcon, SparkIcon, Switch, Textarea, ToneTag, WandIcon } from "@liberty/ds";
+import { Button, Card, Field, PlusIcon, Switch, Textarea, ToneTag } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import { useState } from "react";
 import { Rows, Section, Well } from "../parts";
@@ -100,9 +100,6 @@ function SkillRow({ skill, busy, onEdit, actions }: RowProps) {
   return (
     <li className="flex flex-col gap-2.5 px-4 py-3.5">
       <div className="flex items-start gap-3">
-        <JewelTile tone="pink" size="md">
-          <SparkIcon filled />
-        </JewelTile>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-section text-ink">
             <span>{skill.title}</span>
@@ -161,9 +158,6 @@ function SuggestionCard({ s, busy, onAccept, onDecline }: { readonly s: Suggesti
     <Card asChild>
       <li className="flex flex-col gap-2.5">
         <div className="flex items-start gap-3">
-          <JewelTile tone="violet" size="md">
-            <WandIcon filled />
-          </JewelTile>
           <div className="min-w-0 flex-1">
             <p className="text-section text-ink">{s.title}</p>
             <p className="text-caption text-ink-3">

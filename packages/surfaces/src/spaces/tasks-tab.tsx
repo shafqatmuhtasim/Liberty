@@ -1,4 +1,4 @@
-import { ArchiveIcon, Button, Card, CheckIcon, ClockIcon, Field, IconButton, KanbanIcon, ListIcon, PlayIcon, PlusIcon, RocketIcon, Segmented, Select, ShieldAlertIcon, SparkIcon, StopIcon, UndoIcon, ToneTag, cn } from "@liberty/ds";
+import { ArchiveIcon, Button, Card, CheckIcon, ClockIcon, Field, IconButton, KanbanIcon, ListIcon, PlayIcon, PlusIcon, RocketIcon, Rows, Segmented, Select, ShieldAlertIcon, SparkIcon, StopIcon, UndoIcon, ToneTag, cn } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import { archive, create, edit } from "@liberty/domain";
 import { useState } from "react";
@@ -203,16 +203,15 @@ function List({ space, tasks, filter }: { space: Space; tasks: readonly Task[]; 
         if (rows.length === 0 && !hostsAdd && filter !== lane.state) return null;
         return (
           <Panel key={lane.state} title={lane.title} count={rows.length}>
-            {rows.length > 0 ? (
-              <ul aria-label={`${lane.title} tasks`} className="flex flex-col">
+            {rows.length === 0 ? <PanelEmpty>{lane.empty}</PanelEmpty> : null}
+            {rows.length > 0 || hostsAdd ? (
+              <Rows label={`${lane.title} tasks`} inset>
                 {rows.map((task) => (
                   <TaskRow key={task.id} task={task} showSpace={false} sizable />
                 ))}
-              </ul>
-            ) : (
-              <PanelEmpty>{lane.empty}</PanelEmpty>
-            )}
-            {hostsAdd ? <TaskAdd spaceId={space.id} placeholder={`Add a task to ${space.fields.name}`} sizable /> : null}
+                {hostsAdd ? <TaskAdd spaceId={space.id} placeholder={`Add a task to ${space.fields.name}`} sizable /> : null}
+              </Rows>
+            ) : null}
           </Panel>
         );
       })}

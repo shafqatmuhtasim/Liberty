@@ -1,10 +1,10 @@
 /*
  * Liberty tokens. The only file where raw colours, lengths and timings may live.
- * The look is Clean v3: neutral greys (chroma 0), near-black ink, flat charcoal pills, one terracotta hardware
- * accent, quiet emerald for "live", mesh identity tiles, and Lockdown as the same room after dark ([data-mode="lockdown"]).
+ * The look is Clean v3: neutral greys (chroma 0), near-black ink, one blue accent for what is main, current or
+ * done, orange for due, quiet emerald for "live", mesh identity tiles, and Lockdown as the same room after dark ([data-mode="lockdown"]).
  *
  * Three tiers:
- *   1. primitives  --color-zinc-*, -terra-*, -emerald-*, -red-*, -obsidian-*, -ember-*  (OKLCH, no meaning)
+ *   1. primitives  --color-zinc-*, -terra-*, -blue-*, -emerald-*, -red-*, -obsidian-*, -ember-*  (OKLCH, no meaning)
  *   2. semantic    --color-ink, -raised, -accent, -line ...  (what a surface or ink is FOR; Lockdown re-binds these)
  *   3. component   --color-primary-*, -meter-*, -knob-*, --shadow-*, --transition-duration-*  (one part of one control)
  *
@@ -61,6 +61,13 @@
   --color-terra-800: oklch(0.564 0.135 39.4);
   --color-terra-900: oklch(0.488 0.131 37.7);
   /* Emerald: "live" and "done", never decoration. */
+  --color-blue-100: oklch(0.957 0.022 262);
+  --color-blue-150: oklch(0.926 0.038 262);
+  --color-blue-400: oklch(0.7 0.145 258);
+  --color-blue-500: oklch(0.623 0.188 259.8);
+  --color-blue-600: oklch(0.546 0.215 262.9);
+  --color-blue-700: oklch(0.488 0.217 264.4);
+
   --color-emerald-400: oklch(0.672 0.132 159.2);
   --color-emerald-500: oklch(0.624 0.127 158.5);
   --color-emerald-600: oklch(0.565 0.117 158.2);
@@ -108,6 +115,8 @@
   --color-raised: var(--color-white);
   --color-sunken: var(--color-well-bg);
   --color-sunken-active: var(--color-chrome-selected);
+  /* Your message in a conversation: the palest blue, so it reads on the white pane. */
+  --color-bubble: var(--color-accent-soft);
   --color-drawer: var(--color-white);
 
   /* Eight semantic pastel tones (soft tinted fill + readable hue ink) for tags, statuses, mentions and skills. */
@@ -183,7 +192,9 @@
   --color-ink-photo: var(--color-zinc-50);
   /* The outline of a control at rest (check ring, field border). WCAG 1.4.11: 3:1 on raised, surface, sunken and drawer. */
   --color-control-line: var(--color-zinc-500);
-  --color-focus: var(--color-zinc-900);
+  /* A check sits on white or the page, so its ring can be a little lighter than a field edge and still reach 3:1. */
+  --color-check-line: oklch(0.645 0 0);
+  --color-focus: var(--color-blue-600);
   /* Under prefers-contrast: more (see base.css) the muted ink and the hairlines get stronger. */
   --color-ink-3-more: var(--color-zinc-800);
   --color-ink-4-more: var(--color-zinc-500);
@@ -197,14 +208,15 @@
   --color-wash-2: rgb(0 0 0 / 0.07);
   --color-track: rgb(0 0 0 / 0.1);
 
-  /* Meaning. accent is terracotta, earned colour only (a live fill, a mirror dot, a meter): accent-text carries words.
-     positive is quiet emerald (done, live). attention is the terracotta dot. danger is the deep red of the last confirm. */
-  --color-accent: var(--color-terra-700);
-  --color-accent-hover: var(--color-terra-800);
-  --color-accent-bright: var(--color-terra-500);
-  --color-accent-soft: var(--color-terra-100);
-  --color-accent-soft-hover: var(--color-terra-150);
-  --color-accent-text: var(--color-terra-900);
+  /* Meaning. accent is Liberty's blue: the main button, send, the current place's icon, ticks, habits, links,
+     now, your bubble. Never headings, borders or large grounds. accent-text carries words. positive is quiet emerald
+     (healthy, live). attention is the orange of something due or waiting; it never means "selected". danger is the deep red of the last confirm. */
+  --color-accent: var(--color-blue-600);
+  --color-accent-hover: var(--color-blue-700);
+  --color-accent-bright: var(--color-blue-500);
+  --color-accent-soft: var(--color-blue-100);
+  --color-accent-soft-hover: var(--color-blue-150);
+  --color-accent-text: var(--color-blue-700);
   --color-positive: var(--color-emerald-500);
   --color-positive-text: var(--color-emerald-700);
   --color-live: var(--color-emerald-500);
@@ -236,22 +248,25 @@
 
   /* The soft dark floor under white type in a light-ink banner, from clear to deep. */
   --color-floor-clear: rgb(0 0 0 / 0);
-  --color-floor-soft: rgb(0 0 0 / 0.44);
-  --color-floor-deep: rgb(0 0 0 / 0.68);
+  --color-floor-soft: rgb(0 0 0 / 0.38);
+  --color-floor-deep: rgb(0 0 0 / 0.58);
   /* A scene that has to sit behind white type is veiled a little. */
   --color-lock-veil-edge: rgb(5 6 9 / 0.72);
   --color-lock-veil-from: rgb(5 6 9 / 0.3);
   --color-lock-veil-to: rgb(5 6 9 / 0.5);
 
   /* ── Tier 3 · component ──────────────────────────────────────────────────────────────────── */
-  /* The charcoal pill: a solid mid fill and an edge ring (see shadow-primary). The top and bottom stops stay for the contrast table. */
-  --color-primary-top: var(--color-charcoal-top);
-  --color-primary-mid: var(--color-charcoal-mid);
-  --color-primary-bot: var(--color-charcoal-bot);
-  --color-primary-edge: var(--color-charcoal-edge);
-  --color-primary-fg: var(--color-zinc-50);
-  /* What a hover or a press lays over a pill: a pale veil on the charcoal one, so the colour never has to be swapped. */
-  --color-primary-veil: rgb(255 255 255 / 0.07);
+  /* The primary pill: a solid accent fill and an edge ring (see shadow-primary). The top and bottom stops stay for the contrast table. */
+  --color-primary-top: var(--color-blue-600);
+  --color-primary-mid: var(--color-blue-600);
+  --color-primary-bot: var(--color-blue-600);
+  --color-primary-edge: var(--color-blue-700);
+  --color-primary-fg: var(--color-white);
+  /* What a hover or a press lays over a pill: a dark veil on the blue one, so the colour never has to be swapped. */
+  --color-primary-veil: rgb(0 0 0 / 0.1);
+  /* The ground and mark of Liberty's logo tile in the sidebar. */
+  --color-brand-tile: var(--color-accent);
+  --color-brand-mark: var(--color-white);
   /* The quiet pill and the tile: a faint top-lit gradient, a hairline, a white lip. */
   --color-soft-top: var(--color-zinc-75);
   --color-soft-bot: var(--color-zinc-125);
@@ -261,25 +276,25 @@
   --color-well-top: oklch(0.935 0 0);
   --color-well-bot: var(--color-zinc-100);
   --color-well-lip: var(--color-white);
-  /* Meter cells: lit terracotta from top to bottom, an unlit cell, and the dot screen printed over a lit one. */
-  --color-meter-hi: var(--color-terra-600);
-  --color-meter-mid: var(--color-terra-700);
-  --color-meter-lo: var(--color-terra-800);
+  /* Meter cells: lit blue from top to bottom, an unlit cell, and the dot screen printed over a lit one. */
+  --color-meter-hi: var(--color-blue-500);
+  --color-meter-mid: var(--color-blue-600);
+  --color-meter-lo: var(--color-blue-700);
   --color-meter-off-top: oklch(0.926 0 0);
   --color-meter-off-bot: oklch(0.896 0 0);
   --color-meter-part-off: oklch(0.902 0 0);
-  --color-meter-dot: rgb(90 30 10 / 0.11);
-  --color-meter-edge: rgb(120 40 20 / 0.18);
+  --color-meter-dot: rgb(10 30 90 / 0.11);
+  --color-meter-edge: rgb(20 40 120 / 0.18);
   --color-meter-glow: rgb(240 122 80 / 0);
-  --color-needle: var(--color-terra-900);
+  --color-needle: var(--color-blue-700);
   --color-needle-glow: rgb(255 160 120 / 0);
   /* The dot-matrix display: an unlit dot, a lit one, and the newest columns at full strength. */
   --color-matrix-off: oklch(0.902 0 0);
-  --color-matrix-on: oklch(0.63 0.14 39);
+  --color-matrix-on: var(--color-blue-500);
   --color-well-sheen: rgb(255 255 255 / 0.45);
   /* A done check, and the receipt's tick. */
-  --color-check-done-top: var(--color-charcoal-top);
-  --color-check-done-bot: oklch(0.2046 0 0);
+  --color-check-done-top: var(--color-blue-600);
+  --color-check-done-bot: var(--color-blue-600);
   --color-ok-top: var(--color-emerald-400);
   --color-ok-bot: var(--color-emerald-600);
   --color-cup-top: oklch(0.961 0 0);
@@ -336,16 +351,16 @@
   --shadow-frame: 0 0 0 1px rgb(0 0 0 / 0.08);
 
   /* Control shapes. Fields are soft borderless filled wells at rest that firm on hover and focus. */
-  --shadow-check: inset 0 0 0 1.5px var(--color-control-line);
+  --shadow-check: inset 0 0 0 1.5px var(--color-check-line);
   --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3);
-  --shadow-check-on: 0 0 0 1px var(--color-charcoal-edge);
+  --shadow-check-on: 0 0 0 0.5px var(--color-blue-700);
   --shadow-field: inset 0 0 0 1px rgb(0 0 0 / 0.04);
   --shadow-field-hover: inset 0 0 0 1px rgb(0 0 0 / 0.14);
-  --shadow-field-focus: inset 0 0 0 1px rgb(0 0 0 / 0.32), 0 0 0 3px rgb(0 0 0 / 0.065);
+  --shadow-field-focus: inset 0 0 0 1px var(--color-accent), 0 0 0 3px var(--color-accent-soft);
   --shadow-lock-field: inset 0 0 0 1.5px rgb(255 255 255 / 0.34);
   --shadow-lock-field-focus: inset 0 0 0 1px var(--color-ember-400), 0 0 0 3px rgb(240 122 80 / 0.18);
-  /* The charcoal control: crisp fill with subtle edge ring. */
-  --shadow-primary: 0 0 0 1px #111111, 0 1px 2px rgb(0 0 0 / 0.12);
+  /* The primary control: a flat accent fill with the faintest contact drop. */
+  --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.12);
   --shadow-soft: 0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
   --shadow-danger: 0 0 0 1px rgb(0 0 0 / 0.18);
   --shadow-tile: inset 0 0 0 1px rgb(0 0 0 / 0.075);
@@ -369,13 +384,15 @@
   --shadow-selected: inset 0 0 0 1.5px rgb(0 0 0 / 0.55);
   /* The composer while you type: its hairline firms up and its one soft ambient shadow deepens a little. */
   --shadow-composer-focus: inset 0 0 0 1px rgb(0 0 0 / 0.16), 0 8px 30px rgb(0 0 0 / 0.1);
+  /* The composer at rest: one white box, a hairline and one soft lift. */
+  --shadow-composer: 0 0 0 1px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 28px -8px rgb(0 0 0 / 0.08);
   /* The slide switch: a dark slot, a flat plate, a knurled knob and a lamp. */
   --shadow-slot: inset 0 0 0 1px rgb(255 255 255 / 0.06);
   --shadow-plate: inset 0 0 0 1px rgb(0 0 0 / 0.1);
   --shadow-knob: inset 0 1px 0 rgb(255 255 255 / 0.38), inset 0 -1px 0 rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.45), 0 2px 4px -1px rgb(0 0 0 / 0.4);
   --shadow-led-off: inset 0 0 0 1px rgb(0 0 0 / 0.5);
   --shadow-led-on: 0 0 0 1px rgb(0 0 0 / 0.5), 0 0 8px 1px rgb(240 122 80 / 0.55), 0 0 18px 2px rgb(240 122 80 / 0.22);
-  /* The terracotta dot of a mirror card and the lamp of a presence. */
+  /* The accent dot of a mirror card and the lamp of a presence. */
   --shadow-dot-soft: 0 0 0 3px var(--color-accent-soft);
   /* Soft glow behind white type over a picture. */
   --glow-title: 0 1px 18px rgb(0 0 0 / 0.25);
@@ -397,7 +414,7 @@
   --radius-pane: 0.75rem;
   --radius-card: 0.875rem;
   --radius-menu: 0.875rem;
-  --radius-composer: 1.125rem;
+  --radius-composer: 1.25rem;
   /* The sidebar: a 34px row rounds 9px, a Today or Inbox pill 17px, a collapsed-rail square 11px. */
   --radius-nav: 0.5625rem;
   --radius-nav-pill: 1.0625rem;
@@ -504,7 +521,7 @@
   --container-docs: 60rem;
   --container-sidebar: 15.5rem;
   --container-sidebar-collapsed: 3.75rem;
-  --container-subsidebar: 16.5rem;
+  --container-subsidebar: 14.75rem;
   --container-palette: 38rem;
   --container-popover-sm: 21.25rem;
   --container-popover-md: 23.25rem;
@@ -551,6 +568,8 @@
   --size-bar: 7rem;
   --container-scenery-narrow: 47.5rem;
   --container-toast: 30rem;
+  /* Below this a list drops the spare words at the end of its rows. */
+  --container-rows-narrow: 27rem;
   --size-sheet: min(36rem, 85dvh);
 
   /* The window under which the drawer becomes a bottom sheet: 640px and below. */
@@ -834,7 +853,7 @@
   --text-badge--font-weight: 500;
 
   /* Titles and headings, Medium 500, the weight is part of the role: section 14, subhead 15, lead 16, subtitle 18,
-     title-sm 20, heading 24, title 26, title-lg 34, headline 44, display 48, hero 56. */
+     title-sm 20, heading 24, title 26, title-md 30, title-lg 34, headline 44, display 48, hero 56. */
   --text-section: 0.875rem;
   --text-section--line-height: 1.35;
   --text-section--letter-spacing: -0.006em;
@@ -863,6 +882,10 @@
   --text-title--line-height: 1.15;
   --text-title--letter-spacing: -0.022em;
   --text-title--font-weight: 500;
+  --text-title-md: 1.875rem;
+  --text-title-md--line-height: 1.15;
+  --text-title-md--letter-spacing: -0.025em;
+  --text-title-md--font-weight: 500;
   --text-title-lg: 2.125rem;
   --text-title-lg--line-height: 1.1;
   --text-title-lg--letter-spacing: -0.026em;
@@ -918,6 +941,7 @@
   --color-raised: var(--color-obsidian-800);
   --color-sunken: var(--color-obsidian-700);
   --color-sunken-active: var(--color-obsidian-600);
+  --color-bubble: var(--color-obsidian-700);
   --color-drawer: var(--color-obsidian-850);
 
   --color-tone-blue-bg: oklch(0.28 0.035 251);
@@ -984,6 +1008,7 @@
   --color-ink-inverse: var(--color-zinc-900);
   --color-ink-art: var(--color-obsidian-100);
   --color-control-line: oklch(0.58 0.014 285.9);
+  --color-check-line: var(--color-control-line);
   --color-focus: var(--color-obsidian-50);
 
   --color-line: rgb(255 255 255 / 0.08);
@@ -1031,6 +1056,8 @@
   --color-primary-edge: oklch(0 0 0 / 0.6);
   --color-primary-fg: var(--color-zinc-900);
   --color-primary-veil: rgb(0 0 0 / 0.05);
+  --color-brand-tile: var(--color-ink);
+  --color-brand-mark: var(--color-ink-inverse);
   --color-soft-top: oklch(0.236 0.006 286);
   --color-soft-bot: oklch(0.223 0.004 286);
   --color-key-top: oklch(0.3 0.007 286);
@@ -1074,7 +1101,7 @@
   --shadow-flush: inset 1px 0 0 rgb(255 255 255 / 0.08);
   --shadow-flush-end: inset -1px 0 0 rgb(255 255 255 / 0.08);
   --shadow-frame: 0 0 0 1px rgb(255 255 255 / 0.08);
-  --shadow-check: inset 0 0 0 1.5px var(--color-control-line);
+  --shadow-check: inset 0 0 0 1.5px var(--color-check-line);
   --shadow-check-hover: inset 0 0 0 1.5px var(--color-ink-3);
   --shadow-check-on: 0 0 0 1px rgb(0 0 0 / 0.5);
   --shadow-field: inset 0 0 0 1px rgb(255 255 255 / 0.22);
@@ -1098,6 +1125,7 @@
   /* After dark a selected card keeps a solid pale rim on its own edge. */
   --shadow-selected: inset 0 0 0 1.5px var(--color-ink-2);
   --shadow-composer-focus: inset 0 0 0 1px rgb(255 255 255 / 0.2), 0 8px 30px rgb(0 0 0 / 0.5);
+  --shadow-composer: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -8px rgb(0 0 0 / 0.5);
   --shadow-plate: inset 0 0 0 1px rgb(255 255 255 / 0.1);
   --shadow-dot-soft: 0 0 0 3px var(--color-accent-soft);
   --shadow-ok: inset 0 0 0 1px rgb(0 0 0 / 0.3);
