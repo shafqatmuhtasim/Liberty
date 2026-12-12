@@ -1,6 +1,6 @@
 # Liber Operator
 
-Product specification for the owner of Liberty, 12 December 2026. The product boundaries record the interview decisions. The examples, screen details, and acceptance checks describe the proposed experience. Implementation of this expansion has not started.
+Product specification for the owner of Liberty, 12 December 2026. The product boundaries record the interview decisions. The examples, screen details, and acceptance checks describe the proposed experience. The [local verification guide](liber-verification.md) tracks implemented behavior, setup, and remaining release checks.
 
 [Technical investigation](liber-investigation.md) · [Implementation roadmap](../../tasks/plan.md) · [Build checklist](../../tasks/todo.md)
 

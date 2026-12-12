@@ -1,6 +1,6 @@
 # Liber implementation roadmap
 
-Proposed on 12 December 2026. No milestone has shipped. The [product specification](../docs/intent/liber-operator.md) defines the behavior. The [investigation](../docs/intent/liber-investigation.md) records current capabilities and measurements. The [checklist](todo.md) gives the implementation order and tests.
+Updated 12 December 2026. The local build spans M1 through M8. [Verification and setup](../docs/intent/liber-verification.md) records the tested flows and open release checks. The [product specification](../docs/intent/liber-operator.md) defines the intended behavior. The [investigation](../docs/intent/liber-investigation.md) describes the starting point. See the [checklist](todo.md) for individual items.
 
 ## Release sequence
 
