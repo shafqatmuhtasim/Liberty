@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     port: 4174,
     proxy: {
-      "/api": { target: "http://127.0.0.1:4180", changeOrigin: true },
+      "/api": { target: process.env["LIBERTY_API"] ?? "http://127.0.0.1:4180", changeOrigin: true },
     },
   },
   preview: { port: 4174, strictPort: true },
