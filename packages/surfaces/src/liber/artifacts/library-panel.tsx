@@ -3,6 +3,7 @@ import { ARTIFACT_KIND_LABEL } from "@liberty/domain";
 import { Button, DocIcon, Field, NavItem, PlusIcon, Segmented, Select, SparkIcon, cn } from "@liberty/ds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Empty } from "../../shell/parts";
+import { WorkspacePanel } from "../workspace";
 import { createArtifact, draftNew, listArtifacts } from "../../shell/artifacts/api";
 import { ArtifactDetail } from "../../shell/artifacts/detail";
 import { Editor } from "../../shell/artifacts/editor";
@@ -261,6 +262,10 @@ export function LibraryPanel({ stream }: { stream: StreamRef }) {
         ) : selected ? (
           <ArtifactDetail
             id={selected}
+            fileTools={(attach) => <details className="py-3">
+              <summary className="cursor-pointer text-body-sm text-ink">Process files in Workspace</summary>
+              <WorkspacePanel attach={attach} />
+            </details>}
             onClose={() => {
               open(null);
             }}

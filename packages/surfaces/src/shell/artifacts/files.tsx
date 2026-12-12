@@ -5,18 +5,20 @@ import type { ArtifactWire } from "./model";
 import { sizeText } from "./model";
 
 /** Files kept with an output. Each one is a download, never opened inside Liberty. */
-export function Files({ art, onChanged }: { art: ArtifactWire; onChanged: () => void }) {
+export type FileTools = (attach: (file: File) => Promise<string | null>) => React.ReactNode;
+
+export function Files({ art, onChanged, tools }: { art: ArtifactWire; onChanged: () => void; tools?: FileTools | undefined }) {
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const add = async (file: File) => {
+  const attach = async (file: File) => {
     const res = await uploadFile(art.id, file);
-    setMessage(res.ok ? null : res.error);
     if (res.ok) onChanged();
+    return res.ok ? null : res.error;
   };
 
   return (
-    <section aria-label="Files" className="flex flex-col gap-3">
+    <section aria-label="Files" className="flex min-h-0 flex-col gap-3 overflow-y-auto">
       <div className="flex items-center gap-2">
         <p className="text-subhead">Files</p>
         <span className="flex-1" />
@@ -27,7 +29,7 @@ export function Files({ art, onChanged }: { art: ArtifactWire; onChanged: () => 
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
-            if (file) void add(file);
+            if (file) void attach(file).then(setMessage);
           }}
         />
         <Button
@@ -74,6 +76,7 @@ export function Files({ art, onChanged }: { art: ArtifactWire; onChanged: () => 
           </li>
         ))}
       </ul>
+      {tools?.(attach)}
     </section>
   );
 }

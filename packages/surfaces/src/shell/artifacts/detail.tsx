@@ -6,7 +6,7 @@ import { download, draftRevision, exportPath, getArtifact, removeArtifact, resol
 import { chartPng, downloadChoices, printPdf } from "./download";
 import type { EditResult } from "./editor";
 import { Editor } from "./editor";
-import { Files } from "./files";
+import { Files, type FileTools } from "./files";
 import { History } from "./history";
 import type { ArtifactWire } from "./model";
 import { trustLine, when } from "./model";
@@ -126,13 +126,14 @@ function Revise({ art, onDraft }: { art: ArtifactWire; onDraft: (p: Pending) => 
 }
 
 export interface DetailProps {
+  readonly fileTools?: FileTools;
   readonly id: string;
   readonly onClose: () => void;
   /** The list should reload: this output changed or went away. */
   readonly onChanged: () => void;
 }
 
-export function ArtifactDetail({ id, onClose, onChanged }: DetailProps) {
+export function ArtifactDetail({ id, onClose, onChanged, fileTools }: DetailProps) {
   const [art, setArt] = useState<ArtifactWire | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("preview");
@@ -290,7 +291,7 @@ export function ArtifactDetail({ id, onClose, onChanged }: DetailProps) {
         </>
       ) : null}
       {tab === "history" ? <History art={art} onChanged={adopt} /> : null}
-      {tab === "files" ? <Files art={art} onChanged={() => void load().then(onChanged)} /> : null}
+      {tab === "files" ? <Files key={art.id} art={art} tools={fileTools} onChanged={() => void load().then(onChanged)} /> : null}
     </article>
   );
 }

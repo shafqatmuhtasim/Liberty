@@ -14,6 +14,8 @@ import { createJobNotifier, createJobRunner, JobHub } from './jobs';
 import { createIntegrations } from './integrations';
 import { OperatorCapacity } from './operator/capacity';
 import { operatorSteps } from './operator/steps';
+import { researchFetcher } from './research/render';
+import { createWorkspace, loadWorkspaceConfig } from './workspace';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { briefNotice, createPushStore, dueBriefs, localDay, type BriefSlot } from './push';
@@ -100,8 +102,12 @@ if (authToken) log('bearer auth enabled (LIBERTY_AUTH_TOKEN)');
 // The live chat and background queue share one capacity gate and one authorized account.
 const integrations = createIntegrations(settings);
 const capacity = new OperatorCapacity(settings);
+const workspaceConfig = loadWorkspaceConfig(env);
+const workspace = createWorkspace(workspaceConfig);
+await workspace.refresh();
 const jobSteps = operatorSteps({
   integrations, capacity,
+  research: { fetcher: researchFetcher(workspace) },
   searchKey: env['LIBERTY_BRAVE_SEARCH_KEY']?.trim() ?? '',
   overpassUrl: env['LIBERTY_OVERPASS_URL']?.trim() ?? '',
 });
@@ -150,6 +156,7 @@ const app = createServerApp({
   ...(staticDir ? { staticDir } : {}),
   push,
   artifacts: engine.artifacts,
+  workspace: { workspace, limits: workspaceConfig.script },
   jobs: { service: engine.jobs, kinds: () => Object.keys(jobSteps), admit: () => jobsOn('LIBERTY_JOBS_ADMIT'), runner: jobRunner, hub: jobHub },
   ...(env['LIBERTY_BACKUP_DIR'] ? { backupDir: env['LIBERTY_BACKUP_DIR'] } : {}),
   corsOrigins: [...DEFAULT_CORS_ORIGINS, ...extraOrigins],

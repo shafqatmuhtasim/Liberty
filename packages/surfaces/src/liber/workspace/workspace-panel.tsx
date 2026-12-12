@@ -1,5 +1,5 @@
 import { Button, Textarea } from "@liberty/ds";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import type { WorkspaceApi } from "./api";
 import { STARTER_SCRIPT, canRun, failureWord, formatBytes, formatSeconds, previewOf, problemsOf, stateHelp, stateWord, withFile } from "./model";
 import type { KeptRun, Limits, RunFailure, RunInput, RunOutputFile, WorkspaceView } from "./model";
@@ -139,6 +139,29 @@ function RunForm({ view, running, onRun, onCancel }: FormProps) {
   );
 }
 
+const AttachFile = createContext<WorkspacePanelProps["attach"]>(undefined);
+
+function AttachButton({ file }: { readonly file: RunOutputFile }) {
+  const attach = useContext(AttachFile);
+  const [status, setStatus] = useState<"ready" | "saving" | "saved">("ready");
+  const [error, setError] = useState<string | null>(null);
+  if (!attach) return null;
+  async function save() {
+    if (!attach || status !== "ready") return;
+    setStatus("saving");
+    const bytes = Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0));
+    const failure = await attach(new File([bytes], file.name));
+    setError(failure);
+    setStatus(failure ? "ready" : "saved");
+  }
+  return <div>
+    <Button size="xs" disabled={status !== "ready"} onClick={() => void save()}>
+      {status === "saved" ? "Attached" : status === "saving" ? "Saving…" : "Attach to this output"}
+    </Button>
+    {error ? <p role="alert">{error}</p> : null}
+  </div>;
+}
+
 function OutputFileRow({ file }: { readonly file: RunOutputFile }) {
   const preview = previewOf(file);
   return (
@@ -147,6 +170,7 @@ function OutputFileRow({ file }: { readonly file: RunOutputFile }) {
         <span className="text-body-sm text-ink">{file.name} · {formatBytes(file.size)}</span>
         <Button size="xs" onClick={() => { saveBlob(file.name, file.base64); }}>Download {file.name}</Button>
       </div>
+      <AttachButton file={file} />
       <p className="break-all text-label text-ink-3">SHA-256 {file.sha256}</p>
       {preview !== null ? <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-label text-ink-2">{preview}</pre> : null}
     </li>
@@ -188,7 +212,7 @@ function ResultSection({ failure, kept }: { readonly failure: RunFailure | null;
           <Log title="Errors" text={kept.result.stderr} />
           {kept.result.outputs.length === 0 ? <p className="text-body-sm text-ink-3">The script wrote no files.</p> : null}
           <ul className="flex flex-col gap-2" aria-label="Output files">
-            {kept.result.outputs.map((f) => <OutputFileRow key={f.name} file={f} />)}
+            {kept.result.outputs.map((f) => <OutputFileRow key={f.name + f.sha256} file={f} />)}
           </ul>
         </div>
       ) : null}
@@ -197,6 +221,7 @@ function ResultSection({ failure, kept }: { readonly failure: RunFailure | null;
 }
 
 export interface WorkspacePanelProps {
+  readonly attach?: (file: File) => Promise<string | null>;
   /** Tests pass their own calls; the app passes none. */
   readonly api?: WorkspaceApi;
 }
@@ -205,16 +230,16 @@ export interface WorkspacePanelProps {
  * The Library's script runner: whether the server may run scripts at all and why not, the ceilings on a run,
  * a CSV and a script in, and the result out with checksums. A failed run never replaces the last good result.
  */
-export function WorkspacePanel({ api }: WorkspacePanelProps) {
+export function WorkspacePanel({ api, attach }: WorkspacePanelProps) {
   const [state, actions] = useWorkspace(api);
   return (
     <div className="flex flex-col gap-6" aria-label="Workspace">
       <h2 className="text-title font-medium text-ink">Workspace</h2>
       <StatusSection state={state} actions={actions} />
-      <Section title="Run a script" hint="Process a spreadsheet or text file. Output stays here until you download it.">
+      <Section title="Run a script" hint="Process a spreadsheet or text file. Attach or download results before leaving this tab.">
         <RunForm view={state.view} running={state.running} onRun={(script, files) => void actions.run(script, files)} onCancel={() => void actions.cancel()} />
       </Section>
-      <ResultSection failure={state.failure} kept={state.kept} />
+      <AttachFile.Provider value={attach}><ResultSection failure={state.failure} kept={state.kept} /></AttachFile.Provider>
     </div>
   );
 }
