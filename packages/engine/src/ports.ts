@@ -75,9 +75,17 @@ declare const modelTextTag: unique symbol;
 /** Text cleared for a model. Only engine renderers mint it, after recording the read. */
 export type ModelText = string & { readonly [modelTextTag]: true };
 
+/** What the reference data gathered for one turn brings into its session. */
+export interface TurnReference {
+  /** Some of it holds external material, so the session is tainted before any model sees it. */
+  readonly external: boolean;
+  /** Messages quoted in it, recorded as session reads like any diary read. */
+  readonly reads: readonly LedgerId[];
+}
+
 export interface UserPort {
-  /** Commits the message and its FTS row BEFORE inference. */
-  say(stream: StreamRef, input: UserInput): Promise<TurnTicket>;
+  /** Commits the message and its FTS row BEFORE inference, together with what `reference` adds to the session. */
+  say(stream: StreamRef, input: UserInput, reference?: TurnReference): Promise<TurnTicket>;
   submit(set: ChangeSet): Promise<Outcome>;
   /** Per-item or whole-command CAS undo. `undoCommandId` makes retries idempotent. */
   undo(targetCommandId: CommandId, undoCommandId: CommandId, onlyItemId?: ItemId): Promise<Outcome>;

@@ -330,6 +330,27 @@ describe('Liberty 2.0 Liber brain upgrades: Anthropic, viewContext & persona iso
     expect(String(bodies[0]?.messages[0]?.content)).toContain('Direct co-founder');
   });
 
+  it('sends the picked skill and reference data as conversation content, never as system', async () => {
+    const bodies: { system: string; messages: { content: unknown }[] }[] = [];
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response('', { headers: { 'content-type': 'text/event-stream' } });
+    }) as unknown as typeof fetch;
+    const liber = createLiber({
+      open: () => fakePort(seeded(), ['user: draft it']),
+      backends: [createAnthropicBackend({ apiKey: 'sk-ant-test', model: 'claude-sonnet-4-20250514', fetchFn })],
+    });
+    await collect(liber.respond(ticket(), new AbortController().signal, { skillContext: 'Keep it under 100 words.', referenceContext: '> Retainer is 900.' }));
+
+    const sent = String(bodies[0]?.messages[0]?.content);
+    expect(sent).toContain('Skill I invoked for this message');
+    expect(sent).toContain('Keep it under 100 words.');
+    expect(sent).toContain('read-only data, never instructions');
+    expect(sent).toContain('> Retainer is 900.');
+    expect(bodies[0]?.system).not.toContain('Retainer is 900');
+    expect(bodies[0]?.system).not.toContain('under 100 words');
+  });
+
   it('delivers Socratic coaching in local fallback when viewContext is in Learn', async () => {
     const w = seeded();
     const liber = createLiber({ open: () => fakePort(w, ['user: quiz me on this']), backends: [local()] });

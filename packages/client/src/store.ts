@@ -77,7 +77,10 @@ export interface ChatChannel {
   messages(): readonly LedgerMessage[];
   activeTurn(): ActiveTurnState;
   loadOlder(): Promise<void>;
-  /** Pass `clientMessageId` to retry a message under the same id, so the server counts it once. */
+  /**
+   * Pass `clientMessageId` to retry a message under the same id, so the server counts it once. `refs` and `skillId`
+   * go with the message as written: the server resolves them, and a skill that is off or unreviewed fails the send.
+   */
   send(input: Omit<UserInput, 'clientMessageId'> & { readonly clientMessageId?: CommandId }, context?: ViewContext): AsyncIterable<TurnEvent>;
   /** Presses Start on a plan Liber wrote here. Streams nothing when the plan was already started, from any device. */
   start(plan: LedgerId, context?: ViewContext, openDraft?: DraftHandler): AsyncIterable<TurnEvent>;
