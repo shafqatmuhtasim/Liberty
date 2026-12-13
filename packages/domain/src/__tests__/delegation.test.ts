@@ -41,3 +41,11 @@ describe('operator requests', () => {
     }
   });
 });
+
+it('requires explicit capability and a plain owner instruction for scripts', () => {
+  const options = { scripts: true };
+  expect(classifyDelegation('/script total the rows','chat',options)).toEqual({kind:'script',instruction:'total the rows'});
+  expect(classifyDelegation('/script total the rows','chat')).toBeNull();
+  expect(classifyDelegation('/script total the rows','plan',options)).toBeNull();
+  expect(classifyDelegation('/script total the rows','temporary',options)).toBeNull();
+});

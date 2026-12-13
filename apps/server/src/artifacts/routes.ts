@@ -177,7 +177,7 @@ export function mountArtifactRoutes(app: Hono<Env>, deps: ArtifactRoutesDeps): v
   app.get('/api/v1/artifacts/:id/files/:fileId', async (c) => {
     const file = await port(c).file(idOf(c), uuidOf(c.req.param('fileId'), 'file id'));
     if (!file) return c.json({ error: 'no such file' }, 404);
-    return c.body(file.data as Uint8Array<ArrayBuffer>, 200, { ...SAFE_HEADERS, 'content-security-policy': policy, 'content-type': file.mime, 'content-disposition': attachment(file.name) });
+    return c.body(file.data as Uint8Array<ArrayBuffer>, 200, { ...SAFE_HEADERS, 'content-type': file.mime, 'content-disposition': attachment(file.name) });
   });
 
   app.post('/api/v1/artifacts/:id/files/:fileId/delete', async (c) => {

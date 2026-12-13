@@ -152,3 +152,10 @@ describe('createJobsClient', () => {
     expect(links.slice(0, 3)).toEqual(['live', 'offline', 'live']);
   });
 });
+
+it('preserves the selected script input and target revision', async () => {
+  const {calls,fetchFn} = recorder(() => json({job:wireJob({kind:'script'})}));
+  const request = {kind:'script',text:'Total',clientMessageId:ID,stream:{stream:'companion' as const},spaceId:null,inputFile:{artifactId:ID,fileId:ID},artifactId:ID,expectedRevision:2};
+  await createJobsClient(config(fetchFn)).submit(request);
+  expect(JSON.parse(String(calls[0]?.init.body))).toEqual(request);
+});

@@ -1,3 +1,5 @@
+import type { ScriptJob } from '@liberty/domain';
+import { createJobsClient, type JobSubmission } from './jobs';
 import type { ArtifactConflict, ArtifactDownload, ArtifactEdit, ProspectingState, SearchProviderId, SearchSettings, SearchTestResult } from '@liberty/domain';
 import { authHeaders, type TransportConfig } from './transport';
 
@@ -11,6 +13,7 @@ export function createOperatorClient(config: TransportConfig) {
   };
   const artifactPath = (id: string) => `${config.origin.replace(/\/+$/, '')}/api/v1/artifacts/${encodeURIComponent(id)}`;
   return {
+    submitScript: (input: Omit<JobSubmission, 'kind'> & Pick<ScriptJob, 'text'>) => createJobsClient(config).submit({ ...input, kind: 'script' }),
     async editArtifact(id: string, edit: ArtifactEdit): Promise<ArtifactConflict | { code: 'saved'; revision: number }> {
       const response = await (config.fetchFn ?? fetch)(artifactPath(id), {method:'PATCH', headers:authHeaders(config, {'content-type':'application/json'}), body:JSON.stringify(edit)});
       if (response.status === 409) return response.json() as Promise<ArtifactConflict>;

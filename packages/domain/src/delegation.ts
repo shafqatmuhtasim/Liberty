@@ -37,12 +37,16 @@ const instructions: readonly [RegExp, DelegationKind][] = [
 ];
 
 /** Plan and temporary conversations never submit a job through the plain-chat shortcut. */
-export function classifyDelegation(input: string, mode: 'chat' | 'plan' | 'temporary'): Delegation | null {
+type ConversationMode = 'chat' | 'plan' | 'temporary';
+export function classifyDelegation(input: string, mode: ConversationMode): (Delegation & {kind: Exclude<DelegationKind, 'script'>}) | null;
+export function classifyDelegation(input: string, mode: ConversationMode, options: { scripts: boolean }): Delegation | null;
+export function classifyDelegation(input: string, mode: ConversationMode, options = { scripts: false }): Delegation | null {
   if (mode !== 'chat' || hasAttachedContext(input)) return null;
   const text = input.trim();
   if (/^\/pipeline$/i.test(text)) return { kind: 'pipeline', instruction: 'Show my pipeline' };
   const command = explicit.exec(text);
   if (command) {
+    if (command[1]?.toLowerCase() === 'script' && !options.scripts) return null;
     const instruction = command[2]!.trim();
     return instruction ? { kind: command[1]!.toLowerCase() as DelegationKind, instruction } : null;
   }

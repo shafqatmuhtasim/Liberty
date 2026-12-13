@@ -236,8 +236,8 @@ export function createJobsClient(config: TransportConfig): JobsClient {
       }
     },
     async submit(request) {
-      const { kind, text, stream, spaceId, clientMessageId } = request;
-      return writeOf(await call('/api/v1/jobs', 'POST', { kind, text, stream, spaceId, clientMessageId }));
+      const { kind, text, stream, spaceId, clientMessageId, inputFile, artifactId, expectedRevision } = request;
+      return writeOf(await call('/api/v1/jobs', 'POST', { kind, text, stream, spaceId, clientMessageId, inputFile, artifactId, expectedRevision }));
     },
     async steer(id, message) {
       return writeOf(await call(path(id, 'steer'), 'POST', message));

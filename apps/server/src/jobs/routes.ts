@@ -1,3 +1,4 @@
+import { hasAttachedContext } from '@liberty/domain';
 import type { Context, Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type { SpaceId } from '@liberty/domain';
@@ -85,6 +86,7 @@ export function mountJobRoutes(app: Hono<Env>, deps: JobRoutesDeps, options: { r
     const b = await bodyOf(c);
     const kind = typeof b['kind'] === 'string' ? b['kind'] : '';
     if (!deps.kinds().includes(kind)) return c.json({ error: `unknown job kind ${JSON.stringify(kind)}` }, 400);
+    if (kind === 'script' && hasAttachedContext(textOf(b.text))) return c.json({error:'Submit a separate owner instruction.'},400);
     const input = b.inputFile;
     if (input != null && (kind !== 'script' || typeof input !== 'object' || !('fileId' in input) || !('artifactId' in input))) return c.json({ error: 'Invalid script input' }, 400);
     if (b.artifactId != null && kind !== 'artifact' && kind !== 'script') return c.json({ error: 'This job cannot revise artifacts' }, 400);

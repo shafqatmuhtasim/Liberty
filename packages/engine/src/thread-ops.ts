@@ -116,7 +116,7 @@ export async function startPlan(tx: Tx, stream: StreamRef, anchor: LedgerId, all
   // A plan can authorize only the owner's original instruction. Model prose never selects an action, and turns
   // carrying structured `/skill` or `@ref` metadata never bypass that context into a plain-text background job.
   const structured = plan.has_structured_input || hasInlineMentions(plan.parts);
-  const request = structured ? null : classifyDelegation(plan.content, 'chat');
+  const request = structured ? null : classifyDelegation(plan.content, 'chat', { scripts: true });
   if (request) {
     const { kind, instruction } = request;
     if (kind === 'reminder' || kind === 'responsibility') {
