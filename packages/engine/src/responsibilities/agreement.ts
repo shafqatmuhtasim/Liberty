@@ -229,6 +229,10 @@ export function setProspectingPaused(c: Ctx, id: string, paused: boolean) {
       WHERE responsibility_id = $1`, [id, paused]);
     await tx.rows('UPDATE responsibilities SET updated_at = $2 WHERE id = $1', [id, iso(nowMs)]);
     if (paused) await stopProspects(tx, id);
+    else {
+      await tx.rows("UPDATE checks SET outcome = 'discarded', finished_at = $2 WHERE responsibility_id = $1 AND outcome = 'running'", [id, iso(nowMs)]);
+      await tx.rows('UPDATE responsibility_state SET lease_id = NULL, lease_epoch = NULL, lease_expires_at = NULL WHERE responsibility_id = $1', [id]);
+    }
     return null;
   });
 }

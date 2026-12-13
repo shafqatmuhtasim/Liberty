@@ -267,9 +267,12 @@ export interface BraveOptions extends ProviderOptions {
 
 function braveHit(row: unknown): Discovered | null {
   if (!isRecord(row)) return null;
-  const url = normalizeWebsite(str(row.url));
+  const raw = str(row.url);
   const name = str(row.title);
-  if (!url || !name) return null;
+  if (!raw || !name || !/^https?:\/\//i.test(raw) || !URL.canParse(raw)) return null;
+  const parsed = new URL(raw);
+  if (parsed.username || parsed.password) return null;
+  const url = parsed.href;
   return { name, website: new URL(url).origin + '/', address: null, brand: null, sourceUrl: url };
 }
 

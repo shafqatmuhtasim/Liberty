@@ -173,3 +173,13 @@ it('keeps the active ACP session after optional provider removal without paid re
   await expect(manager.analyze('Synthetic','',AbortSignal.abort())).rejects.toMatchObject({name:'AbortError'});
   expect(fallback).not.toHaveBeenCalled();
 });
+
+it('discards analysis made stale by a changed active profile', async () => {
+  const {manager,settings,fallback} = harness(async function* () {
+    settings.updateSettings({ai:{agyAcp:{model:'different'}}});
+    yield {ev:'text',delta:'stale'};
+    yield {ev:'end'};
+  });
+  await expect(manager.analyze('Synthetic','',AbortSignal.timeout(5000))).rejects.toBeInstanceOf(CapacityPause);
+  expect(fallback).not.toHaveBeenCalled();
+});

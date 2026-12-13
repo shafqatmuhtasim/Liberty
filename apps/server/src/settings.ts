@@ -736,7 +736,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         for (const key of Object.keys(nextSearch) as (keyof StoredSearchSettings)[]) {
           const value = patch.search[key];
           if (value === null) nextSearch[key] = '';
-          if (typeof value !== 'string' || value.startsWith('••••')) continue;
+          if (typeof value !== 'string' || value.trim().startsWith('••••')) continue;
           const clean = value.trim();
           if (key.endsWith('ApiKey') && !clean) continue;
           if (key.endsWith('Url') && clean) {

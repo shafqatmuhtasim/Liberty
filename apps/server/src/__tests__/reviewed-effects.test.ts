@@ -35,3 +35,18 @@ it('blocks unlisted destinations before writes', async () => {
     expect(fixture.count()).toBe(0);
   } finally { await fixture.close(); }
 });
+
+it('returns a duplicate receipt and refuses a subsequent write without CRM write scope', async () => {
+  const fixture = await reviewedFixtures();
+  try {
+    const {integrations,zitemaker} = fixture;
+    const signal = AbortSignal.timeout(5000);
+    const account = await integrations.accountOf('zitemaker',signal);
+    const operation = {provider:'zitemaker',operation:'add_lead',payload:{business_name:'Clinic',website:'https://fixture.test'},account,signal};
+    expect(await integrations.dispatch({...operation,operationKey:'fixture-create'})).toMatchObject({status:'done'});
+    expect(await integrations.dispatch({...operation,operationKey:'fixture-duplicate'})).toMatchObject({status:'duplicate',existing:{id:zitemaker.leads[0]!.id}});
+    zitemaker.options.crm = 'read';
+    expect(await integrations.dispatch({...operation,operationKey:'fixture-revoked'})).toMatchObject({status:'denied'});
+    expect(zitemaker.leads).toHaveLength(1);
+  } finally { await fixture.close(); }
+});

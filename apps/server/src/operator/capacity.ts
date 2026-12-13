@@ -121,7 +121,11 @@ export class OperatorCapacity {
    * model actually answered, as the provider confirmed it, so a result can show what handled it.
    */
   async analyze(instruction: string, material: string, signal: AbortSignal, onSource?: (source: string) => void) {
+    signal.throwIfAborted();
+    const checked = this.settings.get().ai.agyAcp;
     const plan = await this.check();
+    const backend = this.settings.backends()[0];
+    if (backend.id !== 'pc_agy_acp' || checked !== this.settings.get().ai.agyAcp) throw new CapacityPause('Recheck the active Antigravity profile.', 'profile');
     if (this.current || this.live) throw new CapacityPause('Waiting for the current turn.', 'busy');
     const controller = new AbortController();
     const combined = AbortSignal.any([signal, controller.signal, AbortSignal.timeout(90_000)]);
@@ -137,7 +141,8 @@ export class OperatorCapacity {
       },
     };
     try {
-      const text = await collect(this.settings.backends()[0], request, combined);
+      const text = await collect(backend, request, combined);
+      if (checked !== this.settings.get().ai.agyAcp || !this.enabled()) throw new CapacityPause('The model settings changed. Rechecking capacity.', 'profile');
       if (confirmed.selection) onSource?.(describeSelection(confirmed.selection));
       return text;
     } catch (error) {

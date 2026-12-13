@@ -25,6 +25,7 @@ const ACCOUNTS = {
 } as const;
 
 const MCP_TOOLS = JSON.stringify([
+  ...['money','delete','permission'].map(risk => ({tool:`review_${risk}`,risk,eligible:true,targetProperty:'project',properties:{project:{type:'string',required:true}}})),
   { tool: 'create_note', label: 'Create a note', eligible: true, targetProperty: 'project', properties: { project: { type: 'string', required: true }, text: { type: 'string', required: true, multiline: true } } },
   { tool: 'pay_invoice', label: 'Pay an invoice', eligible: true, targetProperty: 'invoice', properties: { invoice: { type: 'string', required: true } } },
 ]);
@@ -54,7 +55,7 @@ const integrations = {
     { provider: 'gmail', configured: true, operations: ['send_message', 'create_draft'] },
     { provider: 'discord', configured: true, operations: ['post_message'] },
     { provider: 'github', configured: true, operations: ['create_issue', 'comment_issue'] },
-    { provider: 'mcp', configured: true, operations: ['create_note', 'pay_invoice'] },
+    { provider: 'mcp', configured: true, operations: ['create_note', 'pay_invoice', 'review_money', 'review_delete', 'review_permission'] },
   ],
   accountOf: async (provider: keyof typeof ACCOUNTS) => {
     if (remote.brokenAccounts.has(provider)) throw new Error('credential rejected');
@@ -472,4 +473,17 @@ describe('HTTP adapters through durable decisions', () => {
       expect(fixture.count()).toBe(1);
     } finally { await db.close(); await fixture.close(); }
   });
+});
+
+it.each(['money','delete','permission'])('requires fresh approval for MCP risk %s', async risk => {
+  const operation = `review_${risk}`;
+  const account = ACCOUNTS.mcp;
+  await post('/api/v1/decision-grants', { account, operation, targets:['p-1'], expiresAt:new Date(Date.now()+3600000).toISOString() },403);
+  for (const project of ['p-1','p-2']) {
+    const proposal = await propose({account,operation,payload:{project},targetRevision:undefined});
+    expect(proposal).toMatchObject({risk:'fresh',status:'pending',actions:{grant:false}});
+    await approve(proposal);
+    await service.tick();
+  }
+  expect(remote.dispatches).toHaveLength(2);
 });
