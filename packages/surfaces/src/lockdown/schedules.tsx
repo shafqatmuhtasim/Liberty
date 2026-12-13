@@ -87,7 +87,7 @@ function DayPills({ days }: { days: readonly string[] }) {
         return (
           <li
             key={day}
-            className={cn("grid size-6 place-items-center rounded-full text-micro", on ? "bg-ink text-ink-inverse" : "bg-wash text-ink-3")}
+            className={cn("grid size-6 place-items-center rounded-tag text-micro", on ? "bg-ink text-ink-inverse" : "bg-wash text-ink-3")}
           >
             <span aria-hidden="true">{day.slice(0, 1)}</span>
             <span className="sr-only">
@@ -129,13 +129,13 @@ function ScheduleRow({
   };
 
   return (
-    <li className={cn("arrive flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line px-5 py-4 first:border-t-0", !schedule.enabled && "opacity-70")}>
+    <li className={cn("arrive flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line py-4 first:border-t-0", !schedule.enabled && "opacity-70")}>
       <Switch label={`${schedule.name} is on`} size="sm" checked={schedule.enabled} onCheckedChange={onToggle} />
       <div className="min-w-0 flex-1 basis-56">
         <p className="flex items-center gap-2 text-body-sm text-ink">
           <span className="truncate">{schedule.name}</span>
           {live ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-caption font-regular text-accent-text">
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-caption text-accent-text">
               <Lamp on />
               In window now
             </span>
@@ -207,7 +207,7 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
           setName("");
         }}
       >
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3 px-5 pt-4 @max-room-narrow/horizon:grid-cols-1">
+        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3 pt-4 @max-room-narrow/horizon:grid-cols-1">
           <Labelled id={`${id}-name`} label="Name">
             <Field
               id={`${id}-name`}
@@ -234,7 +234,7 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
           </Labelled>
         </div>
 
-        <div className="flex flex-col gap-2 px-5 pt-4">
+        <div className="flex flex-col gap-2 pt-4">
           <span className="text-caption text-ink-3">Days</span>
           <div role="group" aria-label="Days" className="flex flex-wrap items-center gap-1.5">
             {DAYS.map((day) => {
@@ -269,7 +269,7 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
           </div>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,8rem)_minmax(0,8rem)_minmax(0,1fr)] items-end gap-3 px-5 pt-3 pb-5 @max-room-narrow/horizon:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,8rem)_minmax(0,8rem)_minmax(0,1fr)] items-end gap-3 pt-3 pb-5 @max-room-narrow/horizon:grid-cols-2">
           <Labelled id={`${id}-start`} label="From">
             <Field
               id={`${id}-start`}
@@ -310,7 +310,7 @@ function AddSchedule({ presets, onAdd, saving }: { presets: readonly Preset[]; o
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3.5">
           <p className="min-w-0 flex-1 text-caption text-ink-3">
             {ready ? `${name.trim()} · ${chosen.name} · ${days.join(" ")} · ${start}–${end}` : "Enter a name, days, and time range."}
           </p>
@@ -383,9 +383,9 @@ export function SchedulesTab({
               : `${String(on)} of ${String(schedules.length)} active · ${durationShort(weekly)}/week${scheduler && scheduler.enabledCount > 0 ? " · Auto-arms on schedule" : ""}.`
           }
         />
-        <div className="mt-3.5">
+        <div>
           {schedules.length > 0 ? (
-            <ul aria-label="Schedules" className="flex flex-col border-t border-line">
+            <ul aria-label="Schedules" className="flex flex-col">
               {schedules.map((schedule) => (
                 <ScheduleRow
                   key={schedule.id}
@@ -410,7 +410,7 @@ export function SchedulesTab({
               ))}
             </ul>
           ) : (
-            <p className="border-t border-line px-5 py-6 text-label text-ink-3">
+            <p className="py-5 text-label text-ink-3">
               Add a recurring focus or sleep window.
             </p>
           )}
@@ -426,7 +426,7 @@ export function SchedulesTab({
         />
       ) : (
         <Panel label="Schedules unavailable">
-          <p className="px-5 py-6 text-label text-ink-3">Server offline. Schedules can’t be edited right now.</p>
+          <p className="py-5 text-label text-ink-3">Server offline. Schedules can’t be edited right now.</p>
         </Panel>
       )}
     </div>

@@ -52,7 +52,7 @@ function LedgerRow({ entry, presets, now }: { entry: LockdownHistoryEntry; prese
   const end = Date.parse(entry.outcome === "broken_out" && entry.endedAt ? entry.endedAt : entry.until);
   const verdict = verdictOf(entry, now);
   return (
-    <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1.5 border-t border-line px-5 py-3.5 first:border-t-0 @max-room-narrow/horizon:grid-cols-[minmax(0,1fr)_auto]">
+    <li className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1.5 border-t border-line py-3.5 first:border-t-0 @max-room-narrow/horizon:grid-cols-[minmax(0,1fr)_auto]">
       <div className="text-caption text-ink-3 tabular-nums @max-room-narrow/horizon:col-span-2">
         <p className="text-ink-2">{Number.isNaN(start) ? "Unknown" : dayWords(start, now)}</p>
         <p>{Number.isNaN(start) || Number.isNaN(end) ? "—" : `${hhmm(start)}–${hhmm(end)}`}</p>
@@ -60,9 +60,9 @@ function LedgerRow({ entry, presets, now }: { entry: LockdownHistoryEntry; prese
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-body-sm text-ink">
           <span className="truncate">{presetName(entry.preset, presets)}</span>
-          <span className="shrink-0 text-label font-regular text-ink-3 tabular-nums">{durationShort(entry.minutes)}</span>
+          <span className="shrink-0 text-label text-ink-3 tabular-nums">{durationShort(entry.minutes)}</span>
           {entry.source === "schedule" ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-caption font-regular text-ink-3">
+            <span className="inline-flex shrink-0 items-center gap-1 text-caption text-ink-3">
               <CalendarIcon size={13} />
               Scheduled
             </span>
@@ -151,15 +151,15 @@ export function HistoryTab({
             title="History"
             line={history.length > 0 ? `Last ${String(history.length)} entries (max 40).` : "No sessions yet."}
           />
-          <div className="mt-3.5">
+          <div>
             {history.length > 0 ? (
-              <ol aria-label="Sessions" className="flex flex-col border-t border-line">
+              <ol aria-label="Sessions" className="flex flex-col">
                 {history.map((entry) => (
                   <LedgerRow key={entry.id} entry={entry} presets={presets} now={now} />
                 ))}
               </ol>
             ) : (
-              <p className="border-t border-line px-5 py-6 text-label text-ink-3">No sessions logged yet.</p>
+              <p className="py-5 text-label text-ink-3">No sessions logged yet.</p>
             )}
           </div>
         </Panel>
@@ -169,20 +169,20 @@ export function HistoryTab({
             title="Enforcers"
             line={offline ? "PC offline." : enforcers.length === 0 ? "None reported." : `${String(healthy)} of ${String(enforcers.length)} healthy.`}
           />
-          <div className="mt-3.5">
+          <div>
             {enforcers.length > 0 ? (
-              <ul aria-label="Enforcers" className="flex flex-col border-t border-line">
+              <ul aria-label="Enforcers" className="flex flex-col">
                 {enforcers.map((enforcer) => {
                   const known = enforcerOf(enforcer.name);
                   return (
-                    <li key={enforcer.name} className="flex items-start gap-3 border-t border-line px-5 py-3.5 first:border-t-0">
+                    <li key={enforcer.name} className="flex items-start gap-3 border-t border-line py-3.5 first:border-t-0">
                       <span className="mt-1.5">
                         <Lamp on={enforcer.healthy} />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 text-body-sm text-ink">
                           {known.name}
-                          <span className={enforcer.healthy ? "text-caption font-regular text-ink-3" : "text-caption font-regular text-attention-text"}>
+                          <span className={enforcer.healthy ? "text-caption text-ink-3" : "text-caption text-attention-text"}>
                             {enforcer.healthy ? "Healthy" : "Check"}
                           </span>
                         </p>
@@ -194,7 +194,7 @@ export function HistoryTab({
               </ul>
             ) : null}
             {!offline && status.integrity === "recovered" ? (
-              <p className="flex items-start gap-2 border-t border-line px-5 py-3.5 text-caption text-ink-3">
+              <p className="flex items-start gap-2 border-t border-line py-3.5 text-caption text-ink-3">
                 <span className="mt-0.5 inline-grid shrink-0">
                   <RefreshIcon size={14} />
                 </span>
@@ -202,7 +202,7 @@ export function HistoryTab({
               </p>
             ) : null}
             {system?.lockdown.lastReplicaAt ? (
-              <p className="border-t border-line bg-wash px-5 py-3 text-caption text-ink-3 tabular-nums">Last replicated {hhmm(Date.parse(system.lockdown.lastReplicaAt))}</p>
+              <p className="border-t border-line pt-3 text-caption text-ink-3 tabular-nums">Last replicated {hhmm(Date.parse(system.lockdown.lastReplicaAt))}</p>
             ) : null}
           </div>
         </Panel>

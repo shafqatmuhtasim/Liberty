@@ -1,4 +1,4 @@
-import { ChevronDownIcon, Segmented, Tile, Card, cn, toast } from "@liberty/ds";
+import { ChevronDownIcon, Segmented, Tile, cn, toast } from "@liberty/ds";
 import type { GauntletInput, GauntletStage } from "@liberty/domain";
 import { useState } from "react";
 import { useNow } from "../shell/time";
@@ -96,7 +96,7 @@ export function GauntletPreview() {
   const [open, setOpen] = useState(false);
   return (
     <section aria-label="Early unlock preview" className="flex min-w-0 flex-col">
-      <Card padding="none" clip>
+      <div className="overflow-hidden rounded-control bg-sunken">
         <Tile
           variant="row"
           aria-expanded={open}
@@ -111,7 +111,7 @@ export function GauntletPreview() {
             <ChevronDownIcon size={16} />
           </span>
         </Tile>
-      </Card>
+      </div>
       {open ? (
         <div className="arrive pt-5">
           <Rehearsal />

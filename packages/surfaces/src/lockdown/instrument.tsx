@@ -1,4 +1,4 @@
-import { Card, Counter, cn } from "@liberty/ds";
+import { Counter, cn } from "@liberty/ds";
 import type { ReactNode } from "react";
 import { clock } from "../shell/time";
 
@@ -27,21 +27,19 @@ export function Lamp({ on }: { on: boolean }) {
   );
 }
 
-/** A raised sheet on the room's ground. Nothing behind it shows through. */
+/** An unboxed sheet section on Lockdown's obsidian ground. */
 export function Panel({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className={cn("min-w-0", className)}>
-      <Card padding="none" clip>
-        {children}
-      </Card>
+    <section aria-label={label} className={cn("flex min-w-0 flex-col", className)}>
+      {children}
     </section>
   );
 }
 
-/** The head of a panel: its name, a quiet line under it, and anything that belongs at the end. */
+/** The head of a panel: its name, a quiet line under it, a bottom hairline, and anything that belongs at the end. */
 export function PanelHead({ title, line, trailing }: { title: string; line?: ReactNode; trailing?: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 px-5 pt-4 pb-3">
+    <div className="flex items-start gap-3 border-b border-line pb-3">
       <div className="min-w-0 flex-1">
         <h2 className="text-subhead text-ink">{title}</h2>
         {line ? <p className="mt-0.5 text-label text-ink-3">{line}</p> : null}
@@ -60,12 +58,12 @@ export function Chip({ children, quiet = false }: { children: ReactNode; quiet?:
   );
 }
 
-/** A section name over its content, with a hairline above it: the one rhythm every Lockdown page keeps. */
+/** A section name over its content, with a hairline rule underneath: the one rhythm every Lockdown page keeps. */
 export function Section({ title, aside, className, children }: { title: string; aside?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col gap-3", className)}>
-      <div className="flex min-h-6 items-baseline justify-between gap-3">
-        <h2 className="text-section text-ink">{title}</h2>
+      <div className="flex min-h-7 items-baseline justify-between gap-3 border-b border-line pb-2">
+        <h2 className="text-caption text-ink-3">{title}</h2>
         {aside ? <span className="text-caption text-ink-3 tabular-nums">{aside}</span> : null}
       </div>
       {children}

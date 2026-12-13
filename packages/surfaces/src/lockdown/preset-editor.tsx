@@ -24,7 +24,7 @@ function cleanProcess(raw: string): string | null {
   return /\.exe$/i.test(value) && !/[<>|*?]/.test(value) ? value : null;
 }
 
-const iconFor = (preset: LockdownPresetConfig) => (preset.strict ? <ShieldIcon size={18} /> : <LockdownIcon size={18} />);
+const iconFor = (preset: LockdownPresetConfig) => (preset.strict ? <ShieldIcon size={16} /> : <LockdownIcon size={16} />);
 
 /** A list of chips, each one press from gone, with a field at its foot that adds one more. */
 function ChipList({
@@ -57,13 +57,13 @@ function ChipList({
     setText("");
   };
   return (
-    <div className="flex flex-col gap-3 border-t border-line px-5 py-4.5">
+    <div className="flex flex-col gap-3 border-t border-line py-4.5">
       <h3 id={id} className="flex items-center gap-1.5 text-section text-ink">
         <span aria-hidden="true" className="inline-grid text-ink-3">
           {icon}
         </span>
         {title}
-        <span className="ms-auto text-caption font-regular text-ink-3 tabular-nums">{items.length}</span>
+        <span className="ms-auto text-caption text-ink-3 tabular-nums">{items.length}</span>
       </h3>
       {items.length > 0 ? (
         <ul aria-labelledby={id} className="flex flex-wrap gap-1.5">
@@ -170,7 +170,7 @@ function Editor({
           ) : null
         }
       />
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-x-4 gap-y-3 px-5 pt-4 pb-5 @max-room-narrow/horizon:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-x-4 gap-y-3 pt-4 pb-5 @max-room-narrow/horizon:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${id}-name`} className="text-caption text-ink-3">
             Name
@@ -206,7 +206,7 @@ function Editor({
         </div>
       </div>
 
-      <div className="border-t border-line px-5 py-4">
+      <div className="border-t border-line py-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-minutes`} className="text-caption text-ink-3">
             Default duration (min)
@@ -239,7 +239,7 @@ function Editor({
         </div>
       </div>
 
-      <div className="flex items-center gap-4 border-t border-line px-5 py-4">
+      <div className="flex items-center gap-4 border-t border-line py-4">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-label text-ink">Strict</span>
           <span className="text-caption text-ink-3">Hard block (e.g. sleep)</span>
@@ -289,7 +289,7 @@ function Editor({
         note="Allowed domains for this preset."
       />
 
-      <div className="flex flex-wrap items-center gap-2.5 border-t border-line bg-wash px-5 py-4">
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
         {canDelete ? (
           <Button
             variant={confirming ? "danger" : "quiet"}
@@ -364,22 +364,22 @@ export function PresetsTab({ config, loading, save }: { config: LockdownConfig |
   if (loading && !config) {
     return (
       <Panel label="Loading presets">
-        <p className="px-5 py-8 text-label text-ink-3">Loading presets…</p>
+        <p className="py-6 text-label text-ink-3">Loading presets…</p>
       </Panel>
     );
   }
   if (!config) {
     return (
       <Panel label="Presets unavailable">
-        <p className="px-5 py-8 text-label text-ink-3">Server offline. Using built-in presets.</p>
+        <p className="py-6 text-label text-ink-3">Server offline. Using built-in presets.</p>
       </Panel>
     );
   }
 
   return (
     <div className="grid grid-cols-[17rem_minmax(0,1fr)] items-start gap-7 @max-split/horizon:grid-cols-1">
-      <Panel label="Presets">
-        <nav aria-label="Presets" className="flex flex-col gap-0.5 p-2">
+      <Panel label="Presets" className="border-e border-line pe-5 @max-split/horizon:border-e-0 @max-split/horizon:border-b @max-split/horizon:pe-0 @max-split/horizon:pb-5">
+        <nav aria-label="Presets" className="-ms-2.5 flex flex-col gap-0.5">
           {all.map((preset) => {
             const name = (drafts[preset.id] ?? preset).name.trim() || "Untitled preset";
             return (
@@ -396,7 +396,7 @@ export function PresetsTab({ config, loading, save }: { config: LockdownConfig |
             );
           })}
         </nav>
-        <div className="border-t border-line p-2">
+        <div className="mt-3 border-t border-line pt-3">
           <Button
             variant="quiet"
             size="sm"
