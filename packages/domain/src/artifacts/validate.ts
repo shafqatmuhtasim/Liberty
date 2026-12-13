@@ -2,7 +2,7 @@ import { ARTIFACT_LIMITS, utf8Bytes } from './kinds';
 import type { ArtifactKind } from './kinds';
 import { parseChart } from './chart';
 import { parseCsv } from './csv';
-import { parseSheet, SHEET_MAX_COLS, SHEET_MAX_ROWS } from './sheet';
+import { evaluateSheet, parseSheet, SHEET_MAX_COLS, SHEET_MAX_ROWS } from './sheet';
 
 export type Verdict = { readonly ok: true } | { readonly ok: false; readonly error: string };
 const bad = (error: string): Verdict => ({ ok: false, error });
@@ -16,9 +16,12 @@ function validateTable(body: string): Verdict {
 
 const STRUCTURED: Readonly<Partial<Record<ArtifactKind, (body: string) => Verdict>>> = {
   table: validateTable,
+  prototype: body => /<script\b[^>]*\bsrc\s*=|\bfetch\s*\(|\b(?:XMLHttpRequest|localStorage|sessionStorage|WebSocket|indexedDB)\b/i.test(body)
+    ? bad('Prototypes must be self-contained and offline.') : ok,
   sheet: (body) => {
-    const r = parseSheet(body);
-    return 'error' in r ? bad(r.error) : ok;
+    const parsed = parseSheet(body);
+    if ('error' in parsed) return bad(parsed.error);
+    return evaluateSheet(parsed.sheet).some(row => row.some(cell => 'error' in cell && cell.error === '#CYCLE!')) ? bad('Circular sheet formula.') : ok;
   },
   chart: (body) => {
     const r = parseChart(body);

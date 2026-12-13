@@ -1,4 +1,4 @@
-import type { ProspectingState, SearchProviderId, SearchSettings, SearchTestResult } from '@liberty/domain';
+import type { ArtifactConflict, ArtifactDownload, ArtifactEdit, ProspectingState, SearchProviderId, SearchSettings, SearchTestResult } from '@liberty/domain';
 import { authHeaders, type TransportConfig } from './transport';
 
 export function createOperatorClient(config: TransportConfig) {
@@ -9,7 +9,20 @@ export function createOperatorClient(config: TransportConfig) {
     if (!response.ok) throw new Error(`Operator request failed (${response.status})`);
     return response.json() as Promise<Result>;
   };
+  const artifactPath = (id: string) => `${config.origin.replace(/\/+$/, '')}/api/v1/artifacts/${encodeURIComponent(id)}`;
   return {
+    async editArtifact(id: string, edit: ArtifactEdit): Promise<ArtifactConflict | { code: 'saved'; revision: number }> {
+      const response = await (config.fetchFn ?? fetch)(artifactPath(id), {method:'PATCH', headers:authHeaders(config, {'content-type':'application/json'}), body:JSON.stringify(edit)});
+      if (response.status === 409) return response.json() as Promise<ArtifactConflict>;
+      if (!response.ok) throw new Error(`Artifact edit failed (${response.status})`);
+      const result = await response.json() as {artifact:{headRev:number}};
+      return {code:'saved',revision:result.artifact.headRev};
+    },
+    async exportArtifact(id: string, format: ArtifactDownload, revision?: number) {
+      const response = await (config.fetchFn ?? fetch)(`${artifactPath(id)}/export/${format}${revision ? `?rev=${revision}` : ''}`, {headers:authHeaders(config)});
+      if (!response.ok) throw new Error(`Export failed (${response.status})`);
+      return response.blob();
+    },
     pauseProspecting: (id: string) => request<{ responsibility: ProspectingState }>(`responsibilities/${encodeURIComponent(id)}/prospecting/pause`, 'POST', {}),
     resumeProspecting: (id: string) => request<{ responsibility: ProspectingState }>(`responsibilities/${encodeURIComponent(id)}/prospecting/resume`, 'POST', {}),
     async searchSettings(search?: Partial<Record<keyof SearchSettings, string | null>>) {

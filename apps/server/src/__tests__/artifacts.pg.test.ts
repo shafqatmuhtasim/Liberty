@@ -120,3 +120,17 @@ describe('artifact routes', () => {
     expect((await call('GET', `/api/v1/artifacts/${a.id}`)).status).toBe(404);
   });
 });
+
+it('reports revision conflicts and isolates prototype downloads', async () => {
+  const artifact = await make('Price','<html>Price</html>','prototype');
+  const path = `/api/v1/artifacts/${artifact.id}`;
+  const edit = {expectedRevision:1,title:'Price',body:'<html>Updated</html>'};
+  expect((await call('PATCH',path,edit)).status).toBe(200);
+  const conflict = await call('PATCH',path,edit);
+  expect(conflict.status).toBe(409);
+  expect(await conflict.json()).toMatchObject({code:'conflict',currentRevision:2,currentBody:edit.body});
+  const download = await call('GET',`${path}/export/html`);
+  expect(download.headers.get('content-security-policy')).toContain('sandbox allow-scripts');
+  await call('POST',`${path}/archive`,{});
+  expect((await call('GET',`${path}/export/html`)).status).toBe(404);
+});

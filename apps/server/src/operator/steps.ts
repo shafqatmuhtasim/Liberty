@@ -41,14 +41,16 @@ function researchRunner({ integrations, capacity, search, searchKey, overpassUrl
   };
 }
 
-function artifactRunner(capacity: StepDependencies['capacity']): JobStep {
-  return async ({ text, signal }) => {
+function artifactRunner({ capacity, artifacts }: StepDependencies): JobStep {
+  return async ({ text, signal, artifactId, expectedRevision }) => {
     try {
       const reported: { source?: string } = {};
-      const draft = await authorOutput(capacity, text, signal, undefined, (source) => {
+      const prior = artifactId ? await artifacts?.get(artifactId) : null;
+      if (artifactId && (!prior || prior.lifecycle !== 'live' || prior.needsReview || (expectedRevision !== undefined && expectedRevision !== prior.headRev))) throw new Error('Artifact conflict: reopen the latest revision.');
+      const draft = await authorOutput(capacity, text, signal, prior ? { title:prior.title, body:prior.body, format:prior.kind } : undefined, (source) => {
         reported.source = source.slice(0, 120);
       });
-      return { state: 'done', ...draft, ...(reported.source ? { progress: `Finished. Drafted by ${reported.source}.` } : {}) };
+      return { state: 'done', ...draft, ...(prior ? {artifactId:prior.id,expectedRevision:prior.headRev} : {}), ...(reported.source ? { progress: `Finished. Drafted by ${reported.source}.` } : {}) };
     } catch (error) {
       signal.throwIfAborted();
       if (error instanceof CapacityPause) return { state: 'waiting_capacity', progress: error.message };
@@ -62,7 +64,7 @@ export function operatorSteps(deps: StepDependencies) {
   return {
     research: researchRunner(deps),
     script: scriptRunner(deps),
-    artifact: artifactRunner(deps.capacity),
+    artifact: artifactRunner(deps),
     pipeline: ({ signal }) => pipelineSnapshot(deps.integrations.read, signal),
   } satisfies JobSteps;
 }

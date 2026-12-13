@@ -41,3 +41,12 @@ export interface OperatorJobOptions {
   readonly inputFile?: { readonly artifactId: string; readonly fileId: string };
 }
 export interface ScriptJob extends OperatorJobOptions { readonly kind: 'script'; readonly text: string }
+
+export interface ArtifactConflict {
+  readonly code: 'conflict';
+  readonly currentRevision: number;
+  readonly currentUpdatedAt: string;
+  readonly currentBody: string;
+}
+export interface ArtifactEdit { readonly title: string; readonly body: string; readonly expectedRevision: number }
+export type ArtifactDownload = 'csv' | 'xlsx' | 'md' | 'txt' | 'html' | 'svg' | 'json';

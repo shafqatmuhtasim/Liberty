@@ -13,7 +13,7 @@ export const PRINT_SANDBOX = 'allow-same-origin allow-modals';
 
 const STATIC_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
 /** No network of any kind: fetch, XHR, sockets, frames, images and fonts may only come from the document itself. */
-export const INTERACTIVE_CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'";
+export const INTERACTIVE_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'";
 
 const BASE_CSS = `
 :root{color-scheme:light}

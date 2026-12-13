@@ -68,7 +68,7 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
 
   async function failStep(claim: JobClaim, error: unknown): Promise<JobWrite> {
     log(`job ${claim.lease.job} step failed: ${messageOf(error)}`);
-    return worker.fail(claim.lease, messageOf(error), retryAt(claim.failures));
+    return worker.fail(claim.lease, messageOf(error), /artifact conflict/i.test(messageOf(error)) || claim.kind === 'script' ? null : retryAt(claim.failures));
   }
 
   async function write(claim: JobClaim, out: JobStepOutput): Promise<JobWrite> {

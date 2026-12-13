@@ -33,7 +33,7 @@ function respond(c: Context<Env>, result: ArtifactResult) {
     case 'saved':
       return c.json({ artifact: result.artifact, replay: result.replay });
     case 'conflict':
-      return c.json({ error: 'conflict', headRev: result.headRev, head: result.head }, 409);
+      return c.json({ code: 'conflict', currentRevision: result.headRev, currentUpdatedAt: result.head.updatedAt, currentBody: result.head.body, error: 'conflict', headRev: result.headRev, head: result.head }, 409);
     case 'invalid':
       return c.json({ error: result.error }, 422);
     case 'limit':
@@ -51,7 +51,7 @@ function saveInputOf(b: Obj): SaveInput {
   const key = b['revisionKey'] === undefined ? undefined : stringOf(b['revisionKey'], 'revisionKey', 100);
   const note = b['note'] === undefined ? undefined : stringOf(b['note'], 'note', 300);
   return {
-    expectedRev: intOf(b['expectedRev'], 'expectedRev'),
+    expectedRev: intOf(b['expectedRevision'] ?? b['expectedRev'], 'expectedRevision'),
     title: stringOf(b['title'], 'title', 400),
     body: stringOf(b['body'], 'body', 2_000_000),
     author: authorOf(b['author']),
@@ -109,6 +109,7 @@ export function mountArtifactRoutes(app: Hono<Env>, deps: ArtifactRoutesDeps): v
 
   app.get('/api/v1/artifacts/:id', async (c) => found(c, await port(c).get(idOf(c)), 'artifact'));
 
+  app.patch('/api/v1/artifacts/:id', async (c) => respond(c, changed(await port(c).save(idOf(c), saveInputOf(await bodyOf(c))))));
   app.put('/api/v1/artifacts/:id', async (c) => respond(c, changed(await port(c).save(idOf(c), saveInputOf(await bodyOf(c))))));
 
   app.get('/api/v1/artifacts/:id/revisions', async (c) => found(c, await port(c).revisions(idOf(c)), 'revisions'));
@@ -117,16 +118,21 @@ export function mountArtifactRoutes(app: Hono<Env>, deps: ArtifactRoutesDeps): v
 
   app.post('/api/v1/artifacts/:id/restore', async (c) => {
     const b = await bodyOf(c);
-    return respond(c, changed(await port(c).restore(idOf(c), intOf(b['rev'], 'rev'), intOf(b['expectedRev'], 'expectedRev'))));
+    return respond(c, changed(await port(c).restore(idOf(c), intOf(b['rev'], 'rev'), intOf(b['expectedRevision'] ?? b['expectedRev'], 'expectedRevision'))));
   });
 
   /** AI revision: the draft is built from the output's head and returned for the owner to review. Saving it is a separate, conflict-checked write. */
   app.post('/api/v1/artifacts/:id/revise', async (c) => {
     const b = await bodyOf(c);
     const art = await port(c).get(idOf(c));
-    if (!art) return c.json({ error: 'no such output' }, 404);
+    if (!art || art.lifecycle !== 'live' || art.needsReview) return c.json({ error: 'no such output' }, 404);
+    const expected = b.expectedRevision ?? b.expectedRev;
+    if (expected !== undefined && intOf(expected,'expectedRevision') !== art.headRev) return respond(c, {kind:'conflict', headRev:art.headRev,head:art});
     try {
       const draft = await authorOutput(deps.capacity, stringOf(b['instruction'], 'instruction', MAX_INSTRUCTION), signalOf(c), { title: art.title, body: art.body, format: art.kind });
+      const latest = await port(c).get(art.id);
+      if (!latest) return c.json({error:'no such output'},404);
+      if (latest.headRev !== art.headRev) return respond(c,{kind:'conflict',headRev:latest.headRev,head:latest});
       return c.json({ draft, baseRev: art.headRev });
     } catch (error) {
       return draftError(c, error);
@@ -147,15 +153,17 @@ export function mountArtifactRoutes(app: Hono<Env>, deps: ArtifactRoutesDeps): v
     return gone ? c.json({ ok: true }) : c.json({ error: 'no such output' }, 404);
   });
 
-  app.get('/api/v1/artifacts/:id/export', async (c) => {
+  app.get('/api/v1/artifacts/:id/export/:format?', async (c) => {
     const art = await port(c).get(idOf(c));
-    if (!art) return c.json({ error: 'no such output' }, 404);
+    if (!art || art.lifecycle !== 'live' || art.needsReview) return c.json({ error: 'no such output' }, 404);
     const rev = c.req.query('rev');
     const version = rev ? await port(c).revision(art.id, intOf(rev, 'rev')) : null;
     if (rev && !version) return c.json({ error: 'no such revision' }, 404);
-    const file = exportArtifact(art.kind, version?.title ?? art.title, version?.body ?? art.body, c.req.query('format') ?? '');
+    const file = exportArtifact(art.kind, version?.title ?? art.title, version?.body ?? art.body, c.req.param('format') ?? c.req.query('format') ?? '');
     if (!file) return c.json({ error: 'this format has no such download' }, 400);
-    return c.body(typeof file.data === 'string' ? file.data : (file.data as Uint8Array<ArrayBuffer>), 200, { ...SAFE_HEADERS, 'content-type': file.mime, 'content-disposition': attachment(file.filename) });
+    const interactive = art.kind === 'prototype';
+    const policy = `sandbox${interactive ? ' allow-scripts' : ''}; default-src 'none'; style-src 'unsafe-inline'; script-src '${interactive ? 'unsafe-inline' : 'none'}'; base-uri 'none'; form-action 'none'`;
+    return c.body(typeof file.data === 'string' ? file.data : (file.data as Uint8Array<ArrayBuffer>), 200, { ...SAFE_HEADERS, 'content-security-policy': policy, 'content-type': file.mime, 'content-disposition': attachment(file.filename) });
   });
 
   app.post('/api/v1/artifacts/:id/files', async (c) => {
@@ -169,7 +177,7 @@ export function mountArtifactRoutes(app: Hono<Env>, deps: ArtifactRoutesDeps): v
   app.get('/api/v1/artifacts/:id/files/:fileId', async (c) => {
     const file = await port(c).file(idOf(c), uuidOf(c.req.param('fileId'), 'file id'));
     if (!file) return c.json({ error: 'no such file' }, 404);
-    return c.body(file.data as Uint8Array<ArrayBuffer>, 200, { ...SAFE_HEADERS, 'content-type': file.mime, 'content-disposition': attachment(file.name) });
+    return c.body(file.data as Uint8Array<ArrayBuffer>, 200, { ...SAFE_HEADERS, 'content-security-policy': policy, 'content-type': file.mime, 'content-disposition': attachment(file.name) });
   });
 
   app.post('/api/v1/artifacts/:id/files/:fileId/delete', async (c) => {
