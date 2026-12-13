@@ -26,7 +26,7 @@ it('only passes the approved final page to rendering and preserves source proven
   expect(renderPage).toHaveBeenCalledWith({
     html: page.body, source: { url: page.finalUrl, fetchedAt: page.observedAt, approvalRef: expect.any(String) },
   }, { signal });
-  expect(result).toEqual({ ...page, body: '<p>Rendered</p>' });
+  expect(result).toEqual({ ...page, rendered: true, body: '<p>Rendered</p>' });
 });
 
 it('never renders failed reads, partial responses or static pages', async () => {
@@ -45,4 +45,16 @@ it('leaves a script-dependent page unread when rendering is off', async () => {
   const { read, renderPage } = fixture('disabled');
   expect(await read.fetchPage(page.requestedUrl, new AbortController().signal)).toBe(page);
   expect(renderPage).not.toHaveBeenCalled();
+});
+
+it('bounds offline renders and skips rich static content', async () => {
+  const {read,renderPage,fetchPage} = fixture();
+  const signal = AbortSignal.timeout(5000);
+  fetchPage.mockResolvedValueOnce({...page,body:`<html><div id="app">${'static content '.repeat(50)}</div></html>`});
+  await read.fetchPage(page.finalUrl, signal);
+  for (const id of ['root','app','__next','app','root','root']) {
+    fetchPage.mockResolvedValueOnce({...page,body:`<html><div id="${id}"></div></html>`});
+    await read.fetchPage(page.finalUrl,signal);
+  }
+  expect(renderPage).toHaveBeenCalledTimes(5);
 });

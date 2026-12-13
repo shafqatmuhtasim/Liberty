@@ -85,7 +85,13 @@ export function mountJobRoutes(app: Hono<Env>, deps: JobRoutesDeps, options: { r
     const b = await bodyOf(c);
     const kind = typeof b['kind'] === 'string' ? b['kind'] : '';
     if (!deps.kinds().includes(kind)) return c.json({ error: `unknown job kind ${JSON.stringify(kind)}` }, 400);
+    const input = b.inputFile;
+    if (input != null && (kind !== 'script' || typeof input !== 'object' || !('fileId' in input) || !('artifactId' in input))) return c.json({ error: 'Invalid script input' }, 400);
+    if (b.artifactId != null && kind !== 'artifact' && kind !== 'script') return c.json({ error: 'This job cannot revise artifacts' }, 400);
+    if (b.expectedRevision !== undefined && (!b.artifactId || !Number.isSafeInteger(b.expectedRevision) || Number(b.expectedRevision) < 1)) return c.json({ error: 'Invalid expected revision' }, 400);
     const out = await port(c).accept({
+      ...(input && typeof input === 'object' && 'fileId' in input && 'artifactId' in input ? { inputFile: { artifactId: uuidOf(input.artifactId, 'input artifact'), fileId: uuidOf(input.fileId, 'input file') } } : {}),
+      ...(b.artifactId == null ? {} : { artifactId: uuidOf(b.artifactId, 'artifactId'), expectedRevision: b.expectedRevision as number | undefined }),
       clientMessageId: uuidOf(b['clientMessageId'], 'clientMessageId'),
       stream: streamOf(b['stream']),
       spaceId: b['spaceId'] == null ? null : (uuidOf(b['spaceId'], 'spaceId') as SpaceId),

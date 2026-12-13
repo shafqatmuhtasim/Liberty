@@ -22,6 +22,8 @@ async function persistOutput(tx: Tx, lease: JobLease, job: Fenced, done: JobDone
   if (!outputs) return done.artifactId === undefined ? null : 'rejected';
   const saved = await outputs.persist(tx, {
     jobId: lease.job,
+    expectedRevision: done.expectedRevision,
+    scriptRecord: job.kind === 'script' ? done.scriptRecord : undefined,
     format: done.format ?? 'document',
     kind: job.kind,
     title: sealExternalText(done.title),

@@ -34,3 +34,10 @@ export function isProspectingTerms(raw: unknown): raw is ProspectingTerms {
   return typeof value.enabled === 'boolean' && typeof value.query === 'string' && !!value.query.trim() && value.query.length <= 500
     && within(value.minActiveLeads, 1, 50) && within(value.maxProspects, 1, 15) && within(value.cooldownHours, 12, 168);
 }
+
+export interface OperatorJobOptions {
+  readonly artifactId?: string;
+  readonly expectedRevision?: number;
+  readonly inputFile?: { readonly artifactId: string; readonly fileId: string };
+}
+export interface ScriptJob extends OperatorJobOptions { readonly kind: 'script'; readonly text: string }

@@ -1,3 +1,4 @@
+import { scriptRunner, type ScriptDependencies } from './script';
 import type { SearchSettings } from '@liberty/domain';
 import { configuredSearch } from '../research/config';
 import type { Integrations } from '../integrations';
@@ -7,7 +8,7 @@ import { authorOutput } from './author';
 import { CapacityPause, type OperatorCapacity } from './capacity';
 import { pipelineSnapshot } from './pipeline';
 
-interface StepDependencies {
+interface StepDependencies extends ScriptDependencies {
   readonly integrations: Pick<Integrations, 'lookup' | 'read'>;
   readonly capacity: Pick<OperatorCapacity, 'enabled' | 'analyze'>;
   /** Optional search is enabled only by the owner configuring a key for this purpose. */
@@ -60,6 +61,7 @@ function artifactRunner(capacity: StepDependencies['capacity']): JobStep {
 export function operatorSteps(deps: StepDependencies) {
   return {
     research: researchRunner(deps),
+    script: scriptRunner(deps),
     artifact: artifactRunner(deps.capacity),
     pipeline: ({ signal }) => pipelineSnapshot(deps.integrations.read, signal),
   } satisfies JobSteps;

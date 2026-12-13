@@ -1,3 +1,4 @@
+import type { OperatorJobOptions } from '@liberty/domain';
 import { isArtifactKind, type ArtifactKind, type StreamRef } from '@liberty/domain';
 
 /**
@@ -5,7 +6,8 @@ import { isArtifactKind, type ArtifactKind, type StreamRef } from '@liberty/doma
  * and last checkpoint, and saves what it returns under the lease. A step never receives a turn ticket or any
  * write port: the only way its output reaches Liberty is the fenced publication, labeled external.
  */
-export interface JobStepInput {
+export interface JobStepInput extends OperatorJobOptions {
+  readonly reserveRender?: () => Promise<boolean>;
   readonly maxProspects?: number;
   readonly id: string;
   /** The request, then each steering message, read from the live conversation rows. */
@@ -27,6 +29,8 @@ export type JobStepOutput =
       readonly state: 'done';
       readonly title: string;
       readonly body: string;
+      readonly expectedRevision?: number;
+      readonly scriptRecord?: string;
       readonly artifactId?: string;
       readonly format?: ArtifactKind;
       /** What Activity says about the finished job, such as the provider and model that did the work. Kept when absent. */
@@ -69,7 +73,10 @@ export function parseStepOutput(raw: unknown): JobStepOutput {
       const format = out['format'] ?? 'document';
       if (!isArtifactKind(format)) throw new InvalidStepOutput('Unknown file format.');
       const progress = out['progress'] === undefined ? undefined : text(out['progress'], 'progress', LIMITS.progress);
-      return { ...done, format, ...(artifactId === undefined ? {} : { artifactId }), ...(progress ? { progress } : {}) };
+      const expectedRevision = out.expectedRevision;
+      if (expectedRevision !== undefined && (!Number.isSafeInteger(expectedRevision) || Number(expectedRevision) < 1)) throw new InvalidStepOutput('Invalid artifact revision');
+      const scriptRecord = out.scriptRecord === undefined ? undefined : text(out.scriptRecord, 'script source', 100000);
+      return { ...done, format, ...(scriptRecord ? { scriptRecord } : {}), ...(typeof expectedRevision === 'number' ? {expectedRevision} : {}), ...(artifactId === undefined ? {} : { artifactId }), ...(progress ? { progress } : {}) };
     }
     default:
       throw new InvalidStepOutput('state must be progress, done or waiting_capacity');

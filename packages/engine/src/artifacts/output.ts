@@ -1,6 +1,7 @@
 import { unsealExternalText, validateBody } from '@liberty/domain';
 import { uuidv5 } from '../codec';
 import type { Tx } from '../db/pool';
+import { insertFile } from './files';
 import type { JobOutputStore, JobPublication } from '../job-ports';
 import { isUuid } from './links';
 import { sourcesFromMarkdown } from './sources';
@@ -95,7 +96,15 @@ async function claimed(tx: Tx, id: string | null): Promise<ArtifactRow | null> {
 async function persist(tx: Tx, pub: JobPublication): Promise<{ readonly artifactId: string }> {
   const words = wordsOf(pub);
   const row = await claimed(tx, pub.artifactId);
-  return { artifactId: row ? await revise(tx, row, pub, words) : await create(tx, pub, words) };
+  if (pub.expectedRevision !== undefined && (!row || row.head_rev !== pub.expectedRevision || row.lifecycle !== 'live' || row.needs_review)) {
+    throw new OutputRejected('Artifact conflict: reopen the current revision before trying again.');
+  }
+  const artifactId = row ? await revise(tx, row, pub, words) : await create(tx, pub, words);
+  if (pub.scriptRecord) {
+    const saved = await insertFile(tx, artifactId, { name: `script-${pub.jobId}.json`, mime: 'application/json', data: Buffer.from(pub.scriptRecord) });
+    if (saved.kind !== 'saved') throw new OutputRejected(saved.error);
+  }
+  return { artifactId };
 }
 
 /**

@@ -130,9 +130,9 @@ function failed(item: Item, note: string): Item {
 }
 
 /** Reads one page and records what it shows. Network trouble is recorded against the page, never thrown, except cancellation. */
-export async function readItem(item: Item, fetcher: PageFetcher, plan: Plan, signal: AbortSignal, now: () => Date): Promise<Item> {
+export async function readItem(item: Item, fetcher: PageFetcher, plan: Plan, signal: AbortSignal, now: () => Date, reserveRender?: () => Promise<boolean>): Promise<Item> {
   try {
-    const page = await fetcher.fetchPage(item.url, signal);
+    const page = await fetcher.fetchPage(item.url, signal, reserveRender);
     const extracted = extractPage(page.body, new URL(page.finalUrl));
     if (needsBrowser(extracted)) return failed(item, 'The page needs a browser (JavaScript) to show its content, so it was not read');
     const record: PageRecord = {

@@ -56,16 +56,18 @@ async function replayAccept(tx: Tx, prior: PriorInput, req: JobRequest, hash: st
 }
 
 export async function accept(tx: Tx, req: JobRequest, source?: string): Promise<JobAcceptance> {
-  const hash = requestHash(req.kind, req.text);
+  const options = { artifactId: req.artifactId, expectedRevision: req.expectedRevision, inputFile: req.inputFile };
+  const encoded = JSON.stringify(options);
+  const hash = requestHash(req.kind, encoded === '{}' ? req.text : JSON.stringify([req.text, options]));
   const prior = await priorInput(tx, req.clientMessageId);
   if (prior) return replayAccept(tx, prior, req, hash);
   if (await idInUse(tx, req.clientMessageId)) return { kind: 'conflict', why: 'id_in_use' };
   if (req.spaceId !== null && !(await spaceIsLive(tx, req.spaceId))) return { kind: 'invalid', why: 'unknown_space' };
   const ledgerId = source ?? await saveUserMessage(tx, req.stream, req.clientMessageId, req.text);
   const [job] = await tx.rows<{ id: JobId }>(
-    `INSERT INTO jobs (client_message_id, stream_key, stream, space_id, destination_key, request_hash, kind)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [req.clientMessageId, streamKey(req.stream), req.stream, req.spaceId, destinationKey(req.spaceId), hash, req.kind],
+    `INSERT INTO jobs (client_message_id, stream_key, stream, space_id, destination_key, request_hash, kind, operator_options)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [req.clientMessageId, streamKey(req.stream), req.stream, req.spaceId, destinationKey(req.spaceId), hash, req.kind, encoded],
   );
   await tx.rows('INSERT INTO job_inputs (job_id, revision, client_message_id, request_hash, ledger_id) VALUES ($1, 1, $2, $3, $4)', [job!.id, req.clientMessageId, hash, ledgerId]);
   await jobEvent(tx, job!.id, 'accepted');

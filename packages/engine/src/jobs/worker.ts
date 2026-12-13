@@ -17,6 +17,7 @@ interface Claimed {
   checkpoint_revision: number | null;
   steps_done: number;
   failures: number;
+  operator_options: import('@liberty/domain').OperatorJobOptions | null;
   prospect_limit: number | null;
   reclaimed: boolean;
 }
@@ -31,7 +32,7 @@ const CLAIM = `
   UPDATE jobs j SET status = 'running', attempt = j.attempt + 1, lease_owner = $1,
                     lease_expires_at = now() + make_interval(secs => $2::float8 / 1000), updated_at = now()
   FROM next WHERE j.id = next.id
-  RETURNING j.id, j.kind, j.stream, j.space_id, j.revision, j.attempt, j.checkpoint, j.checkpoint_revision, j.steps_done, j.failures, j.prospect_limit, next.reclaimed`;
+  RETURNING j.id, j.kind, j.stream, j.space_id, j.revision, j.attempt, j.checkpoint, j.checkpoint_revision, j.steps_done, j.failures, j.operator_options, j.prospect_limit, next.reclaimed`;
 
 /** Live input words, oldest first. A forgotten input already parked the job, so every row here is present. */
 async function inputText(tx: Tx, job: JobId): Promise<string> {
@@ -49,6 +50,7 @@ async function claim(tx: Tx, worker: string, leaseMs: number): Promise<JobClaim 
   await jobEvent(tx, row.id, row.reclaimed ? 'reclaimed' : 'claimed');
   return {
     lease: { job: row.id, attempt: row.attempt, worker, revision: row.revision },
+    ...row.operator_options,
     kind: row.kind,
     maxProspects: row.prospect_limit ?? undefined,
     text: await inputText(tx, row.id),
@@ -98,6 +100,11 @@ async function nextNotification(tx: Tx): Promise<JobView | null> {
 export function jobsWorkerPort(db: Db, outputs: JobOutputStore | undefined): JobsWorkerPort {
   return {
     claim: (worker, leaseMs) => db.mutate((tx) => claim(tx, worker, leaseMs)),
+    reserveRender: lease => db.mutate(async tx => {
+      const job = await fence(tx, lease);
+      if (!isHeld(job) || job.revision !== lease.revision || job.kind !== 'research') return false;
+      return (await tx.rows('UPDATE jobs SET render_attempts = render_attempts + 1 WHERE id = $1 AND render_attempts < 5 RETURNING id', [lease.job])).length === 1;
+    }),
     heartbeat: (lease, leaseMs) => db.mutate((tx) => heartbeat(tx, lease, leaseMs)),
     progress: (lease, step) => db.mutate((tx) => fenced(tx, lease, 'progress', PROGRESS, [step.progress, JSON.stringify(step.checkpoint ?? null), lease.revision])),
     waitCapacity: (lease, progress, retryAt) => db.mutate((tx) => fenced(tx, lease, 'waiting', WAIT, [progress, retryAt.toISOString()])),

@@ -38,6 +38,7 @@ export interface FetchLimits {
 export const DEFAULT_LIMITS: FetchLimits = { timeoutMs: 20_000, maxBytes: 1_000_000, maxRedirects: 4 };
 
 export interface FetchedPage {
+  readonly rendered?: boolean;
   readonly requestedUrl: string;
   readonly finalUrl: string;
   readonly status: number;
@@ -50,7 +51,7 @@ export interface FetchedPage {
 }
 
 export interface PageFetcher {
-  fetchPage(url: string, signal: AbortSignal): Promise<FetchedPage>;
+  fetchPage(url: string, signal: AbortSignal, reserveRender?: () => Promise<boolean>): Promise<FetchedPage>;
 }
 
 export interface Resolved {

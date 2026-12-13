@@ -1,3 +1,4 @@
+import type { OperatorJobOptions } from '@liberty/domain';
 /**
  * Durable background jobs (F3), as types only. A job is accepted with its request in one transaction,
  * advanced one fenced step at a time by a leased worker, and published once.
@@ -47,7 +48,7 @@ export interface JobView {
   readonly runAfter: Instant;
 }
 
-export interface JobRequest {
+export interface JobRequest extends OperatorJobOptions {
   readonly clientMessageId: string;
   readonly stream: StreamRef;
   /** The Space the output may be attached to. Authorized here; nothing the job reads can change it. */
@@ -99,7 +100,7 @@ export interface JobLease {
   readonly revision: number;
 }
 
-export interface JobClaim {
+export interface JobClaim extends OperatorJobOptions {
   readonly maxProspects?: number;
   readonly lease: JobLease;
   readonly kind: string;
@@ -119,6 +120,9 @@ export type LeaseState = 'held' | 'lost' | 'stopped' | 'forgotten';
 export type JobWrite = 'saved' | 'lost' | 'stopped' | 'forgotten' | 'stale' | 'rejected_output';
 
 export interface JobDone {
+  readonly expectedRevision?: number;
+  readonly scriptRecord?: string;
+
   readonly format?: ArtifactKind;
   readonly title: string;
   readonly body: string;
@@ -129,6 +133,7 @@ export interface JobDone {
 }
 
 export interface JobsWorkerPort {
+  reserveRender?(lease: JobLease): Promise<boolean>;
   /** Leases the next runnable step: queued work whose time has come, or a running step whose lease expired. */
   claim(worker: string, leaseMs: number): Promise<JobClaim | null>;
   heartbeat(lease: JobLease, leaseMs: number): Promise<LeaseState>;
@@ -146,6 +151,9 @@ export interface JobsWorkerPort {
 }
 
 export interface JobPublication {
+  readonly expectedRevision?: number;
+  readonly scriptRecord?: string;
+
   readonly format: ArtifactKind;
   readonly jobId: JobId;
   readonly kind: string;

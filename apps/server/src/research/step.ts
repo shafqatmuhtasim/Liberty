@@ -13,6 +13,7 @@ import type { Item, State, Verdict } from './state';
 import { countVerdicts, freshDiscovery, isState, normalizeCrm, ResearchError, targetOf, textKeyOf, urlItem, verdictOf } from './state';
 
 export interface ResearchStepInput {
+  readonly reserveRender?: () => Promise<boolean>;
   readonly maxProspects?: number;
   readonly id: string;
   readonly text: string;
@@ -224,7 +225,7 @@ export function createResearchStep(deps: ResearchDeps = {}): (input: ResearchSte
       const checked = await lookupItem(action.item, deps.lookup, input.signal, now);
       return progress(replaceItem(state, checked), `Checked Zitemaker for ${label(checked.name)}: ${checked.crm}.`);
     }
-    const read = await readItem(action.item, fetcher, state.plan, input.signal, now);
+    const read = await readItem(action.item, fetcher, state.plan, input.signal, now, input.reserveRender);
     return progress(replaceItem(state, read), readProgress(state, read));
   };
 }

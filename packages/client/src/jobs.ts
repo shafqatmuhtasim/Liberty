@@ -1,3 +1,4 @@
+import type { OperatorJobOptions } from '@liberty/domain';
 import { sealExternalText } from '@liberty/domain';
 import type { ExternalText, LedgerId, SpaceId, StreamRef, ThreadId } from '@liberty/domain';
 import { authHeaders, delay, parseSseEvents } from './transport';
@@ -52,7 +53,7 @@ export interface JobChanges {
   readonly jobs: readonly Job[];
 }
 
-export interface JobSubmission {
+export interface JobSubmission extends OperatorJobOptions {
   readonly kind: string;
   readonly text: string;
   readonly stream: StreamRef;

@@ -113,7 +113,8 @@ const workspaceConfig = loadWorkspaceConfig(env);
 const workspace = createWorkspace(workspaceConfig);
 await workspace.refresh();
 const jobSteps = operatorSteps({
-  integrations, capacity,
+  integrations, capacity, workspace,
+  artifacts: engine.artifacts(mintDeviceAuth('operator-worker' as DeviceId)),
   research: { fetcher: researchFetcher(workspace) },
   search: () => settings.get().search,
 });

@@ -106,6 +106,8 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
         stream: claim.stream,
         spaceId: claim.spaceId,
         revision: claim.lease.revision,
+        artifactId: claim.artifactId, expectedRevision: claim.expectedRevision, inputFile: claim.inputFile,
+        reserveRender: () => worker.reserveRender?.(claim.lease) ?? Promise.resolve(false),
         maxProspects: claim.maxProspects,
         checkpoint: claim.checkpoint,
         checkpointRevision: claim.checkpointRevision,

@@ -4,14 +4,14 @@ export const hasAttachedContext = (input: string) => input.includes(ATTACHED_MAR
 import { isSkillRequest } from './skill-request';
 
 /** Only a request typed by the owner can start work. Never classify model output or retrieved text. */
-export type DelegationKind = 'research' | 'responsibility' | 'reminder' | 'artifact' | 'pipeline';
+export type DelegationKind = 'research' | 'responsibility' | 'reminder' | 'artifact' | 'pipeline' | 'script';
 
 export interface Delegation {
   readonly kind: DelegationKind;
   readonly instruction: string;
 }
 
-const explicit = /^\/(research|responsibility|reminder|artifact|pipeline)\s+([\s\S]+)/i;
+const explicit = /^\/(research|responsibility|reminder|artifact|pipeline|script)\s+([\s\S]+)/i;
 const opening = /^(?:hey liber[,!]?\s+)?(?:(?:please|can you|could you|would you)\s+){0,2}/i;
 const recurring = /^(?:keep (?:an eye on|track of)|take (?:care of|responsibility for)|monitor|watch (?:my|our|the)|manage (?:my|our))\b|^keep\b.{0,65}\bpipeline healthy\b/i;
 const reminder = /^remind me\b/i;
