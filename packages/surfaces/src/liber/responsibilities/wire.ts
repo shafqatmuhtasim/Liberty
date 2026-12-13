@@ -1,4 +1,7 @@
 /** The JSON the server sends for responsibilities, reminders and review. Mirrors the engine's views. */
+import type { ProspectingTerms } from "@liberty/domain";
+
+export type { ProspectingTerms };
 
 export type TimeRule =
   | { readonly kind: "once"; readonly date: string; readonly time: string; readonly tz: string }
@@ -10,11 +13,12 @@ export type ChangeKind = "lead_due" | "draft_waiting" | "call_booked" | "source_
 export type NotifyPreset = "quiet" | "balanced" | "proactive";
 
 export interface Terms {
+  readonly prospecting?: ProspectingTerms;
   readonly objective: string;
   readonly measures: readonly string[];
   readonly helpWhen: readonly string[];
   readonly scopes: { readonly sources: readonly string[]; readonly actions: readonly string[] };
-  readonly limits: { readonly checksPerDay: number; readonly notificationsPerDay: number; readonly followUpsPerDay: number };
+  readonly limits: { readonly prospectRunsPerWeek?: number; readonly checksPerDay: number; readonly notificationsPerDay: number; readonly followUpsPerDay: number };
   readonly notify: { readonly preset: NotifyPreset; readonly quietHours: { readonly from: string; readonly to: string; readonly tz: string } | null };
   readonly tz: string;
   readonly rules: readonly { readonly kind: "schedule" | "event"; readonly title: string; readonly why: string; readonly rule: TimeRule | null }[];
@@ -42,7 +46,7 @@ export interface Automation {
 }
 
 export interface Usage {
-  readonly metric: "checks" | "notifications" | "followUps";
+  readonly metric: "checks" | "notifications" | "followUps" | "prospect_runs";
   readonly used: number;
   readonly limit: number;
 }
@@ -51,11 +55,13 @@ export interface Responsibility {
   readonly id: string;
   readonly status: "proposed" | "active" | "paused" | "ended" | "declined";
   readonly terms: Terms;
-  readonly pendingTerms: Pick<Terms, "scopes" | "limits"> | null;
+  readonly pendingTerms: (Pick<Terms, "scopes" | "limits"> & { readonly prospecting?: ProspectingTerms | null }) | null;
   readonly tainted: boolean;
   readonly health: Health;
   readonly openItems: number;
   readonly nextCheckAt: string | null;
+  readonly prospectingPaused?: boolean;
+  readonly lastProspectJobAt?: string | null;
   readonly rules: readonly Automation[];
   readonly usage: readonly Usage[];
   readonly endReason: string | null;

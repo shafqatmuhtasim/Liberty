@@ -76,7 +76,12 @@ export function healthWords(health: Health, nowMs: number): HealthWords {
   }
 }
 
-const METRIC: Readonly<Record<Usage["metric"], string>> = { checks: "reads", notifications: "alerts", followUps: "follow-ups" };
+const METRIC: Readonly<Record<Usage["metric"], string>> = {
+  checks: "reads",
+  notifications: "alerts",
+  followUps: "follow-ups",
+  prospect_runs: "prospect runs",
+};
 
 export const usageWords = (usage: readonly Usage[]): string => usage.map((u) => `${String(u.used)} of ${String(u.limit)} ${METRIC[u.metric]}`).join(" · ");
 

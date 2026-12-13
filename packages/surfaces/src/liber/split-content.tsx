@@ -83,10 +83,10 @@ export function SplitContent({ target, stream, SkillSlot }: { readonly target: O
             showBack={false}
             onClose={close}
             onChanged={() => undefined}
-            fileTools={(attach) => (
+            fileTools={(attach, art) => (
               <details className="py-3">
-                <summary className="cursor-pointer text-body-sm text-ink">Process files in Workspace</summary>
-                <WorkspacePanel attach={attach} />
+                <summary className="cursor-pointer text-body-sm text-ink">Process files or run a script job in Workspace</summary>
+                <WorkspacePanel attach={attach} artifact={art} stream={stream} />
               </details>
             )}
           />

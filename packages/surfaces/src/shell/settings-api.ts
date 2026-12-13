@@ -1,6 +1,8 @@
-import type { GauntletAttemptId, GauntletInput, LockdownStatus } from "@liberty/domain";
+import type { GauntletAttemptId, GauntletInput, LockdownStatus, SearchProviderId, SearchSettings, SearchTestResult } from "@liberty/domain";
 import { useCallback, useEffect, useState } from "react";
 import { refreshSystemStatus } from "./system";
+
+export type { SearchProviderId, SearchSettings, SearchTestResult };
 
 export type AiProviderMode = "auto" | "agy_acp" | "anthropic" | "gemini" | "openai_compatible" | "local";
 export type PersonaPreset = "cofounder" | "socratic" | "calm" | "terse" | "custom";
@@ -64,6 +66,8 @@ export const THOUGHT_LEVELS: readonly { readonly value: ThoughtLevel; readonly l
 export const isThoughtLevel = (value: string): value is ThoughtLevel => THOUGHT_LEVELS.some((each) => each.value === value);
 
 export interface PublicLibertySettings {
+  readonly notifications?: { readonly showSensitivePreviews: boolean };
+  readonly search?: SearchSettings;
   readonly ai: {
     readonly provider: AiProviderMode;
     readonly agyAcp: {
@@ -110,6 +114,8 @@ export interface AgyBackgroundStatus {
 }
 
 export interface SettingsUpdatePatch {
+  readonly notifications?: { readonly showSensitivePreviews: boolean };
+  readonly search?: Partial<Record<keyof SearchSettings, string | null>>;
   readonly ai?: {
     readonly provider?: AiProviderMode;
     readonly agyAcp?: {
@@ -347,6 +353,13 @@ export async function testLiberBackend(): Promise<BackendTestResult> {
     });
   }
   return res;
+}
+
+export function testSearchProvider(provider: SearchProviderId): Promise<SearchTestResult> {
+  return jsonRequest<SearchTestResult>("/api/v1/research/search/test", {
+    method: "POST",
+    body: JSON.stringify({ provider }),
+  });
 }
 
 /** The server's words for a failed request, out of its `{ error }` body when it sent one. */

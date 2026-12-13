@@ -5,7 +5,7 @@ import type { ArtifactWire } from "./model";
 import { sizeText } from "./model";
 
 /** Files kept with an output. Each one is a download, never opened inside Liberty. */
-export type FileTools = (attach: (file: File) => Promise<string | null>) => React.ReactNode;
+export type FileTools = (attach: (file: File) => Promise<string | null>, art: ArtifactWire) => React.ReactNode;
 
 export function Files({ art, onChanged, tools }: { art: ArtifactWire; onChanged: () => void; tools?: FileTools | undefined }) {
   const input = useRef<HTMLInputElement>(null);
@@ -76,7 +76,7 @@ export function Files({ art, onChanged, tools }: { art: ArtifactWire; onChanged:
           </li>
         ))}
       </ul>
-      {tools?.(attach)}
+      {tools?.(attach, art)}
     </section>
   );
 }

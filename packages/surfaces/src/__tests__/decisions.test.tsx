@@ -67,9 +67,9 @@ const grant = (over: Partial<GrantWire> = {}): GrantWire => ({
   ...over,
 });
 
-function html(model: Partial<DecisionsModel>, attention: readonly DecisionWire[], busy: ReadonlySet<string> = new Set()): string {
+function html(model: Partial<DecisionsModel>, attention: readonly DecisionWire[], busy: ReadonlySet<string> = new Set(), focusedId: string | null = null): string {
   const full: DecisionsModel = { ...EMPTY, loaded: true, ...model };
-  return renderToStaticMarkup(<DecisionsView model={full} attention={attention} busy={busy} now={NOW} message={null} handlers={handlers} form={null} canRequest onRequest={noop} />);
+  return renderToStaticMarkup(<DecisionsView model={full} attention={attention} busy={busy} now={NOW} message={null} handlers={handlers} form={null} canRequest onRequest={noop} focusedId={focusedId} />);
 }
 
 describe("the decision card", () => {
@@ -259,5 +259,28 @@ describe("ordering by conversation", () => {
     const a = decision({ id: "a", origin: { kind: "liber", taint: "tainted", ref: "something-else" } });
     const b = decision({ id: "b", origin: { kind: "liber", taint: "tainted", ref: streamRefOf(here) } });
     expect(prioritize([a, b], here).map((d) => d.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("approval deep-link focus", () => {
+  it("marks focused attention decision with id and aria-current and retains a focused older recent decision", () => {
+    const target = decision({ id: "dec-target" });
+    const out = html({ attention: [target] }, [target], new Set(), "dec-target");
+    expect(out).toContain('id="decision-dec-target"');
+    expect(out).toContain('aria-current="true"');
+
+    const newer = Array.from({ length: 9 }, (_, i) =>
+      decision({ id: `recent-${String(i)}`, status: "approved", state: { key: "done", label: "Done", detail: null, attention: false, terminal: true } }),
+    );
+    const oldTarget = decision({
+      id: "dec-old",
+      status: "approved",
+      preview: { ...decision().preview, title: "Old targeted draft" },
+      state: { key: "done", label: "Done", detail: null, attention: false, terminal: true },
+    });
+    const outOld = html({ recent: [...newer, oldTarget] }, [], new Set(), "dec-old");
+    expect(outOld).toContain("Old targeted draft");
+    expect(outOld).toContain('id="decision-dec-old"');
+    expect(outOld).toContain('aria-current="true"');
   });
 });

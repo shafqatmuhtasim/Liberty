@@ -45,6 +45,8 @@ export interface DecisionsHandle {
   readonly message: string | null;
   readonly api: DecisionsApi;
   reload(): Promise<void>;
+  /** Loads a single decision by id and merges it into the model (used when a deep link points to an unlisted item). */
+  loadOne(id: string): Promise<DecisionWire | null>;
   /** Runs one owner action. Only one action per decision at a time; a second tap while one runs does nothing. */
   run(id: string, action: () => Promise<ActionResult<DecisionWire>>): Promise<Settled | null>;
   say(message: string | null): void;
@@ -73,6 +75,23 @@ export function useDecisions(api: DecisionsApi = defaultApi): DecisionsHandle {
     return () => window.clearInterval(timer);
   }, [reload]);
 
+  const loadOne = useCallback(
+    async (id: string): Promise<DecisionWire | null> => {
+      try {
+        const decision = await api.get(id);
+        if (decision === null) {
+          say("That decision is no longer available.");
+          return null;
+        }
+        setModel((current) => mergeDecision(current, decision));
+        return decision;
+      } catch {
+        return null;
+      }
+    },
+    [api],
+  );
+
   const run = useCallback(
     async (id: string, action: () => Promise<ActionResult<DecisionWire>>): Promise<Settled | null> => {
       if (running.current.has(id)) return null;
@@ -92,7 +111,7 @@ export function useDecisions(api: DecisionsApi = defaultApi): DecisionsHandle {
     [reload],
   );
 
-  return { model, busy, message, api, reload, run, say };
+  return { model, busy, message, api, reload, loadOne, run, say };
 }
 
 const defaultApi = createDecisionsApi();

@@ -288,10 +288,12 @@ export function LibraryPanel({ stream }: { stream: StreamRef }) {
         ) : selected ? (
           <ArtifactDetail
             id={selected}
-            fileTools={(attach) => <details className="py-3">
-              <summary className="cursor-pointer text-body-sm text-ink">Process files in Workspace</summary>
-              <WorkspacePanel attach={attach} />
-            </details>}
+            fileTools={(attach, art) => (
+              <details className="py-3">
+                <summary className="cursor-pointer text-body-sm text-ink">Process files or run a script job in Workspace</summary>
+                <WorkspacePanel attach={attach} artifact={art} stream={stream} />
+              </details>
+            )}
             onClose={() => {
               open(null);
             }}

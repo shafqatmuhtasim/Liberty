@@ -1,6 +1,6 @@
 import { browserDevice, createJobsClient } from "@liberty/client";
 import type { JobWrite } from "@liberty/client";
-import type { StreamRef } from "@liberty/domain";
+import type { OperatorJobOptions, StreamRef } from "@liberty/domain";
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { JobCompletionWatcher } from "./job-completions";
@@ -8,9 +8,9 @@ import { createJobsStore, spaceOfStream } from "./store";
 import type { JobsSnapshot, JobsStore } from "./store";
 
 /** What a composer may ask to run in the background. */
-export type JobKind = "research" | "artifact" | "pipeline";
+export type JobKind = "research" | "artifact" | "pipeline" | "script";
 
-export interface SubmitJobRequest {
+export interface SubmitJobRequest extends OperatorJobOptions {
   readonly kind: JobKind;
   readonly text: string;
   readonly stream: StreamRef;
@@ -52,8 +52,17 @@ export function useJobs(): { readonly store: JobsStore; readonly snapshot: JobsS
  * id, so it can never start twice; a refusal (paused server, bad input) rejects with the reason in plain words.
  */
 export async function submitJob(request: SubmitJobRequest): Promise<JobWrite> {
-  const { kind, text, stream, clientMessageId } = request;
-  return sharedStore().submit({ kind, text, stream, spaceId: spaceOfStream(stream), clientMessageId });
+  const { kind, text, stream, clientMessageId, artifactId, expectedRevision, inputFile } = request;
+  return sharedStore().submit({
+    kind,
+    text,
+    stream,
+    spaceId: spaceOfStream(stream),
+    clientMessageId,
+    ...(artifactId === undefined ? {} : { artifactId }),
+    ...(expectedRevision === undefined ? {} : { expectedRevision }),
+    ...(inputFile === undefined ? {} : { inputFile }),
+  });
 }
 
 /** What must stay running for jobs started here, wherever the person goes next. */

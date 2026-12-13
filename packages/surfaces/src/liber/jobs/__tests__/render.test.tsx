@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { ActivityPanel } from "../activity-panel";
 import { JobFeed } from "../job-feed";
 import { ResultView } from "../job-parts";
-import { JobsProvider } from "../runtime";
+import { JobsProvider, setAppJobsStore, submitJob } from "../runtime";
 import { createJobsStore } from "../store";
 import type { JobsStore } from "../store";
+import { kindLabel } from "../view";
 import { OTHER, THREAD, fakeClient, job } from "./fixtures";
 
 const NOW = Date.now();
@@ -103,5 +104,36 @@ describe("JobFeed", () => {
   it("drops a finished job that is stale or already seen", () => {
     const stale = loaded(job({ id: "d", status: "done", finishedAt: recent(7 * 3_600_000), updatedAt: recent(7 * 3_600_000), result: { title: "t", body: "b" } }));
     expect(html(stale, <JobFeed stream={THREAD} />)).toBe("");
+  });
+});
+
+describe("script job labeling & submission", () => {
+  it("labels script jobs as Script and forwards OperatorJobOptions through submitJob", async () => {
+    expect(kindLabel("script")).toBe("Script");
+    const client = fakeClient();
+    const store = createJobsStore(client);
+    setAppJobsStore(store);
+    try {
+      await submitJob({
+        kind: "script",
+        text: "Summarize monthly totals",
+        stream: THREAD,
+        clientMessageId: "cid-1",
+        artifactId: "art-9",
+        expectedRevision: 3,
+        inputFile: { artifactId: "art-9", fileId: "file-2" },
+      });
+      const submitted = client.calls.find((c) => c.name === "submit")?.args[0];
+      expect(submitted).toMatchObject({
+        kind: "script",
+        text: "Summarize monthly totals",
+        clientMessageId: "cid-1",
+        artifactId: "art-9",
+        expectedRevision: 3,
+        inputFile: { artifactId: "art-9", fileId: "file-2" },
+      });
+    } finally {
+      setAppJobsStore(null);
+    }
   });
 });

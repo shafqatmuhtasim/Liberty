@@ -5,7 +5,7 @@ import { needsLook, targetOf } from "../liber/responsibilities/target";
 import type { Briefing, Responsibility, ReviewItem } from "../liber/responsibilities/wire";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const [JOB, ART, REM, RESP, BRIEF, ITEM, THREAD] = [1, 2, 3, 4, 5, 6, 7].map(uuid) as [string, string, string, string, string, string, string];
+const [JOB, ART, REM, RESP, BRIEF, ITEM, THREAD, DEC] = [1, 2, 3, 4, 5, 6, 7, 8].map(uuid) as [string, string, string, string, string, string, string, string];
 const ORIGIN = "https://liberty.test";
 
 describe("links from notifications", () => {
@@ -15,19 +15,21 @@ describe("links from notifications", () => {
     expect(parseLink(`?room=liber&responsibility=${RESP}&item=${ITEM}`)).toMatchObject({ panel: "responsibilities", item: ITEM });
     expect(parseLink(`?room=liber&artifact=${ART}`)).toMatchObject({ panel: "library", artifact: ART });
     expect(parseLink(`?room=liber&job=${JOB}`)).toMatchObject({ panel: "activity", job: JOB });
+    expect(parseLink(`?room=liber&decision=${DEC}`)).toMatchObject({ panel: "activity", decision: DEC });
   });
 
   it("reads the links the server writes today, panel named", () => {
     expect(parseLink(`?room=liber&panel=automations&reminder=${REM}`)).toMatchObject({ panel: "automations", reminder: REM });
     expect(parseLink(`?room=liber&panel=responsibilities&responsibility=${RESP}&item=${ITEM}`)).toMatchObject({ panel: "responsibilities", responsibility: RESP, item: ITEM });
     expect(parseLink(`?room=liber&panel=responsibilities&responsibility=&item=${ITEM}`)).toMatchObject({ responsibility: null, item: ITEM });
+    expect(parseLink(`?room=liber&panel=activity&decision=${DEC}`)).toMatchObject({ panel: "activity", decision: DEC });
   });
 
   it("drops an id that is not an id, and keeps an object only in the panel that holds it", () => {
     expect(parseLink("?room=liber&reminder=../../x&item=<script>")).toMatchObject({ panel: null, reminder: null, item: null });
-    const link = parseLink(`?room=liber&panel=library&artifact=${ART}&job=${JOB}&reminder=${REM}`);
+    const link = parseLink(`?room=liber&panel=library&artifact=${ART}&job=${JOB}&decision=${DEC}&reminder=${REM}`);
     expect(focusOf(link)).toEqual({ ...NO_FOCUS, panel: "library", artifact: ART });
-    expect(focusOf({ ...NO_FOCUS, panel: "activity", job: JOB, item: ITEM }, "keep my week")).toEqual({ ...NO_FOCUS, panel: "activity", job: JOB, prompt: "keep my week" });
+    expect(focusOf({ ...NO_FOCUS, panel: "activity", job: JOB, decision: DEC, item: ITEM }, "keep my week")).toEqual({ ...NO_FOCUS, panel: "activity", job: JOB, decision: DEC, prompt: "keep my week" });
   });
 });
 

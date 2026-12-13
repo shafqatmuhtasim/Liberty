@@ -27,28 +27,41 @@ export interface DecisionsViewProps {
   readonly form: ReactNode;
   readonly canRequest: boolean;
   readonly onRequest: () => void;
+  readonly focusedId?: string | null;
 }
 
 const quiet = (decision: DecisionWire, attention: ReadonlySet<string>) => !attention.has(decision.id);
 
 /** Everything the owner sees, with no state of its own: easy to render in any condition and to check. */
-export function DecisionsView({ model, attention, busy, now, message, handlers, form, canRequest, onRequest }: DecisionsViewProps) {
+export function DecisionsView({ model, attention, busy, now, message, handlers, form, canRequest, onRequest, focusedId = null }: DecisionsViewProps) {
   const ids = new Set(attention.map((d) => d.id));
-  const recent = model.recent.filter((d) => quiet(d, ids)).slice(0, 8);
-  const card = (decision: DecisionWire) => (
-    <li key={decision.id}>
-      <DecisionCard
-        decision={decision}
-        busy={busy.has(decision.id) || model.stale}
-        now={now}
-        onApprove={(grant) => handlers.approve(decision, grant)}
-        onDeny={() => handlers.deny(decision)}
-        onEdit={(changes, hash) => handlers.edit(decision, changes, hash)}
-        onRetry={() => handlers.retry(decision)}
-        onVerify={() => handlers.verify(decision)}
-      />
-    </li>
-  );
+  const topRecent = model.recent.filter((d) => quiet(d, ids)).slice(0, 8);
+  const focusedRecent =
+    focusedId && !ids.has(focusedId) && !topRecent.some((d) => d.id === focusedId) ? model.recent.find((d) => d.id === focusedId) : undefined;
+  const recent = focusedRecent ? [...topRecent, focusedRecent] : topRecent;
+  const card = (decision: DecisionWire) => {
+    const focused = focusedId === decision.id;
+    return (
+      <li
+        key={decision.id}
+        id={`decision-${decision.id}`}
+        aria-current={focused ? "true" : undefined}
+        tabIndex={focused ? -1 : undefined}
+        className="rounded-card aria-[current=true]:outline-2 aria-[current=true]:outline-offset-2 aria-[current=true]:outline-focus"
+      >
+        <DecisionCard
+          decision={decision}
+          busy={busy.has(decision.id) || model.stale}
+          now={now}
+          onApprove={(grant) => handlers.approve(decision, grant)}
+          onDeny={() => handlers.deny(decision)}
+          onEdit={(changes, hash) => handlers.edit(decision, changes, hash)}
+          onRetry={() => handlers.retry(decision)}
+          onVerify={() => handlers.verify(decision)}
+        />
+      </li>
+    );
+  };
   return (
     <section aria-label="Decisions" className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">

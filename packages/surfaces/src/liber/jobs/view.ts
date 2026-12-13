@@ -4,7 +4,7 @@ import { isActive } from "./store";
 
 /** Words and small decisions for showing a job. Kept apart from the markup so they can be checked on their own. */
 
-const KIND_LABEL: Readonly<Record<string, string>> = { research: "Research", artifact: "Artifact", pipeline: "Pipeline" };
+const KIND_LABEL: Readonly<Record<string, string>> = { research: "Research", artifact: "Artifact", pipeline: "Pipeline", script: "Script" };
 
 /** A kind the app does not know shows as a generic name, never as the text the server sent. */
 export const kindLabel = (kind: string): string => KIND_LABEL[kind] ?? "Background job";

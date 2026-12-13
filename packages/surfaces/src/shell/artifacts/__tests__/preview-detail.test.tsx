@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { ArtifactDetailLoaded } from "../detail";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { draftRevision } from "../api";
+import { ArtifactDetailLoaded, ReviseForm } from "../detail";
 import type { ArtifactWire } from "../model";
 import { PreviewFrame } from "../preview";
 
@@ -101,5 +102,35 @@ describe("ArtifactDetailLoaded", () => {
     );
     expect(html).toContain(">Library<");
     expect(html).toContain("Keep it");
+  });
+});
+
+describe("draftRevision & ReviseForm expectedRevision", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("includes expectedRevision in the revise request and parses 409 head conflicts", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const currentHead = makeArtifact({ headRev: 5 });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        return new Response(
+          JSON.stringify({ code: "conflict", currentRevision: 5, currentUpdatedAt: currentHead.updatedAt, currentBody: currentHead.body, error: "conflict", headRev: 5, head: currentHead }),
+          { status: 409, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    const outcome = await draftRevision("art-1", "Add summary", 2);
+    expect(calls[0]?.url).toBe("/api/v1/artifacts/art-1/revise");
+    expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ instruction: "Add summary", expectedRevision: 2 });
+    expect(outcome).toMatchObject({ ok: false, status: 409, head: currentHead });
+
+    const html = renderToStaticMarkup(<ReviseForm art={makeArtifact({ headRev: 2 })} onCancel={() => undefined} onDraft={() => undefined} onConflict={() => undefined} />);
+    expect(html).toContain("What should change");
+    expect(html).toContain("Draft revision");
   });
 });

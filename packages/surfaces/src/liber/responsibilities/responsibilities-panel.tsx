@@ -71,9 +71,21 @@ function Buttons({ r, busy, post, setMode }: { r: Responsibility; busy: boolean;
     );
   }
   if (r.status === "ended" || r.status === "declined") return null;
+  const prospecting = r.status === "active" && r.terms.prospecting?.enabled === true;
   return (
     <>
       {r.status === "active" ? <Button variant="secondary" size="sm" disabled={busy} onClick={() => post("check", {}, "Checking now")}>Check now</Button> : null}
+      {prospecting ? (
+        r.prospectingPaused ? (
+          <Button variant="primary" size="sm" disabled={busy} onClick={() => post("prospecting/resume", {}, "Prospecting resumed. Checking current lead count.")}>
+            Resume prospecting
+          </Button>
+        ) : (
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => post("prospecting/pause", {}, "Prospecting paused. Follow-up monitoring stays active.")}>
+            Pause prospecting
+          </Button>
+        )
+      ) : null}
       {r.status === "active" ? <Button variant="secondary" size="sm" disabled={busy} onClick={() => post("pause", {}, "Paused")}>Pause</Button> : null}
       {r.status === "paused" ? <Button variant="primary" size="sm" disabled={busy} onClick={() => post("resume", {}, "Resumed. Checking the current state.")}>Resume</Button> : null}
       <Button variant="ghost" size="sm" disabled={busy} onClick={() => setMode("edit")}>Edit</Button>
@@ -85,9 +97,19 @@ function Buttons({ r, busy, post, setMode }: { r: Responsibility; busy: boolean;
 function Consent({ r, busy, post }: { r: Responsibility; busy: boolean; post: (action: string, body?: unknown, done?: string) => void }) {
   if (r.pendingTerms === null) return null;
   const l = r.pendingTerms.limits;
+  const parts = [
+    `${String(l.checksPerDay)} reads, ${String(l.notificationsPerDay)} alerts and ${String(l.followUpsPerDay)} follow-ups a day`,
+    ...(l.prospectRunsPerWeek !== undefined ? [`up to ${String(l.prospectRunsPerWeek)} prospect runs a week`] : []),
+  ];
+  const prospect = r.pendingTerms.prospecting;
+  const prospectLine = prospect?.enabled
+    ? ` · Auto-prospecting below ${String(prospect.minActiveLeads)} active leads (“${prospect.query}”)`
+    : r.terms.prospecting?.enabled && !prospect?.enabled
+      ? " · Auto-prospecting off"
+      : "";
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 border-t border-line bg-sunken px-4 py-3 text-label text-ink-2">
-      <span className="min-w-0 flex-1">{`Waiting for your OK: ${String(l.checksPerDay)} reads, ${String(l.notificationsPerDay)} alerts and ${String(l.followUpsPerDay)} follow-ups a day.`}</span>
+      <span className="min-w-0 flex-1">{`Waiting for your OK: ${parts.join(", ")}.${prospectLine}`}</span>
       <Button variant="primary" size="xs" disabled={busy} onClick={() => post("consent", { approve: true }, "Wider terms approved")}>Approve</Button>
       <Button variant="ghost" size="xs" disabled={busy} onClick={() => post("consent", { approve: false }, "Kept the current terms")}>Keep current</Button>
     </div>
@@ -100,18 +122,23 @@ function canEnd(r: Responsibility) {
 
 function ResponsibilityHeader({ r }: { r: Responsibility }) {
   const health = healthWords(r.health, Date.now());
+  const prospectingPaused = r.status === "active" && r.terms.prospecting?.enabled === true && r.prospectingPaused === true;
   return (
     <header className="flex items-start gap-3 px-4 pt-4 pb-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 text-subhead text-ink">{r.terms.objective}</h3>
-          <ToneTag tone={STATUS_TONE[r.status]} dot>{STATUS_TAG[r.status]}</ToneTag>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {prospectingPaused ? <ToneTag tone="amber">Prospecting paused</ToneTag> : null}
+            <ToneTag tone={STATUS_TONE[r.status]} dot>{STATUS_TAG[r.status]}</ToneTag>
+          </div>
         </div>
         {r.tainted && r.status === "proposed" ? <p className="text-label text-attention-text">This suggestion was shaped by text from outside. Read each term before you accept.</p> : null}
         {canEnd(r) ? (
           <p className={cn("text-label tabular-nums", health.tone === "attention" ? "text-attention-text" : "text-ink-3")}>
             {health.text}
             {r.status === "active" && r.nextCheckAt ? ` · next read ${formatWhen(r.nextCheckAt)}` : ""}
+            {r.lastProspectJobAt ? ` · last prospected ${formatWhen(r.lastProspectJobAt)}` : ""}
             {` · ${usageWords(r.usage)}`}
           </p>
         ) : null}
@@ -169,7 +196,7 @@ const controlHints = {
   end: "Choose the agreement to end. Check its name and confirm with End it. Separate reminders keep running.",
   pause: "Choose Pause on the agreement you want to suspend. Queued follow-ups will wait.",
   resume: "Choose Resume on a paused agreement. Liber will check the pipeline again before acting.",
-  capacity: "Your agreements monitor follow-ups, drafts and calls. They don’t start prospecting automatically. Check Activity for any research you started separately.",
+  capacity: "Choose Pause prospecting on your active agreement to hold automatic lead sourcing while follow-up monitoring stays on. Check Activity for any research already running.",
 };
 
 /** A pipeline instruction gets its hint. The form for a new agreement waits behind its button unless something filled it in. */

@@ -36,6 +36,6 @@ describe('where a notification opens', () => {
 
 it('links a pending approval without disclosing payload fields', () => {
   const notice = noticeOf(row({class:'decision',payload:{kind:'approval',decision:ITEM,title:'Private'}}));
-  expect(notice.url).toBe(`/?room=liber&panel=activity&item=${ITEM}`);
+  expect(notice.url).toBe(`/?room=liber&panel=activity&decision=${ITEM}`);
   expect(JSON.stringify(notice)).not.toContain('Private');
 });

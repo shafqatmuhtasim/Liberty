@@ -165,7 +165,7 @@ export function noticeOf(row: NoticeRow): Notice {
   if (kind === 'approval') {
     const id = String(row.payload.decision);
     return {id:row.id, class:row.class, title:'Liber', body:'One decision needs your review.', tag:`decision-${id}`,
-      url:`/?room=liber&panel=activity&item=${encodeURIComponent(id)}`};
+      url:`/?room=liber&panel=activity&decision=${encodeURIComponent(id)}`};
   }
   if (kind === 'reminder') return reminderNotice(row);
   return kind === 'briefing' ? briefingNotice(row) : decisionNotice(row);

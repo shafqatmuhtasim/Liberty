@@ -14,6 +14,7 @@ import { AiBrainTab } from "./ai-brain-tab";
 import { MemoriesTab } from "./memories-tab";
 import { SettingsSkeleton } from "./parts";
 import { PersonaTab } from "./persona-tab";
+import { SearchSettingsSection } from "./search-settings";
 import { WorkspaceTab } from "./workspace-tab";
 
 const SECTIONS: readonly { readonly id: SettingsTab; readonly label: string; readonly icon: ReactNode }[] = [
@@ -26,16 +27,21 @@ const SECTIONS: readonly { readonly id: SettingsTab; readonly label: string; rea
 
 const isSettingsTab = (id: string): id is SettingsTab => SECTIONS.some((section) => section.id === id);
 
-function ConnectorSettings() {
+function ConnectorSettings({ state }: { state: ReturnType<typeof useLibertySettings> }) {
   const signals = useSignals();
-  return <ConnectorsTab signals={signals} />;
+  return (
+    <div className="flex flex-col gap-9">
+      <ConnectorsTab signals={signals} />
+      <SearchSettingsSection settings={state.settings} saving={state.saving} update={state.update} />
+    </div>
+  );
 }
 
 /** The open section, or a calm state while the server's half of Settings loads or can't be reached. */
 function SectionBody({ tab, state }: { tab: SettingsTab; state: ReturnType<typeof useLibertySettings> }) {
   const { settings, loading, saving, error, reload, update } = state;
-  if (tab === "workspace") return <WorkspaceTab />;
-  if (tab === "connectors") return <ConnectorSettings />;
+  if (tab === "workspace") return <WorkspaceTab settings={settings} saving={saving} update={update} />;
+  if (tab === "connectors") return <ConnectorSettings state={state} />;
   // The saved list is the live notes, so Memories opens at once; only its auto-save switch waits for the server.
   if (tab === "memories") return <MemoriesTab settings={settings} saving={saving} update={update} />;
   if (settings === null) {

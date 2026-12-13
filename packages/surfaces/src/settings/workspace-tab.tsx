@@ -5,6 +5,7 @@ import { DEFAULT_DRAWER_WIDTH, ROOM_NAME, useShell } from "../shell/context";
 import type { RailRoom } from "../shell/context";
 import { usePushNotifications } from "../shell/push";
 import { resetWorkspace } from "../shell/settings-api";
+import type { PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
 import { useSystemStatus } from "../shell/system";
 import { NotificationPrefsRows } from "./notification-prefs";
 import { SettingRow, SettingsGroup, SettingsPage } from "./parts";
@@ -198,8 +199,35 @@ function ResetRow() {
   );
 }
 
+export interface WorkspaceTabProps {
+  readonly settings?: PublicLibertySettings | null;
+  readonly saving?: boolean;
+  readonly update?: (patch: SettingsUpdatePatch) => Promise<PublicLibertySettings>;
+}
+
+/** Whether push notifications may include brief headlines or stay fully generic on lock screens. */
+function LockScreenPreviewRow({ settings, saving = false, update }: WorkspaceTabProps) {
+  const checked = settings?.notifications?.showSensitivePreviews ?? false;
+  const disabled = !settings || !update || saving;
+  const toggle = (next: boolean) => {
+    if (!update) return;
+    update({ notifications: { showSensitivePreviews: next } })
+      .then(() => toast(next ? "Lock-screen previews enabled." : "Lock-screen previews hidden."))
+      .catch(() => {
+        toast("Couldn’t save preview preference. Try again.");
+      });
+  };
+  return (
+    <SettingRow
+      title="Lock-screen previews"
+      description="Show brief headlines and details in push notifications. Keep off so private titles stay hidden on your lock screen."
+      control={<Switch label="Show previews on lock screen" checked={checked} disabled={disabled} onCheckedChange={toggle} />}
+    />
+  );
+}
+
 /** Workspace: the pictures on the two scenic rooms, how the frame opens, the desktop app, and the keys that matter. */
-export function WorkspaceTab() {
+export function WorkspaceTab({ settings, saving, update }: WorkspaceTabProps = {}) {
   const { sidebarCollapsed, setSidebarCollapsed, drawer, setDrawer, drawerWidth, setDrawerWidth } = useShell();
 
   return (
@@ -248,6 +276,7 @@ export function WorkspaceTab() {
 
       <SettingsGroup title="Notifications">
         <NotificationsRow />
+        <LockScreenPreviewRow settings={settings} saving={saving} update={update} />
         <NotificationPrefsRows />
       </SettingsGroup>
 

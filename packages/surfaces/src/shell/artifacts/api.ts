@@ -54,7 +54,11 @@ export const listRevisions = (id: string) => call<{ revisions: RevisionWire[] }>
 export const getRevision = (id: string, rev: number) => call<{ revision: RevisionBodyWire }>(`${base(id)}/revisions/${String(rev)}`);
 
 export const draftNew = (instruction: string) => post<{ draft: Draft }>("/api/v1/artifacts/draft", { instruction });
-export const draftRevision = (id: string, instruction: string) => post<{ draft: Draft; baseRev: number }>(`${base(id)}/revise`, { instruction });
+export const draftRevision = (id: string, instruction: string, expectedRevision?: number) =>
+  post<{ draft: Draft; baseRev: number }>(`${base(id)}/revise`, {
+    instruction,
+    ...(expectedRevision === undefined ? {} : { expectedRevision }),
+  });
 
 export const setArchived = (id: string, archived: boolean) => post<{ artifact: ArtifactSummaryWire }>(`${base(id)}/archive`, { archived });
 export const resolveReview = (id: string) => post<{ artifact: ArtifactSummaryWire }>(`${base(id)}/review`, {});

@@ -1,5 +1,6 @@
 import type { StreamRef } from "@liberty/domain";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePanelFocus } from "../../shell/context";
 import type { DecisionsApi } from "./api";
 import { DraftRequest } from "./draft-request";
 import type { DecisionHandlers } from "./decisions-view";
@@ -36,14 +37,42 @@ const useNow = (everyMs: number): number => {
  */
 export function DecisionsPanel({ stream, prefill = null, onPrefillHandled, api }: DecisionsPanelProps) {
   const handle = useDecisions(api);
-  const { model, run } = handle;
+  const { model, run, loadOne } = handle;
+  const { focus } = usePanelFocus();
+  const focusId = focus.panel === "activity" ? focus.decision : null;
   const now = useNow(30_000);
   const [composing, setComposing] = useState(false);
   const attention = useMemo(() => prioritize(model.attention, stream), [model.attention, stream]);
+  const present = focusId !== null && (attention.some((d) => d.id === focusId) || model.recent.some((d) => d.id === focusId));
+  const fetched = useRef<string | null>(null);
+  const scrolled = useRef<string | null>(null);
 
   useEffect(() => {
     if (prefill !== null) setComposing(true);
   }, [prefill]);
+
+  useEffect(() => {
+    if (focusId === null) {
+      fetched.current = null;
+      return;
+    }
+    if (model.loaded && !present && fetched.current !== focusId) {
+      fetched.current = focusId;
+      void loadOne(focusId);
+    }
+  }, [focusId, model.loaded, present, loadOne]);
+
+  useEffect(() => {
+    if (focusId === null) {
+      scrolled.current = null;
+      return;
+    }
+    if (!present || scrolled.current === focusId) return;
+    scrolled.current = focusId;
+    const row = document.getElementById(`decision-${focusId}`);
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
+  }, [focusId, present]);
 
   const handlers: DecisionHandlers = {
     approve: (d, grant) => void run(d.id, () => handle.api.approve(d.id, d.hash, grant)),
@@ -90,6 +119,7 @@ export function DecisionsPanel({ stream, prefill = null, onPrefillHandled, api }
       form={form}
       canRequest={!composing && (!model.loaded || draftAccount(model.accounts) !== null)}
       onRequest={() => setComposing(true)}
+      focusedId={focusId}
     />
   );
 }

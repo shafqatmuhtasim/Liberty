@@ -5,6 +5,7 @@ import type { OperatorPage } from "./operator-pages";
 /** The things a link can point at inside a panel. Each belongs to exactly one panel. */
 export const OBJECT_PANEL = {
   job: "activity",
+  decision: "activity",
   artifact: "library",
   reminder: "automations",
   responsibility: "responsibilities",
@@ -24,7 +25,7 @@ export interface LiberFocus extends LinkObjects {
   readonly panel: OperatorPage | null;
 }
 
-export const NO_FOCUS: LiberFocus = { panel: null, job: null, artifact: null, reminder: null, responsibility: null, briefing: null, item: null };
+export const NO_FOCUS: LiberFocus = { panel: null, job: null, decision: null, artifact: null, reminder: null, responsibility: null, briefing: null, item: null };
 
 /** What a link into the app can ask for. A result link takes precedence over the default destination. */
 export interface ShellLink extends LinkObjects {

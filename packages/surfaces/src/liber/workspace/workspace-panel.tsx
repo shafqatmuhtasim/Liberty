@@ -1,8 +1,13 @@
-import { Button, Card, Textarea, ToneTag } from "@liberty/ds";
+import type { JobSubmission, JobWrite } from "@liberty/client";
+import type { ArtifactKind, StreamRef } from "@liberty/domain";
+import { Button, Card, Select, Switch, Textarea, ToneTag } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
+import { panelLink } from "../../shell/links";
+import { useJobsStore } from "../jobs/runtime";
+import { spaceOfStream } from "../jobs/store";
 import type { WorkspaceApi } from "./api";
-import { STARTER_SCRIPT, canRun, failureWord, formatBytes, formatSeconds, previewOf, problemsOf, stateHelp, stateWord, withFile } from "./model";
+import { STARTER_SCRIPT, canRun, failureWord, formatBytes, formatSeconds, newRunId, previewOf, problemsOf, stateHelp, stateWord, withFile } from "./model";
 import type { KeptRun, Limits, RunFailure, RunInput, RunOutputFile, WorkspaceView } from "./model";
 import { useWorkspace } from "./use-workspace";
 import type { WorkspaceActions, WorkspaceState } from "./use-workspace";
@@ -238,22 +243,183 @@ function ResultSection({ failure, kept }: { readonly failure: RunFailure | null;
   );
 }
 
+export interface WorkspaceArtifactTarget {
+  readonly id: string;
+  readonly kind: ArtifactKind;
+  readonly title: string;
+  readonly headRev: number;
+  readonly lifecycle: "live" | "archived";
+  readonly needsReview: boolean;
+  readonly files: readonly { readonly id: string; readonly name: string; readonly size: number }[];
+}
+
 export interface WorkspacePanelProps {
   readonly attach?: (file: File) => Promise<string | null>;
+  /** Current artifact context when opened inside an artifact's Files tab, for durable script jobs. */
+  readonly artifact?: WorkspaceArtifactTarget;
+  /** Conversation that owns queued durable script jobs. */
+  readonly stream?: StreamRef;
+  /** Tests override submission directly instead of wiring a full JobsProvider. */
+  readonly onSubmitScriptJob?: (input: Omit<JobSubmission, "kind" | "spaceId">) => Promise<JobWrite>;
   /** Tests pass their own calls; the app passes none. */
   readonly api?: WorkspaceApi;
+}
+
+const DATA_FILE = /\.(csv|json)$/i;
+
+export function ScriptJobSection({
+  view,
+  artifact,
+  stream,
+  onSubmit,
+}: {
+  readonly view: WorkspaceView | null;
+  readonly artifact?: WorkspaceArtifactTarget | undefined;
+  readonly stream: StreamRef;
+  readonly onSubmit: (input: Omit<JobSubmission, "kind" | "spaceId">) => Promise<JobWrite>;
+}) {
+  const [selectedFileId, setSelectedFileId] = useState("");
+  const [instruction, setInstruction] = useState("");
+  const [reviseCurrent, setReviseCurrent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [queuedJobId, setQueuedJobId] = useState<string | null>(null);
+  const requestId = useRef<string | null>(null);
+
+  const allowed = canRun(view);
+  const eligibleFiles = (artifact?.files ?? []).filter((file) => DATA_FILE.test(file.name));
+  const activeFileId = eligibleFiles.some((file) => file.id === selectedFileId) ? selectedFileId : "";
+  const canRevise =
+    artifact !== undefined && artifact.lifecycle === "live" && !artifact.needsReview && (artifact.kind === "table" || artifact.kind === "document");
+  const trimmed = instruction.trim();
+
+  const submit = async () => {
+    if (!allowed || !trimmed || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    setQueuedJobId(null);
+    const clientMessageId = requestId.current ?? (requestId.current = newRunId());
+    try {
+      const write = await onSubmit({
+        text: trimmed,
+        stream,
+        clientMessageId,
+        ...(activeFileId && artifact ? { inputFile: { artifactId: artifact.id, fileId: activeFileId } } : {}),
+        ...(canRevise && reviseCurrent && artifact ? { artifactId: artifact.id, expectedRevision: artifact.headRev } : {}),
+      });
+      requestId.current = newRunId();
+      setInstruction("");
+      setQueuedJobId(write.job.id);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not queue script job.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Section
+      title="Queue a script job"
+      hint="Describe the analysis you want. Liber writes a sandboxed script, runs it in the background, and saves a versioned table or document."
+    >
+      <form
+        aria-label="Queue a script job"
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        {eligibleFiles.length > 0 ? (
+          <Select
+            label="Input file"
+            size="sm"
+            value={activeFileId}
+            disabled={!allowed}
+            onValueChange={setSelectedFileId}
+            options={[
+              { value: "", label: "No input file" },
+              ...eligibleFiles.map((file) => ({ value: file.id, label: `${file.name} (${formatBytes(file.size)})` })),
+            ]}
+          />
+        ) : (
+          <p className="text-caption text-ink-3">Attach a CSV or JSON file above to analyze it, or queue a script without an input file.</p>
+        )}
+
+        <Textarea
+          label="What should the script produce"
+          hint="Runs offline inside /work/in and /work/out as a durable Activity job."
+          rows={3}
+          maxLength={4000}
+          disabled={!allowed || submitting}
+          placeholder="For example: summarize monthly totals from the CSV as a clean comparison table"
+          value={instruction}
+          onChange={(event) => {
+            setInstruction(event.target.value);
+            if (error) setError(null);
+          }}
+        />
+
+        {canRevise ? (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-label text-ink-2">Update this output as a new revision</p>
+              <p className="text-caption text-ink-3 tabular-nums">Revises “{artifact.title}” from Rev {artifact.headRev} instead of creating a new output.</p>
+            </div>
+            <Switch
+              label="Update this output as a new revision"
+              checked={reviseCurrent}
+              disabled={!allowed || submitting}
+              onCheckedChange={setReviseCurrent}
+            />
+          </div>
+        ) : null}
+
+        {!allowed ? (
+          <p className="text-caption text-ink-3">{view ? stateHelp(view.capability.script.state) : "Checking script runner availability…"}</p>
+        ) : null}
+
+        {error ? (
+          <p role="alert" className="text-label text-attention-text">
+            {error}
+          </p>
+        ) : null}
+
+        {queuedJobId ? (
+          <p role="status" className="flex flex-wrap items-center gap-2 text-label text-ink-2">
+            <span>Script job queued.</span>
+            <a href={panelLink("activity", queuedJobId)} className="text-ink underline decoration-line-2 underline-offset-2 hover-fine:decoration-ink">
+              View in Activity
+            </a>
+          </p>
+        ) : null}
+
+        <div>
+          <Button type="submit" variant="secondary" size="sm" disabled={!allowed || !trimmed} loading={submitting}>
+            Queue script job
+          </Button>
+        </div>
+      </form>
+    </Section>
+  );
 }
 
 /**
  * The Library's script runner: whether the server may run scripts at all and why not, the ceilings on a run,
  * a CSV and a script in, and the result out with checksums. A failed run never replaces the last good result.
  */
-export function WorkspacePanel({ api, attach }: WorkspacePanelProps) {
+export function WorkspacePanel({ api, attach, artifact, stream, onSubmitScriptJob }: WorkspacePanelProps) {
   const [state, actions] = useWorkspace(api);
+  const jobsStore = useJobsStore();
+  const submitScript =
+    onSubmitScriptJob ??
+    ((input: Omit<JobSubmission, "kind" | "spaceId">) => jobsStore.submit({ ...input, kind: "script", spaceId: spaceOfStream(input.stream) }));
+
   return (
     <div className="flex flex-col gap-6" aria-label="Workspace">
       <h2 className="text-title text-ink">Workspace</h2>
       <StatusSection state={state} actions={actions} />
+      {stream ? <ScriptJobSection view={state.view} artifact={artifact} stream={stream} onSubmit={submitScript} /> : null}
       <Section title="Run a script" hint="Process a spreadsheet or text file. Attach or download results before leaving this tab.">
         <RunForm view={state.view} running={state.running} onRun={(script, files) => void actions.run(script, files)} onCancel={() => void actions.cancel()} />
       </Section>

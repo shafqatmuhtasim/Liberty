@@ -93,25 +93,44 @@ function SourcesDisclosure({ art }: { readonly art: ArtifactWire }) {
   );
 }
 
-function ReviseForm({
+export function ReviseForm({
   art,
   onCancel,
   onDraft,
+  onConflict,
 }: {
   readonly art: ArtifactWire;
   readonly onCancel: () => void;
   readonly onDraft: (p: Pending) => void;
+  readonly onConflict?: (head: ArtifactWire) => void;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState<{ readonly atRev: number; readonly head: ArtifactWire } | null>(null);
+
+  const staleHead = stale && stale.atRev === art.headRev ? stale.head : null;
 
   const ask = async () => {
     setBusy(true);
-    const res = await draftRevision(art.id, text);
+    const res = await draftRevision(art.id, text, art.headRev);
     setBusy(false);
-    if (!res.ok) return setError(res.error);
+    if (!res.ok) {
+      if (res.status === 409) {
+        if (res.head) {
+          setStale({ atRev: art.headRev, head: res.head });
+          setError(null);
+        } else {
+          setError("This output changed on another screen. Reload before revising.");
+        }
+        return;
+      }
+      setStale(null);
+      setError(res.error);
+      return;
+    }
     setError(null);
+    setStale(null);
     setText("");
     onDraft({ title: res.value.draft.title, body: res.value.draft.body, baseRev: res.value.baseRev });
   };
@@ -141,6 +160,25 @@ function ReviseForm({
       <Button variant="ghost" size="sm" onClick={onCancel}>
         Cancel
       </Button>
+      {staleHead !== null ? (
+        <div role="alert" className="flex w-full flex-wrap items-center gap-2 text-label text-attention-text">
+          <span className="min-w-0 flex-1">Someone updated this output to revision {staleHead.headRev}. Reload it before drafting your revision.</span>
+          {onConflict ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                setStale(null);
+                setError(null);
+                onConflict(staleHead);
+              }}
+            >
+              Reload revision {staleHead.headRev}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {error !== null ? (
         <p role="alert" className="w-full text-label text-attention-text">
           {error}
@@ -416,6 +454,7 @@ export function ArtifactDetailLoaded({ initial, showBack = true, onClose, onChan
             onCancel={() => {
               setReviseOpen(false);
             }}
+            onConflict={adopt}
             onDraft={(p) => {
               setReviseOpen(false);
               setPending(p);
