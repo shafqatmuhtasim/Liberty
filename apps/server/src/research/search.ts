@@ -357,3 +357,11 @@ export function searxngSearchProvider(options: SearxngOptions): SearchProvider {
     init: { method: 'GET', headers: { accept: 'application/json' } }, field: 'results', sourceLabel: 'SearXNG result',
   }));
 }
+
+export function tavilySearchProvider(options: TavilyOptions): SearchProvider {
+  return searchProvider(options, 'tavily', 'Tavily', 'Results from Tavily Search API', (query, max_results) => ({
+    url: 'https://api.tavily.com/search', field: 'results', sourceLabel: 'Tavily result',
+    init: { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Bearer ${options.apiKey}` },
+      body: JSON.stringify({ query, max_results, search_depth: 'basic' }) },
+  }));
+}

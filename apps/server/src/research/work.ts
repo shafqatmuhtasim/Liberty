@@ -92,10 +92,11 @@ export function discoveryFrom(result: DiscoveryResult, kept: number): Discovery 
   };
 }
 
-/** Asks each provider that supports the request, in order. Transient trouble pauses; anything else tries the next provider. */
 export async function runDiscovery(plan: Plan, providers: readonly SearchProvider[], signal: AbortSignal): Promise<DiscoveryOutcome> {
   const query = { query: plan.query, category: plan.category, place: plan.place, limit: candidateLimit(plan) };
   const reasons: string[] = [];
+  let capacity = false;
+  signal.throwIfAborted();
   for (const provider of providers) {
     const unsupported = provider.supports(query);
     if (unsupported) {
@@ -103,15 +104,18 @@ export async function runDiscovery(plan: Plan, providers: readonly SearchProvide
       continue;
     }
     try {
-      return { kind: 'found', result: await provider.discover(query, signal) };
+      const result = await provider.discover(query, signal);
+      signal.throwIfAborted();
+      return { kind: 'found', result };
     } catch (err) {
+      signal.throwIfAborted();
       if (!(err instanceof DiscoveryError)) throw err;
-      if (err.kind === 'capacity') return { kind: 'capacity', note: `${provider.label}: ${err.message}` };
+      if (err.kind === 'capacity') capacity = true;
       reasons.push(`${provider.label}: ${err.message}`);
     }
   }
   const detail = reasons.length > 0 ? reasons.join('; ') : 'No discovery source is configured';
-  return { kind: 'unavailable', note: detail };
+  return { kind: capacity ? 'capacity' : 'unavailable', note: detail };
 }
 
 /** Fails clearly when there is nothing to fall back on; with supplied URLs the run continues without discovery. */

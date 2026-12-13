@@ -613,3 +613,20 @@ it('SearXNG normalizes the endpoint and filters duplicates and unsafe schemes', 
   } });
   expect(await provider.discover(webQuery, base.signal)).toMatchObject({ truncated: false, hits: [{ website: 'https://a.test/' }] });
 });
+
+import { tavilySearchProvider } from '../research/search';
+import { runDiscovery } from '../research/work';
+it('Tavily uses bounded basic POST search and recovers from another provider’s quota error', async () => {
+  const limited = searxngSearchProvider({ baseUrl: 'https://test', fetchImpl: async () => new Response(null,{status:429}) });
+  const tavily = tavilySearchProvider({ apiKey: 'fixture', fetchImpl: async (_, init) => {
+    expect(init).toMatchObject({method:'POST',headers:{authorization:'Bearer fixture'}});
+    expect(JSON.parse(String(init?.body))).toMatchObject({max_results:20,search_depth:'basic'});
+    return Response.json({results:[{title:'Example',url:'https://example.org/post'}]});
+  }});
+  expect(await runDiscovery(parseRequest(REQUEST), [limited,tavily], base.signal)).toMatchObject({kind:'found',result:{hits:[{name:'Example'}]}});
+  for (const status of [401,429]) {
+    const failing = tavilySearchProvider({apiKey:'test',fetchImpl:async () => new Response(null,{status})});
+    expect((await runDiscovery(parseRequest(REQUEST), [failing], base.signal)).kind).toBe(status === 401 ? 'unavailable' : 'capacity');
+    expect((await runDiscovery(parseRequest(REQUEST), [limited,failing], base.signal)).kind).toBe('capacity');
+  }
+});
