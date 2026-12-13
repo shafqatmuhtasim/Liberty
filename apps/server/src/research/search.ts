@@ -301,3 +301,59 @@ export function braveSearchProvider(options: BraveOptions): SearchProvider {
     },
   };
 }
+
+export type SearxngOptions = ProviderOptions & { readonly baseUrl: string };
+export type TavilyOptions = ProviderOptions & { readonly apiKey: string };
+export type SerperOptions = TavilyOptions;
+
+interface SearchRequest {
+  url: string;
+  init: RequestInit;
+  field: 'results' | 'places' | 'organic';
+  sourceLabel: string;
+}
+
+function placeHit(row: Record<string, unknown>): Discovered | null {
+  const name = str(row.title);
+  if (!name) return null;
+  const address = str(row.address);
+  const website = normalizeWebsite(str(row.website));
+  const cid = str(row.cid) ?? (Number.isSafeInteger(row.cid) ? String(row.cid) : null);
+  const sourceUrl = website ?? (cid ? `https://www.google.com/maps?cid=${encodeURIComponent(cid)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address ?? ''}`.trim())}`);
+  return { name, address, website, sourceUrl, brand: null };
+}
+
+function searchProvider(options: ProviderOptions, id: string, label: string, attribution: string,
+  build: (text: string, count: number, local: boolean) => SearchRequest): SearchProvider {
+  return {
+    id, label,
+    supports: query => query.query.trim() || (query.category && query.place) ? null : 'Missing search query',
+    async discover(query, signal) {
+      signal.throwIfAborted();
+      const local = Boolean(query.category && query.place);
+      const text = local ? `${query.category?.label}s in ${query.place}` : query.query;
+      const { url, init, field, sourceLabel } = build(text, Math.min(20, Math.max(1, query.limit)), local);
+      const response = await request(options.fetchImpl ?? fetch, url, init, signal, options.timeoutMs ?? 15_000, label);
+      const body = await jsonOf(response, label);
+      const rows = isRecord(body) ? body[field] : null;
+      if (!Array.isArray(rows)) throw new DiscoveryError('unavailable', `${label} returned no result set`);
+      const unique = new Map<string, Discovered>();
+      for (const row of rows) {
+        if (!isRecord(row)) continue;
+        const hit = field === 'places' ? placeHit(row) : braveHit({ title: row.title, url: field === 'organic' ? row.link : row.url });
+        if (hit && !unique.has(hit.sourceUrl)) unique.set(hit.sourceUrl, hit);
+      }
+      const hits = [...unique.values()].sort((left, right) => Number(!!right.website) - Number(!!left.website));
+      return { providerId: id, providerLabel: label, attribution, sourceLabel, observedAt: (options.now?.() ?? new Date()).toISOString(),
+        dataAsOf: null, resolvedPlace: query.place, hits: hits.slice(0, query.limit), truncated: hits.length > query.limit };
+    },
+  };
+}
+
+export function searxngSearchProvider(options: SearxngOptions): SearchProvider {
+  return searchProvider(options, 'searxng', 'SearXNG', 'Results from SearXNG', text => ({
+    url: `${options.baseUrl.replace(/\/+$/, '')}/search?q=${encodeURIComponent(text)}&format=json&safesearch=1`,
+    init: { method: 'GET', headers: { accept: 'application/json' } }, field: 'results', sourceLabel: 'SearXNG result',
+  }));
+}

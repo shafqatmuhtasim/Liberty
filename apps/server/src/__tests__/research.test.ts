@@ -603,3 +603,13 @@ describe('createResearchStep: discovery limits', () => {
     expect(result.state).toBe('progress');
   });
 });
+
+import { searxngSearchProvider } from '../research/search';
+const webQuery = { query: 'a & b', limit: 3, category: null, place: null };
+it('SearXNG normalizes the endpoint and filters duplicates and unsafe schemes', async () => {
+  const provider = searxngSearchProvider({ baseUrl: 'https://search.test///', fetchImpl: async url => {
+    expect(url).toBe('https://search.test/search?q=a%20%26%20b&format=json&safesearch=1');
+    return Response.json({ results: ['javascript:x','file:///x','https://a.test/b','https://a.test/b'].map(url => ({ title: 'A', url })) });
+  } });
+  expect(await provider.discover(webQuery, base.signal)).toMatchObject({ truncated: false, hits: [{ website: 'https://a.test/' }] });
+});
