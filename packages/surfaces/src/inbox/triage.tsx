@@ -1,5 +1,5 @@
 import { useItems } from "@liberty/client";
-import { ArrowLeftIcon, Button, CalendarIcon, Card, ChipButton, Field, FilterIcon, IconButton, InboxIcon, Kbd, NavItem, Pill, Popover, Segmented, ShieldAlertIcon, SpaceMark, ToneTag, XIcon, cn } from "@liberty/ds";
+import { ArrowLeftIcon, Button, CalendarIcon, ChipButton, Field, FilterIcon, IconButton, InboxIcon, Kbd, NavItem, Pill, Popover, Segmented, ShieldAlertIcon, SpaceMark, ToneTag, XIcon, cn } from "@liberty/ds";
 import type { CardId, CardMeta, Item, SpaceId, Urgency } from "@liberty/domain";
 import { unsealExternalText } from "@liberty/domain";
 import { useEffect, useRef, useState } from "react";
@@ -146,36 +146,33 @@ function SignalRow({
       onClick={onSelect}
       onKeyDown={press}
       className={cn(
-        "flex cursor-pointer items-start gap-3 border-b border-line py-3 ps-4 pe-4 transition-[background-color] duration-hover ease-out focus-visible:-outline-offset-2",
+        "flex cursor-pointer items-start gap-3 border-b border-line px-4 py-3 transition-[background-color] duration-hover ease-out focus-visible:-outline-offset-2",
         selected ? "bg-sunken" : "hover-fine:bg-wash",
       )}
     >
-      <span aria-hidden="true" className={cn("inline-grid size-7 shrink-0 place-items-center rounded-row text-ink-2", selected ? "bg-raised" : "bg-sunken")}>
+      <span aria-hidden="true" className={cn("mt-0.5 inline-grid size-7 shrink-0 place-items-center rounded-control text-ink-2", selected ? "bg-canvas" : "bg-sunken")}>
         <SourceIcon size={15} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex min-w-0 items-center gap-2 text-caption text-ink-3">
-          <span className="min-w-0 flex-1 truncate text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}</span>
+          <span className="min-w-0 flex-1 truncate text-nav text-ink">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}</span>
           {signal.event ? <CalendarIcon size={14} label="Has calendar time" /> : null}
+        </span>
+        <span className="min-w-0 truncate text-body-sm text-ink-2">
+          {signal.subject ? <InertText text={signal.subject} variant="line" source="Subject" /> : <span className="text-ink-3">Not synced yet</span>}
+        </span>
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-ink-3">
           <ToneTag tone={URGENCY_TONE[signal.urgency]} size="xs">
             {urgency.label}
           </ToneTag>
+          {space ? (
+            <span className="inline-flex min-w-0 shrink-0 items-center gap-1 text-ink-2">
+              <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
+              <span className="max-w-28 truncate">{space.fields.name}</span>
+            </span>
+          ) : null}
+          {signal.rule ? <span className="min-w-0 truncate">{signal.rule}</span> : null}
         </span>
-        <span className="min-w-0 truncate text-body-sm text-ink">
-          {signal.subject ? <InertText text={signal.subject} variant="line" source="Subject" /> : <span className="text-ink-3">Not synced yet</span>}
-        </span>
-        {signal.rule || space ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-caption text-ink-3">
-            {space ? (
-              <span className="inline-flex min-w-0 shrink-0 items-center gap-1">
-                <SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />
-                <span className="max-w-28 truncate">{space.fields.name}</span>
-              </span>
-            ) : null}
-            {space && signal.rule ? <Sep /> : null}
-            {signal.rule ? <span className="min-w-0 truncate">{signal.rule}</span> : null}
-          </span>
-        ) : null}
       </span>
     </li>
   );
@@ -191,7 +188,7 @@ function SealedHeadline({ signal }: { signal: Signal }) {
   );
 }
 
-/** The reading pane: where it came from and where it goes, the card framed as outside words, and the three things you can do. */
+/** The reading pane: calm unboxed editorial view on canvas with sender metadata, read-only guard, and primary actions. */
 function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (id: SpaceId) => Item<"space"> | undefined; onBack: () => void }) {
   const { openSpace } = useShell();
   const urgency = URGENCY[signal.urgency];
@@ -199,74 +196,75 @@ function SignalDetail({ signal, spaceOf, onBack }: { signal: Signal; spaceOf: (i
   const SourceIcon = source.icon;
   const space = signal.spaceId ? spaceOf(signal.spaceId) : undefined;
   return (
-    <article key={signal.id} aria-label={`${urgency.label}: ${source.name}`} className="arrive flex min-h-full flex-col">
-      <div className="sticky top-0 z-10 flex min-h-13 flex-wrap items-center gap-2 bg-glass px-8 py-2.5 border-b border-line backdrop-blur-glass @max-room/horizon:px-5">
-        <Button variant="ghost" size="xs" icon={<ArrowLeftIcon />} onClick={onBack} className="-ms-2 @min-split/horizon:hidden">
+    <article key={signal.id} aria-label={`${urgency.label}: ${source.name}`} className="arrive mx-auto flex min-h-full w-full max-w-2xl flex-col px-8 py-7 @max-room/horizon:px-5 @max-room-narrow/horizon:py-5">
+      <div className="mb-3 @min-split/horizon:hidden">
+        <Button variant="ghost" size="xs" icon={<ArrowLeftIcon />} onClick={onBack} className="-ms-2">
           Queue
         </Button>
-        <span className="inline-flex items-center gap-1.5 text-label text-ink">
-          <SourceIcon size={16} />
-          {source.name}
-        </span>
-        <Sep />
-        <ToneTag tone={URGENCY_TONE[signal.urgency]}>{urgency.label}</ToneTag>
-        {space ? (
-          <Pill
-            as="button"
-            variant="plain"
-            leading={<SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />}
-            onClick={() => {
-              openSpace(space.id);
-            }}
-            aria-label={`Open ${space.fields.name}`}
-          >
-            {space.fields.name}
-          </Pill>
-        ) : (
-          <ToneTag>Unrouted</ToneTag>
-        )}
-        <span className="ms-auto flex min-w-0 items-center gap-2">
-          {signal.event ? (
-            <ToneTag icon={<CalendarIcon />}>{spanWords(signal.event)}</ToneTag>
-          ) : null}
-          {signal.rule ? <ToneTag icon={<FilterIcon />}>{signal.rule}</ToneTag> : <span className="text-caption text-ink-3">No rule matched</span>}
-        </span>
       </div>
 
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-8 pt-8 pb-10 @max-room/horizon:px-5">
-        <div className="flex flex-col gap-3">
-          <SealedHeadline signal={signal} />
-          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-3">
-            <span className="min-w-0 text-ink-2">{signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : "Sender not synced"}</span>
-            <Sep />
-            <span>{urgency.line}</span>
-          </p>
+      <header className="flex flex-col gap-3 border-b border-line pb-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <ToneTag tone={URGENCY_TONE[signal.urgency]}>{urgency.label}</ToneTag>
+          {space ? (
+            <Pill
+              as="button"
+              variant="plain"
+              leading={<SpaceMark name={space.fields.name} icon={spaceIcon(space)} hue={spaceHue(space)} size="xs" />}
+              onClick={() => {
+                openSpace(space.id);
+              }}
+              aria-label={`Open ${space.fields.name}`}
+            >
+              {space.fields.name}
+            </Pill>
+          ) : (
+            <ToneTag>Unrouted</ToneTag>
+          )}
+          <span className="ms-auto min-w-0 truncate text-caption text-ink-3">{signal.rule ? `Rule: ${signal.rule}` : "No rule matched"}</span>
         </div>
 
-        <Card variant="inset" padding="none" clip>
-          <div className="divide-y divide-line">
-            <p className="flex items-center gap-2 px-5 py-2 text-caption text-ink-3">
-              <span className="inline-grid shrink-0">
-                <ShieldAlertIcon size={14} />
-              </span>
-              External content · links disabled · private until pulled in
-            </p>
-            <div className="px-5.5 pt-4.5 pb-5.5 max-sheet:px-4">
-              {signal.summary ? <InertText text={signal.summary} source="Summary" variant="plain" /> : <p className="text-label text-ink-3">Sync to load content.</p>}
-          </div>
-          </div>
-        </Card>
+        <SealedHeadline signal={signal} />
 
-        <SignalActions card={signal} />
-
-        <p className="mt-auto flex items-center gap-2 pt-4 text-caption text-ink-3">
-          <span className="inline-flex items-center gap-1">
-            <Kbd>J</Kbd>
-            <Kbd>K</Kbd>
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-3">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-ink">
+            <SourceIcon size={15} />
+            {signal.sender ? <InertText text={signal.sender} variant="line" source="From" /> : source.name}
           </span>
-          next and previous
+          <Sep />
+          <span>{urgency.line}</span>
         </p>
+
+        <p className="flex items-center justify-between gap-3 rounded-control bg-sunken px-3.5 py-2 text-caption text-ink-2">
+          <span>External content · links disabled · private until pulled in</span>
+          <span className="inline-grid shrink-0 text-ink-3" aria-hidden="true">
+            <ShieldAlertIcon size={14} />
+          </span>
+        </p>
+
+        {signal.event ? (
+          <p className="flex items-center gap-2 rounded-control bg-tone-blue-bg px-3.5 py-2 text-label text-tone-blue-fg tabular-nums">
+            <CalendarIcon size={14} />
+            <span>{spanWords(signal.event)}</span>
+          </p>
+        ) : null}
+      </header>
+
+      <div className="py-5 text-body text-ink-2">
+        {signal.summary ? <InertText text={signal.summary} source="Summary" variant="plain" /> : <p className="text-label text-ink-3">Sync to load content.</p>}
       </div>
+
+      <div className="border-t border-line pt-4">
+        <SignalActions card={signal} />
+      </div>
+
+      <p className="mt-auto flex items-center gap-2 pt-6 text-caption text-ink-3">
+        <span className="inline-flex items-center gap-1">
+          <Kbd>J</Kbd>
+          <Kbd>K</Kbd>
+        </span>
+        next and previous
+      </p>
     </article>
   );
 }
@@ -362,27 +360,13 @@ export function Triage({ signals, onFocus, footer }: { signals: readonly Signal[
   ];
 
   return (
-    <div className="grid min-h-0 w-full flex-1 grid-cols-[25rem_minmax(0,1fr)] grid-rows-1 @max-room/horizon:grid-cols-[22rem_minmax(0,1fr)] @max-split/horizon:grid-cols-1">
+    <div className="grid min-h-0 w-full flex-1 grid-cols-[23rem_minmax(0,1fr)] grid-rows-1 @max-room/horizon:grid-cols-[20rem_minmax(0,1fr)] @max-split/horizon:grid-cols-1">
       <section
         aria-label="Signal queue"
-        className={cn("flex min-h-0 flex-col overflow-y-auto border-e border-line bg-raised scrollbar-quiet @max-split/horizon:border-e-0", opened && "@max-split/horizon:hidden")}
+        className={cn("flex min-h-0 flex-col overflow-y-auto border-e border-line bg-canvas scrollbar-quiet @max-split/horizon:border-e-0", opened && "@max-split/horizon:hidden")}
       >
-        <div className="sticky top-0 z-10 flex flex-col gap-2.5 bg-glass px-4 pt-3.5 pb-3 border-b border-line backdrop-blur-glass">
-          <div className="flex items-center gap-1.5">
-            <Field
-              type="search"
-              label="Search signals"
-              placeholder="Search"
-              autoComplete="off"
-              value={lens.query}
-              onChange={(event) => {
-                setLens({ ...lens, query: event.target.value });
-              }}
-              className="min-w-0 flex-1"
-            />
-            <MoreFilters signals={signals} spaces={spaces} lens={lens} onLens={setLens} />
-          </div>
-          <div className="flex items-center justify-between gap-3">
+        <div className="sticky top-0 z-10 flex flex-col gap-2.5 border-b border-line bg-glass px-4 pt-3.5 pb-3 backdrop-blur-glass">
+          <div className="flex items-center justify-between gap-2">
             <Segmented
               label="Urgency"
               value={lens.urgency}
@@ -391,11 +375,25 @@ export function Triage({ signals, onFocus, footer }: { signals: readonly Signal[
                 setLens({ ...lens, urgency: value === "now" || value === "soon" || value === "fyi" ? value : "all" });
               }}
             />
-            <span className="shrink-0 text-caption text-ink-3 tabular-nums">
-              {visible.length}
-              {narrowed ? ` of ${String(signals.length)}` : ""}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 text-caption text-ink-3 tabular-nums">
+                {visible.length}
+                {narrowed ? ` / ${String(signals.length)}` : ""}
+              </span>
+              <MoreFilters signals={signals} spaces={spaces} lens={lens} onLens={setLens} />
+            </div>
           </div>
+          <Field
+            type="search"
+            label="Search signals"
+            placeholder="Filter queue…"
+            autoComplete="off"
+            value={lens.query}
+            onChange={(event) => {
+              setLens({ ...lens, query: event.target.value });
+            }}
+            className="min-w-0 flex-1"
+          />
           {lens.source !== null || spaceName !== undefined ? (
             <div className="arrive flex flex-wrap items-center gap-1.5">
               {lens.source !== null ? (

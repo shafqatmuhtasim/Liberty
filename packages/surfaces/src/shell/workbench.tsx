@@ -77,7 +77,12 @@ export function WorkbenchHeader({ title, icon, mark, back, chip = false, menu, m
         <div className="flex h-12 items-center gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {back ? <IconButton label={back.label} icon={<ArrowLeftIcon />} onClick={back.onClick} className="-ms-2.5" /> : null}
-            {chip ? <span className="flex h-8 min-w-0 items-center gap-2 rounded-full bg-wash ps-2 pe-3">{name}</span> : name}
+            {back && chip ? (
+              <span aria-hidden="true" className="text-ink-3">
+                /
+              </span>
+            ) : null}
+            {name}
             {menu}
             {meta ? (
               <p className="flex shrink-0 items-center gap-2 text-label text-ink-3 tabular-nums">
@@ -122,8 +127,9 @@ export function WorkbenchHeader({ title, icon, mark, back, chip = false, menu, m
             items={tabs.items}
             value={tabs.value}
             onValueChange={tabs.onValueChange}
-            variant="pill"
-            className="-ms-1 mb-2.5"
+            variant="underline"
+            rule={false}
+            className="-ms-2.5"
             {...(tabs.trailing ? { trailing: tabs.trailing } : {})}
             {...(tabs.id ? { id: tabs.id } : {})}
           />

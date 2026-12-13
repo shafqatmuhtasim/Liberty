@@ -205,7 +205,7 @@ function List({ space, tasks, filter }: { space: Space; tasks: readonly Task[]; 
           <Panel key={lane.state} title={lane.title} count={rows.length}>
             {rows.length === 0 ? <PanelEmpty>{lane.empty}</PanelEmpty> : null}
             {rows.length > 0 || hostsAdd ? (
-              <Rows label={`${lane.title} tasks`} inset>
+              <Rows label={`${lane.title} tasks`}>
                 {rows.map((task) => (
                   <TaskRow key={task.id} task={task} showSpace={false} sizable />
                 ))}

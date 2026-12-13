@@ -1,4 +1,4 @@
-import { Button, Card, Field, FilterIcon, IconButton, PlusIcon, Select, ShieldIcon, Switch, ToneTag, TrashIcon, cn, toast } from "@liberty/ds";
+import { Button, Field, FilterIcon, IconButton, PlugIcon, PlusIcon, Select, ShieldIcon, Switch, ToneTag, TrashIcon, cn, toast } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Empty } from "../shell/parts";
@@ -68,122 +68,122 @@ function NewRule({ onAdd, onCancel }: { onAdd: (rule: InboxRuleEntry) => void; o
   const ready = name.trim().length > 0 && (!needsValue || value.trim().length > 0) && (matchType !== "deadline_hours" || Number(value) > 0);
 
   return (
-    <div className="arrive">
-      <Card padding="none">
-        <form
-          aria-label="New triage rule"
-          className="flex flex-col"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!ready) return;
-            onAdd({ id: `rule-${Date.now().toString(36)}`, name: name.trim(), urgency, matchType, value: value.trim(), connector, enabled: true });
-          }}
-        >
-          <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-3 px-5 pt-4.5 pb-5 @max-room/horizon:grid-cols-2 @max-room-narrow/horizon:grid-cols-1">
-            <Labelled id={`${id}-name`} label="Rule name">
-              <Field
-                id={`${id}-name`}
-                label="Rule name"
-                placeholder="Checkout alerts"
-                autoComplete="off"
-                maxLength={80}
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                }}
-                className="w-full"
-              />
-            </Labelled>
-            <Labelled id={`${id}-urgency`} label="Urgency">
-              <Select
-                id={`${id}-urgency`}
-                label="Urgency"
-                value={urgency}
-                options={URGENCIES.map((each) => ({ value: each, label: URGENCY[each].label }))}
-                onValueChange={(next) => {
-                  if (isUrgency(next)) setUrgency(next);
-                }}
-                className="w-full"
-              />
-            </Labelled>
-            <Labelled id={`${id}-match`} label="When it">
-              <Select
-                id={`${id}-match`}
-                label="Match condition"
-                value={matchType}
-                options={MATCH_TYPES.map((each) => ({ value: each, label: MATCH[each].label }))}
-                onValueChange={(next) => {
-                  if (isMatchType(next)) setMatchType(next);
-                }}
-                className="w-full"
-              />
-            </Labelled>
-            <Labelled id={`${id}-value`} label={matchType === "deadline_hours" ? "Hours" : "Matches"}>
-              <Field
-                id={`${id}-value`}
-                label="Match value"
-                placeholder={MATCH[matchType].placeholder}
-                autoComplete="off"
-                inputMode={matchType === "deadline_hours" ? "numeric" : "text"}
-                maxLength={160}
-                value={value}
-                onChange={(event) => {
-                  setValue(matchType === "deadline_hours" ? event.target.value.replace(/[^\d]/g, "").slice(0, 3) : event.target.value);
-                }}
-                className="w-full"
-              />
-            </Labelled>
-            <Labelled id={`${id}-connector`} label="On">
-              <Select
-                id={`${id}-connector`}
-                label="Connector"
-                value={connector}
-                options={CONNECTOR_OPTIONS}
-                onValueChange={setConnector}
-                className="w-full"
-              />
-            </Labelled>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 border-t border-line bg-wash px-5 py-3">
-            <p className="min-w-0 flex-1 text-label text-ink-3">
-              {name.trim() ? (
-                <>
-                  <span className="text-ink-2">{name.trim()}</span> · {MATCH[matchType].words(value)} · {URGENCY[urgency].label}
-                </>
-              ) : (
-                "Enter a name and match condition."
-              )}
-            </p>
-            <Button variant="ghost" size="sm" onClick={onCancel}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={!ready}>
-              Save rule
-            </Button>
-          </div>
-        </form>
-      </Card>
+    <div className="arrive rounded-pane bg-sunken">
+      <form
+        aria-label="New triage rule"
+        className="flex flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          onAdd({ id: `rule-${Date.now().toString(36)}`, name: name.trim(), urgency, matchType, value: value.trim(), connector, enabled: true });
+        }}
+      >
+        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-3 px-5 pt-4.5 pb-5 @max-room/horizon:grid-cols-2 @max-room-narrow/horizon:grid-cols-1">
+          <Labelled id={`${id}-name`} label="Rule name">
+            <Field
+              id={`${id}-name`}
+              label="Rule name"
+              placeholder="Checkout alerts"
+              autoComplete="off"
+              maxLength={80}
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+              className="w-full"
+            />
+          </Labelled>
+          <Labelled id={`${id}-urgency`} label="Urgency">
+            <Select
+              id={`${id}-urgency`}
+              label="Urgency"
+              value={urgency}
+              options={URGENCIES.map((each) => ({ value: each, label: URGENCY[each].label }))}
+              onValueChange={(next) => {
+                if (isUrgency(next)) setUrgency(next);
+              }}
+              className="w-full"
+            />
+          </Labelled>
+          <Labelled id={`${id}-match`} label="When it">
+            <Select
+              id={`${id}-match`}
+              label="Match condition"
+              value={matchType}
+              options={MATCH_TYPES.map((each) => ({ value: each, label: MATCH[each].label }))}
+              onValueChange={(next) => {
+                if (isMatchType(next)) setMatchType(next);
+              }}
+              className="w-full"
+            />
+          </Labelled>
+          <Labelled id={`${id}-value`} label={matchType === "deadline_hours" ? "Hours" : "Matches"}>
+            <Field
+              id={`${id}-value`}
+              label="Match value"
+              placeholder={MATCH[matchType].placeholder}
+              autoComplete="off"
+              inputMode={matchType === "deadline_hours" ? "numeric" : "text"}
+              maxLength={160}
+              value={value}
+              onChange={(event) => {
+                setValue(matchType === "deadline_hours" ? event.target.value.replace(/[^\d]/g, "").slice(0, 3) : event.target.value);
+              }}
+              className="w-full"
+            />
+          </Labelled>
+          <Labelled id={`${id}-connector`} label="On">
+            <Select
+              id={`${id}-connector`}
+              label="Connector"
+              value={connector}
+              options={CONNECTOR_OPTIONS}
+              onValueChange={setConnector}
+              className="w-full"
+            />
+          </Labelled>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3">
+          <p className="min-w-0 flex-1 text-label text-ink-3">
+            {name.trim() ? (
+              <>
+                <span className="text-ink-2">{name.trim()}</span> · {MATCH[matchType].words(value)} · {URGENCY[urgency].label}
+              </>
+            ) : (
+              "Enter a name and match condition."
+            )}
+          </p>
+          <Button variant="ghost" size="sm" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" size="sm" disabled={!ready}>
+            Save rule
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }
 
-/** One rule as a line on the instrument: on or off, what it is called and catches, where, and how urgent that makes a card. */
+/** One rule as a clean hairline-divided row directly on canvas: connector mark, name, match condition, urgency tag, and toggle. */
 function RuleRow({ rule, onToggle, onRemove }: { rule: InboxRuleEntry; onToggle: (on: boolean) => void; onRemove: () => void }) {
   const urgency = URGENCY[rule.urgency];
+  const Icon = rule.connector === "all" ? PlugIcon : sourceLook(rule.connector).icon;
   return (
-    <li className={cn("arrive flex min-h-16 items-center gap-4 border-t border-line py-3 ps-5 pe-3 first:border-t-0 max-sheet:gap-3 max-sheet:ps-3.5", !rule.enabled && "bg-wash")}>
-      <Switch label={`${rule.name} is on`} size="sm" checked={rule.enabled} onCheckedChange={onToggle} />
+    <li className="arrive flex min-h-15 items-center gap-3.5 border-t border-line py-3 transition-[background-color] duration-hover ease-out first:border-t-0 hover-fine:bg-wash max-sheet:gap-3">
+      <span aria-hidden="true" className="inline-grid size-7 shrink-0 place-items-center rounded-control bg-sunken text-ink-2">
+        <Icon size={15} />
+      </span>
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-body-sm", rule.enabled ? "text-ink" : "text-ink-3")}>{rule.name}</p>
+        <p className={cn("truncate text-nav", rule.enabled ? "text-ink" : "text-ink-3")}>{rule.name}</p>
         <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
-          <ToneTag>
-            <span className="inline-block max-w-60 truncate align-bottom">{MATCH[rule.matchType].words(rule.value)}</span>
-          </ToneTag>
+          <span className="inline-block max-w-60 truncate rounded-tag bg-sunken px-2 py-0.5 text-caption text-ink-2">{MATCH[rule.matchType].words(rule.value)}</span>
           <ConnectorBadge connector={rule.connector} />
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-2">
         <ToneTag tone={URGENCY_TONE[rule.urgency]}>{urgency.label}</ToneTag>
+        <Switch label={`${rule.name} is on`} size="sm" checked={rule.enabled} onCheckedChange={onToggle} />
         <IconButton label={`Remove ${rule.name}`} icon={<TrashIcon />} onClick={onRemove} />
       </div>
     </li>
@@ -261,11 +261,11 @@ export function RulesTab({
             }}
           />
         ) : null}
-        <Card padding="none" clip>
+        <div className="border-t border-line">
           {loading && rules.length === 0 ? (
             <ul aria-label="Loading rules" className="flex flex-col">
               {[0, 1, 2].map((each) => (
-                <li key={each} className="flex min-h-16 items-center gap-4 border-t border-line px-5 first:border-t-0">
+                <li key={each} className="flex min-h-15 items-center gap-4 border-t border-line first:border-t-0">
                   <span className="h-4 w-7 rounded-full bg-sunken" />
                   <span className="h-3 w-48 rounded-full bg-sunken" />
                 </li>
@@ -296,7 +296,7 @@ export function RulesTab({
           ) : (
             <Empty icon={<FilterIcon />} title="No rules" line="Add a rule to sort incoming signals automatically." />
           )}
-        </Card>
+        </div>
       </WorkbenchSection>
 
       <p className="-mt-4 flex items-start gap-1.5 px-1 text-caption text-ink-3">

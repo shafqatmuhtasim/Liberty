@@ -215,7 +215,7 @@ function Studio({ space, note }: { space: Space; note: Note }) {
   const { ask } = useShell();
   const [title, setTitle] = useState(note.fields.title);
   const [body, setBody] = useState(note.body);
-  const [mode, setMode] = useState<Mode>("split");
+  const [mode, setMode] = useState<Mode>("preview");
   // The words last sent, so a blur and the switch that follows it never save the same draft twice.
   const [sent, setSent] = useState<{ readonly title: string; readonly body: string } | null>(null);
   const called = title.trim() || "Untitled";
@@ -332,8 +332,8 @@ function Studio({ space, note }: { space: Space; note: Note }) {
                 <span>{minutes} min read</span>
               </p>
             </header>
-            <div className="mx-auto w-full max-w-prose">
-              <Prose text={body} empty={<p className="text-body text-ink-3">Empty doc.</p>} />
+            <div className="w-full max-w-prose">
+              <Prose text={body} hideTitle={called} empty={<p className="text-body text-ink-3">Empty doc.</p>} />
             </div>
           </div>
         )}
@@ -367,6 +367,7 @@ export function DocsTab({ space, notes, body, selected, onSelect, onNewDoc }: Do
         <ArtifactDetail
           key={outputId}
           id={outputId}
+          showBack={false}
           onClose={() => {
             onSelect(notes[0]?.id ?? "");
           }}

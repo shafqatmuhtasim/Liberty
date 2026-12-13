@@ -214,12 +214,21 @@ export interface ProseProps {
   readonly empty?: ReactNode;
   /** Tighter rhythm, for a rationale or a note inside a card. */
   readonly compact?: boolean;
+  /** Omit a leading `# H1` whose plain text matches this title so a page header and Markdown doc never repeat the same heading. */
+  readonly hideTitle?: string;
   readonly className?: string;
 }
 
 /** A Markdown doc as calm, readable Inter: a comfortable measure, quiet headings and generous rhythm. */
-export function Prose({ text, empty = null, compact = false, className }: ProseProps) {
-  const blocks = parseBlocks(text);
+export function Prose({ text, empty = null, compact = false, hideTitle, className }: ProseProps) {
+  const all = parseBlocks(text);
+  const first = all[0];
+  const skipFirst =
+    hideTitle !== undefined &&
+    first?.kind === "heading" &&
+    first.level === 1 &&
+    first.text.trim().toLowerCase() === hideTitle.trim().toLowerCase();
+  const blocks = skipFirst ? all.slice(1) : all;
   if (blocks.length === 0) return <>{empty}</>;
   return (
     <div className={cn("flex max-w-prose min-w-0 flex-col wrap-break-word", compact ? "gap-2.5" : "gap-3.5", className)}>

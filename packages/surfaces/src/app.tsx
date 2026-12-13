@@ -97,11 +97,11 @@ function Screen() {
     <div
       data-app="liberty"
       data-mode={dark ? "lockdown" : undefined}
-      className="fixed inset-x-0 app-viewport isolate overflow-hidden bg-rail text-ink"
+      className="fixed inset-x-0 app-viewport isolate overflow-clip bg-rail text-ink"
     >
       <div className="flex h-full">
         <Sidebar presence={presence} />
-        <main className="inset-pane relative my-2 me-2 flex min-w-0 flex-1 overflow-hidden rounded-pane max-sheet:m-0 max-sheet:rounded-none">
+        <main className="inset-pane relative my-2 me-2 flex min-w-0 flex-1 overflow-clip rounded-pane max-sheet:m-0 max-sheet:rounded-none">
           {/* The room: full height inside the rounded inset sheet, scrolling independently. It makes way for the open drawer, so nothing is covered. */}
           <div
             key={`${room}:${spaceId ?? ""}`}

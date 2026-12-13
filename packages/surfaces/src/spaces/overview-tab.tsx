@@ -32,6 +32,7 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
   return (
     <Panel
       title="Brief"
+      bare
       actions={
         editing ? (
           <>
@@ -62,47 +63,43 @@ function Brief({ space, body }: { space: Space; body: SpaceBody }) {
       }
     >
       {editing ? (
-        <div className="p-4">
-          <Textarea
-            label="Space brief"
-            hideLabel
-            autoGrow
-            rows={7}
-            value={draft}
-            placeholder={`# ${space.fields.name}\n\nGoals, scope, current focus.`}
-            hint="Markdown · Ctrl+Enter saves · Esc cancels"
-            onChange={(event) => {
-              setDraft(event.target.value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-                event.preventDefault();
-                save();
-              }
-              if (event.key === "Escape") setDraft(null);
-            }}
-          />
-        </div>
+        <Textarea
+          label="Space brief"
+          hideLabel
+          autoGrow
+          rows={7}
+          value={draft}
+          placeholder={`# ${space.fields.name}\n\nGoals, scope, current focus.`}
+          hint="Markdown · Ctrl+Enter saves · Esc cancels"
+          onChange={(event) => {
+            setDraft(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              save();
+            }
+            if (event.key === "Escape") setDraft(null);
+          }}
+        />
       ) : (
-        <div className="px-6 py-5.5">
-          <Prose text={body.brief} empty={<p className="text-body text-pretty text-ink-3">No brief yet. Describe what {space.fields.name} is for and what done looks like.</p>} />
-        </div>
+        <Prose text={body.brief} empty={<p className="text-body text-pretty text-ink-3">No brief yet. Describe what {space.fields.name} is for and what done looks like.</p>} />
       )}
     </Panel>
   );
 }
 
 /** How soon a signal wants you, as its tag's tone. */
-const URGENCY_TONE: Readonly<Record<Signal["urgency"], Tone>> = { now: "red", soon: "amber", fyi: "blue" };
+const URGENCY_TONE: Readonly<Record<Signal["urgency"], Tone>> = { now: "pink", soon: "amber", fyi: "blue" };
 
 function SignalLine({ signal }: { signal: Signal }) {
   const urgency = URGENCY[signal.urgency];
   const source = sourceLook(signal.source);
   const Glyph = source.icon;
   return (
-    <li className="flex items-start gap-3 border-t border-line px-4.5 py-3 first:border-t-0">
-      <span className="mt-0.5 inline-grid shrink-0 text-ink-3">
-        <Glyph size={16} />
+    <li className="flex items-start gap-3 border-t border-line py-3 first:border-t-0">
+      <span className="mt-0.5 inline-grid size-6 shrink-0 place-items-center rounded-tag bg-sunken text-ink-2">
+        <Glyph size={14} />
       </span>
       <span className="min-w-0 flex-1">
         {signal.subject ? (
@@ -130,7 +127,7 @@ export interface OverviewTabProps {
   onMode(mode: SpaceMode): void;
 }
 
-/** The space's home: its brief and the work in flight on the left, the latest calls and signals on the right. */
+/** The space's home: its unboxed brief and active tasks on the left, decisions and signals on the right. */
 export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: OverviewTabProps) {
   const open = tasks.filter(isOpenTask).toSorted(byWork);
   const doing = open.filter((task) => task.fields.state === "doing").length;
@@ -140,41 +137,43 @@ export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: 
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start gap-10 @max-split/horizon:grid-cols-1">
-      <div className="flex min-w-0 flex-col gap-10">
+    <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-10 @max-split/horizon:grid-cols-1">
+      <div className="flex min-w-0 flex-col gap-7">
         <Brief space={space} body={body} />
-        <Panel
-          title="Active tasks"
-          count={open.length}
-          {...(doing > 0 ? { note: `${String(doing)} in progress` } : {})}
-          actions={
-            <SeeAll
-              onClick={() => {
-                onMode("tasks");
-              }}
-            >
-              All tasks
-            </SeeAll>
-          }
-        >
-          {open.length === 0 ? <PanelEmpty>Nothing open.</PanelEmpty> : null}
-          <Rows label="Active tasks" inset>
-            {open.slice(0, 7).map((task) => (
-              <TaskRow key={task.id} task={task} showSpace={false} sizable />
-            ))}
-            <TaskAdd spaceId={space.id} placeholder="Add a task" sizable />
-          </Rows>
-        </Panel>
+        <div className="border-t border-line pt-7">
+          <Panel
+            title="Active tasks"
+            count={open.length}
+            {...(doing > 0 ? { note: `${String(doing)} in progress` } : {})}
+            actions={
+              <SeeAll
+                onClick={() => {
+                  onMode("tasks");
+                }}
+              >
+                All tasks
+              </SeeAll>
+            }
+          >
+            {open.length === 0 ? <PanelEmpty>Nothing open.</PanelEmpty> : null}
+            <Rows label="Active tasks">
+              {open.slice(0, 7).map((task) => (
+                <TaskRow key={task.id} task={task} showSpace={false} sizable />
+              ))}
+              <TaskAdd spaceId={space.id} placeholder="Add a task" sizable />
+            </Rows>
+          </Panel>
+        </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-10">
+      <div className="flex min-w-0 flex-col gap-7">
         <Panel title="Recent decisions" count={decisions.length} actions={<SeeAll onClick={toDetails}>Log</SeeAll>}>
           {recent.length > 0 ? (
             <ul aria-label="Recent decisions" className="flex flex-col">
               {recent.map((decision) => {
                 const look = DECISION_STATE[decision.fields.state];
                 return (
-                  <li key={decision.id} className="flex items-start gap-3 border-t border-line px-4.5 py-3 first:border-t-0">
+                  <li key={decision.id} className="flex items-start gap-3 border-t border-line py-3 first:border-t-0">
                     <span className="min-w-0 flex-1">
                       <span className="block text-body-sm text-pretty text-ink">{decision.fields.title}</span>
                       <span className="mt-0.5 line-clamp-1 text-label text-ink-3">{decision.fields.choice ? `Chose ${decision.fields.choice}` : "Undecided"}</span>
@@ -189,17 +188,19 @@ export function OverviewTab({ space, body, tasks, decisions, signals, onMode }: 
           )}
         </Panel>
 
-        <Panel title="Latest signals" count={signals.length} actions={<SeeAll onClick={toDetails}>All</SeeAll>}>
-          {signals.length > 0 ? (
-            <ul aria-label="Latest signals" className="flex flex-col">
-              {signals.slice(0, 4).map((signal) => (
-                <SignalLine key={signal.id} signal={signal} />
-              ))}
-            </ul>
-          ) : (
-            <PanelEmpty>No signals yet.</PanelEmpty>
-          )}
-        </Panel>
+        <div className="border-t border-line pt-7">
+          <Panel title="Latest signals" count={signals.length} actions={<SeeAll onClick={toDetails}>All</SeeAll>}>
+            {signals.length > 0 ? (
+              <ul aria-label="Latest signals" className="flex flex-col">
+                {signals.slice(0, 4).map((signal) => (
+                  <SignalLine key={signal.id} signal={signal} />
+                ))}
+              </ul>
+            ) : (
+              <PanelEmpty>No signals yet.</PanelEmpty>
+            )}
+          </Panel>
+        </div>
       </div>
     </div>
   );

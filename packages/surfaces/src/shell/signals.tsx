@@ -175,10 +175,10 @@ export function SignalActions({ card, className }: { card: Signal; className?: s
   const { pull, pulling, makeTask, forget, confirming } = useSignalActions(card);
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      <Button variant="secondary" size="sm" loading={pulling} icon={<SparkIcon />} onClick={pull}>
+      <Button variant="primary" size="sm" loading={pulling} icon={<SparkIcon />} onClick={pull}>
         Pull into Liber
       </Button>
-      <Button variant="ghost" size="sm" icon={<PlusIcon />} onClick={makeTask}>
+      <Button variant="secondary" size="sm" icon={<PlusIcon />} onClick={makeTask}>
         Make task
       </Button>
       <span className="flex-1" />

@@ -1,10 +1,10 @@
-import { Card, cn } from "@liberty/ds";
+import { cn } from "@liberty/ds";
 import { Children, isValidElement } from "react";
 import type { ReactNode } from "react";
 
-/** A quiet tabular count in a pill, beside a heading. */
+/** A quiet tabular count in a badge, beside a heading. */
 export function Count({ children }: { children: ReactNode }) {
-  return <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-wash-2 px-1.5 text-micro text-ink-3 tabular-nums">{children}</span>;
+  return <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-tag bg-sunken px-1.5 text-micro text-ink-3 tabular-nums">{children}</span>;
 }
 
 export interface PanelProps {
@@ -14,38 +14,35 @@ export interface PanelProps {
   readonly actions?: ReactNode;
   /** A quiet word after the count. */
   readonly note?: ReactNode;
-  /** Leave the body on the canvas instead of in a card: for a list of cards of its own. */
+  /** Opt out of the top hairline rule between sections (for example, the first section or a board layout). */
   readonly bare?: boolean;
   readonly children: ReactNode;
   readonly className?: string;
 }
 
 /**
- * A titled part of a room: the name and its count sit on the canvas, the actions at the end, and the body below in
- * one hairline card. A list runs edge to edge in it; a form or prose brings its own padding. A panel with nothing to
- * list drops the card and says so in one quiet line, so no empty box ever sits on the canvas.
+ * An unboxed editorial section inside a Space: a calm header with optional count and actions, and its list or prose
+ * directly on the canvas with crisp hairline dividers rather than nested boxes.
  */
 export function Panel({ title, count, actions, note, bare = false, children, className }: PanelProps) {
   const only = Children.toArray(children);
   const lone = only.length === 1 ? only[0] : null;
   const empty = isValidElement<{ children: ReactNode }>(lone) && lone.type === PanelEmpty ? lone.props.children : null;
   return (
-    <section aria-label={title} className={cn("flex min-w-0 flex-col gap-2.5", className)}>
-      <div className="flex min-h-8 items-center gap-2 ps-0.5">
-        <h2 className="shrink-0 text-section text-ink">{title}</h2>
-        {count === undefined ? null : <span className="text-label text-ink-3 tabular-nums">{count}</span>}
-        {note ? <span className="min-w-0 truncate text-label text-ink-3 tabular-nums">· {note}</span> : null}
+    <section aria-label={title} className={cn("flex min-w-0 flex-col gap-3", className)}>
+      <div className="flex min-h-7 items-center gap-2">
+        <h2 className="shrink-0 text-caption text-ink-3">{title}</h2>
+        {count === undefined ? null : <span className="text-caption text-ink-3 tabular-nums">{count}</span>}
+        {note ? <span className="min-w-0 truncate text-caption text-ink-3 tabular-nums">· {note}</span> : null}
         <span className="flex-1" />
         {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
       </div>
       {empty !== null ? (
-        <p className="ps-0.5 text-label text-pretty text-ink-3">{empty}</p>
+        <p className="text-label text-pretty text-ink-3">{empty}</p>
       ) : bare ? (
         children
       ) : (
-        <Card padding="none" clip>
-          <div className="flex flex-col">{children}</div>
-        </Card>
+        <div className="flex flex-col border-t border-line">{children}</div>
       )}
     </section>
   );
@@ -53,5 +50,5 @@ export function Panel({ title, count, actions, note, bare = false, children, cla
 
 /** One quiet line inside a panel when it has nothing to list yet. */
 export function PanelEmpty({ children }: { children: ReactNode }) {
-  return <p className="px-4.5 py-5 text-label text-pretty text-ink-3">{children}</p>;
+  return <p className="py-4 text-label text-pretty text-ink-3">{children}</p>;
 }
