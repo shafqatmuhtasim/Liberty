@@ -355,7 +355,7 @@ export async function startGmail(token = 'ya29.fixture-token-0001'): Promise<Gma
     }
     return json(res, 404, { error: { message: 'not found' } });
   });
-  return Object.assign(fixture, {
+  return { ...fixture,
     sent,
     get dropAfterApply() {
       return state.dropAfterApply;
@@ -363,7 +363,7 @@ export async function startGmail(token = 'ya29.fixture-token-0001'): Promise<Gma
     set dropAfterApply(value: boolean) {
       state.dropAfterApply = value;
     },
-  }) as GmailFixture;
+  } as GmailFixture;
 }
 
 export interface DiscordFixture extends Fixture {
@@ -388,7 +388,7 @@ export async function startDiscord(token = 'MTIzNDU2.fixture.bot-token-0002'): P
     if (post && request.method === 'GET') return json(res, 200, messages.filter((each) => each.channel_id === post[1]).toReversed());
     return json(res, 404, { message: 'Unknown Channel' });
   });
-  return Object.assign(fixture, {
+  return { ...fixture,
     messages,
     get dropAfterApply() {
       return state.dropAfterApply;
@@ -396,7 +396,7 @@ export async function startDiscord(token = 'MTIzNDU2.fixture.bot-token-0002'): P
     set dropAfterApply(value: boolean) {
       state.dropAfterApply = value;
     },
-  }) as DiscordFixture;
+  } as DiscordFixture;
 }
 
 export interface GithubFixture extends Fixture {
@@ -431,7 +431,7 @@ export async function startGithub(token = 'github_pat_fixture0003'): Promise<Git
     if (request.method === 'GET' && repo[2] === 'issues/comments') return json(res, 200, comments.toReversed());
     return json(res, 404, { message: 'Not Found' });
   });
-  return Object.assign(fixture, {
+  return { ...fixture,
     issues,
     comments,
     get dropAfterApply() {
@@ -440,7 +440,7 @@ export async function startGithub(token = 'github_pat_fixture0003'): Promise<Git
     set dropAfterApply(value: boolean) {
       state.dropAfterApply = value;
     },
-  }) as GithubFixture;
+  } as GithubFixture;
 }
 
 export interface McpFixture extends Fixture {
@@ -476,7 +476,7 @@ export async function startGenericMcp(token = 'mcp-fixture-token-0004'): Promise
     if (state.mode === 'tool_error') return ok({ content: [{ type: 'text', text: `failed with token ${token}` }], isError: true });
     return ok({ content: [{ type: 'text', text: JSON.stringify({ id: `note-${String(calls.length)}`, url: 'https://notes.example/n' }) }] });
   });
-  return Object.assign(fixture, {
+  return { ...fixture,
     calls,
     get mode() {
       return state.mode;
@@ -484,7 +484,7 @@ export async function startGenericMcp(token = 'mcp-fixture-token-0004'): Promise
     set mode(value: McpFixture['mode']) {
       state.mode = value;
     },
-  }) as McpFixture;
+  } as McpFixture;
 }
 
 /** A settings store backed by a plain map, as `getConnectorSecret` sees one. */

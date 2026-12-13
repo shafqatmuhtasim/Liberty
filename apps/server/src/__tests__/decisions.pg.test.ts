@@ -436,3 +436,40 @@ describe('who can reach the routes', () => {
     expect(remote.dispatches).toHaveLength(0);
   });
 });
+
+import { operations, reviewedFixtures } from './reviewed-fixtures';
+
+describe('HTTP adapters through durable decisions', () => {
+  it.each(operations)('revokes a queued grant, then approves $operation exactly once', async entry => {
+    const fixture = await reviewedFixtures();
+    const accounts = createDecisionAccounts(fixture.integrations, fixture.settings);
+    const db = createEngine({ url: await ownDatabase(), decisions: { accounts: () => accounts.accounts() } }, []);
+    const decisions = createDecisionService({ engine: db, integrations: fixture.integrations, accounts, quietMs: 0 });
+    const auth = mintDeviceAuth('review' as DeviceId);
+    try {
+      await accounts.refresh(AbortSignal.timeout(10000));
+      const account = accounts.accounts().find(value => value.provider === entry.provider)!.id;
+      const { operation, payload } = entry;
+      const scope = 'targets' in entry ? {targets:entry.targets} : {recipients:entry.recipients};
+      const grant = await decisions.createGrant(auth, { account, operation, ...scope, maxUses: 2, expiresAt:new Date(Date.now()+3600000).toISOString() });
+      if (grant.kind !== 'created') throw new Error(grant.why);
+      const result = await decisions.agentPropose({ account, operation, payload, requestId:randomUUID(), origin:pipeline, targetRevision:entry.provider === 'zitemaker' ? 'absent' : undefined });
+      if (result.kind === 'refused') throw new Error(result.why);
+      expect(result.decision.status).toBe('approved');
+      await decisions.revokeGrant(auth, grant.grant.id);
+      await decisions.tick();
+      expect(fixture.count()).toBe(0);
+      const { id, hash } = result.decision;
+      await Promise.all([decisions.approve(auth,id,hash), decisions.approve(auth,id,hash)]);
+      if (entry.provider !== 'mcp') fixture.drop();
+      await decisions.tick();
+      if (entry.provider !== 'mcp') {
+        expect((await decisions.get(auth,id))?.effect).toBe('uncertain');
+        await decisions.verify(auth,id);
+      }
+      await decisions.tick();
+      expect((await decisions.get(auth,id))?.effect).toBe(entry.provider === 'zitemaker' ? 'existing' : 'applied');
+      expect(fixture.count()).toBe(1);
+    } finally { await db.close(); await fixture.close(); }
+  });
+});
