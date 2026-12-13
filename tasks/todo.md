@@ -1,6 +1,6 @@
 # Liber build checklist
 
-Local status on 12 December 2026. Checked items have an integrated implementation and automated coverage. The [verification guide](../docs/intent/liber-verification.md) separates fixture and browser results from live acceptance. Open boxes include implemented features that still need a real provider, device, viewer or host. No milestone has been deployed from this build.
+Local status on 13 December 2026. Checked items have an integrated implementation and automated coverage. The [verification guide](../docs/intent/liber-verification.md) separates fixture and browser results from live acceptance. Open boxes include implemented features that still need a real provider, device, viewer or host. No milestone has been deployed from this build.
 
 See the [milestone demos and recovery procedure](plan.md), [F1 through F9](../docs/intent/liber-operator.md) and the [starting investigation](../docs/intent/liber-investigation.md).
 
@@ -77,6 +77,12 @@ Repeat each integration or format task separately. Keep unsupported actions hidd
 - [ ] **33. Add a browser** (M, F3 and F7, after 26 and 09). Test one page requiring JavaScript on an equivalent host. Measure peak RAM alongside the API and ACP. Keep it disabled if resource limits or isolation fail. Continue using MCP for the dashboard.
 - [ ] **34. Add an output format** (M per format, F7, after 25). Cover editable tables, spreadsheets, PDF, slides, charts, and prototypes individually. Open a generated sample in its intended viewer and compare content against the source.
 - [ ] **35. Evaluate an optional provider** (S per provider, F9, after 05 and 08). Check supported authentication and data use before a synthetic test. Record effective model, tool behavior, cancellation, limits, and billing. Disable it and rerun the ACP path. Expiring a trial cannot start billable use.
+
+## Backend follow-up (13 December 2026)
+
+- 05, 12, 13, 16, 26, 33, 35: run `node scripts/verify-operator-live.mjs --all` on a configured disposable host. Sending a test requires explicit `--send-push`. Confirm phone navigation and real delivery, ACP quota and tool behavior, source quality, wall time and combined memory separately. No physical device, VPS or production receipt was tested here.
+- 18–20, 32: verify migration 010, ownership, budget windows, pause/resume, delivery suppression, grants and provider reconciliation with PostgreSQL 18. HTTP fixtures are not live acceptance.
+- 27, 34: verify all intended viewers and calculator isolation. Wire search settings/test, prospecting pause/resume, explicit script submission and artifact conflict/export controls through the typed client. UI remains unchanged.
 
 ## Checks for every release
 

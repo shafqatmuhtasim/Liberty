@@ -12,7 +12,7 @@ it('round-trips CSV, guards formulas and produces a worksheet', () => {
   const csv = String(exportArtifact('table','Costs',body,'csv')?.data);
   for (const prefix of ['=','+','-','@']) expect(csv).toContain(`'${prefix}test`);
   const bytes = exportArtifact('table','Costs',body,'xlsx')!.data as Uint8Array;
-  expect([...bytes.slice(0,4)]).toEqual([80,75,3,4]);
+  expect(Array.from(bytes.subarray(0,4))).toEqual([80,75,3,4]);
   expect(new TextDecoder().decode(bytes)).toContain('<worksheet');
 });
 it('keeps formulas in JSON, values in CSV and rejects cycles', () => {
