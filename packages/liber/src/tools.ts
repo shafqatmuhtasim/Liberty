@@ -576,6 +576,7 @@ const FORBIDDEN_DRAFT_KEYS: ReadonlySet<string> = new Set([
   'approval',
   'approved',
   'approvedAt',
+  'account', 'accountId', 'operationKey', 'idempotency_key', 'idempotencyKey', 'targetRevision',
   'decidedAt',
   'grant',
   'grantId',
@@ -615,18 +616,14 @@ function parseExternalActionDraft(raw: Obj): ExternalActionDraft {
     payload[k] = v;
   }
   const provider = typeof raw['provider'] === 'string' && raw['provider'].trim() !== '' ? raw['provider'].trim() : undefined;
-  const account = typeof raw['account'] === 'string' && raw['account'].trim() !== '' ? raw['account'].trim() : undefined;
   const reason = typeof raw['reason'] === 'string' && raw['reason'].trim() !== '' ? raw['reason'].trim() : undefined;
   const evidence = parseExternalEvidence(raw['evidence']);
-  const targetRevision = typeof raw['targetRevision'] === 'string' && raw['targetRevision'].trim() !== '' ? raw['targetRevision'].trim() : undefined;
   return {
     ...(provider === undefined ? {} : { provider }),
-    ...(account === undefined ? {} : { account }),
     operation,
     payload,
     ...(reason === undefined ? {} : { reason }),
     ...(evidence === undefined ? {} : { evidence }),
-    ...(targetRevision === undefined ? {} : { targetRevision }),
   };
 }
 

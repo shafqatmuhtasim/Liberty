@@ -181,26 +181,25 @@ const GITHUB: readonly OperationSpec[] = [
   }),
 ];
 
-const GMAIL: readonly OperationSpec[] = [
-  defineOp({
-    provider: 'gmail',
-    name: 'send_message',
-    label: 'Send an email',
+const GMAIL: readonly OperationSpec[] = (['send_message', 'create_draft'] as const).map(name => {
+  const draft = name === 'create_draft';
+  return defineOp({
+    provider: 'gmail', name,
+    label: draft ? 'Save Gmail draft' : 'Send an email',
     revisioned: false,
     grantPins: 'recipients',
-    shape: { to: req(list(email, 1, 10)), cc: opt(list(email, 0, 10)), subject: req(line(1, 300)), body: req(text(1, 50_000)), in_reply_to: opt(id) },
+    shape: { to: req(list(email, 1, 5)), subject: req(line(1, 300)), body: req(text(1, 50_000)) },
     fields: [
       { key: 'to', label: 'To', editable: false },
-      { key: 'cc', label: 'Cc' },
       { key: 'subject', label: 'Subject', editable: true },
       { key: 'body', label: 'Body', multiline: true, editable: true },
     ],
-    target: (p, requestId) => (p.in_reply_to === undefined ? { kind: 'new_message', id: requestId } : { kind: 'thread', id: p.in_reply_to }),
-    recipients: (p) => lower([...p.to, ...(p.cc ?? [])]),
-    title: (p) => `Send an email to ${p.to.join(', ')}`,
-    destination: (_p, account) => `${account.label} · sent from this mailbox`,
-  }),
-];
+    target: (_payload, requestId) => ({ kind: 'new_message', id: requestId }),
+    recipients: payload => lower(payload.to),
+    title: payload => `${draft ? 'Save Gmail draft' : 'Send email'}: ${payload.subject}`,
+    destination: (_payload, account) => `${account.label} · ${draft ? 'saved in Drafts' : 'sent from this mailbox'}`,
+  });
+});
 
 const DISCORD: readonly OperationSpec[] = [
   defineOp({
@@ -209,7 +208,7 @@ const DISCORD: readonly OperationSpec[] = [
     label: 'Post a message',
     revisioned: false,
     grantPins: 'recipients',
-    shape: { channel_id: req(id), content: req(text(1, 2000)), reply_to: opt(id) },
+    shape: { channel_id: req(id), content: req(text(1, 2000)) },
     fields: [{ key: 'content', label: 'Message', multiline: true, editable: true }],
     target: (p) => ({ kind: 'channel', id: p.channel_id }),
     recipients: (p) => [p.channel_id.toLowerCase()],
