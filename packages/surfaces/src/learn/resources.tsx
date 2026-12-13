@@ -30,9 +30,9 @@ function ResourceRow({ link, filed, trackId }: { link: Curiosity; filed: boolean
   const href = safeHref(link.fields.url);
   const domain = domainOf(link.fields.url);
   return (
-    <li className="arrive flex items-center gap-3 border-t border-line py-2.5 ps-4 pe-2.5 first:border-t-0">
-      <span className="inline-grid shrink-0 text-ink-3">
-        <LinkIcon size={16} />
+    <li className="arrive flex items-center gap-3 border-t border-line py-3 first:border-t-0">
+      <span aria-hidden="true" className="inline-grid size-7 shrink-0 place-items-center rounded-control bg-sunken text-ink-2">
+        <LinkIcon size={15} />
       </span>
       <div className="min-w-0 flex-1">
         {href ? (
@@ -90,7 +90,7 @@ function AddResource({ model }: { model: TrackModel }) {
   return (
     <form
       aria-label="Add a study resource"
-      className="arrive flex flex-col gap-2 border-b border-line bg-sunken px-3.5 py-3"
+      className="arrive mb-2 flex flex-col gap-2 rounded-control bg-sunken p-3.5"
       onSubmit={(event) => {
         event.preventDefault();
         const called = title.trim() || domainOf(href) || "";

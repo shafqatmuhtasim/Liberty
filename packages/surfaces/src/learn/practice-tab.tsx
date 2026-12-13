@@ -1,4 +1,4 @@
-import { Button, Card, ChipButton, EyeIcon, LockdownIcon, RefreshIcon, Ring, Segmented, Switch, Textarea, Tile, ToneTag, ZapIcon, cn } from "@liberty/ds";
+import { Button, ChipButton, EyeIcon, LockdownIcon, RefreshIcon, Ring, ScoreMeter, Segmented, Switch, Textarea, Tile, ToneTag, ZapIcon, cn } from "@liberty/ds";
 import type { DrillId, SubskillId } from "@liberty/domain";
 import { FIRE_MIN_CREDIT, allowedMoves, create, drillState, encompassCredit, instantFromMs } from "@liberty/domain";
 import { useState } from "react";
@@ -24,8 +24,8 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
   const recall = model.mastery.get(id)?.retrievability ?? null;
   const refreshes = model.queue.find((entry) => entry.id === id)?.refreshes.length ?? 0;
   return (
-    <li>
-      <Tile selected={current} aria-current={current ? "true" : undefined} aria-label={`${model.nameOf(id)}: ${STATE_LOOK[state].label}, level ${String(level)} of 5`} onClick={onPick}>
+    <li className={cn("overflow-hidden rounded-control", current && "bg-sunken")}>
+      <Tile variant="row" aria-current={current ? "true" : undefined} aria-label={`${model.nameOf(id)}: ${STATE_LOOK[state].label}, level ${String(level)} of 5`} onClick={onPick}>
         <span className="flex items-start gap-3">
           <span className="mt-0.5 inline-grid shrink-0">{state === "locked" ? (
               <span className="inline-grid text-ink-4">
@@ -35,7 +35,7 @@ function QueueRow({ model, id, current, onPick }: { model: TrackModel; id: Subsk
               <Ring value={level * 20} size="sm" />
             )}</span>
           <span className="min-w-0 flex-1">
-            <span className={cn("block text-body-sm text-pretty", state === "locked" ? "text-ink-3" : "text-ink")}>{model.nameOf(id)}</span>
+            <span className={cn("block text-nav text-pretty", state === "locked" ? "text-ink-3" : "text-ink")}>{model.nameOf(id)}</span>
             <span className="mt-1 flex items-center gap-1.5 text-caption text-ink-3 tabular-nums">
               <ToneTag tone={STATE_LOOK[state].tone} size="xs">
                 {STATE_LOOK[state].label}
@@ -78,7 +78,7 @@ function NextRep({ model, current, onPick }: { model: TrackModel; current: boole
         : "Root subskill. Start here."
       : `Recall at ${percent(recall)}.`;
   return (
-    <Tile selected={current} aria-current={current ? "true" : undefined} onClick={onPick}>
+    <Tile variant="starter" selected={current} aria-current={current ? "true" : undefined} onClick={onPick}>
       <span className="flex flex-col gap-2.5 p-0.5">
         <span className="flex">
           <ToneTag tone="violet" size="xs">
@@ -130,7 +130,7 @@ function Queue({ model, selected, onSelect }: { model: TrackModel; selected: Sub
       </div>
       {scope === "due" ? <NextRep model={model} current={selected === nextId} onPick={() => nextId && onSelect(nextId)} /> : null}
       {ids.length > 0 ? (
-        <ul aria-label={scope === "all" ? "All subskills" : "Due next"} className="flex flex-col gap-1.5">
+        <ul aria-label={scope === "all" ? "All subskills" : "Due next"} className={cn("flex flex-col gap-0.5", scope === "due" && nextId && "border-t border-line pt-2")}>
           {ids.map((id) => (
             <QueueRow key={id} model={model} id={id} current={id === selected} onPick={() => onSelect(id)} />
           ))}
@@ -240,15 +240,18 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-col gap-5 px-6 py-6 @max-room-narrow/horizon:px-4">
-        <Segmented
-          label="Rep mode"
-          value={mode}
-          options={STUDY_MODES}
-          onValueChange={(value) => {
-            setMode(STUDY_MODES.find((option) => option.value === value)?.value ?? mode);
-          }}
-        />
+      <div className="flex flex-col gap-5 py-6">
+        <div className="max-w-full overflow-x-auto scrollbar-quiet">
+          <Segmented
+            label="Rep mode"
+            value={mode}
+            options={STUDY_MODES}
+            onValueChange={(value) => {
+              setMode(STUDY_MODES.find((option) => option.value === value)?.value ?? mode);
+            }}
+            className="max-w-none"
+          />
+        </div>
         <div>
           <h3 className="text-title-sm text-pretty text-ink">{prompt.title}</h3>
           <p className="mt-2 max-w-prose text-body text-pretty text-ink-2">{prompt.body}</p>
@@ -315,7 +318,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
             <p className="flex items-center gap-2 text-body-sm text-ink">
               <StatusMark state="done" />
               {GRADE_WORDS[receipt.grade]} logged
-              <span className="font-regular text-ink-3 tabular-nums">
+              <span className="text-caption text-ink-3 tabular-nums">
                 · Level {receipt.before} to {level} · recall {percent(recall)}
               </span>
             </p>
@@ -340,7 +343,7 @@ function DeepRep({ model, subskill, onSelect }: RepProps) {
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-5 py-3">
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-line py-3.5">
         <span className="me-1.5 text-caption text-ink-3">Liber</span>
         <Button
           variant="ghost"
@@ -412,7 +415,7 @@ function FlashRep({ model, subskill, onSelect }: RepProps) {
   };
 
   return (
-    <div className="flex flex-col gap-5 px-6 py-6 @max-room-narrow/horizon:px-4">
+    <div className="flex flex-col gap-5 py-6">
       <div>
         <h3 className="text-title-sm text-pretty text-ink">Explain the core idea, and where it breaks</h3>
         <p className="mt-2 text-body text-ink-3">A few lines from memory, then check against your note.</p>
@@ -475,35 +478,35 @@ function Studio({ model, subskill, onSelect, style, onStyle }: RepProps & { read
   const recall = model.mastery.get(subskill)?.retrievability ?? null;
   const state = model.stateOf(subskill);
   return (
-    <Card padding="none" clip>
-      <section aria-label={`Practice ${name}`} className="flex flex-col">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line px-6 py-4.5 @max-room-narrow/horizon:px-4">
-          <Ring value={level * 20} size="lg" label={`${name}: level ${String(level)} of 5`} />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lead text-pretty text-ink">{name}</h2>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-label text-ink-3 tabular-nums">
-              <ToneTag tone={STATE_LOOK[state].tone}>{STATE_LOOK[state].label}</ToneTag>
-              <span>Level {level} of 5</span>
-              <span>Recall {percent(recall)}</span>
-            </p>
-          </div>
-          <Segmented
-            label="Practice style"
-            value={style}
-            options={STYLES}
-            onValueChange={(value) => {
-              onStyle(value === "flash" ? "flash" : "deep");
-            }}
-          />
+    <section aria-label={`Practice ${name}`} className="flex min-w-0 flex-col border-s border-line ps-8 @max-split/horizon:border-s-0 @max-split/horizon:border-t @max-split/horizon:ps-0 @max-split/horizon:pt-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line pb-5">
+        <Ring value={level * 20} size="lg" label={`${name}: level ${String(level)} of 5`} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-title-sm text-pretty text-ink">{name}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label text-ink-3 tabular-nums">
+            <ToneTag tone={STATE_LOOK[state].tone} size="xs">
+              {STATE_LOOK[state].label}
+            </ToneTag>
+            <span>Level {level} of 5</span>
+            <ScoreMeter value={recall === null ? null : Math.round(recall * 100)} segments={5} label="Recall" />
+          </p>
         </div>
-        {style === "deep" ? <DeepRep key={subskill} model={model} subskill={subskill} onSelect={onSelect} /> : <FlashRep key={subskill} model={model} subskill={subskill} onSelect={onSelect} />}
-        {style === "deep" ? (
-          <div className="border-t border-line px-6 py-2.5 @max-room-narrow/horizon:px-4">
-            <FeynmanDrawer model={model} subskill={subskill} />
-          </div>
-        ) : null}
-      </section>
-    </Card>
+        <Segmented
+          label="Practice style"
+          value={style}
+          options={STYLES}
+          onValueChange={(value) => {
+            onStyle(value === "flash" ? "flash" : "deep");
+          }}
+        />
+      </div>
+      {style === "deep" ? <DeepRep key={subskill} model={model} subskill={subskill} onSelect={onSelect} /> : <FlashRep key={subskill} model={model} subskill={subskill} onSelect={onSelect} />}
+      {style === "deep" ? (
+        <div className="border-t border-line py-3">
+          <FeynmanDrawer model={model} subskill={subskill} />
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -517,7 +520,7 @@ export interface PracticeTabProps {
 export function PracticeTab({ model, subskill, onSelect }: PracticeTabProps) {
   const [style, setStyle] = useState<Style>("deep");
   return (
-    <div className="grid grid-cols-[21rem_minmax(0,1fr)] items-start gap-8 @max-split/horizon:grid-cols-1">
+    <div className="grid grid-cols-[19.5rem_minmax(0,1fr)] items-start gap-8 @max-split/horizon:grid-cols-1">
       <Queue model={model} selected={subskill} onSelect={onSelect} />
       {subskill ? (
         <Studio model={model} subskill={subskill} onSelect={onSelect} style={style} onStyle={setStyle} />

@@ -1,4 +1,4 @@
-import { Button, Card, ChipButton, Dot, IconButton, LockdownIcon, PlayIcon, PlusIcon, Ring, SparkIcon, Tile, ToneTag, ZapIcon, cn } from "@liberty/ds";
+import { Button, Card, ChipButton, Dot, IconButton, LockdownIcon, PlayIcon, PlusIcon, Ring, ScoreMeter, SparkIcon, Tile, ToneTag, ZapIcon, cn } from "@liberty/ds";
 import type { SubskillId } from "@liberty/domain";
 import { encompassCredit, instantMs } from "@liberty/domain";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -472,15 +472,20 @@ function Inspector({ model, selected, onSelect, onStudy, onGrill }: InspectorPro
           <div className="min-w-0 flex-1">
             <h2 className="text-subhead text-pretty text-ink">{name}</h2>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-label text-ink-2 tabular-nums">
-              <ToneTag tone={STATE_LOOK[state].tone}>{STATE_LOOK[state].label}</ToneTag>
+              <ToneTag tone={STATE_LOOK[state].tone} size="xs">
+                {STATE_LOOK[state].label}
+              </ToneTag>
               <span>Level {level} of 5</span>
-              <span className="text-ink-3">Recall {percent(recall)}</span>
+              <span aria-hidden="true" className="text-ink-3">
+                ·
+              </span>
+              <ScoreMeter value={recall === null ? null : Math.round(recall * 100)} segments={5} label="Recall" />
             </p>
           </div>
         </div>
         <p className="text-caption text-ink-3">{STATE_LOOK[state].line}.</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" size="sm" icon={<PlayIcon filled />} onClick={() => onStudy(selected)}>
+          <Button variant="primary" size="sm" icon={<PlayIcon filled />} onClick={() => onStudy(selected)}>
             Practice
           </Button>
           <Button variant="secondary" size="sm" icon={<SparkIcon />} onClick={() => onGrill(selected)}>
@@ -592,7 +597,7 @@ export function TreeTab(props: TreeTabProps) {
   return (
     <div className="grid min-h-0 w-full flex-1 grid-cols-[minmax(0,1fr)_22rem] @max-split/horizon:grid-cols-1 @max-split/horizon:grid-rows-[minmax(0,1fr)_minmax(0,40%)]">
       <DagCanvas model={model} selected={selected} onSelect={onSelect} onStudy={onStudy} />
-      <aside aria-label="Inspector" className="min-h-0 overflow-y-auto border-s border-line bg-raised scrollbar-quiet @max-split/horizon:border-s-0 @max-split/horizon:border-t">
+      <aside aria-label="Inspector" className="min-h-0 overflow-y-auto border-s border-line bg-canvas scrollbar-quiet @max-split/horizon:border-s-0 @max-split/horizon:border-t">
         <Inspector {...props} />
       </aside>
     </div>

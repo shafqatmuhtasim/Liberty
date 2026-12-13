@@ -26,7 +26,7 @@ function Condition({ condition }: { condition: GateCondition }) {
   const share = condition.need === 0 ? 0 : Math.min(100, Math.round((condition.have / condition.need) * 100));
   const fill = { width: `${String(share)}%` } as CSSProperties;
   return (
-    <li className="flex items-center gap-3.5 border-t border-line py-3 ps-4.5 pe-5 first:border-t-0">
+    <li className="flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0">
       <StatusMark state={met ? "done" : "off"} size={18} />
       <div className="min-w-0 flex-1">
         <p className="text-body-sm text-ink">{condition.label}</p>
@@ -72,8 +72,8 @@ function Gate({ model }: { model: TrackModel }) {
           <Condition key={condition.id} condition={condition} />
         ))}
       </ul>
-      <p className="border-t border-line bg-sunken px-4.5 py-2 text-caption text-ink-3">Honors · optional</p>
-      <ul aria-label="Honors" className="flex flex-col border-t border-line">
+      <p className="mt-4 border-b border-line pb-2 text-caption text-ink-3">Honors · optional</p>
+      <ul aria-label="Honors" className="flex flex-col">
         {honours.map((condition) => (
           <Condition key={condition.id} condition={condition} />
         ))}
@@ -174,7 +174,7 @@ function ChallengeRow({ model, task, defending, onDefend }: { model: TrackModel;
   const title = task.fields.title.startsWith(prefix) ? task.fields.title.slice(prefix.length) : task.fields.title;
   const { state } = task.fields;
   return (
-    <li className="arrive flex flex-col gap-3 border-t border-line px-4.5 py-4 first:border-t-0">
+    <li className="arrive flex flex-col gap-3 border-t border-line py-4 first:border-t-0">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 inline-grid shrink-0">
           <StatusMark state={STATE_MARK[state]} />
@@ -227,7 +227,7 @@ function AddChallenge({ model }: { model: TrackModel }) {
   return (
     <form
       aria-label="Add a capstone"
-      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-2 border-t border-line px-3.5 py-3 @max-room-narrow/horizon:grid-cols-1"
+      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-2 border-t border-line pt-4 pb-1 @max-room-narrow/horizon:grid-cols-1"
       onSubmit={(event) => {
         event.preventDefault();
         const called = title.trim();
@@ -312,7 +312,7 @@ export function ProofTab({ model }: { model: TrackModel }) {
           }
         >
           {defending === "track" ? (
-            <div className="border-b border-line p-4">
+            <div className="border-b border-line py-4">
               <DefenseLogger model={model} challenge={null} onDone={() => setDefending(null)} />
             </div>
           ) : null}

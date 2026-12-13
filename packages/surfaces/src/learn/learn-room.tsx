@@ -1,5 +1,5 @@
 import { useItems, useLiberty } from "@liberty/client";
-import { Button, Card, ChevronsUpDownIcon, IconButton, JewelTile, LearnIcon, NavItem, PlayIcon, Popover, SparkIcon, ToneTag } from "@liberty/ds";
+import { Button, ChevronsUpDownIcon, IconButton, JewelTile, LearnIcon, NavItem, PlayIcon, Popover, SparkIcon, ToneTag } from "@liberty/ds";
 import type { ItemId, SubskillId } from "@liberty/domain";
 import { instantFromMs, instantMs } from "@liberty/domain";
 import { useEffect, useRef, useState } from "react";
@@ -86,12 +86,10 @@ function EmptyAcademy({ slots, onCreated }: { slots: Slots | undefined; onCreate
             starters={STARTERS}
           />
           <StartAside label="Start by hand">
-            <Card>
-              <div className="flex flex-col items-start gap-3">
-                <h3 className="text-subhead text-ink">Create a track</h3>
-                <NewTrack slots={slots} variant="secondary" align="start" onCreated={onCreated} />
-              </div>
-            </Card>
+            <div className="flex flex-col items-start gap-3 border-t border-line pt-4">
+              <h3 className="text-subhead text-ink">Create a track</h3>
+              <NewTrack slots={slots} variant="secondary" align="start" onCreated={onCreated} />
+            </div>
           </StartAside>
         </StartGrid>
       </WorkbenchBody>
@@ -185,14 +183,14 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
   const slotLabel = model.slot ? (SLOTS.find((each) => each.name === model.slot)?.label ?? "Slot") : "Parked";
   const phase = track.fields.phase === "assessing" || track.fields.phase === "complete" ? PHASE_WORDS[track.fields.phase] : null;
   const meta = (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-2">
       <ToneTag tone="violet" size="xs">
         {slotLabel}
       </ToneTag>
-      {phase ? <ToneTag size="xs">{phase}</ToneTag> : null}
-      <ToneTag tone="emerald" size="xs">
+      <span className="text-caption text-ink-3 tabular-nums">
+        {phase ? `${phase} · ` : ""}
         {model.overall}% mastered
-      </ToneTag>
+      </span>
     </span>
   );
 
@@ -210,16 +208,27 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
   const modes = MODES.map((each) => ({ id: each.value, label: each.label, ...(each.value === "practice" && model.due > 0 ? { count: model.due } : {}) }));
   const flush = mode === "tree";
 
+  const renderActions = (align: "start" | "end") => (
+    <>
+      <NewTrack slots={slots} variant="ghost" align={align} onCreated={onTrack} />
+      <AskLiber />
+      {model.graph.subskills.length > 0 ? (
+        <Button variant="primary" size="sm" icon={<PlayIcon filled />} onClick={resume}>
+          Continue
+        </Button>
+      ) : null}
+    </>
+  );
+
   return (
     <Workbench flush={flush}>
       <WorkbenchHeader
         title={track.fields.goal}
         mark={
-          <JewelTile tone="violet">
+          <JewelTile tone="violet" size="sm">
             <LearnIcon filled />
           </JewelTile>
         }
-        chip
         {...(tracks.length > 1 ? { menu: <TrackSwitch track={track} tracks={tracks} onTrack={onTrack} /> } : {})}
         meta={meta}
         tabs={{
@@ -231,17 +240,7 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
             if (found) onMode(found.value);
           },
         }}
-        actions={
-          <>
-            <NewTrack slots={slots} variant="ghost" onCreated={onTrack} />
-            <AskLiber />
-            {model.graph.subskills.length > 0 ? (
-              <Button variant="primary" size="sm" icon={<PlayIcon filled />} onClick={resume}>
-                Continue
-              </Button>
-            ) : null}
-          </>
-        }
+        actions={renderActions("end")}
       />
       {flush ? (
         <WorkbenchBody flush>
@@ -249,6 +248,7 @@ function Academy({ track, tracks, slots, attempts, mode, onMode, onTrack }: Acad
         </WorkbenchBody>
       ) : (
         <WorkbenchBody>
+          <div className="hidden flex-wrap items-center justify-between gap-2 pb-5 max-sheet:flex">{renderActions("start")}</div>
           <div key={mode} className="arrive">
             {mode === "practice" ? (
               <div ref={studio} className="flex flex-col gap-8">
