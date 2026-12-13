@@ -61,7 +61,7 @@ describe('service worker notifications', () => {
   it('keeps a Library link intact', async () => {
     const sw = boot();
     await sw.push(jobNotice(job('j1', { artifactId: 'art-7' })));
-    expect(sw.shown[0]?.options.data.url).toBe(`${ORIGIN}/?room=liber&panel=library&artifact=art-7`);
+    expect(sw.shown[0]?.options.data.url).toBe(`${ORIGIN}/?room=liber&job=j1&thread=t-1&artifact=art-7`);
   });
 
   it('only ever opens Liberty itself, on plain deep-link parameters', async () => {
@@ -160,4 +160,10 @@ describe('service worker notifications', () => {
     expect(silent.navigated).toEqual([`${ORIGIN}/?room=liber&panel=activity`]);
     expect(Date.now() - started).toBeLessThan(5000);
   });
+});
+
+it('retains whitelisted approval destinations only', async () => {
+  const sw = boot();
+  await sw.push({title:'Liber',url:'/?room=liber&panel=activity&decision=d1&item=d1&other=private'});
+  expect(sw.shown[0]?.options.data.url).toBe(`${ORIGIN}/?room=liber&panel=activity&decision=d1&item=d1`);
 });

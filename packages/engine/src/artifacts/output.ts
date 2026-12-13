@@ -102,7 +102,7 @@ async function persist(tx: Tx, pub: JobPublication): Promise<{ readonly artifact
   const artifactId = row ? await revise(tx, row, pub, words) : await create(tx, pub, words);
   if (pub.scriptRecord) {
     const saved = await insertFile(tx, artifactId, { name: `script-${pub.jobId}.json`, mime: 'application/json', data: Buffer.from(pub.scriptRecord) });
-    if (saved.kind !== 'saved') throw new OutputRejected(saved.error);
+    if (saved.kind !== 'saved') throw new OutputRejected('error' in saved ? saved.error : 'Output unavailable');
   }
   return { artifactId };
 }

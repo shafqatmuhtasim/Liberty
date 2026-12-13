@@ -12,6 +12,7 @@ export interface ResponsibilitiesRunnerOptions {
   /** One dashboard read for a check. Throws on any failure; the runner reports it as a failed read. */
   readonly read: (signal: AbortSignal, countLeads?: boolean) => Promise<PipelineRead>;
   readonly push?: Pick<PushStore, 'count' | 'send'>;
+  readonly previews?: () => boolean;
   readonly intervalMs?: number;
   readonly checkTimeoutMs?: number;
   readonly enabled?: () => boolean;
@@ -52,7 +53,9 @@ export function createResponsibilitiesRunner(options: ResponsibilitiesRunnerOpti
       return false;
     }
     try {
-      const result = await push.send({ title: notice.title, body: notice.body, url: notice.url, tag: notice.tag });
+      if (worker.beginNotice && !await worker.beginNotice(notice.id)) return false;
+      const hide = notice.tag.startsWith('reminder-') && !options.previews?.();
+      const result = await push.send({ title: hide ? 'Liber' : notice.title, body: hide ? 'A reminder you set is due.' : notice.body, url: notice.url, tag: notice.tag });
       await worker.finishNotice(notice.id, { sent: result.sent });
       return result.sent > 0;
     } catch (error) {

@@ -68,6 +68,6 @@ describe('brief schedule', () => {
         { title: 'Call Sam', state: 'todo' },
       ],
     });
-    expect(notice).toEqual({ title: 'Morning brief', body: 'Lead with “Ship v1”.\n• Ship v1\n• Call Sam', url: '/?room=today', tag: 'brief-morning' });
+    expect(notice).toEqual({ title: 'Morning brief', body: 'Your brief is ready.', url: '/?room=today', tag: 'brief-morning' });
   });
 });

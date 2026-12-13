@@ -112,6 +112,12 @@ export function jobsWorkerPort(db: Db, outputs: JobOutputStore | undefined): Job
     fail: (lease, message, retryAt) =>
       db.mutate((tx) => (retryAt === null ? fenced(tx, lease, 'failed', FAIL, [message]) : fenced(tx, lease, 'retrying', RETRY_LATER, [message, retryAt.toISOString()]))),
     release: (lease) => db.mutate((tx) => fenced(tx, lease, 'released', RELEASE, [])),
+    notificationCurrent: id => db.mutate(async tx => {
+      const rows = await tx.rows(`SELECT 1 FROM jobs j WHERE j.id = $1 AND j.status = 'done' AND j.seen_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM thread_reads r WHERE r.stream_key = j.stream_key AND r.read_through >= j.finished_at)`, [id]);
+      if (!rows.length) await tx.rows('UPDATE jobs SET notification_suppressed_at = now() WHERE id = $1', [id]);
+      return rows.length > 0;
+    }),
     nextNotification: () => db.mutate((tx) => nextNotification(tx)),
   };
 }

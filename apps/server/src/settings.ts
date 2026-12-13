@@ -141,6 +141,7 @@ export interface PublicConnectorConfig {
 }
 
 export interface StoredLibertySettings {
+  readonly notifications: { readonly showSensitivePreviews: boolean };
   readonly search: StoredSearchSettings;
   readonly ai: StoredAiSettings;
   readonly persona: PersonaSettings;
@@ -155,6 +156,7 @@ export interface PublicSecretField {
 }
 
 export interface PublicLibertySettings {
+  readonly notifications: { readonly showSensitivePreviews: boolean };
   readonly search: StoredSearchSettings;
   readonly ai: {
     readonly provider: AiProviderMode;
@@ -325,6 +327,7 @@ function maskKey(key: string): PublicSecretField {
 
 function defaultSettings(env: Readonly<Record<string, string | undefined>>): StoredLibertySettings {
   return {
+    notifications: { showSensitivePreviews: false },
     search: { searxngUrl: '', overpassUrl: '', tavilyApiKey: '', serperApiKey: '', braveApiKey: '' },
     ai: {
       provider: env['LIBERTY_USE_AGY_ACP'] === '1' ? 'agy_acp' : env['LIBERTY_LLM_URL'] ? 'openai_compatible' : 'auto',
@@ -615,6 +618,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         serperApiKey: maskKey(search().serperApiKey).apiKeyPreview,
         braveApiKey: maskKey(search().braveApiKey).apiKeyPreview,
       },
+      notifications: state.notifications,
       persona: state.persona,
       environment: {
         agyInstalled: agy.agyInstalled,
@@ -742,7 +746,9 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
           nextSearch[key] = clean;
         }
       }
-      state = { ...state, ai: nextAi, persona: nextPersona, search: nextSearch };
+      const notifications = isRecord(patch.notifications) && typeof patch.notifications.showSensitivePreviews === 'boolean'
+        ? { showSensitivePreviews: patch.notifications.showSensitivePreviews } : state.notifications;
+      state = { ...state, notifications, ai: nextAi, persona: nextPersona, search: nextSearch };
       rebuildBackends();
       persist();
       return publicView();
@@ -1067,6 +1073,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
 
 function mergeStored(base: StoredLibertySettings, disk: Partial<StoredLibertySettings>): StoredLibertySettings {
   return {
+    notifications: { showSensitivePreviews: disk.notifications?.showSensitivePreviews === true },
     search: { ...base.search, ...disk.search },
     ai: {
       provider: disk.ai?.provider ?? base.ai.provider,

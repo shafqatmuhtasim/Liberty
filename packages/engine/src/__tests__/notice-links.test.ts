@@ -9,9 +9,9 @@ const row = (over: Partial<Row>): Row =>
   ({ id: NOTICE, class: 'routine', responsibility_id: null, automation_id: null, review_item_ids: [], briefing_id: null, payload: {}, created_at: '2026-12-12T09:00:00.000Z', event_key: 'k', ...over }) as Row;
 
 describe('where a notification opens', () => {
-  it('opens a reminder in Automations, on that reminder', () => {
+  it('opens a reminder in Responsibilities, on that reminder', () => {
     const notice = noticeOf(row({ class: 'requested', automation_id: AUTOMATION, payload: { kind: 'reminder' } }));
-    expect(notice.url).toBe(`/?room=liber&panel=automations&reminder=${AUTOMATION}`);
+    expect(notice.url).toBe(`/?room=liber&panel=responsibilities&reminder=${AUTOMATION}`);
     expect(notice.tag).toBe(`reminder-${AUTOMATION}`);
   });
 
@@ -28,8 +28,14 @@ describe('where a notification opens', () => {
   });
 
   it('names only what the row has, never an empty id or the notification itself', () => {
-    expect(noticeOf(row({ class: 'requested', payload: { kind: 'reminder' } })).url).toBe('/?room=liber&panel=automations');
+    expect(noticeOf(row({ class: 'requested', payload: { kind: 'reminder' } })).url).toBe('/?room=liber&panel=responsibilities');
     expect(noticeOf(row({ payload: { kind: 'briefing' } })).url).toBe('/?room=liber&panel=responsibilities');
     expect(noticeOf(row({ class: 'decision', responsibility_id: RESPONSIBILITY })).url).toBe(`/?room=liber&panel=responsibilities&responsibility=${RESPONSIBILITY}`);
   });
+});
+
+it('links a pending approval without disclosing payload fields', () => {
+  const notice = noticeOf(row({class:'decision',payload:{kind:'approval',decision:ITEM,title:'Private'}}));
+  expect(notice.url).toBe(`/?room=liber&panel=activity&item=${ITEM}`);
+  expect(JSON.stringify(notice)).not.toContain('Private');
 });

@@ -12,9 +12,16 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
  */
 export function jobDeepLink(job: Linked): string {
   const artifact = job.result?.artifactId ?? null;
-  if (artifact !== null && SAFE_ID.test(artifact)) return `/?${new URLSearchParams({ room: 'liber', panel: 'library', artifact }).toString()}`;
+  if (!SAFE_ID.test(job.id)) return '/?room=liber';
+  if (artifact !== null && SAFE_ID.test(artifact)) {
+    const target = new URLSearchParams({room:'liber'});
+    if (job.stream.stream === 'thread' && SAFE_ID.test(job.stream.threadId)) target.set('thread',job.stream.threadId);
+    target.set('job',job.id);
+    target.set('artifact',artifact);
+    return `/?${target}`;
+  }
   const params = new URLSearchParams({ room: 'liber', panel: 'activity', job: job.id });
-  if (job.stream.stream === 'thread') params.set('thread', job.stream.threadId);
+  if (job.stream.stream === 'thread' && SAFE_ID.test(job.stream.threadId)) params.set('thread', job.stream.threadId);
   return `/?${params.toString()}`;
 }
 
@@ -42,6 +49,7 @@ export function createJobNotifier(options: {
     const { push } = options;
     if (job.seen || !push || push.count() === 0 || options.enabled?.() === false) return false;
     try {
+      if (options.worker.notificationCurrent && !await options.worker.notificationCurrent(job.id)) return false;
       const res = await push.send(jobNotice(job));
       options.log?.(`push: job ${job.id} sent to ${String(res.sent)} device(s)`);
       return res.sent > 0;

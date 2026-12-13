@@ -67,7 +67,7 @@ self.addEventListener("fetch", (event) => {
 const TITLE_MAX = 120;
 const BODY_MAX = 400;
 const TAG_MAX = 100;
-const LINK_KEYS = ["room", "panel", "job", "thread", "artifact", "reminder", "responsibility", "briefing", "item", "spotlight"];
+const LINK_KEYS = ["room", "panel", "job", "thread", "artifact", "reminder", "responsibility", "briefing", "decision", "item", "spotlight"];
 // How long a page that is already open has to say it moved to the link by itself.
 const HANDOVER_MS = 1500;
 const LINK_VALUE = /^[A-Za-z0-9_-]{1,80}$/;

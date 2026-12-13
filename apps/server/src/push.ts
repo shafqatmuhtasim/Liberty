@@ -171,12 +171,12 @@ export function dueBriefs(now: Date, slots: readonly BriefSlot[], sentOn: (kind:
 }
 
 /** The notification for a brief: its headline, then up to three priorities. */
-export function briefNotice(brief: { readonly kind: string; readonly headline: string; readonly priorities: readonly { readonly title: string; readonly state: string }[] }): PushNotice {
+export function briefNotice(brief: { readonly kind: string; readonly headline: string; readonly priorities: readonly { readonly title: string; readonly state: string }[] }, previews = false): PushNotice {
   const open = brief.priorities.filter((p) => p.state === 'todo' || p.state === 'doing').slice(0, 3);
   const lines = [brief.headline, ...open.map((p) => `• ${p.title}`)];
   return {
     title: brief.kind === 'evening' ? 'Evening review' : 'Morning brief',
-    body: lines.join('\n'),
+    body: previews ? lines.join('\n').slice(0, 180) : 'Your brief is ready.',
     url: '/?room=today',
     tag: `brief-${brief.kind}`,
   };

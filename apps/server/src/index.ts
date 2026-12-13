@@ -135,6 +135,7 @@ const jobRunner = createJobRunner({
 const responsibilitiesOn = () => env['LIBERTY_RESPONSIBILITIES_RUN'] !== '0';
 const responsibilitiesRunner = createResponsibilitiesRunner({
   worker: engine.responsibilities.worker(),
+  previews: () => settings.get().notifications.showSensitivePreviews,
   read: (signal, count) => readPipeline(integrations, signal, count),
   push,
   enabled: responsibilitiesOn,
@@ -229,8 +230,9 @@ const sendDueBriefs = async () => {
     for (const slot of dueBriefs(now, briefSlots, push.sentOn)) {
       const res = await app.request(`/api/v1/brief?kind=${slot.kind}`, { headers: { 'x-liberty-device': 'server-push', ...(authToken ? { authorization: `Bearer ${authToken}` } : {}) } });
       if (!res.ok) throw new Error(`brief ${slot.kind}: HTTP ${res.status}`);
-      const sent = await push.send(briefNotice((await res.json()) as Parameters<typeof briefNotice>[0]));
+      const notice = briefNotice((await res.json()) as Parameters<typeof briefNotice>[0], settings.get().notifications.showSensitivePreviews);
       push.markSent(slot.kind, localDay(now));
+      const sent = await push.send(notice);
       log(`push: ${slot.kind} brief sent to ${sent.sent} device(s)${sent.removed > 0 ? `, ${sent.removed} gone` : ''}`);
     }
   } catch (err) {

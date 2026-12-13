@@ -156,6 +156,11 @@ const mark = (tx: Tx, id: string, status: string, reason: string | null, nowMs: 
 /** A notice names only that something needs attention. Names and draft text never reach the lock screen. */
 export function noticeOf(row: NoticeRow): Notice {
   const kind = row.payload['kind'];
+  if (kind === 'approval') {
+    const id = String(row.payload.decision);
+    return {id:row.id, class:row.class, title:'Liber', body:'One decision needs your review.', tag:`decision-${id}`,
+      url:`/?room=liber&panel=activity&item=${encodeURIComponent(id)}`};
+  }
   if (kind === 'reminder') return reminderNotice(row);
   return kind === 'briefing' ? briefingNotice(row) : decisionNotice(row);
 }
@@ -178,7 +183,7 @@ function reminderNotice(row: NoticeRow): Notice {
     class: row.class,
     title: preview ? 'Reminder' : 'Liber',
     body: preview ? String(row.payload['title']) : 'A reminder you set is due.',
-    url: noticeUrl('automations', { reminder: row.automation_id }),
+    url: noticeUrl('responsibilities', { reminder: row.automation_id }),
     tag: `reminder-${id}`,
   };
 }
@@ -196,6 +201,10 @@ function decisionNotice(row: NoticeRow): Notice {
 }
 
 async function decideOne(c: Ctx, tx: Tx, row: NoticeRow, prefs: NotificationPrefs, nowMs: number): Promise<Notice | null> {
+  if (await obsolete(tx,row,nowMs)) {
+    await mark(tx,row.id,'suppressed','resolved',nowMs);
+    return null;
+  }
   const owner = await ownerOf(tx, row.responsibility_id);
   const facts = await factsOf(c, tx, row, owner, prefs, nowMs);
   const verdict = decideDelivery(facts);
@@ -218,7 +227,7 @@ async function decideOne(c: Ctx, tx: Tx, row: NoticeRow, prefs: NotificationPref
 /** A claim whose sender never reported back: a requested reminder is retried, anything else is not repeated. */
 async function reviveStuck(tx: Tx, c: Ctx, nowMs: number): Promise<void> {
   const cutoff = iso(nowMs - c.leaseMs);
-  await tx.rows("UPDATE notifications SET status = 'pending', reason = 'interrupted' WHERE status = 'sending' AND class = 'requested' AND attempts < 3 AND claimed_at < $1", [cutoff]);
+  await tx.rows("UPDATE notifications SET status = 'pending', reason = 'interrupted' WHERE status = 'sending' AND class = 'requested' AND dispatch_started_at IS NULL AND attempts < 3 AND claimed_at < $1", [cutoff]);
   await tx.rows("UPDATE notifications SET status = 'failed', reason = 'interrupted', decided_at = $2 WHERE status = 'sending' AND claimed_at < $1", [cutoff, iso(nowMs)]);
 }
 
@@ -226,6 +235,11 @@ export async function claimNotices(c: Ctx, max: number): Promise<readonly Notice
   return c.db.mutate(async (tx) => {
     const nowMs = c.now();
     await reviveStuck(tx, c, nowMs);
+    await tx.rows(`INSERT INTO notifications(event_key,class,earliest_at,payload,created_at)
+      SELECT 'approval:' || id::text || ':' || revision, 'decision', created_at,
+        jsonb_build_object('kind','approval','decision',id,'revision',revision),created_at
+      FROM decisions WHERE status = 'pending' AND expires_at > $1
+      ON CONFLICT(event_key,device) DO NOTHING`, [iso(nowMs)]);
     const due = await tx.rows<NoticeRow>(
       `SELECT id, event_key, class, responsibility_id, automation_id, review_item_ids, briefing_id, payload, created_at
        FROM notifications WHERE status = 'pending' AND earliest_at <= $1 ORDER BY earliest_at, id LIMIT $2 FOR UPDATE`,
@@ -250,5 +264,32 @@ export async function finishNotice(c: Ctx, id: string, outcome: NoticeOutcome): 
     }
     const status = outcome.sent > 0 ? 'sent' : 'undeliverable';
     await tx.rows('UPDATE notifications SET status = $2, delivered_devices = $3, decided_at = $4 WHERE id = $1 AND status = $5', [id, status, outcome.sent, iso(nowMs), 'sending']);
+  });
+}
+
+async function obsolete(tx: Tx, row: NoticeRow, nowMs: number): Promise<boolean> {
+  if (row.payload.kind === 'approval') {
+    const pending = await tx.rows("SELECT 1 FROM decisions WHERE id = $1 AND revision = $2 AND status = 'pending' AND expires_at > $3", [row.payload.decision,row.payload.revision,iso(nowMs)]);
+    return !pending.length;
+  }
+  if (row.automation_id && row.payload.kind === 'reminder') {
+    return !(await tx.rows("SELECT 1 FROM automations WHERE id = $1 AND status IN ('active','done')", [row.automation_id])).length;
+  }
+  return false;
+}
+
+export async function beginNotice(c: Ctx, id: string): Promise<boolean> {
+  return c.db.mutate(async tx => {
+    const [row] = await tx.rows<NoticeRow>("SELECT * FROM notifications WHERE id = $1 AND status = 'sending' AND dispatch_started_at IS NULL FOR UPDATE", [id]);
+    if (!row) return false;
+    const now = c.now();
+    const owner = await ownerOf(tx,row.responsibility_id);
+    const items = await itemStates(tx,row.review_item_ids);
+    if (isInactive(row,owner) || items.read || items.resolved || await briefingRead(tx,row.briefing_id) || await obsolete(tx,row,now)) {
+      await mark(tx,id,'suppressed','no longer current',now);
+      return false;
+    }
+    await tx.rows('UPDATE notifications SET dispatch_started_at = $2 WHERE id = $1', [id,iso(now)]);
+    return true;
   });
 }

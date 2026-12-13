@@ -147,6 +147,7 @@ export interface JobsWorkerPort {
   /** Gives the step back unfinished, for a graceful shutdown. */
   release(lease: JobLease): Promise<JobWrite>;
   /** Claims one finished job whose completion was not yet announced. Each job is returned once. */
+  notificationCurrent?(id: JobId): Promise<boolean>;
   nextNotification(): Promise<JobView | null>;
 }
 

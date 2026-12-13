@@ -104,6 +104,7 @@ export interface ResponsibilitiesWorkerPort {
   completeCheck(id: string, outcome: CheckOutcome): Promise<CheckResult>;
   /** Decides each due notification against current state, and returns only those to send now. */
   claimNotices(max: number): Promise<readonly Notice[]>;
+  beginNotice?(id: string): Promise<boolean>;
   finishNotice(id: string, outcome: NoticeOutcome): Promise<void>;
 }
 

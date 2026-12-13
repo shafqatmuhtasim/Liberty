@@ -3,7 +3,7 @@ import type { DeviceAuth } from '../ports';
 import * as agreement from './agreement';
 import { claimChecks, completeCheck } from './checks';
 import * as items from './items';
-import { claimNotices, finishNotice, readPrefs, writePrefs } from './notices';
+import { beginNotice, claimNotices, finishNotice, readPrefs, writePrefs } from './notices';
 import { cancelReminder, listReminders, setReminder, tick } from './schedule';
 import type { ResponsibilitiesService, ResponsibilitiesUserPort, ResponsibilitiesWorkerPort } from './types';
 import type { Ctx } from './views';
@@ -69,6 +69,7 @@ function workerPort(c: Ctx): ResponsibilitiesWorkerPort {
     claimChecks: (max) => claimChecks(c, max),
     completeCheck: (id, outcome) => completeCheck(c, id, outcome),
     claimNotices: (max) => claimNotices(c, max),
+    beginNotice: id => beginNotice(c,id),
     finishNotice: (id, outcome) => finishNotice(c, id, outcome),
   };
 }

@@ -38,7 +38,7 @@ describe('job deep links', () => {
   it('opens the job in Activity with its thread, or the saved output in the Library', () => {
     expect(jobDeepLink(view('j1'))).toBe('/?room=liber&panel=activity&job=j1&thread=t-1');
     expect(jobDeepLink(view('j1', { stream: { stream: 'companion' } }))).toBe('/?room=liber&panel=activity&job=j1');
-    expect(jobDeepLink(view('j1', { artifactId: 'art-7' }))).toBe('/?room=liber&panel=library&artifact=art-7');
+    expect(jobDeepLink(view('j1', { artifactId: 'art-7' }))).toBe('/?room=liber&thread=t-1&job=j1&artifact=art-7');
     expect(jobDeepLink(view('j1', { artifactId: null }))).toBe('/?room=liber&panel=activity&job=j1&thread=t-1');
   });
 
@@ -84,4 +84,11 @@ describe('job notifier', () => {
     expect(await notifier.drain()).toBe(0);
     expect(lines.filter((l) => l.includes('not sent'))).toHaveLength(2);
   });
+});
+
+it('checks read state after claiming a completion', async () => {
+  const target = pushTo();
+  const claimed = {...worker(view('read')),notificationCurrent:async()=>false};
+  expect(await createJobNotifier({worker:claimed,push:target.push}).drain()).toBe(0);
+  expect(target.sent).toHaveLength(0);
 });
