@@ -9,7 +9,7 @@ type Renderer = Pick<WorkspaceService, 'capability' | 'renderPage'>;
 function needsRender(page: FetchedPage): boolean {
   if (page.truncated || !/html/i.test(page.contentType)) return false;
   const extracted = extractPage(page.body, new URL(page.finalUrl));
-  return needsBrowser(extracted) || (extracted.text.length < 200 && /<div\b[^>]*\bid\s*=\s*(?:root|app|__next)\b/i.test(page.body));
+  return needsBrowser(extracted) || (extracted.text.length < 200 && /<div\b[^>]*\bid\s*=\s*["']?(?:root|app|__next)["']?(?=[\s>])/i.test(page.body));
 }
 
 /** Only an already approved public response can reach the offline renderer. A refused

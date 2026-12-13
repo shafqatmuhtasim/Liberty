@@ -14,11 +14,11 @@ export function jobDeepLink(job: Linked): string {
   const artifact = job.result?.artifactId ?? null;
   if (!SAFE_ID.test(job.id)) return '/?room=liber';
   if (artifact !== null && SAFE_ID.test(artifact)) {
-    const target = new URLSearchParams({room:'liber'});
-    if (job.stream.stream === 'thread' && SAFE_ID.test(job.stream.threadId)) target.set('thread',job.stream.threadId);
-    target.set('job',job.id);
-    target.set('artifact',artifact);
-    return `/?${target}`;
+    const target = new URLSearchParams({ room: 'liber', panel: 'library' });
+    if (job.stream.stream === 'thread' && SAFE_ID.test(job.stream.threadId)) target.set('thread', job.stream.threadId);
+    target.set('job', job.id);
+    target.set('artifact', artifact);
+    return `/?${target.toString()}`;
   }
   const params = new URLSearchParams({ room: 'liber', panel: 'activity', job: job.id });
   if (job.stream.stream === 'thread' && SAFE_ID.test(job.stream.threadId)) params.set('thread', job.stream.threadId);

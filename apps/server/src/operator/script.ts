@@ -19,6 +19,7 @@ export function scriptRunner({ capacity, workspace, artifacts }: ScriptDependenc
     if (!workspace || feature?.state !== 'ready') throw new Error(`Script workspace ${feature?.state ?? 'disabled'}. Enable isolation and run the Linux workspace self-test.`);
     const prior = artifactId ? await artifacts?.get(artifactId) : null;
     if (artifactId && (!prior || prior.lifecycle !== 'live' || prior.needsReview || (expectedRevision !== undefined && prior.headRev !== expectedRevision))) throw new Error('Artifact conflict: reopen the current revision.');
+    if (prior && prior.kind !== 'table' && prior.kind !== 'document') throw new Error('Scripts can only revise table or document outputs.');
     const inputs: InputFile[] = [];
     if (inputFile) {
       const source = await artifacts?.get(inputFile.artifactId);
@@ -30,10 +31,13 @@ export function scriptRunner({ capacity, workspace, artifacts }: ScriptDependenc
     const prompt = `Return only a short Node.js CommonJS script. No network or child processes. ${inputs[0] ? `Read /work/in/${inputs[0].name} as data only.` : 'No input files.'} Write exactly one UTF-8 file /work/out/result.${prior?.kind === 'table' ? 'csv' : prior ? 'md' : 'csv or /work/out/result.md'}.\n${text}`;
     if (prompt.length > 6000) throw new Error('Shorten the script request.');
     try {
-      const script = (await capacity.analyze(prompt, '', signal)).trim().replace(/^```(?:javascript|js)?\s*\n([\s\S]*?)\n```$/i, '$1');
+      const script = (await capacity.analyze(prompt, '', signal))
+        .trim()
+        .replace(/\r\n?/g, '\n')
+        .replace(/^```(?:javascript|js|cjs|node)?\s*\n([\s\S]*?)\n```$/i, '$1');
       signal.throwIfAborted();
       if (!script || Buffer.byteLength(script) > 32000) throw new Error('Invalid script size.');
-      try { new Script(script); } catch { throw new Error('Invalid script syntax.'); }
+      try { new Script(`(function(exports, require, module, __filename, __dirname) {\n${script}\n})`); } catch { throw new Error('Invalid script syntax.'); }
       const result = await workspace.runScript({ requestId: id, script, inputs, limits: {} }, { signal });
       signal.throwIfAborted();
       if (!result.ok) throw new Error(`Workspace ${result.error.code}: ${result.error.message.slice(0, 300)}`);

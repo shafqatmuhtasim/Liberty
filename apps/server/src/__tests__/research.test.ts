@@ -638,6 +638,8 @@ it('Serper routes places separately and ranks websites ahead of Maps fallbacks',
   } : { organic:[{title:'Web',link:'https://web.test/page'}] })});
   expect(await provider.discover(webQuery,base.signal)).toMatchObject({hits:[{name:'Web',website:'https://web.test/'}]});
   expect(await provider.discover({...parseRequest(REQUEST),limit:3},base.signal)).toMatchObject({hits:[{name:'B'},{sourceUrl:expect.stringContaining('cid=123')},{sourceUrl:expect.stringContaining('C%20Main')}]});
+  const emptySerper = serperSearchProvider({ apiKey: 'fixture', fetchImpl: async () => Response.json({}) });
+  expect(await emptySerper.discover(webQuery, base.signal)).toMatchObject({ hits: [], truncated: false });
 });
 
 it('respects an automated candidate ceiling even if the provider returns extra results', async () => {

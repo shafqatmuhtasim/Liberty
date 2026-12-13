@@ -85,14 +85,20 @@ async function briefingRead(sql: Sql, id: string | null): Promise<boolean> {
   return row?.read_at != null;
 }
 
+async function decisionHandled(sql: Sql, payload: Readonly<Record<string, unknown>>): Promise<boolean> {
+  if (payload['kind'] !== 'approval' || typeof payload['decision'] !== 'string') return false;
+  const rows = await sql.rows<{ status: string }>('SELECT status FROM decisions WHERE id = $1', [payload['decision']]);
+  return rows.length === 0 || rows[0]!.status !== 'pending';
+}
+
 /** The leading run of recent alerts the owner never opened, so back-off grows only while they are ignored. */
 async function ignoredStreak(sql: Sql): Promise<number> {
-  const recent = await sql.rows<{ review_item_ids: string[]; briefing_id: string | null }>(
-    "SELECT review_item_ids, briefing_id FROM notifications WHERE class <> 'requested' AND status = 'sent' ORDER BY decided_at DESC LIMIT 5",
+  const recent = await sql.rows<{ review_item_ids: string[]; briefing_id: string | null; payload: Readonly<Record<string, unknown>> }>(
+    "SELECT review_item_ids, briefing_id, payload FROM notifications WHERE class <> 'requested' AND status = 'sent' ORDER BY decided_at DESC LIMIT 5",
   );
   let streak = 0;
   for (const n of recent) {
-    const seen = (await itemStates(sql, n.review_item_ids)).read || (await briefingRead(sql, n.briefing_id));
+    const seen = (await itemStates(sql, n.review_item_ids)).read || (await briefingRead(sql, n.briefing_id)) || (await decisionHandled(sql, n.payload));
     if (seen) break;
     streak += 1;
   }
@@ -183,7 +189,7 @@ function reminderNotice(row: NoticeRow): Notice {
     class: row.class,
     title: preview ? 'Reminder' : 'Liber',
     body: preview ? String(row.payload['title']) : 'A reminder you set is due.',
-    url: noticeUrl('responsibilities', { reminder: row.automation_id }),
+    url: noticeUrl('automations', { reminder: row.automation_id }),
     tag: `reminder-${id}`,
   };
 }

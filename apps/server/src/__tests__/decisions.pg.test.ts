@@ -445,7 +445,15 @@ describe('HTTP adapters through durable decisions', () => {
     const fixture = await reviewedFixtures();
     const accounts = createDecisionAccounts(fixture.integrations, fixture.settings);
     const db = createEngine({ url: await ownDatabase(), decisions: { accounts: () => accounts.accounts() } }, []);
-    const decisions = createDecisionService({ engine: db, integrations: fixture.integrations, accounts, quietMs: 0 });
+    let holdReconcile = entry.provider !== 'mcp';
+    const wrappedIntegrations = {
+      ...fixture.integrations,
+      reconcile: (req: Parameters<typeof fixture.integrations.reconcile>[0]) =>
+        holdReconcile
+          ? Promise.resolve({ status: 'unknown' as const, message: 'Provider search lag.', retrySafe: false })
+          : fixture.integrations.reconcile(req),
+    };
+    const decisions = createDecisionService({ engine: db, integrations: wrappedIntegrations, accounts, quietMs: 60_000 });
     const auth = mintDeviceAuth('review' as DeviceId);
     try {
       await accounts.refresh(AbortSignal.timeout(10000));
@@ -466,6 +474,7 @@ describe('HTTP adapters through durable decisions', () => {
       await decisions.tick();
       if (entry.provider !== 'mcp') {
         expect((await decisions.get(auth,id))?.effect).toBe('uncertain');
+        holdReconcile = false;
         await decisions.verify(auth,id);
       }
       await decisions.tick();

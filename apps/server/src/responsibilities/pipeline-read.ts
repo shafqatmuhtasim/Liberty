@@ -20,12 +20,11 @@ export async function readPipeline(integrations: Pick<Integrations, 'read'>, sig
       const result = await integrations.read('find_leads', { limit: 100, ...(cursor ? { cursor } : {}) }, signal);
       signal.throwIfAborted();
       for (const lead of result.items) if (!['won', 'lost'].includes(lead.stage)) active.add(lead.id);
-      if (result.next_cursor === null) { activeLeadCount = active.size; break; }
+      if (active.size >= 50 || result.next_cursor === null) { activeLeadCount = active.size; break; }
       if (!result.items.length || cursors.has(result.next_cursor)) break;
       cursor = result.next_cursor;
       cursors.add(cursor);
     }
-    if (activeLeadCount === null) throw new Error('Incomplete pipeline count');
   }
   return {
     activeLeadCount,

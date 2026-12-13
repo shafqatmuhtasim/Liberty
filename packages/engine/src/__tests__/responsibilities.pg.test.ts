@@ -402,3 +402,48 @@ it('budgets low pipeline checks, requires consent and stops only owned research'
   expect(edit.terms.prospecting?.minActiveLeads).toBe(5);
   await must(owner().end(id));
 });
+
+it('does not count handled approval notices toward routine notification backoff', async () => {
+  at('2027-01-11T08:00:00Z');
+  const custom = createEngine({
+    url: h.url,
+    decisions: {
+      accounts: () => [{ id: 'gmail:owner@test.org', provider: 'gmail', label: 'Mail', operations: ['send_message'] }],
+      now: () => new Date(clock.t),
+    },
+    responsibilities: { now: () => clock.t },
+  }, []);
+  engines.push(custom);
+  const auth = mintDeviceAuth('test-pc' as DeviceId);
+  const rw = custom.responsibilities.user(auth);
+  const rwWorker = custom.responsibilities.worker();
+  const proposed = await must(rw.propose({ terms: pipelineTerms('UTC'), proposedBy: 'liber', originKey: randomUUID() }));
+  const r = await must(rw.accept(proposed.id));
+  await quiet(r.id);
+
+  const decRes = await custom.decisions.agent().propose({
+    requestId: randomUUID(),
+    account: 'gmail:owner@test.org',
+    operation: 'send_message',
+    payload: { to: ['a@test.org'], subject: 'Hi', body: 'Hello' },
+    reason: 'Test',
+    origin: { kind: 'pipeline', taint: 'clean' },
+  });
+  if (decRes.kind !== 'created') throw new Error(decRes.kind);
+  const dec = decRes.decision;
+
+  const sentApprovals = await rwWorker.claimNotices(10);
+  const approvalNotice = sentApprovals.find((n) => n.tag === `decision-${dec.id}`);
+  expect(approvalNotice).toBeDefined();
+  await rwWorker.finishNotice(approvalNotice!.id, { sent: 1 });
+  expect((await custom.decisions.owner(auth).deny(dec.id, dec.hash)).kind).toBe('done');
+
+  at('2027-01-11T08:25:00Z');
+  await rwWorker.tick();
+  const claim = (await rwWorker.claimChecks(100)).find((c) => c.responsibilityId === r.id)!;
+  expect(claim).toBeDefined();
+  await rwWorker.completeCheck(claim.id, { ok: true, read: read([], ['call-1']) });
+
+  const routine = await rwWorker.claimNotices(10);
+  expect(routine.some((n) => n.url.includes(r.id) && n.tag.startsWith('briefing-'))).toBe(true);
+});

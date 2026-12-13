@@ -38,7 +38,7 @@ describe('job deep links', () => {
   it('opens the job in Activity with its thread, or the saved output in the Library', () => {
     expect(jobDeepLink(view('j1'))).toBe('/?room=liber&panel=activity&job=j1&thread=t-1');
     expect(jobDeepLink(view('j1', { stream: { stream: 'companion' } }))).toBe('/?room=liber&panel=activity&job=j1');
-    expect(jobDeepLink(view('j1', { artifactId: 'art-7' }))).toBe('/?room=liber&thread=t-1&job=j1&artifact=art-7');
+    expect(jobDeepLink(view('j1', { artifactId: 'art-7' }))).toBe('/?room=liber&panel=library&thread=t-1&job=j1&artifact=art-7');
     expect(jobDeepLink(view('j1', { artifactId: null }))).toBe('/?room=liber&panel=activity&job=j1&thread=t-1');
   });
 

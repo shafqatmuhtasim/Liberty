@@ -162,7 +162,7 @@ export function mountArtifactRoutes(app: Hono<Env>, deps: ArtifactRoutesDeps): v
     const file = exportArtifact(art.kind, version?.title ?? art.title, version?.body ?? art.body, c.req.param('format') ?? c.req.query('format') ?? '');
     if (!file) return c.json({ error: 'this format has no such download' }, 400);
     const interactive = art.kind === 'prototype';
-    const policy = `sandbox${interactive ? ' allow-scripts' : ''}; default-src 'none'; style-src 'unsafe-inline'; script-src '${interactive ? 'unsafe-inline' : 'none'}'; base-uri 'none'; form-action 'none'`;
+    const policy = `sandbox${interactive ? ' allow-scripts' : ''}; default-src 'none'; style-src 'unsafe-inline'; script-src '${interactive ? 'unsafe-inline' : 'none'}'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`;
     return c.body(typeof file.data === 'string' ? file.data : (file.data as Uint8Array<ArrayBuffer>), 200, { ...SAFE_HEADERS, 'content-security-policy': policy, 'content-type': file.mime, 'content-disposition': attachment(file.filename) });
   });
 

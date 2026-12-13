@@ -339,7 +339,7 @@ function searchProvider(options: ProviderOptions, id: string, label: string, att
       const { url, init, field, sourceLabel } = build(text, Math.min(20, Math.max(1, query.limit)), local);
       const response = await request(options.fetchImpl ?? fetch, url, init, signal, options.timeoutMs ?? 15_000, label);
       const body = await jsonOf(response, label);
-      const rows = isRecord(body) ? body[field] : null;
+      const rows = isRecord(body) ? (id === 'serper' && body[field] === undefined ? [] : body[field]) : null;
       if (!Array.isArray(rows)) throw new DiscoveryError('unavailable', `${label} returned no result set`);
       const unique = new Map<string, Discovered>();
       for (const row of rows) {
