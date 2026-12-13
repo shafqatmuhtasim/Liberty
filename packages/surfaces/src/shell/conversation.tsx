@@ -11,6 +11,7 @@ import { useShell } from "./context";
 import type { Asked } from "./context";
 import { newestReadable, unreadAnchor, withSeparators } from "./conversation-model";
 import { ComposerContext, useComposerContext } from "./composer-context";
+import { ComposerQuota } from "./composer-quota";
 import type { Compose } from "./composer-context";
 import { ModeChip, PlusMenu } from "./composer-plus";
 import { useComposerMentions } from "./composer-mentions";
@@ -784,10 +785,12 @@ function ChatComposer({ convo, locked, menuPlacement, tall }: Required<Conversat
         trailing={<ComposerMode convo={convo} />}
         running={busy}
         disabled={busy}
+        {...(temporary ? {} : { onStop: convo.turns.stop })}
         onSend={() => {
           convo.sendComposed(draft);
         }}
       />
+      {temporary ? null : <ComposerQuota />}
     </div>
   );
 }

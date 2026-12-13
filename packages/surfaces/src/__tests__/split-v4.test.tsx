@@ -25,6 +25,7 @@ vi.mock("../shell/context", async (original) => ({
     stream: { stream: "companion" },
     focus: { panel: world.panel },
     innerSidebarOpen: true,
+    toggleInnerSidebar: () => undefined,
     temporary: false,
     collapseLiber: () => undefined,
     openSettings: () => undefined,

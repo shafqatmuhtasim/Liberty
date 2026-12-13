@@ -21,7 +21,7 @@ async function collect(events: AsyncIterable<TurnEvent>): Promise<TurnEvent[]> {
  *   calls `tools/list` and `tools/call` (`ls /spaces`), then streams `agent_message_chunk` updates
  * - In `mode === 'rogue'`, requests permission for a foreign tool (`run_shell`)
  */
-function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue' | 'wrong-model' | 'isolated' | 'models'): string {
+function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue' | 'wrong-model' | 'isolated' | 'models' | 'efforts'): string {
   const scriptPath = join(dir, `mock-agy-${mode}.mjs`);
   const source = `
 import { spawn } from 'node:child_process';
@@ -34,7 +34,26 @@ const send = (obj) => process.stdout.write(JSON.stringify(obj) + '\\n');
 let mcpSpec = null;
 let sessionCount = 0;
 const sessionModels = {};
+const sessionThoughts = {};
 const modelOption = (value) => ({ id: 'model', currentValue: value, options: [{ value: 'mock-model', name: 'Mock Model' }, { value: 'small-model', name: 'Small Model' }] });
+const effortConfigFor = (value) => {
+  const modelsOpt = {
+    id: 'model',
+    currentValue: value,
+    options: [
+      { value: 'gemini-4-neon', name: 'Gemini 4 Neon' },
+      { value: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' },
+      { value: 'gemini-pro-orchestrator-neon', name: 'Orchestrator' },
+    ],
+  };
+  if (value === 'gemini-4-neon') {
+    return [modelsOpt, { id: 'thought_level', currentValue: 'high', options: [{ value: 'low', name: 'Low' }, { value: 'medium', name: 'Medium' }, { value: 'high', name: 'High' }, { value: 'xhigh', name: 'Extra' }] }];
+  }
+  if (value === 'claude-sonnet-5-5') {
+    return [modelsOpt, { id: 'thought_level', currentValue: 'medium', options: [{ value: 'low', name: 'Low' }, { value: 'medium', name: 'Medium' }, { value: 'high', name: 'High' }] }];
+  }
+  return [modelsOpt];
+};
 
 function callMcp(spec) {
   return new Promise((resolve, reject) => {
@@ -71,15 +90,18 @@ rl.on('line', async (line) => {
     return;
   }
   if (msg.method === 'session/new') {
+    const isProbe = mode === 'efforts' && (!msg.params.mcpServers || msg.params.mcpServers.length === 0) && !msg.params._meta;
     const hooksPath = join(msg.params.cwd, '.agents', 'hooks.json');
-    if (!existsSync(hooksPath)) {
-      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'missing containment hooks.json' } });
-      return;
-    }
-    const hooks = JSON.parse(readFileSync(hooksPath, 'utf8'));
-    if (!hooks['liberty-containment']?.PreToolUse?.[0]?.matcher) {
-      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'invalid hooks.json schema' } });
-      return;
+    if (!isProbe) {
+      if (!existsSync(hooksPath)) {
+        send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'missing containment hooks.json' } });
+        return;
+      }
+      const hooks = JSON.parse(readFileSync(hooksPath, 'utf8'));
+      if (!hooks['liberty-containment']?.PreToolUse?.[0]?.matcher) {
+        send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'invalid hooks.json schema' } });
+        return;
+      }
     }
     const sysAppend = msg.params?._meta?.antigravity?.systemPrompt?.append;
     if (sysAppend !== undefined && typeof sysAppend !== 'string') {
@@ -93,6 +115,13 @@ rl.on('line', async (line) => {
       send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: id, models: { currentModelId: 'mock-model' }, configOptions: [modelOption('mock-model')] } });
       return;
     }
+    if (mode === 'efforts') {
+      const id = 'sess-' + (++sessionCount);
+      sessionModels[id] = 'gemini-4-neon';
+      sessionThoughts[id] = 'unset';
+      send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: id, models: { currentModelId: 'gemini-4-neon' }, configOptions: effortConfigFor('gemini-4-neon') } });
+      return;
+    }
     send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'sess-mock-1', models: { currentModelId: 'mock-model' } } });
     return;
   }
@@ -102,6 +131,19 @@ rl.on('line', async (line) => {
       send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: [modelOption(msg.params.value)] } });
       return;
     }
+    if (mode === 'efforts') {
+      if (msg.params.configId === 'model') {
+        sessionModels[msg.params.sessionId] = msg.params.value;
+        sessionThoughts[msg.params.sessionId] = 'unset';
+        send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: effortConfigFor(msg.params.value) } });
+        return;
+      }
+      if (msg.params.configId === 'thought_level') {
+        sessionThoughts[msg.params.sessionId] = msg.params.value;
+        send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: [{ id: 'thought_level', currentValue: msg.params.value }] } });
+        return;
+      }
+    }
     const currentValue = mode === 'wrong-model' ? 'other-model' : msg.params.value;
     send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: [{id: msg.params.configId, currentValue}] } });
     return;
@@ -109,6 +151,12 @@ rl.on('line', async (line) => {
   if (msg.method === 'session/prompt') {
     if (mode === 'models') {
       send({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'model:' + sessionModels[msg.params.sessionId] } } } });
+      send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
+      return;
+    }
+    if (mode === 'efforts') {
+      const text = sessionModels[msg.params.sessionId] + ':' + (sessionThoughts[msg.params.sessionId] ?? 'unset');
+      send({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } } } });
       send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
       return;
     }
@@ -202,6 +250,73 @@ describe('contained agy acp backend', () => {
         { provider: 'Antigravity', model: 'mock-model', label: 'Mock Model' },
       ]);
       await expect(run({ model: 'not-offered' })).rejects.toThrow('did not offer model not-offered');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('discovers per-model effortOptions in probeAgyAcp and clamps or omits thought_level per model', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'liberty-acp-efforts-'));
+    try {
+      const script = writeMockAgyScript(dir, 'efforts');
+      const probe = await probeAgyAcp({
+        agyBin: process.execPath,
+        spawnOverride: { command: process.execPath, args: [script] },
+      });
+      expect(probe.ok).toBe(true);
+      expect(probe.availableModels).toEqual([
+        {
+          id: 'gemini-4-neon',
+          name: 'Gemini 4 Neon',
+          defaultEffort: 'high',
+          effortOptions: [
+            { id: 'low', label: 'Low' },
+            { id: 'medium', label: 'Medium' },
+            { id: 'high', label: 'High' },
+            { id: 'xhigh', label: 'Extra' },
+          ],
+        },
+        {
+          id: 'claude-sonnet-5-5',
+          name: 'Claude Sonnet 5.5',
+          defaultEffort: 'medium',
+          effortOptions: [
+            { id: 'low', label: 'Low' },
+            { id: 'medium', label: 'Medium' },
+            { id: 'high', label: 'High' },
+          ],
+        },
+        {
+          id: 'gemini-pro-orchestrator-neon',
+          name: 'Orchestrator',
+          effortOptions: [],
+        },
+      ]);
+
+      let activeModel = 'gemini-4-neon';
+      let discovered: unknown = null;
+      const acp = createAgyAcpBackend({
+        agyBin: process.execPath,
+        thoughtLevel: 'xhigh',
+        getConfig: () => ({ model: activeModel, thoughtLevel: 'xhigh' }),
+        onModelsDiscovered: (models) => { discovered = models; },
+        spawnOverride: { command: process.execPath, args: [script] },
+      });
+      const { buildSystemPrompt } = await import('../index');
+      const prefix = await fakePort(world(), ['user: test effort']).prefix();
+      const runModel = async (model: string) => {
+        activeModel = model;
+        const request = { session: prefix.session, prefix, gear: 'deep' as const, system: buildSystemPrompt(), isolated: true };
+        let text = '';
+        for await (const event of acp.run(request, { call: async () => { throw new Error('No tools'); } }, new AbortController().signal)) {
+          if (event.ev === 'text') text += event.delta;
+        }
+        return text;
+      };
+      expect(await runModel('gemini-4-neon')).toBe('gemini-4-neon:xhigh');
+      expect(await runModel('claude-sonnet-5-5')).toBe('claude-sonnet-5-5:high');
+      expect(await runModel('gemini-pro-orchestrator-neon')).toBe('gemini-pro-orchestrator-neon:unset');
+      expect(Array.isArray(discovered)).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

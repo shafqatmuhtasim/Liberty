@@ -31,23 +31,41 @@ export interface PublicSecretField {
 }
 
 /** How long agy acp lets the model reason before it answers. */
-export type ThoughtLevel = "low" | "medium" | "high" | "xhigh";
+export type ThoughtLevel = string;
+
+export interface AgyEffortOption {
+  readonly id: string;
+  readonly label: string;
+}
 
 export interface AgyModelOption {
   readonly id: string;
   readonly name: string;
+  readonly effortOptions?: readonly AgyEffortOption[];
+  readonly defaultEffort?: string;
 }
+
+const EFFORT_LOW_HIGH: readonly AgyEffortOption[] = [
+  { id: "low", label: "Low" },
+  { id: "medium", label: "Medium" },
+  { id: "high", label: "High" },
+];
+
+const EFFORT_LOW_EXTRA: readonly AgyEffortOption[] = [
+  ...EFFORT_LOW_HIGH,
+  { id: "xhigh", label: "Extra" },
+];
 
 /** What agy 1.5 runs, until the server reads the live list from agy itself. */
 export const AGY_FALLBACK_MODELS: readonly AgyModelOption[] = [
-  { id: "gemini-4-neon", name: "Gemini 4 Neon" },
-  { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
-  { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
-  { id: "claude-opus-5-5", name: "Claude Opus 5.5" },
-  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
-  { id: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)" },
-  { id: "gemini-pro-orchestrator", name: "Orchestrator (Carbon)" },
-  { id: "gemini-pro-orchestrator-argon", name: "Orchestrator (Argon)" },
+  { id: "gemini-4-neon", name: "Gemini 4 Neon", effortOptions: EFFORT_LOW_EXTRA, defaultEffort: "high" },
+  { id: "gemini-4-carbon", name: "Gemini 4 Carbon", effortOptions: EFFORT_LOW_HIGH, defaultEffort: "high" },
+  { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", effortOptions: EFFORT_LOW_EXTRA, defaultEffort: "high" },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", effortOptions: EFFORT_LOW_HIGH, defaultEffort: "medium" },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", effortOptions: EFFORT_LOW_HIGH, defaultEffort: "medium" },
+  { id: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)", effortOptions: [] },
+  { id: "gemini-pro-orchestrator", name: "Orchestrator (Carbon)", effortOptions: [] },
+  { id: "gemini-pro-orchestrator-argon", name: "Orchestrator (Argon)", effortOptions: [] },
 ];
 
 /** The models agy reports on this machine, or the known list while it hasn't said. */
@@ -60,10 +78,39 @@ export const THOUGHT_LEVELS: readonly { readonly value: ThoughtLevel; readonly l
   { value: "low", label: "Low" },
   { value: "medium", label: "Medium" },
   { value: "high", label: "High" },
-  { value: "xhigh", label: "Max" },
+  { value: "xhigh", label: "Extra" },
 ];
 
-export const isThoughtLevel = (value: string): value is ThoughtLevel => THOUGHT_LEVELS.some((each) => each.value === value);
+export const isThoughtLevel = (value: string): value is ThoughtLevel => value === "" || /^[a-z0-9_-]{1,24}$/i.test(value.trim());
+
+/** Effort options offered for `modelId` from live ACP metadata or known fallback. Empty array means fixed by model. */
+export function effortOptionsForModel(models: readonly AgyModelOption[], modelId: string): readonly AgyEffortOption[] {
+  const found = models.find((each) => each.id === modelId);
+  if (found?.effortOptions !== undefined) return found.effortOptions;
+  const fallback = AGY_FALLBACK_MODELS.find((each) => each.id === modelId);
+  if (fallback?.effortOptions !== undefined) return fallback.effortOptions;
+  return EFFORT_LOW_HIGH;
+}
+
+/** Clamps `current` to a supported effort option for `modelId`, or `""` when the model takes no effort setting. */
+export function effectiveEffortFor(models: readonly AgyModelOption[], modelId: string, current: string): string {
+  const opts = effortOptionsForModel(models, modelId);
+  if (opts.length === 0) return "";
+  if (current && opts.some((each) => each.id === current)) return current;
+  const order = ["low", "medium", "high", "xhigh"];
+  const idx = order.indexOf(current);
+  if (idx !== -1) {
+    for (let i = idx - 1; i >= 0; i--) {
+      if (opts.some((each) => each.id === order[i])) return order[i]!;
+    }
+    for (let i = idx + 1; i < order.length; i++) {
+      if (opts.some((each) => each.id === order[i])) return order[i]!;
+    }
+  }
+  const found = models.find((each) => each.id === modelId) ?? AGY_FALLBACK_MODELS.find((each) => each.id === modelId);
+  if (found?.defaultEffort && opts.some((each) => each.id === found.defaultEffort)) return found.defaultEffort;
+  return opts[opts.length - 1]!.id;
+}
 
 export interface PublicLibertySettings {
   readonly notifications?: { readonly showSensitivePreviews: boolean };
@@ -85,6 +132,7 @@ export interface PublicLibertySettings {
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
     readonly openaiCompatible: { readonly url: string; readonly model: string } & PublicSecretField;
+    readonly openrouter?: { readonly titleModel: string } & PublicSecretField;
   };
   readonly persona: PersonaSettings;
   readonly environment: {
@@ -131,6 +179,7 @@ export interface SettingsUpdatePatch {
     readonly anthropic?: { readonly model?: string; readonly apiKey?: string };
     readonly gemini?: { readonly model?: string; readonly apiKey?: string };
     readonly openaiCompatible?: { readonly url?: string; readonly model?: string; readonly apiKey?: string };
+    readonly openrouter?: { readonly titleModel?: string; readonly apiKey?: string };
   };
   readonly persona?: Partial<Omit<PersonaSettings, "roomInstructions">> & {
     readonly roomInstructions?: Partial<RoomInstructions>;
@@ -150,6 +199,74 @@ export interface AgyQuotaGroup {
   readonly buckets: readonly { readonly id: string; readonly window: string; readonly remaining: number; readonly resetsAt: string | null }[];
 }
 
+export type AgyQuotaBucket = AgyQuotaGroup["buckets"][number];
+
+const normalizeKey = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/** Finds the quota pool governing `modelId` (exact model list match, falling back to Claude/GPT vs Gemini family). */
+export function quotaGroupForModel(
+  groups: readonly AgyQuotaGroup[] | null | undefined,
+  modelId: string,
+  modelName?: string,
+): AgyQuotaGroup | null {
+  if (!groups || groups.length === 0) return null;
+  const targetId = normalizeKey(modelId);
+  const targetName = normalizeKey(modelName ?? "");
+  for (const group of groups) {
+    if (group.models.some((m) => {
+      const k = normalizeKey(m);
+      return k === targetId || (targetName !== "" && k === targetName);
+    })) {
+      return group;
+    }
+  }
+  const familyKey = `${modelId} ${modelName ?? ""}`.toLowerCase();
+  if (familyKey.includes("claude") || familyKey.includes("gpt") || familyKey.includes("sonnet") || familyKey.includes("opus")) {
+    const byFamily = groups.find((g) => /claude|gpt/i.test(g.name));
+    if (byFamily) return byFamily;
+  }
+  if (familyKey.includes("gemini") || familyKey.includes("orchestrator")) {
+    const byFamily = groups.find((g) => /gemini/i.test(g.name));
+    if (byFamily) return byFamily;
+  }
+  return groups[0] ?? null;
+}
+
+/** Splits a group's quota buckets into its 5-hour rolling window and weekly window. */
+export function quotaWindowsOf(group: AgyQuotaGroup | null | undefined): {
+  readonly fiveHour: AgyQuotaBucket | null;
+  readonly weekly: AgyQuotaBucket | null;
+} {
+  if (!group) return { fiveHour: null, weekly: null };
+  let fiveHour: AgyQuotaBucket | null = null;
+  let weekly: AgyQuotaBucket | null = null;
+  for (const bucket of group.buckets) {
+    const win = bucket.window.toLowerCase();
+    const id = bucket.id.toLowerCase();
+    if (!fiveHour && (win === "5h" || id.includes("5h"))) fiveHour = bucket;
+    else if (!weekly && (win === "weekly" || id.includes("week"))) weekly = bucket;
+  }
+  return { fiveHour, weekly };
+}
+
+/** Concise countdown until a quota reset timestamp (`"now"`, `"<1m"`, `"42m"`, `"2h 15m"`, `"4d 6h"`). */
+export function formatResetIn(resetsAt: string | null, nowMs = Date.now()): string {
+  if (!resetsAt) return "";
+  const target = Date.parse(resetsAt);
+  if (!Number.isFinite(target)) return "";
+  const diffMs = target - nowMs;
+  if (diffMs <= 0) return "now";
+  if (diffMs < 60_000) return "<1m";
+  const totalMinutes = Math.floor(diffMs / 60_000);
+  if (totalMinutes < 60) return `${String(totalMinutes)}m`;
+  const totalHours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (totalHours < 24) return mins > 0 ? `${String(totalHours)}h ${String(mins)}m` : `${String(totalHours)}h`;
+  const days = Math.floor(totalHours / 24);
+  const hrs = totalHours % 24;
+  return hrs > 0 ? `${String(days)}d ${String(hrs)}h` : `${String(days)}d`;
+}
+
 export interface AgyLoginStart {
   readonly id: string;
   readonly geminiDir: string;
@@ -162,7 +279,7 @@ export interface BackendTestResult {
   readonly latencyMs: number;
   readonly message: string;
   /** The models agy reported it can run, when the test reached it. */
-  readonly availableModels?: readonly { readonly id: string; readonly name: string }[];
+  readonly availableModels?: readonly AgyModelOption[];
 }
 
 export interface InboxRuleEntry {
@@ -382,6 +499,9 @@ async function refreshSettings(): Promise<void> {
 /** Quota left on each agy account, by profile folder. `fresh` skips the server's two-minute cache. */
 export async function fetchAgyUsage(fresh = false): Promise<Readonly<Record<string, readonly AgyQuotaGroup[] | null>>> {
   const res = await jsonRequest<{ readonly usage: Readonly<Record<string, readonly AgyQuotaGroup[] | null>> }>(`/api/v1/agy/usage${fresh ? "?fresh=1" : ""}`);
+  sharedAgyUsage = res.usage;
+  sharedAgyUsageAt = Date.now();
+  emitUsage();
   // Reading usage is what lets the server say whether background work may start, so show its answer.
   void refreshSettings().catch(() => undefined);
   return res.usage;
@@ -389,12 +509,16 @@ export async function fetchAgyUsage(fresh = false): Promise<Readonly<Record<stri
 
 export async function switchAgyAccount(geminiDir: string): Promise<void> {
   await jsonRequest("/api/v1/agy/accounts/use", { method: "POST", body: JSON.stringify({ geminiDir }) });
+  sharedAgyUsageAt = 0;
   await refreshSettings();
+  void refreshAgyUsage(true);
 }
 
 export async function removeAgyAccount(geminiDir: string): Promise<void> {
   await jsonRequest("/api/v1/agy/accounts/remove", { method: "POST", body: JSON.stringify({ geminiDir }) });
+  sharedAgyUsageAt = 0;
   await refreshSettings();
+  void refreshAgyUsage(true);
 }
 
 /** Starts a Google sign-in for a new agy account on the server and returns the link to open. */
@@ -658,4 +782,64 @@ export function useLockdownConfig() {
   }, []);
 
   return { config, loading, reload, save };
+}
+
+export interface AgyUsageState {
+  readonly usage: Readonly<Record<string, readonly AgyQuotaGroup[] | null>>;
+  readonly loading: boolean;
+  readonly reload: (fresh?: boolean) => Promise<void>;
+}
+
+const AGY_USAGE_TTL_MS = 60_000;
+let sharedAgyUsage: Readonly<Record<string, readonly AgyQuotaGroup[] | null>> = {};
+let sharedAgyUsageAt = 0;
+let sharedAgyUsageLoading = false;
+let inflightAgyUsage: Promise<Readonly<Record<string, readonly AgyQuotaGroup[] | null>>> | null = null;
+const usageListeners = new Set<() => void>();
+
+function emitUsage() {
+  for (const listener of usageListeners) listener();
+}
+
+export async function refreshAgyUsage(fresh = false): Promise<Readonly<Record<string, readonly AgyQuotaGroup[] | null>>> {
+  if (!fresh && inflightAgyUsage) return inflightAgyUsage;
+  if (!fresh && sharedAgyUsageAt > 0 && Date.now() - sharedAgyUsageAt < AGY_USAGE_TTL_MS) {
+    return sharedAgyUsage;
+  }
+  sharedAgyUsageLoading = true;
+  emitUsage();
+  const work = fetchAgyUsage(fresh)
+    .then((usage) => {
+      sharedAgyUsage = usage;
+      sharedAgyUsageAt = Date.now();
+      return usage;
+    })
+    .catch(() => sharedAgyUsage)
+    .finally(() => {
+      sharedAgyUsageLoading = false;
+      if (inflightAgyUsage === work) inflightAgyUsage = null;
+      emitUsage();
+    });
+  inflightAgyUsage = work;
+  return work;
+}
+
+export function useAgyUsage(enabled = true): AgyUsageState {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    usageListeners.add(bump);
+    if (enabled && sharedAgyUsageAt === 0 && !inflightAgyUsage) {
+      void refreshAgyUsage(false);
+    }
+    return () => {
+      usageListeners.delete(bump);
+    };
+  }, [enabled]);
+
+  const reload = useCallback(async (fresh = false) => {
+    await refreshAgyUsage(fresh);
+  }, []);
+
+  return { usage: sharedAgyUsage, loading: sharedAgyUsageLoading, reload };
 }

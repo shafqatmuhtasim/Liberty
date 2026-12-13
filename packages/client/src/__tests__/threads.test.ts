@@ -153,6 +153,46 @@ describe('the store and conversations', () => {
     expect(made.key).toBe(`thread:${sent!.id}`);
     expect(store.threads().map((x) => x.key)).toContain(made.key);
   });
+
+  it('aborts an in-flight turn when stop() is called without throwing', async () => {
+    let seenSignal: AbortSignal | undefined;
+    let releaseStream: () => void = () => {};
+    const transport = fake({
+      history: async () => [],
+      say: async function* (_stream, _input, signal) {
+        seenSignal = signal;
+        yield { ev: 'text', delta: 'Partial' };
+        await new Promise<void>((resolve) => {
+          releaseStream = resolve;
+          signal?.addEventListener('abort', () => resolve(), { once: true });
+        });
+      },
+    });
+    const store = createStore({ origin: 'http://x', transport, vault: createMemoryVault(), autoConnect: false });
+    const chat = store.chat({ stream: 'companion' });
+    const received: TurnEvent[] = [];
+
+    const run = (async () => {
+      for await (const ev of chat.send({ text: 'hello', via: 'typed' })) {
+        received.push(ev);
+      }
+    })();
+
+    await settle();
+    expect(chat.activeTurn().running).toBe(true);
+    chat.stop();
+    expect(seenSignal?.aborted).toBe(true);
+    expect(chat.activeTurn().running).toBe(false);
+    releaseStream();
+    await run;
+
+    expect(received).toEqual([
+      { ev: 'text', delta: 'Partial' },
+      { ev: 'interrupted', why: 'cancelled' },
+    ]);
+    expect(chat.activeTurn().running).toBe(false);
+    store.dispose();
+  });
 });
 
 describe('temporary chat', () => {

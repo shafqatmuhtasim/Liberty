@@ -3,8 +3,15 @@ import type { DotVariant, SelectOption, Tone } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { AnthropicLogo, AntigravityLogo, GeminiLogo, OpenAiLogo } from "../shell/brand-logos";
-import { AGY_FALLBACK_MODELS, THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, testLiberBackend } from "../shell/settings-api";
-import type { AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch, ThoughtLevel } from "../shell/settings-api";
+import {
+  AGY_FALLBACK_MODELS,
+  agyModelsOf,
+  effectiveEffortFor,
+  effortOptionsForModel,
+  isThoughtLevel,
+  testLiberBackend,
+} from "../shell/settings-api";
+import type { AgyModelOption, AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch, ThoughtLevel } from "../shell/settings-api";
 import { AgyAccountsGroup } from "./agy-accounts";
 import { FormField, SaveBar, SettingRow, SettingsGroup, SettingsPage } from "./parts";
 
@@ -27,7 +34,9 @@ const ENDPOINTS = [
   { label: "OpenAI", url: "https://api.openai.com/v1" },
 ] as const;
 
-type ProviderId = "agy" | "anthropic" | "gemini" | "openai";
+const OPENROUTER_MODELS = ["openrouter/free", "google/gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct:free"] as const;
+
+type ProviderId = "agy" | "anthropic" | "gemini" | "openai" | "openrouter";
 
 /** What you are editing. A key field holds only a new key you typed; empty leaves the saved one alone. */
 interface Draft {
@@ -46,6 +55,9 @@ interface Draft {
   readonly openaiModel: string;
   readonly openaiKey: string;
   readonly openaiClear: boolean;
+  readonly openrouterModel: string;
+  readonly openrouterKey: string;
+  readonly openrouterClear: boolean;
 }
 
 function draftOf(ai: Ai): Draft {
@@ -65,6 +77,9 @@ function draftOf(ai: Ai): Draft {
     openaiModel: ai.openaiCompatible.model,
     openaiKey: "",
     openaiClear: false,
+    openrouterModel: ai.openrouter?.titleModel || "openrouter/free",
+    openrouterKey: "",
+    openrouterClear: false,
   };
 }
 
@@ -80,6 +95,7 @@ function patchOf(draft: Draft): SettingsUpdatePatch {
       anthropic: { model: draft.anthropicModel.trim(), ...keyPatch(draft.anthropicKey, draft.anthropicClear) },
       gemini: { model: draft.geminiModel.trim(), ...keyPatch(draft.geminiKey, draft.geminiClear) },
       openaiCompatible: { url: draft.openaiUrl.trim(), model: draft.openaiModel.trim(), ...keyPatch(draft.openaiKey, draft.openaiClear) },
+      openrouter: { titleModel: draft.openrouterModel.trim() || "openrouter/free", ...keyPatch(draft.openrouterKey, draft.openrouterClear) },
     },
   };
 }
@@ -378,8 +394,10 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
   const [draft, setDraft] = useState<Draft>(base);
   const [seen, setSeen] = useState<Draft>(base);
   const [open, setOpen] = useState<ProviderId | null>(null);
-  const [tested, setTested] = useState<readonly { readonly id: string; readonly name: string }[] | null>(null);
+  const [tested, setTested] = useState<readonly AgyModelOption[] | null>(null);
   const agyModels = tested ?? agyModelsOf(settings);
+  const agyEffortOptions = effortOptionsForModel(agyModels, draft.agyModel);
+  const effectiveAgyEffort = effectiveEffortFor(agyModels, draft.agyModel, draft.thoughtLevel);
   // A change made elsewhere (the model picker in Liber's chat) lands here too, unless you are mid-edit.
   if (!sameDraft(seen, base)) {
     setSeen(base);
@@ -485,26 +503,36 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
                   ...(agyModels.some((each) => each.id === draft.agyModel) || !draft.agyModel ? [] : [{ value: draft.agyModel, label: draft.agyModel }]),
                 ]}
                 onValueChange={(value) => {
-                  set("agyModel", value);
+                  setDraft((last) => ({
+                    ...last,
+                    agyModel: value,
+                    thoughtLevel: effectiveEffortFor(agyModels, value, last.thoughtLevel),
+                  }));
                 }}
                 {...(describedBy ? { "aria-describedby": describedBy } : {})}
               />
             )}
           </FormField>
-          <FormField label="Reasoning effort" hint="Higher effort takes longer and thinks deeper.">
-            {({ describedBy }) => (
-              <div {...(describedBy ? { "aria-describedby": describedBy } : {})}>
-                <Segmented
-                  label="Reasoning effort"
-                  value={draft.thoughtLevel}
-                  options={THOUGHT_LEVELS}
-                  onValueChange={(value) => {
-                    if (isThoughtLevel(value)) set("thoughtLevel", value);
-                  }}
-                />
-              </div>
-            )}
-          </FormField>
+          {agyEffortOptions.length > 0 ? (
+            <FormField label="Reasoning effort" hint="Higher effort takes longer and thinks deeper.">
+              {({ describedBy }) => (
+                <div {...(describedBy ? { "aria-describedby": describedBy } : {})}>
+                  <Segmented
+                    label="Reasoning effort"
+                    value={effectiveAgyEffort}
+                    options={agyEffortOptions.map((each) => ({ value: each.id, label: each.label }))}
+                    onValueChange={(value) => {
+                      if (isThoughtLevel(value)) set("thoughtLevel", value);
+                    }}
+                  />
+                </div>
+              )}
+            </FormField>
+          ) : (
+            <FormField label="Reasoning effort" hint="This model uses a fixed reasoning profile.">
+              {() => <p className="text-label text-ink-3">Fixed by model</p>}
+            </FormField>
+          )}
           {!env.agyInstalled ? (
             <p className="text-label text-pretty text-ink-2">agy isn’t installed on the server. Install Antigravity, then test again.</p>
           ) : !env.agyAuthReady ? (
@@ -630,6 +658,54 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
             }}
             onClear={(clear) => {
               set("openaiClear", clear);
+            }}
+          />
+        </ProviderRow>
+
+        <ProviderRow
+          icon={<ZapIcon size={18} />}
+          name="OpenRouter"
+          summary={`Chat auto-naming · ${draft.openrouterModel.trim() || "openrouter/free"}`}
+          status={keyTag(ai.openrouter?.hasApiKey ?? false, draft.openrouterClear)}
+          live={false}
+          open={open === "openrouter"}
+          onToggle={toggle("openrouter")}
+        >
+          <p className="text-label text-pretty text-ink-2">Names new chats in the background. Falls back automatically to your active fast model when no key is set.</p>
+          <FormField label="Title model">
+            {({ id }) => (
+              <div className="flex flex-col gap-2">
+                <Field
+                  id={id}
+                  label="Title model"
+                  spellCheck={false}
+                  placeholder="openrouter/free"
+                  value={draft.openrouterModel}
+                  onChange={(event) => {
+                    set("openrouterModel", event.target.value);
+                  }}
+                />
+                <QuickChips
+                  label="Common title models"
+                  choices={OPENROUTER_MODELS.map((model) => ({ label: model, value: model }))}
+                  value={draft.openrouterModel}
+                  onChoose={(value) => {
+                    set("openrouterModel", value);
+                  }}
+                />
+              </div>
+            )}
+          </FormField>
+          <KeyField
+            hasKey={ai.openrouter?.hasApiKey ?? false}
+            preview={ai.openrouter?.apiKeyPreview ?? ""}
+            typed={draft.openrouterKey}
+            clear={draft.openrouterClear}
+            onTyped={(value) => {
+              set("openrouterKey", value);
+            }}
+            onClear={(clear) => {
+              set("openrouterClear", clear);
             }}
           />
         </ProviderRow>

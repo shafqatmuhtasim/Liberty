@@ -1,5 +1,6 @@
 import { useLiberty, useLockdownStatus, useThreads } from "@liberty/client";
-import { ChatIcon, IconButton, JewelTile, ListIcon, NavItem, NotePencilIcon, Tooltip, XIcon, cn, toast, useSheet } from "@liberty/ds";
+import type { StreamRef } from "@liberty/domain";
+import { Button, ChatIcon, Field, IconButton, JewelTile, ListIcon, NavItem, NotePencilIcon, SidebarIcon, Tooltip, XIcon, cn, toast, useSheet } from "@liberty/ds";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { RAIL_ROOMS, ROOM_NAME, useShell } from "./context";
@@ -138,21 +139,35 @@ function useNewChat(onDone: () => void = () => undefined): () => void {
 function NavColumn() {
   const { innerSidebarOpen } = useShell();
   const newChat = useNewChat();
-  if (!innerSidebarOpen) return null;
   return (
-    <aside aria-label="Liber navigation" className="flex w-(--container-subsidebar) shrink-0 flex-col overflow-hidden border-e border-line max-sheet:hidden">
-      <div className="flex h-13 shrink-0 items-center justify-between ps-5 pe-2.5">
-        <span className="text-subhead text-ink">Liber</span>
-        <Tooltip label="New chat">
-          <IconButton label="New chat" icon={<NotePencilIcon />} size="sm" shape="square" onClick={newChat} />
-        </Tooltip>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pb-3 scrollbar-quiet">
-        <MainChatLink />
-        <Group title="Tools">
-          <ToolLinks />
-        </Group>
-        <ChatsGroup />
+    <aside
+      aria-label="Liber navigation"
+      aria-hidden={!innerSidebarOpen || undefined}
+      inert={!innerSidebarOpen ? true : undefined}
+      className={cn(
+        "flex shrink-0 flex-col overflow-hidden layout-glide max-sheet:hidden",
+        innerSidebarOpen ? "w-(--container-subsidebar) border-e border-line" : "w-0 border-e-0",
+      )}
+    >
+      <div
+        className={cn(
+          "flex min-h-0 w-(--container-subsidebar) flex-1 flex-col transition-opacity duration-drawer ease-drawer",
+          innerSidebarOpen ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        <div className="flex h-13 shrink-0 items-center justify-between ps-5 pe-2.5">
+          <span className="text-subhead text-ink">Liber</span>
+          <Tooltip label="New chat">
+            <IconButton label="New chat" icon={<NotePencilIcon />} size="sm" shape="square" onClick={newChat} />
+          </Tooltip>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pb-3 scrollbar-quiet">
+          <MainChatLink />
+          <Group title="Tools">
+            <ToolLinks />
+          </Group>
+          <ChatsGroup />
+        </div>
       </div>
     </aside>
   );
@@ -184,7 +199,102 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
 
 /** The 52px bar over a conversation or a tool: the same height in both, the title in plain words. */
 function RoomBar({ children }: { children: ReactNode }) {
-  return <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line ps-5.5 pe-3.5 max-sheet:ps-2 max-sheet:pe-2">{children}</header>;
+  return <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line ps-4 pe-3.5 max-sheet:ps-2 max-sheet:pe-2">{children}</header>;
+}
+
+function DesktopSidebarToggle({ hidden }: { hidden?: boolean }) {
+  const { innerSidebarOpen, toggleInnerSidebar } = useShell();
+  if (hidden) return null;
+  const label = innerSidebarOpen ? "Hide chats sidebar" : "Show chats sidebar";
+  return (
+    <Tooltip label={label} shortcut="Ctrl \">
+      <IconButton label={label} icon={<SidebarIcon />} shape="square" size="sm" onClick={toggleInnerSidebar} />
+    </Tooltip>
+  );
+}
+
+function ThreadTitle({ stream, name, temporary }: { stream: StreamRef; name: string; temporary: boolean }) {
+  const store = useLiberty();
+  const threads = useThreads();
+  const key = streamKey(stream);
+  const canRename = !temporary && stream.stream === "thread";
+  const savedTitle = threads.find((each) => each.key === key)?.title ?? "";
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setEditing(false);
+  }, [key]);
+
+  if (!canRename) {
+    return <h1 className="min-w-0 flex-1 truncate text-subhead text-ink">{temporary ? "Temporary chat" : name}</h1>;
+  }
+
+  const commit = () => {
+    if (saving) return;
+    const next = draft.trim();
+    setEditing(false);
+    if (next === savedTitle.trim()) return;
+    setSaving(true);
+    store
+      .patchThread(key, { title: next || null })
+      .catch(() => {
+        toast("Couldn’t rename this chat. Try again.");
+      })
+      .finally(() => {
+        setSaving(false);
+      });
+  };
+
+  if (editing) {
+    return (
+      <form
+        className="min-w-0 max-w-80 flex-1"
+        onSubmit={(event) => {
+          event.preventDefault();
+          commit();
+        }}
+      >
+        <Field
+          label="Rename chat"
+          autoFocus
+          value={draft}
+          className="h-8"
+          onChange={(event) => {
+            setDraft(event.target.value);
+          }}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              setEditing(false);
+            }
+          }}
+        />
+      </form>
+    );
+  }
+
+  return (
+    <h1 className="flex min-w-0 flex-1 items-center">
+      <Tooltip label="Rename chat">
+        <Button
+          variant="plain"
+          size="sm"
+          aria-label={`Rename ${name}`}
+          className="-ms-2 max-w-full justify-start"
+          onClick={() => {
+            setDraft(savedTitle || name);
+            setEditing(true);
+          }}
+        >
+          <span className="truncate text-subhead text-ink">{name}</span>
+        </Button>
+      </Tooltip>
+    </h1>
+  );
 }
 
 /** How the main column sits beside the side panel: a narrow share of a wide room, out of sight in a narrow one. */
@@ -200,7 +310,7 @@ function OperatorFullPane({ onOpenPhoneMenu, beside }: { onOpenPhoneMenu: () => 
   return (
     <section aria-label={title} className={cn("flex min-h-0 min-w-0 flex-1 flex-col bg-canvas", beside && BESIDE_PANEL)}>
       <RoomBar>
-        {phone ? <IconButton label="Chats and tools" icon={<ListIcon />} shape="square" onClick={onOpenPhoneMenu} /> : null}
+        {phone ? <IconButton label="Chats and tools" icon={<ListIcon />} shape="square" onClick={onOpenPhoneMenu} /> : <DesktopSidebarToggle hidden={beside} />}
         <h1 className="min-w-0 flex-1 truncate text-subhead text-ink">{title}</h1>
         <Tooltip label="Back to chat">
           <IconButton label={`Close ${title}`} icon={<XIcon />} shape="square" onClick={closePanel} />
@@ -277,8 +387,10 @@ export function LiberRoom() {
                   setMenu(true);
                 }}
               />
-            ) : null}
-            <h1 className="min-w-0 flex-1 truncate text-subhead text-ink">{shell.temporary ? "Temporary chat" : name}</h1>
+            ) : (
+              <DesktopSidebarToggle hidden={split} />
+            )}
+            <ThreadTitle stream={stream} name={name} temporary={shell.temporary} />
             <ConversationActions convo={convo} onQuickDrawer={collapseLiber} />
           </RoomBar>
           <ConversationLayout convo={convo} openSettings={openSettings} locked={locked} />

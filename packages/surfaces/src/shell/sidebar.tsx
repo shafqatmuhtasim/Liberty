@@ -308,7 +308,7 @@ function ExpandedSidebar({ presence }: { presence: Presence }) {
  */
 function CollapsedSidebar({ presence }: { presence: Presence }) {
   const { shell, working, workingWords, locked, urgent, isCurrent, scenic } = useSidebarState();
-  const { room, go, setSpotlight } = shell;
+  const { room, go, setSpotlight, toggleSidebar } = shell;
   const threads = useThreads();
   const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
 
@@ -343,6 +343,13 @@ function CollapsedSidebar({ presence }: { presence: Presence }) {
   return (
     <div className="flex min-h-0 w-(--container-sidebar-collapsed) flex-1 flex-col items-center gap-1 py-3.5">
       <WorkspaceMenu compact scenic={scenic} />
+      <RailItem
+        label="Expand sidebar"
+        shortcut="Ctrl \"
+        aria-keyshortcuts="Control+Backslash"
+        icon={<SidebarIcon />}
+        onClick={toggleSidebar}
+      />
       <span aria-hidden="true" className="my-2 h-px w-4.5 shrink-0 bg-line-2" />
       <nav aria-label="Rooms" className="flex flex-col items-center gap-1">
         {railRoom("today")}
@@ -400,7 +407,28 @@ export function Sidebar({ presence }: { presence: Presence }) {
         effectiveSidebarCollapsed ? "w-(--container-sidebar-collapsed)" : "w-(--container-sidebar)",
       )}
     >
-      {effectiveSidebarCollapsed ? <CollapsedSidebar presence={presence} /> : <ExpandedSidebar presence={presence} />}
+      <div className="relative flex min-h-0 flex-1">
+        <div
+          aria-hidden={effectiveSidebarCollapsed || undefined}
+          inert={effectiveSidebarCollapsed ? true : undefined}
+          className={cn(
+            "absolute inset-y-0 start-0 flex w-(--container-sidebar) flex-col transition-[opacity,transform] duration-drawer ease-drawer",
+            effectiveSidebarCollapsed ? "pointer-events-none -translate-x-2 opacity-0" : "translate-x-0 opacity-100",
+          )}
+        >
+          <ExpandedSidebar presence={presence} />
+        </div>
+        <div
+          aria-hidden={!effectiveSidebarCollapsed || undefined}
+          inert={!effectiveSidebarCollapsed ? true : undefined}
+          className={cn(
+            "absolute inset-y-0 start-0 flex w-(--container-sidebar-collapsed) flex-col transition-[opacity,transform] duration-drawer ease-drawer",
+            effectiveSidebarCollapsed ? "translate-x-0 opacity-100" : "pointer-events-none translate-x-1 opacity-0",
+          )}
+        >
+          <CollapsedSidebar presence={presence} />
+        </div>
+      </div>
     </aside>
   );
 }

@@ -100,6 +100,7 @@ export interface ChatChannel {
   reload(): Promise<void>;
   pull(card: CardId): Promise<void>;
   capture(material: { readonly text: string; readonly url: string | null }): AsyncIterable<TurnEvent>;
+  stop(): void;
   cleanReset(): Promise<void>;
   taint(): Taint;
 }
@@ -624,6 +625,46 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
 
       reloaders.set(key, () => (state.loaded ? loadHistory(null) : Promise.resolve()));
 
+      let activeAbort: AbortController | null = null;
+      async function* streamTurn(openStream: (signal: AbortSignal) => AsyncIterable<TurnEvent>): AsyncIterable<TurnEvent> {
+        activeAbort?.abort();
+        const ctrl = new AbortController();
+        activeAbort = ctrl;
+        let terminal = false;
+        try {
+          for await (const ev of openStream(ctrl.signal)) {
+            if (ev.ev === 'done' || ev.ev === 'interrupted') terminal = true;
+            updateChatTurn(state, ev);
+            yield ev;
+          }
+          if (ctrl.signal.aborted && !terminal) {
+            const cancelled: TurnEvent = { ev: 'interrupted', why: 'cancelled' };
+            updateChatTurn(state, cancelled);
+            yield cancelled;
+            void loadHistory(null).catch(() => {});
+            return;
+          }
+          await loadHistory(null);
+        } catch (err) {
+          if (ctrl.signal.aborted) {
+            if (!terminal) {
+              const cancelled: TurnEvent = { ev: 'interrupted', why: 'cancelled' };
+              updateChatTurn(state, cancelled);
+              yield cancelled;
+            }
+            void loadHistory(null).catch(() => {});
+            return;
+          }
+          throw err;
+        } finally {
+          if (activeAbort === ctrl) activeAbort = null;
+          if (state.activeTurn.running) {
+            state.activeTurn = IDLE_TURN;
+            emit();
+          }
+        }
+      }
+
       const channel: ChatChannel = {
         stream,
         messages: () => state.messages,
@@ -636,18 +677,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
         async *start(plan, context, openDraft, onJobStarted) {
           state.activeTurn = { running: true, steps: [], streamingText: '' };
           emit();
-          try {
-            for await (const ev of transport.startPlan(stream, plan, undefined, context, openDraft, onJobStarted)) {
-              updateChatTurn(state, ev);
-              yield ev;
-            }
-            await loadHistory(null);
-          } finally {
-            if (state.activeTurn.running) {
-              state.activeTurn = IDLE_TURN;
-              emit();
-            }
-          }
+          yield* streamTurn((signal) => transport.startPlan(stream, plan, signal, context, openDraft, onJobStarted));
         },
         async *send({ clientMessageId: retryId, ...input }, context) {
           const clientMessageId = retryId ?? newCommandId();
@@ -666,19 +696,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
           state.activeTurn = { running: true, steps: [], streamingText: '' };
           emit();
 
-          try {
-            for await (const ev of transport.say(stream, fullInput, undefined, context)) {
-              updateChatTurn(state, ev);
-              yield ev;
-            }
-            // Refresh canonical history so optimistic user row is replaced by durable LedgerId.
-            await loadHistory(null);
-          } finally {
-            if (state.activeTurn.running) {
-              state.activeTurn = IDLE_TURN;
-              emit();
-            }
-          }
+          yield* streamTurn((signal) => transport.say(stream, fullInput, signal, context));
         },
         async pull(card) {
           await transport.pullCard(stream, card);
@@ -690,20 +708,20 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
           state.taint = 'tainted';
           state.activeTurn = { running: true, steps: [], streamingText: '' };
           emit();
-          try {
-            for await (const ev of transport.capture(stream, material)) {
-              updateChatTurn(state, ev);
-              yield ev;
-            }
-            await loadHistory(null);
-          } finally {
-            if (state.activeTurn.running) {
-              state.activeTurn = IDLE_TURN;
-              emit();
-            }
+          yield* streamTurn((signal) => transport.capture(stream, material, signal));
+        },
+        stop() {
+          const ctrl = activeAbort;
+          activeAbort = null;
+          if (ctrl) ctrl.abort();
+          if (state.activeTurn.running) {
+            state.activeTurn = IDLE_TURN;
+            emit();
           }
         },
         async cleanReset() {
+          activeAbort?.abort();
+          activeAbort = null;
           await transport.cleanReset(stream);
           state.taint = 'clean';
           state.messages = [];

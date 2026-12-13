@@ -69,6 +69,7 @@ export interface StoredAiSettings {
   readonly anthropic: { readonly model: string; readonly apiKey: string };
   readonly gemini: { readonly model: string; readonly apiKey: string };
   readonly openaiCompatible: { readonly url: string; readonly model: string; readonly apiKey: string };
+  readonly openrouter: { readonly titleModel: string; readonly apiKey: string };
 }
 
 export interface InboxRuleEntry {
@@ -173,6 +174,7 @@ export interface PublicLibertySettings {
     readonly anthropic: { readonly model: string } & PublicSecretField;
     readonly gemini: { readonly model: string } & PublicSecretField;
     readonly openaiCompatible: { readonly url: string; readonly model: string } & PublicSecretField;
+    readonly openrouter: { readonly titleModel: string } & PublicSecretField;
   };
   readonly persona: PersonaSettings;
   readonly environment: {
@@ -188,15 +190,26 @@ export interface PublicLibertySettings {
   };
 }
 
+const EFFORT_LOW_HIGH = [
+  { id: 'low', label: 'Low' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'high', label: 'High' },
+] as const;
+
+const EFFORT_LOW_EXTRA = [
+  ...EFFORT_LOW_HIGH,
+  { id: 'xhigh', label: 'Extra' },
+] as const;
+
 const DEFAULT_AGY_MODELS: readonly AgyModelOption[] = [
-  { id: 'gemini-4-neon', name: 'Gemini 4 Neon' },
-  { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon' },
-  { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen' },
-  { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
-  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' },
-  { id: 'gemini-pro-orchestrator-neon', name: 'Orchestrator (Neon)' },
-  { id: 'gemini-pro-orchestrator', name: 'Orchestrator (Carbon)' },
-  { id: 'gemini-pro-orchestrator-argon', name: 'Orchestrator (Argon)' },
+  { id: 'gemini-4-neon', name: 'Gemini 4 Neon', effortOptions: EFFORT_LOW_EXTRA, defaultEffort: 'high' },
+  { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', effortOptions: EFFORT_LOW_HIGH, defaultEffort: 'high' },
+  { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', effortOptions: EFFORT_LOW_EXTRA, defaultEffort: 'high' },
+  { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', effortOptions: EFFORT_LOW_HIGH, defaultEffort: 'medium' },
+  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', effortOptions: EFFORT_LOW_HIGH, defaultEffort: 'medium' },
+  { id: 'gemini-pro-orchestrator-neon', name: 'Orchestrator (Neon)', effortOptions: [] },
+  { id: 'gemini-pro-orchestrator', name: 'Orchestrator (Carbon)', effortOptions: [] },
+  { id: 'gemini-pro-orchestrator-argon', name: 'Orchestrator (Argon)', effortOptions: [] },
 ];
 
 export const PERSONA_PRESETS: Readonly<Record<Exclude<PersonaPreset, 'custom'>, { readonly label: string; readonly tone: string; readonly rules: string }>> = {
@@ -354,6 +367,10 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
         model: env['LIBERTY_LLM_MODEL']?.trim() || 'gpt-4.1',
         apiKey: env['LIBERTY_LLM_API_KEY']?.trim() || '',
       },
+      openrouter: {
+        titleModel: env['LIBERTY_OPENROUTER_TITLE_MODEL']?.trim() || 'openrouter/free',
+        apiKey: env['OPENROUTER_API_KEY']?.trim() || '',
+      },
     },
     persona: {
       preset: 'cofounder',
@@ -418,7 +435,12 @@ export interface SettingsStore {
 }
 
 function parseThoughtLevel(raw: unknown, fallback: AgyThoughtLevel): AgyThoughtLevel {
-  return raw === 'low' || raw === 'medium' || raw === 'high' || raw === 'xhigh' ? raw : fallback;
+  if (raw === '') return '';
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (/^[a-z0-9_-]{1,24}$/i.test(trimmed)) return trimmed;
+  }
+  return fallback;
 }
 
 const GEMINI_OPENAI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
@@ -430,6 +452,31 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 const text = (v: unknown, fallback: string) => (typeof v === 'string' ? v : fallback);
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 const percent = (v: unknown, fallback: number) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100 ? v : fallback;
+
+export function mergeDiscoveredAgyModels(
+  prev: readonly AgyModelOption[],
+  incoming: readonly AgyModelOption[],
+): readonly AgyModelOption[] {
+  if (incoming.length === 0) return prev;
+  const byId = new Map(prev.map((m) => [m.id, m]));
+  return incoming.map((m) => {
+    const old = byId.get(m.id);
+    if (!old) return m;
+    return {
+      ...m,
+      ...(m.effortOptions !== undefined
+        ? { effortOptions: m.effortOptions }
+        : old.effortOptions !== undefined
+          ? { effortOptions: old.effortOptions }
+          : {}),
+      ...(m.defaultEffort
+        ? { defaultEffort: m.defaultEffort }
+        : old.defaultEffort
+          ? { defaultEffort: old.defaultEffort }
+          : {}),
+    };
+  });
+}
 
 export function createSettingsStore(options: { readonly filePath?: string; readonly env?: Readonly<Record<string, string | undefined>> } = {}): SettingsStore {
   const env = options.env ?? process.env;
@@ -497,7 +544,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
             geminiDir,
             getConfig: () => ({ model: state.ai.agyAcp.model, thoughtLevel: state.ai.agyAcp.thoughtLevel }),
             onModelsDiscovered: (models) => {
-              if (models.length > 0) discoveredAgyModels = models;
+              if (models.length > 0) discoveredAgyModels = mergeDiscoveredAgyModels(discoveredAgyModels, models);
             },
             skipAuthCheck: env['LIBERTY_AGY_SKIP_AUTH_CHECK'] === '1',
           });
@@ -595,6 +642,23 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
 
   rebuildBackends();
 
+  const initialAgy = agyInfo();
+  if (
+    initialAgy.agyAuthReady &&
+    initialAgy.agyBin &&
+    !env['VITEST'] &&
+    env['NODE_ENV'] !== 'test' &&
+    env['LIBERTY_AGY_AUTO_PROBE'] !== '0'
+  ) {
+    void probeAgyAcp({ agyBin: initialAgy.agyBin, geminiDir: initialAgy.geminiDir })
+      .then((probe) => {
+        if (probe.ok && probe.availableModels && probe.availableModels.length > 0) {
+          discoveredAgyModels = mergeDiscoveredAgyModels(discoveredAgyModels, probe.availableModels);
+        }
+      })
+      .catch(() => undefined);
+  }
+
   const search = (): StoredSearchSettings => ({
     searxngUrl: state.search.searxngUrl || env.LIBERTY_SEARXNG_URL?.trim() || '',
     overpassUrl: state.search.overpassUrl || env.LIBERTY_OVERPASS_URL?.trim() || '',
@@ -611,6 +675,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         anthropic: { model: state.ai.anthropic.model, ...maskKey(state.ai.anthropic.apiKey) },
         gemini: { model: state.ai.gemini.model, ...maskKey(state.ai.gemini.apiKey) },
         openaiCompatible: { url: state.ai.openaiCompatible.url, model: state.ai.openaiCompatible.model, ...maskKey(state.ai.openaiCompatible.apiKey) },
+        openrouter: { titleModel: state.ai.openrouter.titleModel, ...maskKey(state.ai.openrouter.apiKey) },
       },
       search: {
         searxngUrl: search().searxngUrl, overpassUrl: search().overpassUrl,
@@ -703,7 +768,21 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
             }
           : nextAi.openaiCompatible;
 
-        nextAi = { provider, agyAcp: nextAgy, anthropic: nextAnthropic, gemini: nextGemini, openaiCompatible: nextOpenAi };
+        const nextOpenRouter = isRecord(ai['openrouter'])
+          ? {
+              titleModel: text(ai['openrouter']['titleModel'], nextAi.openrouter.titleModel).trim().slice(0, 120) || 'openrouter/free',
+              apiKey: updateKey(ai['openrouter']['apiKey'], nextAi.openrouter.apiKey),
+            }
+          : nextAi.openrouter;
+
+        nextAi = {
+          provider,
+          agyAcp: nextAgy,
+          anthropic: nextAnthropic,
+          gemini: nextGemini,
+          openaiCompatible: nextOpenAi,
+          openrouter: nextOpenRouter,
+        };
       }
 
       let nextPersona = state.persona;
@@ -1050,7 +1129,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         }
         const probe = await probeAgyAcp({ agyBin: agy.agyBin, geminiDir: agy.geminiDir });
         if (probe.availableModels && probe.availableModels.length > 0) {
-          discoveredAgyModels = probe.availableModels;
+          discoveredAgyModels = mergeDiscoveredAgyModels(discoveredAgyModels, probe.availableModels);
         }
         return {
           ok: probe.ok,
@@ -1081,6 +1160,7 @@ function mergeStored(base: StoredLibertySettings, disk: Partial<StoredLibertySet
       anthropic: { ...base.ai.anthropic, ...disk.ai?.anthropic },
       gemini: { ...base.ai.gemini, ...disk.ai?.gemini },
       openaiCompatible: { ...base.ai.openaiCompatible, ...disk.ai?.openaiCompatible },
+      openrouter: { ...base.ai.openrouter, ...disk.ai?.openrouter },
     },
     persona: {
       ...base.persona,

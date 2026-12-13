@@ -1,8 +1,17 @@
 import { Button, NavItem, Popover, Segmented, SlidersIcon, toast } from "@liberty/ds";
 import { useState } from "react";
 import { useShell } from "./context";
-import { THOUGHT_LEVELS, agyModelsOf, isThoughtLevel, useLibertySettings } from "./settings-api";
-import type { AiProviderMode, PublicLibertySettings, SettingsUpdatePatch } from "./settings-api";
+import {
+  agyModelsOf,
+  effectiveEffortFor,
+  effortOptionsForModel,
+  isThoughtLevel,
+  quotaGroupForModel,
+  quotaWindowsOf,
+  useAgyUsage,
+  useLibertySettings,
+} from "./settings-api";
+import type { AgyQuotaGroup, AiProviderMode, PublicLibertySettings, SettingsUpdatePatch } from "./settings-api";
 
 type Ai = PublicLibertySettings["ai"];
 
@@ -10,14 +19,29 @@ type Ai = PublicLibertySettings["ai"];
 const onAgy = (settings: PublicLibertySettings): boolean =>
   settings.ai.provider === "agy_acp" || (settings.ai.provider === "auto" && settings.ai.agyAcp.enabled && settings.environment.agyInstalled);
 
-const levelWords = (ai: Ai): string => THOUGHT_LEVELS.find((each) => each.value === ai.agyAcp.thoughtLevel)?.label ?? "High";
+function levelWords(settings: PublicLibertySettings): string | null {
+  const models = agyModelsOf(settings);
+  const options = effortOptionsForModel(models, settings.ai.agyAcp.model);
+  if (options.length === 0) return null;
+  const effective = effectiveEffortFor(models, settings.ai.agyAcp.model, settings.ai.agyAcp.thoughtLevel);
+  return options.find((each) => each.id === effective)?.label ?? null;
+}
 
-/** The model's name and, when it has one, its effort in lighter grey (`Opus 4.7  Max`). */
+function modelQuotaLabel(groups: readonly AgyQuotaGroup[] | null | undefined, modelId: string, modelName: string): string | undefined {
+  const { fiveHour, weekly } = quotaWindowsOf(quotaGroupForModel(groups, modelId, modelName));
+  if (!fiveHour && !weekly) return undefined;
+  const parts: string[] = [];
+  if (fiveHour) parts.push(`5h ${String(Math.round(fiveHour.remaining * 100))}%`);
+  if (weekly) parts.push(`Wk ${String(Math.round(weekly.remaining * 100))}%`);
+  return parts.join(" · ");
+}
+
+/** The model's name and, when it has one, its effort in lighter grey (`Gemini 4 Neon  Extra`). */
 function activeParts(settings: PublicLibertySettings): { readonly name: string; readonly effort: string | null } {
   const { ai } = settings;
   if (onAgy(settings)) {
     const name = agyModelsOf(settings).find((each) => each.id === ai.agyAcp.model)?.name ?? (ai.agyAcp.model || "Antigravity");
-    return { name, effort: levelWords(ai) };
+    return { name, effort: levelWords(settings) };
   }
   switch (ai.provider) {
     case "anthropic":
@@ -65,9 +89,14 @@ export function ModelPicker() {
   const { openSettings } = useShell();
   const { settings, update } = useLibertySettings();
   const [open, setOpen] = useState(false);
+  const agyActive = settings ? onAgy(settings) : false;
+  const { usage } = useAgyUsage(Boolean(settings && settings.environment.agyInstalled && settings.environment.agyAuthReady));
   if (!settings) return null;
   const { ai, environment } = settings;
-  const agyActive = onAgy(settings);
+  const models = agyModelsOf(settings);
+  const effortOptions = effortOptionsForModel(models, ai.agyAcp.model);
+  const activeEffort = effectiveEffortFor(models, ai.agyAcp.model, ai.agyAcp.thoughtLevel);
+  const activeQuota = usage[ai.agyAcp.geminiDir];
 
   const save = (patch: SettingsUpdatePatch, said: string | null) => {
     update(patch)
@@ -100,30 +129,36 @@ export function ModelPicker() {
       <Popover.Header title="Model" meta={agyActive ? "Antigravity" : providerChoices(ai).find((each) => each.value === ai.provider)?.label} />
       {environment.agyInstalled ? (
         <div role="group" aria-label="Antigravity models" className="flex flex-col gap-0.5">
-          {agyModelsOf(settings).map((model) => {
+          {models.map((model) => {
             const current = agyActive && ai.agyAcp.model === model.id;
+            const quota = modelQuotaLabel(activeQuota, model.id, model.name);
             return (
               <NavItem
                 key={model.id}
                 label={model.name}
                 pressed={current}
                 surface="raised"
+                {...(quota ? { trailing: quota } : {})}
                 onClick={() => {
                   setOpen(false);
                   if (current) return;
-                  save({ ai: { provider: ai.provider === "auto" ? "auto" : "agy_acp", agyAcp: { enabled: true, model: model.id } } }, `Model: ${model.name}`);
+                  const nextEffort = effectiveEffortFor(models, model.id, ai.agyAcp.thoughtLevel);
+                  save(
+                    { ai: { provider: ai.provider === "auto" ? "auto" : "agy_acp", agyAcp: { enabled: true, model: model.id, thoughtLevel: nextEffort } } },
+                    `Model: ${model.name}`,
+                  );
                 }}
               />
             );
           })}
         </div>
       ) : null}
-      {agyActive ? (
+      {agyActive && effortOptions.length > 0 ? (
         <div className="px-1 pt-2 pb-1">
           <Segmented
             label="Reasoning effort"
-            value={ai.agyAcp.thoughtLevel}
-            options={THOUGHT_LEVELS}
+            value={activeEffort}
+            options={effortOptions.map((each) => ({ value: each.id, label: each.label }))}
             onValueChange={(value) => {
               if (isThoughtLevel(value) && value !== ai.agyAcp.thoughtLevel) save({ ai: { agyAcp: { thoughtLevel: value } } }, null);
             }}

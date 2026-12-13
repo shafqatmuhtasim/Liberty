@@ -1,46 +1,52 @@
 import { Button, ExternalIcon, Field, IconButton, PlusIcon, RefreshIcon, Switch, Tooltip, TrashIcon, cn, Select, ToneTag, toast } from "@liberty/ds";
 import { GoogleLogo } from "../shell/brand-logos";
-import { useCallback, useEffect, useState } from "react";
-import { agyModelsOf, cancelAgyLogin, fetchAgyUsage, finishAgyLogin, removeAgyAccount, requestError, startAgyLogin, switchAgyAccount } from "../shell/settings-api";
-import type { AgyAccount, AgyBackgroundStatus, AgyLoginStart, AgyQuotaGroup, PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
+import { useEffect, useState } from "react";
+import {
+  agyModelsOf,
+  cancelAgyLogin,
+  finishAgyLogin,
+  formatResetIn,
+  quotaWindowsOf,
+  removeAgyAccount,
+  requestError,
+  startAgyLogin,
+  switchAgyAccount,
+  useAgyUsage,
+} from "../shell/settings-api";
+import type { AgyAccount, AgyBackgroundStatus, AgyLoginStart, AgyQuotaBucket, AgyQuotaGroup, PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
 import { SettingRow, SettingsGroup } from "./parts";
-
-type Usage = Readonly<Record<string, readonly AgyQuotaGroup[] | null>>;
 
 /** "Gemini Models" reads as "Gemini", "Claude and GPT models" as "Claude". */
 const groupWord = (name: string) => name.split(/\s+/)[0] ?? name;
 
 const percent = (fraction: number) => `${String(Math.round(fraction * 100))}%`;
 
-function resetsIn(iso: string | null): string | null {
-  if (!iso) return null;
-  const ms = Date.parse(iso) - Date.now();
-  if (!Number.isFinite(ms) || ms <= 0) return null;
-  const hours = Math.round(ms / 3_600_000);
-  if (hours < 1) return "resets within the hour";
-  if (hours < 36) return `resets in ${String(hours)}h`;
-  return `resets in ${String(Math.round(hours / 24))} days`;
+function formatWindow(label: string, bucket: AgyQuotaBucket): string {
+  const reset = formatResetIn(bucket.resetsAt);
+  return `${label} ${percent(bucket.remaining)}${reset ? ` (${reset})` : ""}`;
 }
 
-/** Each group's tightest limit: "Gemini 4% left, resets in 2 days · Claude 100%". */
-function quotaLine(groups: readonly AgyQuotaGroup[] | null | undefined): string | null {
-  if (!groups || groups.length === 0) return null;
-  return groups
-    .flatMap((group) => {
-      const tightest = [...group.buckets].sort((a, b) => a.remaining - b.remaining)[0];
-      if (!tightest) return [];
-      const low = tightest.remaining < 0.2;
-      const reset = low ? resetsIn(tightest.resetsAt) : null;
-      return [`${groupWord(group.name)} ${percent(tightest.remaining)}${low ? " left" : ""}${reset ? `, ${reset}` : ""}`];
-    })
-    .join(" · ");
+/** One line per model pool showing both 5h rolling and weekly remaining quota + reset time. */
+function quotaLines(groups: readonly AgyQuotaGroup[] | null | undefined): readonly string[] {
+  if (!groups || groups.length === 0) return [];
+  return groups.flatMap((group) => {
+    const { fiveHour, weekly } = quotaWindowsOf(group);
+    const parts: string[] = [];
+    if (fiveHour) parts.push(formatWindow("5h", fiveHour));
+    if (weekly) parts.push(formatWindow("Weekly", weekly));
+    if (parts.length === 0) {
+      for (const bucket of group.buckets) parts.push(formatWindow(bucket.window, bucket));
+    }
+    if (parts.length === 0) return [];
+    return [`${groupWord(group.name)} · ${parts.join(" · ")}`];
+  });
 }
 
 function AccountRow({ account, active, usage, loadingUsage, onChanged }: { account: AgyAccount; active: boolean; usage: readonly AgyQuotaGroup[] | null | undefined; loadingUsage: boolean; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const name = account.email ?? account.geminiDir;
-  const quota = quotaLine(usage);
+  const lines = quotaLines(usage);
   const run = (work: () => Promise<void>, done: string) => {
     setBusy(true);
     work()
@@ -65,9 +71,19 @@ function AccountRow({ account, active, usage, loadingUsage, onChanged }: { accou
         <p className="truncate text-body-sm text-ink" translate="no">
           {name}
         </p>
-        <p className="text-caption text-pretty text-ink-3 tabular-nums">
-          {!account.signedIn ? "Not signed in" : quota ?? (loadingUsage ? "Checking quota…" : account.email ? "Quota unknown" : account.geminiDir)}
-        </p>
+        {!account.signedIn ? (
+          <p className="text-caption text-ink-3">Not signed in</p>
+        ) : lines.length > 0 ? (
+          <div className="mt-0.5 flex flex-col gap-0.5 text-caption text-pretty text-ink-3 tabular-nums">
+            {lines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        ) : (
+          <p className="text-caption text-pretty text-ink-3 tabular-nums">
+            {loadingUsage ? "Checking quota…" : account.email ? "Quota unknown" : account.geminiDir}
+          </p>
+        )}
       </div>
       {active ? (
         <ToneTag tone="emerald" dot>
@@ -222,25 +238,10 @@ export function AgyAccountsGroup({ settings, update }: { settings: PublicLiberty
   const listed = agyModelsOf(settings);
   // A saved choice the profile no longer lists stays visible, so it can be seen and cleared.
   const backgroundChoices = backgroundModel && !listed.some((each) => each.id === backgroundModel) ? [...listed, { id: backgroundModel, name: backgroundModel }] : listed;
-  const [usage, setUsage] = useState<Usage>({});
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback((fresh: boolean) => {
-    setLoading(true);
-    fetchAgyUsage(fresh)
-      .then(setUsage)
-      .catch(() => {
-        setUsage({});
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
-
-  const accountKey = accounts.map((account) => account.geminiDir).join("|");
-  useEffect(() => {
-    load(false);
-  }, [load, accountKey]);
+  const { usage, loading, reload } = useAgyUsage(signedIn > 0);
+  const load = (fresh: boolean) => {
+    void reload(fresh);
+  };
 
   return (
     <SettingsGroup

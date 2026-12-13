@@ -28,11 +28,18 @@ import { TOOL_DEFS } from './prompt';
 import type { ToolHost } from './tools';
 import { isToolName } from './tools';
 
-export type AgyThoughtLevel = 'low' | 'medium' | 'high' | 'xhigh';
+export type AgyThoughtLevel = string;
+
+export interface AgyEffortOption {
+  readonly id: string;
+  readonly label: string;
+}
 
 export interface AgyModelOption {
   readonly id: string;
   readonly name: string;
+  readonly effortOptions?: readonly AgyEffortOption[];
+  readonly defaultEffort?: string;
 }
 
 export interface AgyAcpOptions {
@@ -290,8 +297,33 @@ export async function probeAgyAcp(options: AgyAcpOptions): Promise<AgyAcpProbeRe
       return { ok: false, latencyMs: Date.now() - started, message: 'agy acp did not return a sessionId.' };
     }
     const version = init?.agentInfo?.version;
-    const model = session.models?.currentModelId;
-    const availableModels = parseAvailableModels(session);
+    const model = selectedModel(session) ?? session.models?.currentModelId;
+    const baseModels = parseAvailableModels(session);
+    const initialModelId = selectedModel(session);
+    const initialThought = parseThoughtConfig(session);
+    const availableModels: AgyModelOption[] = [];
+    for (const entry of baseModels) {
+      let thought: ParsedThoughtConfig | null =
+        entry.id === initialModelId && initialThought.present ? initialThought : null;
+      if (!thought) {
+        const switched = await requestRpc('session/set_config_option', {
+          sessionId: session.sessionId,
+          configId: 'model',
+          value: entry.id,
+        }).catch(() => null);
+        const parsed = parseThoughtConfig(switched);
+        if (parsed.present) thought = parsed;
+      }
+      availableModels.push({
+        ...entry,
+        ...(thought
+          ? {
+              effortOptions: thought.supported,
+              ...(thought.currentValue ? { defaultEffort: thought.currentValue } : {}),
+            }
+          : {}),
+      });
+    }
     return {
       ok: true,
       latencyMs: Date.now() - started,
@@ -467,25 +499,52 @@ interface WarmWorker extends SessionConfigState {
   dispose(): Promise<void>;
 }
 
-function parseThoughtOptions(raw: unknown): readonly string[] | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const s = raw as { configOptions?: readonly { id?: string; options?: readonly { value?: string }[] }[] };
-  const opt = s.configOptions?.find((c) => c.id === 'thought_level');
-  if (!opt?.options) return null;
-  const values = opt.options.map((o) => o.value).filter((v): v is string => typeof v === 'string' && v.trim() !== '');
-  return values.length > 0 ? values : null;
+interface ParsedThoughtConfig {
+  readonly present: boolean;
+  readonly supported: readonly AgyEffortOption[];
+  readonly currentValue?: string;
+}
+
+function parseThoughtConfig(raw: unknown): ParsedThoughtConfig {
+  if (typeof raw !== 'object' || raw === null) return { present: false, supported: [] };
+  const s = raw as {
+    configOptions?: readonly {
+      id?: string;
+      currentValue?: string;
+      options?: readonly { value?: string; name?: string }[];
+    }[];
+  };
+  if (!Array.isArray(s.configOptions)) return { present: false, supported: [] };
+  const configOptions: readonly {
+    id?: string;
+    currentValue?: string;
+    options?: readonly { value?: string; name?: string }[];
+  }[] = s.configOptions;
+  const opt = configOptions.find((c) => c.id === 'thought_level');
+  if (!opt?.options) return { present: true, supported: [] };
+  const supported = opt.options
+    .filter((o): o is { value: string; name?: string } => typeof o.value === 'string' && o.value.trim() !== '')
+    .map((o) => ({ id: o.value, label: o.name?.trim() || o.value }));
+  const currentValue = typeof opt.currentValue === 'string' && opt.currentValue.trim() ? opt.currentValue.trim() : undefined;
+  return { present: true, supported, ...(currentValue ? { currentValue } : {}) };
 }
 
 function clampThoughtLevel(desired: string, supported: readonly string[] | null): string {
   if (!desired) return '';
-  if (!supported || supported.length === 0 || supported.includes(desired)) return desired;
-  const fallbackOrder = ['high', 'medium', 'low'];
-  if (desired === 'xhigh') {
-    for (const candidate of fallbackOrder) {
-      if (supported.includes(candidate)) return candidate;
+  if (supported === null) return desired;
+  if (supported.length === 0) return '';
+  if (supported.includes(desired)) return desired;
+  const order = ['low', 'medium', 'high', 'xhigh'];
+  const idx = order.indexOf(desired);
+  if (idx !== -1) {
+    for (let i = idx - 1; i >= 0; i--) {
+      if (supported.includes(order[i]!)) return order[i]!;
+    }
+    for (let i = idx + 1; i < order.length; i++) {
+      if (supported.includes(order[i]!)) return order[i]!;
     }
   }
-  return supported[supported.length - 1] ?? desired;
+  return supported[supported.length - 1] ?? '';
 }
 
 export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
@@ -699,12 +758,32 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     });
   }
 
-  /** The newest model list agy reported, so a confirmed identifier can be shown with the name agy gives it. */
+  /** The newest model list agy reported, enriched with discovered per-model effort options. */
   let knownModels: readonly AgyModelOption[] = [];
-  const remember = (models: readonly AgyModelOption[]) => {
-    if (models.length === 0) return;
-    knownModels = models;
-    options.onModelsDiscovered?.(models);
+  const effortByModel = new Map<string, { effortOptions: readonly AgyEffortOption[]; defaultEffort?: string }>();
+  const remember = (models: readonly AgyModelOption[], rawSession?: unknown) => {
+    const activeId = rawSession ? selectedModel(rawSession) : undefined;
+    if (activeId) {
+      const thought = parseThoughtConfig(rawSession);
+      if (thought.present) {
+        effortByModel.set(activeId, {
+          effortOptions: thought.supported,
+          ...(thought.currentValue ? { defaultEffort: thought.currentValue } : {}),
+        });
+      }
+    }
+    const base = models.length > 0 ? models : knownModels;
+    if (base.length === 0) return;
+    knownModels = base.map((m) => {
+      const meta = effortByModel.get(m.id);
+      if (!meta) return m;
+      return {
+        ...m,
+        effortOptions: meta.effortOptions,
+        ...(meta.defaultEffort ? { defaultEffort: meta.defaultEffort } : {}),
+      };
+    });
+    options.onModelsDiscovered?.(knownModels);
   };
 
   async function applySessionConfig(
@@ -719,9 +798,9 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
       const res = await worker.requestRpc('session/set_config_option', { sessionId, configId: 'model', value: model }, 4_000);
       if (selectedModel(res) !== model) throw new Error(`Antigravity did not confirm model ${model}. Check the active profile and model.`);
       state.appliedModel = model;
-      remember(parseAvailableModels(res));
-      const supported = parseThoughtOptions(res);
-      if (supported) state.supportedThoughtLevels = supported;
+      const thought = parseThoughtConfig(res);
+      if (thought.present) state.supportedThoughtLevels = thought.supported.map((o) => o.id);
+      remember(parseAvailableModels(res), res);
       // Model switches can reset thought_level server-side (e.g. xhigh -> high), so re-apply thoughtLevel after model change.
       force = true;
     }
@@ -792,11 +871,11 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     if (model && models.length && !models.some((entry) => entry.id === model)) {
       throw new Error(`Antigravity did not offer model ${model} on this profile.`);
     }
-    remember(models);
     // An isolated session is its own thing: what it confirms must not look like the chat session's state.
     const state: SessionConfigState = request.isolated ? { appliedModel: '', appliedThoughtLevel: '', supportedThoughtLevels: null } : worker;
-    const supported = parseThoughtOptions(created);
-    if (supported) state.supportedThoughtLevels = supported;
+    const initialThought = parseThoughtConfig(created);
+    if (initialThought.present) state.supportedThoughtLevels = initialThought.supported.map((o) => o.id);
+    remember(models, created);
 
     state.appliedModel = selectedModel(created) ?? '';
     state.appliedThoughtLevel = '';

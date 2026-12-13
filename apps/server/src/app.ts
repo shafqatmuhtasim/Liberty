@@ -1,7 +1,7 @@
 import { SEARCH_PROVIDERS } from '@liberty/domain';
 import { testSearch } from './research/config';
 import { timingSafeEqual } from 'node:crypto';
-import { hasAttachedContext } from '@liberty/domain';
+import { ATTACHED_MARK, hasAttachedContext } from '@liberty/domain';
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
@@ -60,7 +60,7 @@ import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
 import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
 import { mountSkillRoutes } from './skills/routes';
 import { mountWorkspaceRoutes, type WorkspaceRoutesDeps } from './workspace/routes';
-import { mountThreadRoutes } from './threads';
+import { createThreadNamer, mountThreadRoutes, type ThreadNamer } from './threads';
 
 export interface ServerDeps {
   readonly engine: Engine;
@@ -102,6 +102,8 @@ export interface ServerDeps {
   readonly gauntletConfig?: LocalGauntletConfig;
   /** Optional preconfigured background memory extractor (primarily for tests). */
   readonly memoryExtractor?: MemoryExtractor;
+  /** Optional background thread auto-namer (primarily for tests). */
+  readonly threadNamer?: ThreadNamer;
   readonly capacity?: OperatorCapacity;
   /** Durable background jobs: `/api/v1/jobs`. Absent, the routes are not mounted. */
   readonly jobs?: JobRoutesDeps;
@@ -297,6 +299,15 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       },
       isEnabled: () => settings.get().persona.autoMemory,
       onSaved: () => hub.poke(),
+      onLog: (line) => process.stdout.write(`[liberty] ${line}\n`),
+    });
+  const threadNamer =
+    deps.threadNamer ??
+    createThreadNamer({
+      settings: () => settings.get().ai,
+      backends: () => settings.backends(),
+      mayUseAgyBackground: () => capacity.check().then(() => true, () => false),
+      onRenamed: () => hub.poke(),
       onLog: (line) => process.stdout.write(`[liberty] ${line}\n`),
     });
 
@@ -622,7 +633,13 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return c.json(brief);
   });
 
-  const turn = (c: Context<Env>, ticket: TurnTicket, turnContext?: TurnContext, userTextForMemory?: string) =>
+  const turn = (
+    c: Context<Env>,
+    ticket: TurnTicket,
+    turnContext?: TurnContext,
+    userTextForMemory?: string,
+    titleTarget?: { readonly stream: StreamRef; readonly userText: string },
+  ) =>
     streamSSE(
       c,
       async (sse) => {
@@ -665,20 +682,30 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
           capacity.foreground(false);
           memoryExtractor.markLiveTurnActive(false);
         }
-        if (userTextForMemory && doneMessage && !doneMessage.interrupted && doneMessage.label !== 'external') {
+        if (doneMessage && !doneMessage.interrupted && doneMessage.label !== 'external') {
           const assistantText = doneMessage.parts
             .filter((p): p is Extract<ReplyPart, { readonly part: 'text' }> => p.part === 'text')
             .map((p) => p.text)
             .join('\n');
-          memoryExtractor.enqueue({
-            user: c.var.user,
-            userText: userTextForMemory,
-            assistantText,
-            label: doneMessage.label,
-            interrupted: doneMessage.interrupted,
-            liberTouchedMemory,
-            changedNoteIds,
-          });
+          if (userTextForMemory) {
+            memoryExtractor.enqueue({
+              user: c.var.user,
+              userText: userTextForMemory,
+              assistantText,
+              label: doneMessage.label,
+              interrupted: doneMessage.interrupted,
+              liberTouchedMemory,
+              changedNoteIds,
+            });
+          }
+          if (titleTarget) {
+            threadNamer.enqueue({
+              user: c.var.user,
+              stream: titleTarget.stream,
+              userText: titleTarget.userText,
+              assistantText,
+            });
+          }
         }
       },
       async (error, sse) => {
@@ -986,7 +1013,10 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       ...(skill ? { skillContext: skill } : {}),
     };
     const canLearn = ticket.mode !== 'plan' && !hasAttachedContext(parsedInput.text);
-    return turn(c, ticket, turnContext, canLearn ? parsedInput.text : undefined);
+    const attachAt = parsedInput.text.indexOf(ATTACHED_MARK);
+    const rawUserText = (attachAt === -1 ? parsedInput.text : parsedInput.text.slice(0, attachAt)).trim();
+    const titleTarget = stream.stream === 'thread' && rawUserText ? { stream, userText: rawUserText } : undefined;
+    return turn(c, ticket, turnContext, canLearn ? parsedInput.text : undefined, titleTarget);
   });
 
   app.post('/api/v1/chat/capture', async (c) => {

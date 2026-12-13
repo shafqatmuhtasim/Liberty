@@ -388,6 +388,9 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
       deliver({ channel, view: context, text, clientMessageId: newId(), ...(mode ? { mode } : {}), ...(composed ? { composed } : {}), ...(sourceDraft ? { sourceDraft } : {}) }),
     /** Presses Start on a plan Liber wrote. A second press, here or on another device, starts nothing. */
     start: (plan: LedgerId) => deliver({ channel, view: context, text: "Start", clientMessageId: newId(), start: plan }),
+    stop: () => {
+      channel.stop?.();
+    },
     tryAgain,
     failure,
     retry: () => (failure ? deliver(failure.attempt) : Promise.resolve()),
