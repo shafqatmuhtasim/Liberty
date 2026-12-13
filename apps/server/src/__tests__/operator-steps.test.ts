@@ -108,3 +108,21 @@ describe('operator step registry', () => {
     });
   });
 });
+
+import { createSettingsStore } from '../settings';
+import { configuredSearch, testSearch } from '../research/config';
+it('resolves local and general search priority from live masked settings', async () => {
+  const store = createSettingsStore({ env: { LIBERTY_TAVILY_API_KEY: 'first-key' } });
+  const sources = (local: boolean) => configuredSearch(store.get().search, local).map(source => source.id);
+  expect(sources(false)).toEqual(['tavily','openstreetmap']);
+  const view = store.updateSettings({ search: { searxngUrl: 'https://search.test', serperApiKey: 'long-secret', braveApiKey: 'key' } });
+  expect(JSON.stringify(view.search)).not.toContain('long-secret');
+  store.updateSettings({ search: { ...view.search, braveApiKey: '' } });
+  expect(store.get().search).toMatchObject({ serperApiKey: 'long-secret', braveApiKey: 'key' });
+  expect(sources(true)).toEqual(['serper','searxng','tavily','brave','openstreetmap']);
+  expect(sources(false)).toEqual(['searxng','tavily','serper','brave','openstreetmap']);
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('long-secret'); }));
+  try {
+    expect(await testSearch(store.get().search, 'serper', input.signal)).toMatchObject({ ok: false, message: 'capacity' });
+  } finally { vi.unstubAllGlobals(); }
+});

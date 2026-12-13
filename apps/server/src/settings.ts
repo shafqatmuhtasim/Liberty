@@ -1,3 +1,5 @@
+import type { SearchSettings } from '@liberty/domain';
+export type StoredSearchSettings = SearchSettings;
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { LockdownStatus, NonEmpty } from '@liberty/domain';
@@ -139,6 +141,7 @@ export interface PublicConnectorConfig {
 }
 
 export interface StoredLibertySettings {
+  readonly search: StoredSearchSettings;
   readonly ai: StoredAiSettings;
   readonly persona: PersonaSettings;
   readonly inboxRules: readonly InboxRuleEntry[];
@@ -152,6 +155,7 @@ export interface PublicSecretField {
 }
 
 export interface PublicLibertySettings {
+  readonly search: StoredSearchSettings;
   readonly ai: {
     readonly provider: AiProviderMode;
     readonly agyAcp: {
@@ -321,6 +325,7 @@ function maskKey(key: string): PublicSecretField {
 
 function defaultSettings(env: Readonly<Record<string, string | undefined>>): StoredLibertySettings {
   return {
+    search: { searxngUrl: '', overpassUrl: '', tavilyApiKey: '', serperApiKey: '', braveApiKey: '' },
     ai: {
       provider: env['LIBERTY_USE_AGY_ACP'] === '1' ? 'agy_acp' : env['LIBERTY_LLM_URL'] ? 'openai_compatible' : 'auto',
       agyAcp: {
@@ -587,6 +592,13 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
 
   rebuildBackends();
 
+  const search = (): StoredSearchSettings => ({
+    searxngUrl: state.search.searxngUrl || env.LIBERTY_SEARXNG_URL?.trim() || '',
+    overpassUrl: state.search.overpassUrl || env.LIBERTY_OVERPASS_URL?.trim() || '',
+    tavilyApiKey: state.search.tavilyApiKey || env.LIBERTY_TAVILY_API_KEY?.trim() || '',
+    serperApiKey: state.search.serperApiKey || env.LIBERTY_SERPER_API_KEY?.trim() || '',
+    braveApiKey: state.search.braveApiKey || env.LIBERTY_BRAVE_SEARCH_KEY?.trim() || '',
+  });
   const publicView = (): PublicLibertySettings => {
     const agy = agyInfo();
     return {
@@ -596,6 +608,12 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         anthropic: { model: state.ai.anthropic.model, ...maskKey(state.ai.anthropic.apiKey) },
         gemini: { model: state.ai.gemini.model, ...maskKey(state.ai.gemini.apiKey) },
         openaiCompatible: { url: state.ai.openaiCompatible.url, model: state.ai.openaiCompatible.model, ...maskKey(state.ai.openaiCompatible.apiKey) },
+      },
+      search: {
+        searxngUrl: search().searxngUrl, overpassUrl: search().overpassUrl,
+        tavilyApiKey: maskKey(search().tavilyApiKey).apiKeyPreview,
+        serperApiKey: maskKey(search().serperApiKey).apiKeyPreview,
+        braveApiKey: maskKey(search().braveApiKey).apiKeyPreview,
       },
       persona: state.persona,
       environment: {
@@ -620,7 +638,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
   };
 
   return {
-    get: () => state,
+    get: () => ({ ...state, search: search() }),
     publicView,
     updateSettings(patch: unknown) {
       if (!isRecord(patch)) throw new TypeError('settings patch must be an object');
@@ -709,7 +727,22 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         };
       }
 
-      state = { ...state, ai: nextAi, persona: nextPersona };
+      const nextSearch = { ...state.search };
+      if (isRecord(patch.search)) {
+        for (const key of Object.keys(nextSearch) as (keyof StoredSearchSettings)[]) {
+          const value = patch.search[key];
+          if (value === null) nextSearch[key] = '';
+          if (typeof value !== 'string' || value.startsWith('••••')) continue;
+          const clean = value.trim();
+          if (key.endsWith('ApiKey') && !clean) continue;
+          if (key.endsWith('Url') && clean) {
+            const url = new URL(clean);
+            if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new TypeError('Invalid search endpoint');
+          }
+          nextSearch[key] = clean;
+        }
+      }
+      state = { ...state, ai: nextAi, persona: nextPersona, search: nextSearch };
       rebuildBackends();
       persist();
       return publicView();
@@ -1034,6 +1067,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
 
 function mergeStored(base: StoredLibertySettings, disk: Partial<StoredLibertySettings>): StoredLibertySettings {
   return {
+    search: { ...base.search, ...disk.search },
     ai: {
       provider: disk.ai?.provider ?? base.ai.provider,
       agyAcp: { ...base.ai.agyAcp, ...disk.ai?.agyAcp },

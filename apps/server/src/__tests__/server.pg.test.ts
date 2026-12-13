@@ -893,3 +893,14 @@ describe('durable confirm and skip resolution', () => {
   });
 });
 
+
+it('persists search overrides without exposing API keys or storing environment defaults', async () => {
+  const filePath = join(mkdtempSync(join(tmpdir(), 'liberty-search-')), 'settings.json');
+  const store = createSettingsStore({ filePath, env: { LIBERTY_SERPER_API_KEY: 'from-env' } });
+  const masked = store.updateSettings({ search: { tavilyApiKey: 'fixture-key' } });
+  expect(JSON.stringify(masked)).not.toContain('fixture-key');
+  store.updateSettings({ search: masked.search });
+  expect(createSettingsStore({ filePath, env: {} }).get().search).toMatchObject({ tavilyApiKey: 'fixture-key', serperApiKey: '' });
+  const response = await request('/api/v1/research/search/test', { method: 'POST', body: JSON.stringify({provider:'invalid'}) });
+  expect(response.status).toBe(400);
+});

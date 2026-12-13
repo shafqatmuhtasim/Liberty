@@ -115,8 +115,7 @@ await workspace.refresh();
 const jobSteps = operatorSteps({
   integrations, capacity,
   research: { fetcher: researchFetcher(workspace) },
-  searchKey: env['LIBERTY_BRAVE_SEARCH_KEY']?.trim() ?? '',
-  overpassUrl: env['LIBERTY_OVERPASS_URL']?.trim() ?? '',
+  search: () => settings.get().search,
 });
 const jobsOn = (name: string) => env[name] !== '0';
 const jobHub = new JobHub();

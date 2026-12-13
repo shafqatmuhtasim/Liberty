@@ -14,3 +14,4 @@ export * from './delegation';
 export * from './skill-request';
 export * from './threads';
 export * from './artifacts';
+export * from './operator';

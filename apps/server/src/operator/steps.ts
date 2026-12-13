@@ -1,6 +1,8 @@
+import type { SearchSettings } from '@liberty/domain';
+import { configuredSearch } from '../research/config';
 import type { Integrations } from '../integrations';
 import type { JobStep, JobSteps } from '../jobs';
-import { braveSearchProvider, createResearchStep, openStreetMapProvider, ResearchError, type ResearchDeps } from '../research';
+import { createResearchStep, openStreetMapProvider, ResearchError, type ResearchDeps } from '../research';
 import { authorOutput } from './author';
 import { CapacityPause, type OperatorCapacity } from './capacity';
 import { pipelineSnapshot } from './pipeline';
@@ -9,15 +11,23 @@ interface StepDependencies {
   readonly integrations: Pick<Integrations, 'lookup' | 'read'>;
   readonly capacity: Pick<OperatorCapacity, 'enabled' | 'analyze'>;
   /** Optional search is enabled only by the owner configuring a key for this purpose. */
+  readonly search?: () => SearchSettings;
   readonly searchKey?: string;
   readonly overpassUrl?: string;
   readonly research?: Pick<ResearchDeps, 'fetcher' | 'providers' | 'now'>;
 }
 
-function researchRunner({ integrations, capacity, searchKey, overpassUrl, research }: StepDependencies): JobStep {
-  const providers = [openStreetMapProvider(overpassUrl ? { overpassUrl } : {})];
-  if (searchKey) providers.push(braveSearchProvider({ apiKey: searchKey }));
-  const common = { providers, lookup: integrations.lookup, ...research };
+function researchRunner({ integrations, capacity, search, searchKey, overpassUrl, research }: StepDependencies): JobStep {
+  let endpoint = overpassUrl;
+  let directory = openStreetMapProvider({ overpassUrl });
+  const common: ResearchDeps = { lookup: integrations.lookup, providers: plan => {
+    const config = search?.() ?? { braveApiKey: searchKey, overpassUrl };
+    if (endpoint !== config.overpassUrl) {
+      endpoint = config.overpassUrl;
+      directory = openStreetMapProvider({ overpassUrl: endpoint });
+    }
+    return configuredSearch(config, Boolean(plan.category && plan.place), directory);
+  }, ...research };
   const read = createResearchStep(common);
   const analyze = createResearchStep({ ...common, synthesize: (goal, pages, signal, onSource) => capacity.analyze(goal, pages, signal, onSource) });
   return async (input) => {

@@ -1,3 +1,5 @@
+import { SEARCH_PROVIDERS } from '@liberty/domain';
+import { testSearch } from './research/config';
 import { timingSafeEqual } from 'node:crypto';
 import { hasAttachedContext } from '@liberty/domain';
 import { existsSync } from 'node:fs';
@@ -494,6 +496,13 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   app.put('/api/v1/settings', async (c) => {
     const updated = settings.updateSettings(await body(c));
     return c.json(updated);
+  });
+
+  app.post('/api/v1/research/search/test', async (c) => {
+    const request = obj(await body(c), 'body');
+    const provider = SEARCH_PROVIDERS.find(id => id === request.provider);
+    if (!provider) return c.json({ error: 'Unknown search provider' }, 400);
+    return c.json(await testSearch(settings.get().search, provider, c.req.raw.signal));
   });
 
   app.post('/api/v1/settings/test-backend', async (c) => {

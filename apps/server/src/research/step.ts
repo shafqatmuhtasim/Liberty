@@ -35,7 +35,7 @@ export interface ResearchDeps {
    * later retry. `onSource` may be called with the provider and model that actually answered; the final status shows it.
    */
   readonly synthesize?: (instruction: string, material: string, signal: AbortSignal, onSource?: (source: string) => void) => Promise<string>;
-  readonly providers?: readonly SearchProvider[];
+  readonly providers?: readonly SearchProvider[] | ((plan: Plan) => readonly SearchProvider[]);
   readonly fetcher?: PageFetcher;
   readonly limits?: Partial<FetchLimits>;
   readonly now?: () => Date;
@@ -119,7 +119,7 @@ function replaceItem(state: State, updated: Item): State {
 }
 
 async function discoverStep(state: State, deps: Required<Pick<ResearchDeps, 'providers'>>, signal: AbortSignal): Promise<ResearchStepResult> {
-  const outcome = await runDiscovery(state.plan, deps.providers, signal);
+  const outcome = await runDiscovery(state.plan, typeof deps.providers === 'function' ? deps.providers(state.plan) : deps.providers, signal);
   if (outcome.kind === 'capacity' && !state.plan.urls.length) {
     return { state: 'waiting_capacity', progress: `${outcome.note}. Waiting for recovery. Add page URLs to continue without discovery.` };
   }
