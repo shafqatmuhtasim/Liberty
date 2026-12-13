@@ -157,3 +157,19 @@ describe('model names and quota readings', () => {
     expect(settings.publicView().ai.agyAcp.backgroundModel).toBe('');
   });
 });
+
+it('keeps the active ACP session after optional provider removal without paid retry', async () => {
+  const { settings, manager, fallback, agyUsage } = harness(async function* () {
+    yield {ev:'text',delta:'ACP only'};
+    yield {ev:'end'};
+  });
+  for (const name of ['anthropic','gemini','openaiCompatible']) {
+    settings.updateSettings({ai:{[name]:{apiKey:'fixture-only'}}});
+    settings.updateSettings({ai:{[name]:{apiKey:''}}});
+    agyUsage.mockResolvedValueOnce({'.liberty-acp':group(0)});
+    await expect(manager.check()).rejects.toBeInstanceOf(CapacityPause);
+    await expect(manager.analyze('Synthetic','',AbortSignal.timeout(5000))).resolves.toBe('ACP only');
+  }
+  await expect(manager.analyze('Synthetic','',AbortSignal.abort())).rejects.toMatchObject({name:'AbortError'});
+  expect(fallback).not.toHaveBeenCalled();
+});

@@ -218,3 +218,11 @@ describe('background readiness', () => {
     expect(pickBackgroundModel('gemini-4-neon', 'GEMINI 4 CARBON', models)).toEqual({ model: 'gemini-4-carbon', label: 'Gemini 4 Carbon', note: null });
   });
 });
+
+it.each(['linux','win32'] as const)('never assumes available quota on %s', platform => {
+  for (const usage of [null,undefined]) {
+    const status = backgroundReadiness({platform,usage,models:[],chatModel:'fixture',backgroundModel:'',reservePercent:25,enabled:true,agyFirst:true});
+    expect(status.ready).toBe(false);
+    expect(status.message).toBeTruthy();
+  }
+});
