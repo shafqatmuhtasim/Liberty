@@ -630,3 +630,12 @@ it('Tavily uses bounded basic POST search and recovers from another provider’s
     expect((await runDiscovery(parseRequest(REQUEST), [limited,failing], base.signal)).kind).toBe('capacity');
   }
 });
+
+import { serperSearchProvider } from '../research/search';
+it('Serper routes places separately and ranks websites ahead of Maps fallbacks', async () => {
+  const provider = serperSearchProvider({apiKey:'fixture',fetchImpl:async url => Response.json(url.endsWith('/places') ? {
+    places:[{title:'A',cid:'123'},{title:'B',website:'b.test'},{title:'C',address:'Main'}],
+  } : { organic:[{title:'Web',link:'https://web.test/page'}] })});
+  expect(await provider.discover(webQuery,base.signal)).toMatchObject({hits:[{name:'Web',website:'https://web.test/'}]});
+  expect(await provider.discover({...parseRequest(REQUEST),limit:3},base.signal)).toMatchObject({hits:[{name:'B'},{sourceUrl:expect.stringContaining('cid=123')},{sourceUrl:expect.stringContaining('C%20Main')}]});
+});

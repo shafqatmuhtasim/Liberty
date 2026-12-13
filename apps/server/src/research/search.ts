@@ -365,3 +365,12 @@ export function tavilySearchProvider(options: TavilyOptions): SearchProvider {
       body: JSON.stringify({ query, max_results, search_depth: 'basic' }) },
   }));
 }
+
+export function serperSearchProvider(options: SerperOptions): SearchProvider {
+  return searchProvider(options, 'serper', 'Serper', 'Results from Serper API', (query, num, local) => ({
+    url: `https://google.serper.dev/${local ? 'places' : 'search'}`, field: local ? 'places' : 'organic',
+    sourceLabel: local ? 'Google Maps listing (Serper)' : 'Google Search result (Serper)',
+    init: { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', 'x-api-key': options.apiKey },
+      body: JSON.stringify({ q: query, num }) },
+  }));
+}
