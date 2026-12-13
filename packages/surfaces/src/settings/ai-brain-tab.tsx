@@ -131,7 +131,7 @@ function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; on
 
   return (
     <>
-      <div className="flex items-center gap-5 px-5 py-4">
+      <div className="flex items-center gap-5 py-4">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2.5 text-body-sm text-ink">
             <Dot variant={lamp} label={state} />
@@ -169,7 +169,7 @@ function StatusRow({ settings, onResult }: { settings: PublicLibertySettings; on
         </div>
       </div>
       {result ? (
-        <p role="status" className="arrive flex items-start gap-2.5 bg-wash px-5 py-2.75 text-label text-pretty">
+        <p role="status" className="arrive mb-2 flex items-start gap-2.5 rounded-control bg-sunken px-3.5 py-2.5 text-label text-pretty">
           <span className="mt-1.5 shrink-0">
             <Dot variant={result.ok ? "positive" : "attention"} />
           </span>
@@ -219,10 +219,13 @@ function ProviderRow({
     onToggle();
   };
   return (
-    <div className={cn("transition-[background-color] duration-hover ease-out", open && "bg-wash")}>
+    <div className={cn("transition-[background-color] duration-hover ease-out", open && "-mx-3.5 rounded-control bg-wash px-3.5")}>
       <div
         onClick={pressRow}
-        className="flex min-h-16 cursor-pointer items-center gap-3.5 px-5 py-3 transition-[background-color] duration-hover ease-out hover-fine:bg-wash"
+        className={cn(
+          "flex min-h-15 cursor-pointer items-center gap-3.5 py-3 transition-[background-color] duration-hover ease-out",
+          !open && "-mx-3.5 rounded-control px-3.5 hover-fine:bg-wash",
+        )}
       >
         <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-row bg-sunken text-ink-2">
           {icon}
@@ -249,7 +252,7 @@ function ProviderRow({
         />
       </div>
       {open ? (
-        <div id={bodyId} className="arrive flex flex-col gap-5 pt-1 pe-5 pb-5.5 ps-16.5 @max-room-narrow/horizon:ps-5">
+        <div id={bodyId} className="arrive flex flex-col gap-5 pt-1 pb-5 ps-11.5 @max-room-narrow/horizon:ps-0">
           {children}
         </div>
       ) : null}

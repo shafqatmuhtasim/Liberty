@@ -17,11 +17,11 @@ import { PersonaTab } from "./persona-tab";
 import { WorkspaceTab } from "./workspace-tab";
 
 const SECTIONS: readonly { readonly id: SettingsTab; readonly label: string; readonly icon: ReactNode }[] = [
-  { id: "brain", label: "Models", icon: <SparkIcon size={18} /> },
-  { id: "persona", label: "Persona", icon: <SlidersIcon size={18} /> },
-  { id: "memories", label: "Memories", icon: <DocIcon size={18} /> },
-  { id: "connectors", label: "Connectors", icon: <PlugIcon size={18} /> },
-  { id: "workspace", label: "Workspace", icon: <LayersIcon size={18} /> },
+  { id: "brain", label: "Models", icon: <SparkIcon size={16} /> },
+  { id: "persona", label: "Persona", icon: <SlidersIcon size={16} /> },
+  { id: "memories", label: "Memories", icon: <DocIcon size={16} /> },
+  { id: "connectors", label: "Connectors", icon: <PlugIcon size={16} /> },
+  { id: "workspace", label: "Workspace", icon: <LayersIcon size={16} /> },
 ];
 
 const isSettingsTab = (id: string): id is SettingsTab => SECTIONS.some((section) => section.id === id);
@@ -97,7 +97,7 @@ export function SettingsRoom() {
               ))}
             </nav>
           ) : null}
-          <div className="hidden overflow-x-auto pb-0.5 scrollbar-quiet @max-split/horizon:block">
+          <div className="hidden max-w-full overflow-x-auto pb-0.5 scrollbar-quiet @max-split/horizon:block">
             <Segmented
               label="Settings section"
               value={settingsTab}
@@ -105,6 +105,7 @@ export function SettingsRoom() {
               onValueChange={(id) => {
                 if (isSettingsTab(id)) openSettings(id);
               }}
+              className="max-w-none"
             />
           </div>
           <div key={settingsTab} className="arrive min-w-0 pt-1">

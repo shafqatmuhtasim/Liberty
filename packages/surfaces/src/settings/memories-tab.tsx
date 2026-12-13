@@ -53,7 +53,7 @@ function MemoryForm({ initialTopic, initialBody, saveLabel, onSave, onCancel, on
 
   return (
     <form
-      className="flex flex-col gap-4 px-5 pt-4.5 pb-5"
+      className="flex flex-col gap-4 py-4.5"
       onSubmit={(event) => {
         event.preventDefault();
         if (ready) onSave(memoryTopic(topic), body.trim());
@@ -108,7 +108,7 @@ function MemoryForm({ initialTopic, initialBody, saveLabel, onSave, onCancel, on
 function MemoryRow({ note, onEdit, onDelete }: { note: Note; onEdit: () => void; onDelete: () => void }) {
   const topic = topicOf(note);
   return (
-    <div className="flex flex-col gap-1.5 px-5 py-3.5">
+    <div className="flex flex-col gap-1.5 py-3.5">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-body-sm text-ink">{topic}</p>
         <div className="flex shrink-0 items-center gap-1">
@@ -204,7 +204,7 @@ export function MemoriesTab({
         ) : null}
 
         {memories.length > SEARCH_FROM ? (
-          <div className="px-5 py-3">
+          <div className="py-3">
             <Field
               type="search"
               label="Search memories"
@@ -219,7 +219,7 @@ export function MemoriesTab({
         ) : null}
 
         {memories.length === 0 && !adding ? (
-          <div className="flex flex-col gap-3.5 px-5 py-4">
+          <div className="flex flex-col gap-3.5 py-4">
             <p className="text-label text-pretty text-ink-3">No memories saved yet. Add one here, or let Liber interview you.</p>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" size="sm" icon={<PlusIcon />} onClick={startAdding}>
@@ -239,7 +239,7 @@ export function MemoriesTab({
           </div>
         ) : null}
 
-        {memories.length > 0 && shown.length === 0 ? <p className="px-5 py-4 text-label text-pretty text-ink-3">No memories match “{query.trim()}”.</p> : null}
+        {memories.length > 0 && shown.length === 0 ? <p className="py-4 text-label text-pretty text-ink-3">No memories match “{query.trim()}”.</p> : null}
 
         {shown.map((note) =>
           editing === note.id ? (

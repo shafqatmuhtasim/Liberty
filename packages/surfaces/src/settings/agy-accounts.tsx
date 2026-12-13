@@ -57,7 +57,7 @@ function AccountRow({ account, active, usage, loadingUsage, onChanged }: { accou
       });
   };
   return (
-    <div className="flex min-h-16 items-center gap-3.5 px-5 py-3">
+    <div className="flex min-h-16 items-center gap-3.5 py-3">
       <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-row bg-sunken text-ink-2">
         <GoogleLogo size={16} />
       </span>
@@ -146,7 +146,7 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
 
   if (!login) {
     return (
-      <div className="px-5 py-3.5">
+      <div className="py-3.5">
         <Button variant="secondary" size="sm" icon={<PlusIcon />} loading={busy} onClick={start}>
           Add Google account
         </Button>
@@ -155,7 +155,7 @@ function AddAccount({ onAdded }: { onAdded: () => void }) {
   }
 
   return (
-    <div className="arrive flex flex-col gap-3.5 bg-wash px-5 py-4">
+    <div className="arrive my-2 flex flex-col gap-3.5 rounded-control bg-sunken px-4 py-4">
       <div className="flex flex-col gap-1.5">
         <p className="text-body-sm text-ink">1. Sign in with Google</p>
         <p className="text-label text-pretty text-ink-3">Sign in with the account you want to add, then copy the code Google shows.</p>

@@ -1,4 +1,4 @@
-import { Button, Card, cn } from "@liberty/ds";
+import { Button, cn } from "@liberty/ds";
 import { useId } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -18,18 +18,16 @@ export function SettingsPage({ title, line, actions, children }: { title: string
   );
 }
 
-/** A group of settings: a quiet name over one raised card of rows split by hairlines, and an optional note under it. */
+/** A group of settings: a quiet caption over a hairline rule, with rows separated by crisp hairlines below. */
 export function SettingsGroup({ title, aside, note, children }: { title: string; aside?: ReactNode; note?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-2.5">
-      <div className="flex min-h-6 items-center justify-between gap-3 px-1">
-        <h3 className="text-section text-ink-2">{title}</h3>
+    <section aria-label={title} className="flex min-w-0 flex-col">
+      <div className="flex min-h-7 items-center justify-between gap-3 border-b border-line pb-2">
+        <h3 className="text-caption text-ink-3">{title}</h3>
         {aside ? <div className="flex items-center gap-2 text-caption text-ink-3 tabular-nums">{aside}</div> : null}
       </div>
-      <Card padding="none" clip>
-        <div className="divide-y divide-line">{children}</div>
-      </Card>
-      {note ? <div className="flex items-start gap-1.5 px-1 text-caption text-pretty text-ink-3">{note}</div> : null}
+      <div className="divide-y divide-line">{children}</div>
+      {note ? <div className="mt-2 flex items-start gap-1.5 text-caption text-pretty text-ink-3">{note}</div> : null}
     </section>
   );
 }
@@ -40,7 +38,7 @@ export function SettingsGroup({ title, aside, note, children }: { title: string;
  */
 export function SettingRow({ title, description, control, children }: { title: string; description?: ReactNode; control?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3.5 px-5 py-4">
+    <div className="flex flex-col gap-3.5 py-4">
       <div className="flex items-center justify-between gap-6 @max-room-narrow/horizon:flex-col @max-room-narrow/horizon:items-start @max-room-narrow/horizon:gap-3">
         <div className="min-w-0">
           <p className="text-body-sm text-ink">{title}</p>
@@ -137,11 +135,11 @@ export function SettingsSkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-9">
       <div className="flex flex-col gap-2">
-        <div className="h-6 w-28 rounded-xs bg-sunken" />
-        <div className="h-4 w-64 rounded-xs bg-sunken" />
+        <div className="h-6 w-28 rounded-control bg-sunken" />
+        <div className="h-4 w-64 rounded-control bg-sunken" />
       </div>
-      <div className="h-36 rounded-xs bg-sunken" />
-      <div className="h-64 rounded-xs bg-sunken" />
+      <div className="h-36 rounded-control bg-sunken" />
+      <div className="h-64 rounded-control bg-sunken" />
     </div>
   );
 }

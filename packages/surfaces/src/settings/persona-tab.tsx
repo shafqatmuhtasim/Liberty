@@ -121,7 +121,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
             <Select label="Persona preset" size="sm" value={draft.preset} options={PRESETS} onValueChange={choose} className="w-52 @max-room-narrow/horizon:w-full" />
           }
         />
-        <div className="px-5 pt-4.5 pb-5">
+        <div className="pt-4.5 pb-5">
           <Textarea
             label="About you"
             hint="Projects, goals, and context—or let Liber interview you."
@@ -146,7 +146,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
           </Button>
         </div>
         <div key={applied} className="text-swap divide-y divide-line">
-          <div className="px-5 pt-4.5 pb-5">
+          <div className="pt-4.5 pb-5">
             <Textarea
               label="Tone"
               autoGrow
@@ -158,7 +158,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
               }}
             />
           </div>
-          <div className="px-5 pt-4.5 pb-5">
+          <div className="pt-4.5 pb-5">
             <Textarea
               label="Rules"
               hint="One per line."
@@ -185,7 +185,7 @@ export function PersonaTab({ settings, saving, update }: { settings: PublicLiber
           </>
         }
       >
-        <div className="flex flex-col gap-4 px-5 pt-4 pb-5">
+        <div className="flex flex-col gap-4 pt-4 pb-5">
           <div className="@max-room-narrow/horizon:hidden">
             <Segmented
               label="Room"

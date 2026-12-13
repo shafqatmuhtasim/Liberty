@@ -47,7 +47,7 @@ function SceneryRow({ room, line }: { room: RailRoom; line: string }) {
 function ShortcutLine({ keys, words, where }: (typeof SHORTCUTS)[number]) {
   const joiner = keys.length === 2 && keys[0] === "J" ? "/" : "+";
   return (
-    <li className="flex min-h-12 items-center justify-between gap-4 px-5 py-2.5">
+    <li className="flex min-h-12 items-center justify-between gap-4 py-2.5">
       <span className="min-w-0 text-body-sm text-ink">
         {words}
         {where ? <span className="text-ink-3"> · {where}</span> : null}
