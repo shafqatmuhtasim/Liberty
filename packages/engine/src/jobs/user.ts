@@ -105,7 +105,7 @@ async function transition(tx: Tx, id: JobId, update: string, event: string): Pro
 const STOP = `UPDATE jobs SET status = 'stopped', lease_owner = NULL, lease_expires_at = NULL, finished_at = now(), updated_at = now()
   WHERE id = $1 AND status IN ('queued', 'running', 'waiting_capacity')`;
 const RETRY = `UPDATE jobs SET status = 'queued', failures = 0, error = NULL, run_after = now(), finished_at = NULL, updated_at = now()
-  WHERE id = $1 AND status = 'failed'`;
+  WHERE id = $1 AND status = 'failed' AND responsibility_id IS NULL`;
 const SEEN = 'UPDATE jobs SET seen_at = now() WHERE id = $1 AND seen_at IS NULL';
 
 async function changes(sql: Sql, after: number): Promise<JobChanges> {

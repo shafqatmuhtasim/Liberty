@@ -1,4 +1,4 @@
-import type { SearchProviderId, SearchSettings, SearchTestResult } from '@liberty/domain';
+import type { ProspectingState, SearchProviderId, SearchSettings, SearchTestResult } from '@liberty/domain';
 import { authHeaders, type TransportConfig } from './transport';
 
 export function createOperatorClient(config: TransportConfig) {
@@ -10,6 +10,8 @@ export function createOperatorClient(config: TransportConfig) {
     return response.json() as Promise<Result>;
   };
   return {
+    pauseProspecting: (id: string) => request<{ responsibility: ProspectingState }>(`responsibilities/${encodeURIComponent(id)}/prospecting/pause`, 'POST', {}),
+    resumeProspecting: (id: string) => request<{ responsibility: ProspectingState }>(`responsibilities/${encodeURIComponent(id)}/prospecting/resume`, 'POST', {}),
     async searchSettings(search?: Partial<Record<keyof SearchSettings, string | null>>) {
       return (await request<{ search: SearchSettings }>('settings', search ? 'PUT' : 'GET', search ? { search } : undefined)).search;
     },

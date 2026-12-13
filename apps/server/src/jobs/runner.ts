@@ -106,6 +106,7 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
         stream: claim.stream,
         spaceId: claim.spaceId,
         revision: claim.lease.revision,
+        maxProspects: claim.maxProspects,
         checkpoint: claim.checkpoint,
         checkpointRevision: claim.checkpointRevision,
         signal: abort.signal,

@@ -150,6 +150,7 @@ export function mountResponsibilityRoutes(app: Hono<Env>, deps: ResponsibilityRo
       return respond(c, await port(c).propose({ terms: proposalTerms(b), proposedBy: 'owner', ...(origin ? { origin } : {}), ...(key ? { originKey: `owner:${key}` } : {}) }), 'responsibility', changed);
     }],
     ['put', '/api/v1/responsibilities/:id', async (c) => respond(c, await port(c).edit(idOf(c), (await bodyOf(c))['terms']), 'responsibility', changed)],
+    ['post', '/api/v1/responsibilities/:id/prospecting/:action', act({ pause: (port, id) => port.pauseProspecting(id), resume: (port, id) => port.resumeProspecting(id) }, 'responsibility')],
     ['post', '/api/v1/responsibilities/:id/:action', act(RESPONSIBILITY_ACTIONS, 'responsibility')],
     ['get', '/api/v1/reminders', async (c) => c.json({ reminders: await port(c).reminders() })],
     ['post', '/api/v1/reminders', async (c) => {

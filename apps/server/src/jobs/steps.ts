@@ -6,6 +6,7 @@ import { isArtifactKind, type ArtifactKind, type StreamRef } from '@liberty/doma
  * write port: the only way its output reaches Liberty is the fenced publication, labeled external.
  */
 export interface JobStepInput {
+  readonly maxProspects?: number;
   readonly id: string;
   /** The request, then each steering message, read from the live conversation rows. */
   readonly text: string;

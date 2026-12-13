@@ -9,6 +9,7 @@ import type { ChangeKind } from './terms';
 
 /** The part of the dashboard's `get_today` answer this module reads. Raw client records stay out. */
 export interface PipelineRead {
+  readonly activeLeadCount?: number | null;
   readonly crm: {
     readonly drafts_to_approve: number;
     readonly drafts_to_send: number;
@@ -18,6 +19,7 @@ export interface PipelineRead {
 }
 
 export interface Snapshot {
+  readonly activeLeadCount?: number | null;
   /** Leads with a follow-up due, by lead id. */
   readonly due: Readonly<Record<string, { readonly name: string; readonly at: string | null }>>;
   /** Leads with a call today, by lead id. */
@@ -52,6 +54,7 @@ export function normalizeSnapshot(read: PipelineRead): Normalized {
   return {
     ok: true,
     snapshot: {
+      activeLeadCount: read.activeLeadCount ?? null,
       due: byId(crm.follow_ups_due, (l) => ({ name: l.business_name, at: l.next_follow_up_at })),
       calls: byId(crm.calls_today, (l) => ({ name: l.business_name })),
       approve: crm.drafts_to_approve,

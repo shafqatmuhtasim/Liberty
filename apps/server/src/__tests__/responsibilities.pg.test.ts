@@ -241,3 +241,12 @@ describe('follow-up handoff', () => {
     expect((await view(r.id)).usage.find((u) => u.metric === 'followUps')?.used).toBe(0);
   });
 });
+
+it('keeps monitoring active when prospecting is paused and resumed', async () => {
+  const {id,terms} = await propose();
+  await act(id, 'accept', { terms: { ...terms, scopes: { ...terms.scopes, actions: [...terms.scopes.actions, 'queue_research'] },
+    limits: { ...terms.limits, prospectRunsPerWeek: 1 }, prospecting: { enabled:true, minActiveLeads:5, maxProspects:2, cooldownHours:24, query:'Find dentists in Leeds' } } });
+  expect((await act(id,'prospecting/pause')).responsibility).toMatchObject({status:'active',prospectingPaused:true});
+  expect((await act(id,'prospecting/resume')).responsibility.prospectingPaused).toBe(false);
+  await act(id,'end');
+});

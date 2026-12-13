@@ -41,7 +41,7 @@ function isListingHost(host: string): boolean {
 
 /** Cap on candidates kept from one search, sized to the target so a large result set cannot cause a long run. */
 export function candidateLimit(plan: Plan): number {
-  return Math.min(60, Math.max(12, targetOf(plan) * 4));
+  return Math.min(plan.maxProspects ?? 60, 60, Math.max(12, targetOf(plan) * 4));
 }
 
 function staticExclusion(hit: Discovered, host: string | null, seen: Map<string, string>, sourceLabel: string): string | null {

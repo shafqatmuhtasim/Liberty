@@ -368,3 +368,37 @@ describe('follow-up handoff', () => {
     expect(await owner().beginFollowUp(itemY.id)).toMatchObject({ ok: false, why: 'limit_reached' });
   });
 });
+
+it('budgets low pipeline checks, requires consent and stops only owned research', async () => {
+  at('2026-12-14T08:00:00Z');
+  const active = await accepted();
+  const terms = { ...active.terms, scopes: { ...active.terms.scopes, actions: [...active.terms.scopes.actions, 'queue_research'] },
+    limits: { ...active.terms.limits, prospectRunsPerWeek: 2 },
+    prospecting: { enabled: true, query: 'Find dentists in Leeds', minActiveLeads: 5, maxProspects: 3, cooldownHours: 12 } };
+  const id = active.id;
+  expect((await must(owner().edit(id, terms))).terms.prospecting).toBeUndefined();
+  await must(owner().consent(id, true));
+  const low = () => runCheck(id, { ok: true, read: { ...read([]), activeLeadCount: 1 } });
+  const jobs = () => h.q('SELECT status, prospect_limit FROM jobs WHERE responsibility_id = $1 ORDER BY created_at', [id]);
+  await low();
+  await low();
+  expect(await jobs()).toEqual([{status:'queued', prospect_limit:3}]);
+  await must(owner().pauseProspecting(id));
+  await low();
+  expect(await jobs()).toEqual([{status:'stopped', prospect_limit:3}]);
+  await must(owner().resumeProspecting(id));
+  await low();
+  expect(await jobs()).toHaveLength(1);
+  clock.t += 13 * 3600000;
+  await low();
+  expect(await jobs()).toHaveLength(2);
+  await must(owner().pause(id));
+  expect(await jobs()).toMatchObject([{status:'stopped'},{status:'stopped'}]);
+  await must(owner().resume(id));
+  clock.t += 13 * 3600000;
+  await low();
+  expect(await jobs()).toHaveLength(2);
+  const edit = await must(owner().edit(id, { ...terms, prospecting: { ...terms.prospecting, minActiveLeads: 10 } }));
+  expect(edit.terms.prospecting?.minActiveLeads).toBe(5);
+  await must(owner().end(id));
+});

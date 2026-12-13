@@ -639,3 +639,12 @@ it('Serper routes places separately and ranks websites ahead of Maps fallbacks',
   expect(await provider.discover(webQuery,base.signal)).toMatchObject({hits:[{name:'Web',website:'https://web.test/'}]});
   expect(await provider.discover({...parseRequest(REQUEST),limit:3},base.signal)).toMatchObject({hits:[{name:'B'},{sourceUrl:expect.stringContaining('cid=123')},{sourceUrl:expect.stringContaining('C%20Main')}]});
 });
+
+it('respects an automated candidate ceiling even if the provider returns extra results', async () => {
+  const discover = vi.fn(async () => ({providerId:'test',providerLabel:'Test',sourceLabel:'listing',attribution:'test',observedAt:clock().toISOString(),dataAsOf:null,resolvedPlace:null,
+    hits:[1,2,3].map(index => hit(index,`Clinic ${index}`,`https://clinic${index}.test`)),truncated:false}));
+  const step = createResearchStep({providers:[{id:'test',label:'Test',supports:()=>null,discover}]});
+  const result = await step({...base,text:REQUEST,checkpoint:null,maxProspects:1});
+  expect(discover).toHaveBeenCalledWith(expect.objectContaining({limit:1}),base.signal);
+  expect(result).toMatchObject({state:'progress',checkpoint:{items:[expect.anything()]}});
+});

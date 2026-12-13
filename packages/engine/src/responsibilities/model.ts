@@ -29,7 +29,7 @@ export interface Health {
 }
 
 export interface UsageView {
-  readonly metric: 'checks' | 'notifications' | 'followUps';
+  readonly metric: 'checks' | 'notifications' | 'followUps' | 'prospect_runs';
   readonly used: number;
   readonly limit: number;
 }
@@ -57,12 +57,14 @@ export interface ResponsibilityView {
   readonly id: string;
   readonly status: ResponsibilityStatus;
   readonly terms: Terms;
-  readonly pendingTerms: Pick<Terms, 'scopes' | 'limits'> | null;
+  readonly pendingTerms: Pick<Terms, 'scopes' | 'limits' | 'prospecting'> | null;
   readonly proposedBy: 'liber' | 'owner';
   readonly tainted: boolean;
   readonly origin: Origin | null;
   readonly createdAt: string;
   readonly acceptedAt: string | null;
+  readonly prospectingPaused: boolean;
+  readonly lastProspectJobAt: string | null;
   readonly pausedAt: string | null;
   readonly endedAt: string | null;
   readonly endReason: string | null;

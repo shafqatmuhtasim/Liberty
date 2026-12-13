@@ -134,7 +134,7 @@ const jobRunner = createJobRunner({
 const responsibilitiesOn = () => env['LIBERTY_RESPONSIBILITIES_RUN'] !== '0';
 const responsibilitiesRunner = createResponsibilitiesRunner({
   worker: engine.responsibilities.worker(),
-  read: (signal) => readPipeline(integrations, signal),
+  read: (signal, count) => readPipeline(integrations, signal, count),
   push,
   enabled: responsibilitiesOn,
   log,

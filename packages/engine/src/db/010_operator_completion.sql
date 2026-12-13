@@ -1,0 +1,5 @@
+ALTER TABLE responsibility_state ADD COLUMN IF NOT EXISTS prospecting_paused boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS last_prospect_job_at timestamptz;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS responsibility_id uuid REFERENCES responsibilities(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS prospect_limit integer CHECK (prospect_limit BETWEEN 1 AND 15);
+CREATE INDEX IF NOT EXISTS jobs_responsibility ON jobs (responsibility_id, status) WHERE responsibility_id IS NOT NULL;

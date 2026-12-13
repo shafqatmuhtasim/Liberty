@@ -46,6 +46,8 @@ export async function viewOf(sql: Sql, r: Row, nowMs: number): Promise<Responsib
     origin: (r['origin'] as ResponsibilityView['origin']) ?? null,
     createdAt: String(r['created_at']),
     acceptedAt: optional('accepted_at'),
+    prospectingPaused: state?.prospecting_paused === true,
+    lastProspectJobAt: state?.last_prospect_job_at ? new Date(String(state.last_prospect_job_at)).toISOString() : null,
     pausedAt: optional('paused_at'),
     endedAt: optional('ended_at'),
     endReason: optional('end_reason'),

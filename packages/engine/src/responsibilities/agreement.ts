@@ -21,6 +21,9 @@ const json = (v: unknown): string | null => (v === null || v === undefined ? nul
 export function scopeIssues(terms: Terms): readonly string[] {
   const actions = terms.scopes.actions;
   const issues: string[] = [];
+  if (terms.prospecting?.enabled && (!actions.includes('queue_research') || !terms.limits.prospectRunsPerWeek || !terms.scopes.sources.includes('zitemaker.pipeline'))) {
+    issues.push('Prospecting requires pipeline reads, queue_research and a weekly limit');
+  }
   terms.rules.forEach((rule, i) => {
     const at = `rules[${String(i)}]`;
     const a = rule.action;
@@ -60,6 +63,7 @@ async function retireRules(tx: Tx, id: string, to: 'cancelled' | 'paused', nowMs
 
 /** Anything already queued, leased or waiting to be announced for this responsibility stops mattering. */
 async function voidInFlight(tx: Tx, id: string, why: string, nowMs: number): Promise<void> {
+  await stopProspects(tx, id);
   await tx.rows("UPDATE checks SET outcome = 'discarded', finished_at = $2 WHERE responsibility_id = $1 AND outcome = 'running'", [id, iso(nowMs)]);
   await tx.rows('UPDATE responsibility_state SET lease_id = NULL, lease_epoch = NULL, lease_expires_at = NULL WHERE responsibility_id = $1', [id]);
   await tx.rows("UPDATE notifications SET status = 'suppressed', reason = $2, decided_at = $3 WHERE responsibility_id = $1 AND status = 'pending'", [id, why, iso(nowMs)]);
@@ -168,10 +172,10 @@ export function edit(c: Ctx, id: string, raw: unknown): Promise<Result<Responsib
   if (!wanted.ok) return Promise.resolve(wanted);
   return transition(c, id, ['active', 'paused'], async (tx, { terms }, nowMs) => {
     const needsConsent = consentChanged(terms, wanted.value);
-    const effective: Terms = needsConsent ? { ...wanted.value, scopes: terms.scopes, limits: terms.limits } : wanted.value;
+    const effective: Terms = needsConsent ? { ...wanted.value, scopes: terms.scopes, limits: terms.limits, prospecting: terms.prospecting } : wanted.value;
     const issues = scopeIssues(effective);
     if (issues.length > 0) return refuse('invalid', issues);
-    const pending = needsConsent ? { scopes: wanted.value.scopes, limits: wanted.value.limits } : null;
+    const pending = needsConsent ? { scopes: wanted.value.scopes, limits: wanted.value.limits, prospecting: wanted.value.prospecting ?? null } : null;
     await tx.rows('UPDATE responsibilities SET terms = $2, pending_terms = $3, updated_at = $4 WHERE id = $1', [id, JSON.stringify(effective), json(pending), iso(nowMs)]);
     if (!sameRules(terms.rules, effective.rules)) await replaceRules(tx, id, effective, nowMs);
     return null;
@@ -187,9 +191,9 @@ async function replaceRules(tx: Tx, id: string, terms: Terms, nowMs: number): Pr
 
 export function consent(c: Ctx, id: string, approve: boolean): Promise<Result<ResponsibilityView>> {
   return transition(c, id, ['active', 'paused'], async (tx, { row, terms }, nowMs) => {
-    const pending = row['pending_terms'] as Pick<Terms, 'scopes' | 'limits'> | null;
+    const pending = row['pending_terms'] as Pick<Terms, 'scopes' | 'limits' | 'prospecting'> | null;
     if (pending === null) return refuse('wrong_state', ['nothing is waiting for consent']);
-    const next: Terms = approve ? { ...terms, ...pending } : terms;
+    const next: Terms = approve ? { ...terms, ...pending, prospecting: pending.prospecting ?? undefined } : terms;
     const issues = scopeIssues(next);
     if (issues.length > 0) return refuse('invalid', issues);
     await tx.rows(
@@ -210,3 +214,21 @@ export function checkNow(c: Ctx, id: string): Promise<Result<ResponsibilityView>
 }
 
 export const viewOne = (c: Ctx, id: string): Promise<ResponsibilityView | null> => c.db.read((sql) => loadView(sql, id, c.now()));
+
+async function stopProspects(tx: Tx, id: string) {
+  await tx.rows(`WITH stopped AS (
+    UPDATE jobs SET status = 'stopped', lease_owner = NULL, lease_expires_at = NULL, finished_at = now(), updated_at = now()
+    WHERE responsibility_id = $1 AND status IN ('queued','running','waiting_capacity') RETURNING id, revision, attempt
+  ) INSERT INTO job_events (job_id, kind, revision, attempt) SELECT id, 'stopped', revision, attempt FROM stopped`, [id]);
+}
+
+export function setProspectingPaused(c: Ctx, id: string, paused: boolean) {
+  return transition(c, id, ['active'], async (tx, { terms }, nowMs) => {
+    if (!terms.prospecting?.enabled) return refuse('wrong_state', ['Prospecting is not in this agreement']);
+    await tx.rows(`UPDATE responsibility_state SET prospecting_paused = $2, reconcile_needed = reconcile_needed OR NOT $2
+      WHERE responsibility_id = $1`, [id, paused]);
+    await tx.rows('UPDATE responsibilities SET updated_at = $2 WHERE id = $1', [id, iso(nowMs)]);
+    if (paused) await stopProspects(tx, id);
+    return null;
+  });
+}

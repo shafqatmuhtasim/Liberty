@@ -13,6 +13,7 @@ import type { Item, State, Verdict } from './state';
 import { countVerdicts, freshDiscovery, isState, normalizeCrm, ResearchError, targetOf, textKeyOf, urlItem, verdictOf } from './state';
 
 export interface ResearchStepInput {
+  readonly maxProspects?: number;
   readonly id: string;
   readonly text: string;
   readonly stream: StreamRef;
@@ -99,7 +100,9 @@ function replan(state: State, input: ResearchStepInput, plan: Plan): State {
 }
 
 function restore(input: ResearchStepInput, now: Date): State {
-  const plan = parseRequest(input.text);
+  const parsed = parseRequest(input.text);
+  const plan = input.maxProspects ? { ...parsed, target: Math.min(parsed.target ?? input.maxProspects, input.maxProspects),
+    urls: parsed.urls.slice(0, input.maxProspects), maxProspects: input.maxProspects } : parsed;
   if (!isState(input.checkpoint)) return freshState(input, plan, now);
   const saved = input.checkpoint;
   if (saved.revision === input.revision && saved.textKey === textKeyOf(input.text)) return saved;
@@ -129,7 +132,7 @@ async function discoverStep(state: State, deps: Required<Pick<ResearchDeps, 'pro
   }
   const found = prospectSearch(state.plan) ? candidatesFrom(outcome.result) : pagesFromSearch(outcome.result, state.plan);
   const known = new Set(state.items.map((i) => i.url));
-  const added = found.filter((i) => !known.has(i.url));
+  const added = found.filter((i) => !known.has(i.url)).slice(0, Math.max(0, (state.plan.maxProspects ?? Infinity) - state.items.length));
   return progress({ ...state, items: [...state.items, ...added], discovery: discoveryFrom(outcome.result, added.length) }, `Found ${String(added.length)} entries via ${outcome.result.providerLabel}.`);
 }
 

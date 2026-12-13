@@ -4,6 +4,7 @@
  * result that arrives after a pause, an end or a newer claim is discarded and launches nothing.
  * No step compares data with a model: an unchanged digest ends the check with nothing created.
  */
+import { accept } from '../jobs/user';
 import type { Tx } from '../db/pool';
 import { responsibilityScope, spend } from './budget';
 import { localDayKey } from './time-rule';
@@ -64,7 +65,7 @@ export async function claimChecks(c: Ctx, max: number): Promise<readonly Claimed
   return c.db.mutate(async (tx) => {
     const nowMs = c.now();
     const rows = await tx.rows<Queued>(
-      `SELECT ch.id, ch.responsibility_id, ch.trigger, ch.epoch, r.status, r.epoch AS current_epoch
+      `SELECT ch.id, ch.responsibility_id, ch.trigger, ch.epoch, r.status, r.epoch AS current_epoch, r.terms, s.prospecting_paused
        FROM checks ch JOIN responsibilities r ON r.id = ch.responsibility_id
        LEFT JOIN responsibility_state s ON s.responsibility_id = ch.responsibility_id
        WHERE ch.outcome = 'running'
@@ -78,7 +79,7 @@ export async function claimChecks(c: Ctx, max: number): Promise<readonly Claimed
         await tx.rows("UPDATE checks SET outcome = 'discarded', finished_at = $2 WHERE id = $1", [q.id, iso(nowMs)]);
       } else if (!(await leaseHeldByOther(tx, q.responsibility_id, q.id, nowMs))) {
         await takeLease(tx, c, q, nowMs);
-        claimed.push({ id: q.id, responsibilityId: q.responsibility_id, trigger: q.trigger });
+        claimed.push({ id: q.id, responsibilityId: q.responsibility_id, trigger: q.trigger, ...(termsOf(q.terms).prospecting?.enabled && !q.prospecting_paused ? { countLeads: true } : {}) });
       }
     }
     return claimed;
@@ -100,6 +101,20 @@ async function fail(tx: Tx, owner: Owner, state: Row | undefined, checkId: strin
 async function succeed(tx: Tx, owner: Owner, state: Row | undefined, checkId: string, read: CheckOutcome & { ok: true }, nowMs: number): Promise<CheckResult> {
   const normalized = normalizeSnapshot(read.read);
   if (!normalized.ok) return fail(tx, owner, state, checkId, normalized.why, nowMs);
+  const count = normalized.snapshot.activeLeadCount;
+  const prospect = owner.terms.prospecting;
+  const limit = owner.terms.limits.prospectRunsPerWeek;
+  if (prospect?.enabled && limit && owner.terms.scopes.actions.includes('queue_research') && state?.prospecting_paused === false
+    && typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 && count < prospect.minActiveLeads
+    && (!state.last_prospect_job_at || nowMs - Date.parse(String(state.last_prospect_job_at)) >= prospect.cooldownHours * 3600000)) {
+    const active = await tx.rows("SELECT 1 FROM jobs WHERE responsibility_id = $1 AND status IN ('queued','running','waiting_capacity')", [owner.id]);
+    if (!active.length && await spend(tx, responsibilityScope(owner.id), 'prospect_runs', owner.terms.tz, nowMs, limit)) {
+      const accepted = await accept(tx, { clientMessageId: checkId, kind: 'research', text: prospect.query, stream: { stream: 'companion' }, spaceId: null });
+      if (accepted.kind !== 'accepted' || accepted.replay) throw new Error('Prospect job identity conflict');
+      await tx.rows('UPDATE jobs SET responsibility_id = $2, prospect_limit = $3 WHERE id = $1', [accepted.job.id, owner.id, prospect.maxProspects]);
+      await tx.rows('UPDATE responsibility_state SET last_prospect_job_at = $2 WHERE responsibility_id = $1', [owner.id, iso(nowMs)]);
+    }
+  }
   const digest = digestOf(normalized.snapshot);
   const prev = parseSnapshot(state?.['snapshot']);
   const unchanged = state?.['digest'] === digest;

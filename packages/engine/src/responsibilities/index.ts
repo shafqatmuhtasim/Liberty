@@ -26,6 +26,8 @@ function userPort(c: Ctx, device: string): ResponsibilitiesUserPort {
     propose: (input) => agreement.propose(c, input),
     accept: (id, terms) => agreement.accept(c, id, terms),
     decline: (id) => agreement.decline(c, id),
+    pauseProspecting: id => agreement.setProspectingPaused(c, id, true),
+    resumeProspecting: id => agreement.setProspectingPaused(c, id, false),
     pause: (id) => agreement.pause(c, id),
     resume: (id) => agreement.resume(c, id),
     end: (id, reason) => agreement.end(c, id, reason ?? 'ended by owner'),

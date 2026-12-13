@@ -10,6 +10,7 @@ export interface Category {
 
 /** What the owner asked for, read from the request text alone. Nothing here comes from a fetched page. */
 export interface Plan {
+  readonly maxProspects?: number;
   readonly urls: readonly string[];
   readonly droppedUrls: number;
   readonly target: number | null;

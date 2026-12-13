@@ -6,14 +6,15 @@
 import type { QuietHours, TimeRule } from './time-rule';
 import { isTimeZone, parseQuietHours, parseTimeRule } from './time-rule';
 
+import { isProspectingTerms, type ProspectingTerms } from '@liberty/domain';
 export type SourceScope = 'zitemaker.pipeline';
-export type ActionScope = 'review_item' | 'propose_follow_up' | 'briefing';
+export type ActionScope = 'queue_research' | 'review_item' | 'propose_follow_up' | 'briefing';
 export type ChangeKind = 'lead_due' | 'draft_waiting' | 'call_booked' | 'source_stale';
 export type NotifyPreset = 'quiet' | 'balanced' | 'proactive';
 export type ItemNotify = 'decision' | 'briefing';
 
 export const SOURCE_SCOPES: readonly SourceScope[] = ['zitemaker.pipeline'];
-export const ACTION_SCOPES: readonly ActionScope[] = ['review_item', 'propose_follow_up', 'briefing'];
+export const ACTION_SCOPES: readonly ActionScope[] = ['queue_research', 'review_item', 'propose_follow_up', 'briefing'];
 export const CHANGE_KINDS: readonly ChangeKind[] = ['lead_due', 'draft_waiting', 'call_booked', 'source_stale'];
 
 export type AutomationAction =
@@ -41,6 +42,7 @@ export interface Scopes {
   readonly actions: readonly ActionScope[];
 }
 export interface Limits {
+  readonly prospectRunsPerWeek?: number;
   /** Dashboard reads a day. A check that would pass this waits for tomorrow. */
   readonly checksPerDay: number;
   readonly notificationsPerDay: number;
@@ -54,6 +56,7 @@ export interface NotifyChoices {
 }
 
 export interface Terms {
+  readonly prospecting?: ProspectingTerms;
   readonly objective: string;
   readonly measures: readonly string[];
   /** When Liber should stop and ask instead of acting. */
@@ -97,7 +100,9 @@ function parseLimits(raw: unknown, issues: string[]): Limits {
     }
     return v;
   };
-  return { checksPerDay: int('checksPerDay'), notificationsPerDay: int('notificationsPerDay'), followUpsPerDay: int('followUpsPerDay') };
+  const weekly = o?.prospectRunsPerWeek === undefined ? undefined : int('prospectRunsPerWeek');
+  if (weekly !== undefined && (weekly < 1 || weekly > 7)) issues.push('prospectRunsPerWeek must be 1–7');
+  return { ...(weekly === undefined ? {} : { prospectRunsPerWeek: weekly }), checksPerDay: int('checksPerDay'), notificationsPerDay: int('notificationsPerDay'), followUpsPerDay: int('followUpsPerDay') };
 }
 
 function parseNotify(raw: unknown, issues: string[]): NotifyChoices {
@@ -181,7 +186,9 @@ export function parseTerms(raw: unknown): Parsed<Terms> {
   const scopes = asObj(o['scopes']);
   const tz = o['tz'];
   if (!isTimeZone(tz)) issues.push('tz must be an IANA time zone');
+  if (o.prospecting !== undefined && !isProspectingTerms(o.prospecting)) issues.push('Invalid prospecting bounds');
   const terms: Terms = {
+    ...(isProspectingTerms(o.prospecting) ? { prospecting: o.prospecting } : {}),
     objective: typeof o['objective'] === 'string' ? o['objective'].trim() : '',
     measures: parseStrings(o['measures'], 'measures', 120, issues),
     helpWhen: parseStrings(o['helpWhen'], 'helpWhen', 160, issues),
@@ -201,7 +208,7 @@ const canonical = (v: unknown): string => JSON.stringify(v, (_k, val: unknown) =
 
 /** Scope, permission and budget changes are the ones that need the owner's fresh consent. */
 export function consentChanged(before: Terms, after: Terms): boolean {
-  return canonical([before.scopes, before.limits]) !== canonical([after.scopes, after.limits]);
+  return canonical([before.scopes, before.limits, before.prospecting]) !== canonical([after.scopes, after.limits, after.prospecting]);
 }
 
 /** "Keep my pipeline healthy": the agreement Liber proposes for the Zitemaker dashboard. */

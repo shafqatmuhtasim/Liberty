@@ -14,3 +14,23 @@ export interface SearchTestResult {
   readonly hitCount: number;
   readonly message: string;
 }
+
+export interface ProspectingTerms {
+  readonly enabled: boolean;
+  readonly minActiveLeads: number;
+  readonly query: string;
+  readonly maxProspects: number;
+  readonly cooldownHours: number;
+}
+export interface ProspectingState {
+  readonly id: string;
+  readonly prospectingPaused: boolean;
+  readonly lastProspectJobAt: string | null;
+}
+export function isProspectingTerms(raw: unknown): raw is ProspectingTerms {
+  if (!raw || typeof raw !== 'object') return false;
+  const value = raw as Record<string, unknown>;
+  const within = (field: unknown, min: number, max: number) => typeof field === 'number' && Number.isInteger(field) && field >= min && field <= max;
+  return typeof value.enabled === 'boolean' && typeof value.query === 'string' && !!value.query.trim() && value.query.length <= 500
+    && within(value.minActiveLeads, 1, 50) && within(value.maxProspects, 1, 15) && within(value.cooldownHours, 12, 168);
+}

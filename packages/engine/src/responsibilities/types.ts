@@ -38,6 +38,8 @@ export interface ResponsibilitiesUserPort {
   /** Accept as proposed, or Customize by passing the owner's edited terms. */
   accept(id: string, terms?: unknown): Promise<Result<ResponsibilityView>>;
   decline(id: string): Promise<Result<ResponsibilityView>>;
+  pauseProspecting(id: string): Promise<Result<ResponsibilityView>>;
+  resumeProspecting(id: string): Promise<Result<ResponsibilityView>>;
   pause(id: string): Promise<Result<ResponsibilityView>>;
   resume(id: string): Promise<Result<ResponsibilityView>>;
   end(id: string, reason?: string): Promise<Result<ResponsibilityView>>;
@@ -72,6 +74,7 @@ export interface TickSummary {
 }
 
 export interface ClaimedCheck {
+  readonly countLeads?: boolean;
   readonly id: string;
   readonly responsibilityId: string;
   readonly trigger: 'schedule' | 'manual' | 'reconcile';

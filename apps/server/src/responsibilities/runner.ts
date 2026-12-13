@@ -10,7 +10,7 @@ export interface RunnerStep {
 export interface ResponsibilitiesRunnerOptions {
   readonly worker: ResponsibilitiesWorkerPort;
   /** One dashboard read for a check. Throws on any failure; the runner reports it as a failed read. */
-  readonly read: (signal: AbortSignal) => Promise<PipelineRead>;
+  readonly read: (signal: AbortSignal, countLeads?: boolean) => Promise<PipelineRead>;
   readonly push?: Pick<PushStore, 'count' | 'send'>;
   readonly intervalMs?: number;
   readonly checkTimeoutMs?: number;
@@ -39,7 +39,7 @@ export function createResponsibilitiesRunner(options: ResponsibilitiesRunnerOpti
     const signal = AbortSignal.any([stopping.signal, AbortSignal.timeout(options.checkTimeoutMs ?? 30_000)]);
     let outcome: CheckOutcome;
     try {
-      outcome = { ok: true, read: await options.read(signal) };
+      outcome = { ok: true, read: await options.read(signal, check.countLeads) };
     } catch (error) {
       outcome = { ok: false, error: messageOf(error) };
     }

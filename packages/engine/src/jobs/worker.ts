@@ -17,6 +17,7 @@ interface Claimed {
   checkpoint_revision: number | null;
   steps_done: number;
   failures: number;
+  prospect_limit: number | null;
   reclaimed: boolean;
 }
 
@@ -30,7 +31,7 @@ const CLAIM = `
   UPDATE jobs j SET status = 'running', attempt = j.attempt + 1, lease_owner = $1,
                     lease_expires_at = now() + make_interval(secs => $2::float8 / 1000), updated_at = now()
   FROM next WHERE j.id = next.id
-  RETURNING j.id, j.kind, j.stream, j.space_id, j.revision, j.attempt, j.checkpoint, j.checkpoint_revision, j.steps_done, j.failures, next.reclaimed`;
+  RETURNING j.id, j.kind, j.stream, j.space_id, j.revision, j.attempt, j.checkpoint, j.checkpoint_revision, j.steps_done, j.failures, j.prospect_limit, next.reclaimed`;
 
 /** Live input words, oldest first. A forgotten input already parked the job, so every row here is present. */
 async function inputText(tx: Tx, job: JobId): Promise<string> {
@@ -49,6 +50,7 @@ async function claim(tx: Tx, worker: string, leaseMs: number): Promise<JobClaim 
   return {
     lease: { job: row.id, attempt: row.attempt, worker, revision: row.revision },
     kind: row.kind,
+    maxProspects: row.prospect_limit ?? undefined,
     text: await inputText(tx, row.id),
     stream: row.stream,
     spaceId: row.space_id,

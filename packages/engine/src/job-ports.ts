@@ -100,6 +100,7 @@ export interface JobLease {
 }
 
 export interface JobClaim {
+  readonly maxProspects?: number;
   readonly lease: JobLease;
   readonly kind: string;
   /** The request, then each steering message, from the live conversation rows. */
