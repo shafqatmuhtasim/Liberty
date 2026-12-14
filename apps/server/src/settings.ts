@@ -20,6 +20,7 @@ import {
   createOpenAISummarizer,
   type QuarantinedSummarizer,
 } from '@liberty/mirror';
+import type { PublicConnectorOAuth } from './integrations/oauth';
 import {
   type AgyAccount,
   type AgyQuotaGroup,
@@ -139,6 +140,7 @@ export interface PublicConnectorConfig {
   readonly id: string;
   readonly mode: 'live' | 'starter';
   readonly fields: readonly PublicConnectorField[];
+  readonly oauth: PublicConnectorOAuth;
 }
 
 export interface StoredLibertySettings {
@@ -289,7 +291,24 @@ export const CONNECTOR_FIELD_SPECS: Readonly<Record<string, readonly ConnectorFi
   ],
 };
 
-const KNOWN_CONNECTOR_KEYS = new Set(Object.values(CONNECTOR_FIELD_SPECS).flatMap((specs) => specs.map((s) => s.key)));
+const INTERNAL_CONNECTOR_KEYS = new Set([
+  'GITHUB_OAUTH_CLIENT_ID',
+  'GITHUB_ACCOUNT',
+  'GOOGLE_OAUTH_CLIENT_ID',
+  'GOOGLE_OAUTH_CLIENT_SECRET',
+  'GMAIL_REFRESH_TOKEN',
+  'GMAIL_TOKEN_EXPIRES_AT',
+  'GMAIL_ACCOUNT',
+  'GCAL_REFRESH_TOKEN',
+  'GCAL_TOKEN_EXPIRES_AT',
+  'GCAL_ACCOUNT',
+  'DISCORD_CLIENT_ID',
+]);
+
+const KNOWN_CONNECTOR_KEYS = new Set([
+  ...Object.values(CONNECTOR_FIELD_SPECS).flatMap((specs) => specs.map((s) => s.key)),
+  ...INTERNAL_CONNECTOR_KEYS,
+]);
 
 const DEFAULT_LOCKDOWN: LockdownConfig = {
   presets: [
@@ -940,36 +959,99 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
     },
 
     hasLiveConnectorSecret(connectorId) {
+      const readSecret = (key: string) => state.connectorSecrets[key]?.trim() || env[key]?.trim() || '';
+      if (connectorId === 'gmail' && readSecret('GMAIL_REFRESH_TOKEN') && readSecret('GOOGLE_OAUTH_CLIENT_ID')) {
+        return true;
+      }
+      if (connectorId === 'gcal' && readSecret('GCAL_REFRESH_TOKEN') && readSecret('GOOGLE_OAUTH_CLIENT_ID')) {
+        return true;
+      }
       const specs = CONNECTOR_FIELD_SPECS[connectorId] ?? [];
       const required = specs.filter((s) => s.requiredForLive);
       if (required.length === 0) return false;
-      return required.every((s) => Boolean((state.connectorSecrets[s.key]?.trim() || env[s.key]?.trim())));
+      return required.every((s) => Boolean(readSecret(s.key)));
     },
 
     publicConnectorsConfig() {
-      return Object.entries(CONNECTOR_FIELD_SPECS).map(([id, specs]): PublicConnectorConfig => {
-        const fields = specs.map((spec) => {
-          const fromSettings = state.connectorSecrets[spec.key]?.trim() ?? '';
-          const fromEnv = env[spec.key]?.trim() ?? '';
-          const effective = fromSettings || fromEnv;
-          const source: 'settings' | 'env' | 'none' = fromSettings ? 'settings' : fromEnv ? 'env' : 'none';
-          const masked = spec.secret ? maskKey(effective) : { hasApiKey: effective !== '', apiKeyPreview: effective };
+      const readSecret = (key: string) => state.connectorSecrets[key]?.trim() || env[key]?.trim() || '';
+      const oauthOf = (id: string): PublicConnectorOAuth => {
+        if (id === 'github') {
+          const clientId = readSecret('GITHUB_OAUTH_CLIENT_ID');
           return {
-            key: spec.key,
-            label: spec.label,
-            placeholder: spec.placeholder,
-            secret: spec.secret,
-            requiredForLive: spec.requiredForLive,
-            value: spec.secret ? '' : effective,
-            hasValue: masked.hasApiKey,
-            preview: masked.apiKeyPreview,
-            source,
+            flow: 'github_device',
+            ready: clientId !== '',
+            clientId,
+            hasClientSecret: false,
+            hasRefreshToken: false,
+            expiresAt: null,
+            account: readSecret('GITHUB_ACCOUNT') || null,
           };
+        }
+        if (id === 'gmail' || id === 'gcal') {
+          const clientId = readSecret('GOOGLE_OAUTH_CLIENT_ID');
+          const prefix = id === 'gmail' ? 'GMAIL_' : 'GCAL_';
+          return {
+            flow: 'google_pkce',
+            ready: clientId !== '',
+            clientId,
+            hasClientSecret: readSecret('GOOGLE_OAUTH_CLIENT_SECRET') !== '',
+            hasRefreshToken: readSecret(`${prefix}REFRESH_TOKEN`) !== '',
+            expiresAt: readSecret(`${prefix}TOKEN_EXPIRES_AT`) || null,
+            account: readSecret(`${prefix}ACCOUNT`) || null,
+            callbackPath: '/api/v1/connectors/oauth/callback',
+          };
+        }
+        if (id === 'discord') {
+          const clientId = readSecret('DISCORD_CLIENT_ID');
+          return {
+            flow: 'discord_bot',
+            ready: clientId !== '',
+            clientId,
+            hasClientSecret: false,
+            hasRefreshToken: false,
+            expiresAt: null,
+            account: null,
+          };
+        }
+        return {
+          flow: 'manual',
+          ready: true,
+          clientId: '',
+          hasClientSecret: false,
+          hasRefreshToken: false,
+          expiresAt: null,
+          account: null,
+        };
+      };
+
+      const buildList = (): readonly PublicConnectorConfig[] =>
+        Object.entries(CONNECTOR_FIELD_SPECS).map(([id, specs]): PublicConnectorConfig => {
+          const fields = specs.map((spec) => {
+            const fromSettings = state.connectorSecrets[spec.key]?.trim() ?? '';
+            const fromEnv = env[spec.key]?.trim() ?? '';
+            const effective = fromSettings || fromEnv;
+            const source: 'settings' | 'env' | 'none' = fromSettings ? 'settings' : fromEnv ? 'env' : 'none';
+            const masked = spec.secret ? maskKey(effective) : { hasApiKey: effective !== '', apiKeyPreview: effective };
+            return {
+              key: spec.key,
+              label: spec.label,
+              placeholder: spec.placeholder,
+              secret: spec.secret,
+              requiredForLive: spec.requiredForLive,
+              value: spec.secret ? '' : effective,
+              hasValue: masked.hasApiKey,
+              preview: masked.apiKeyPreview,
+              source,
+            };
+          });
+          const required = fields.filter((f) => f.requiredForLive);
+          const oauth = oauthOf(id);
+          const liveByRefresh = oauth.flow === 'google_pkce' && oauth.hasRefreshToken && oauth.ready;
+          const mode: 'live' | 'starter' = liveByRefresh || (required.length > 0 && required.every((f) => f.hasValue)) ? 'live' : 'starter';
+          return { id, mode, fields, oauth };
         });
-        const required = fields.filter((f) => f.requiredForLive);
-        const mode: 'live' | 'starter' = required.length > 0 && required.every((f) => f.hasValue) ? 'live' : 'starter';
-        return { id, mode, fields };
-      });
+
+      return buildList();
     },
 
     updateConnectorSecrets(patch) {
@@ -997,29 +1079,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
 
       state = { ...state, connectorSecrets: next };
       persist();
-      return Object.entries(CONNECTOR_FIELD_SPECS).map(([id, specs]): PublicConnectorConfig => {
-        const fields = specs.map((spec) => {
-          const fromSettings = state.connectorSecrets[spec.key]?.trim() ?? '';
-          const fromEnv = env[spec.key]?.trim() ?? '';
-          const effective = fromSettings || fromEnv;
-          const source: 'settings' | 'env' | 'none' = fromSettings ? 'settings' : fromEnv ? 'env' : 'none';
-          const masked = spec.secret ? maskKey(effective) : { hasApiKey: effective !== '', apiKeyPreview: effective };
-          return {
-            key: spec.key,
-            label: spec.label,
-            placeholder: spec.placeholder,
-            secret: spec.secret,
-            requiredForLive: spec.requiredForLive,
-            value: spec.secret ? '' : effective,
-            hasValue: masked.hasApiKey,
-            preview: masked.apiKeyPreview,
-            source,
-          };
-        });
-        const required = fields.filter((f) => f.requiredForLive);
-        const mode: 'live' | 'starter' = required.length > 0 && required.every((f) => f.hasValue) ? 'live' : 'starter';
-        return { id, mode, fields };
-      });
+      return this.publicConnectorsConfig();
     },
 
     backends: () => cachedBackends ?? rebuildBackends(),

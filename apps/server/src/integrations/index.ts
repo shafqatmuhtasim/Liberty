@@ -57,7 +57,7 @@ export function createIntegrations(settings: IntegrationSettings, options: Integ
   const mcp: McpAdapter = createMcpAdapter({ settings, fetch: fetchImpl, limits });
   const adapters: readonly EffectAdapter[] = [
     createZitemakerAdapter(zitemaker, settings),
-    createGmailAdapter({ settings, fetch: fetchImpl, limits, base: options.endpoints?.gmail }),
+    createGmailAdapter({ settings, fetch: fetchImpl, limits, base: options.endpoints?.gmail, ensureFreshToken: options.ensureFreshToken }),
     createDiscordAdapter({ settings, fetch: fetchImpl, limits, base: options.endpoints?.discord }),
     createGithubAdapter({ settings, fetch: fetchImpl, limits, base: options.endpoints?.github }),
     mcp,

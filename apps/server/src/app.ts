@@ -39,6 +39,7 @@ import type { ArtifactsService, DeviceAuth, Engine, LibertyEngine, TurnTicket, U
 import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
 import { createAgyLoginManager, type AgyLoginManager } from './agy-accounts';
+import { createConnectorOAuthManager, type ConnectorOAuthManager } from './integrations/oauth';
 import { buildDailyBrief } from './brief';
 import { extractDocumentBuffer, MAX_EXTRACT_BYTES } from './chat/extract';
 import { imagesOf, inlineOf, refsOf, skillIdOf } from './chat/input';
@@ -91,6 +92,8 @@ export interface ServerDeps {
   readonly push?: PushStore;
   /** Signs more Google accounts in to agy from Settings (defaults to one running this server's agy). */
   readonly agyLogin?: AgyLoginManager;
+  /** Interactive OAuth / Device Flow manager for external connectors (defaults to an internal instance). */
+  readonly connectorOAuth?: ConnectorOAuthManager;
   /** Optional shared desktop hub (defaults to an internal instance). */
   readonly desktopHub?: DesktopHub;
   /** Optional callback receiving the autonomous Lockdown scheduler so hosts can run periodic ticks. */
@@ -288,9 +291,15 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   const now = () => nowDate().toISOString() as Instant;
   const pollMs = deps.pollMs ?? 2_000;
   const keepaliveMs = deps.keepaliveMs ?? 15_000;
-  const hub = new ChangeHub();
-  const desktop = deps.desktopHub ?? new DesktopHub();
   const settings = deps.settings ?? createSettingsStore();
+  const hub = new ChangeHub();
+  const connectorOAuth =
+    deps.connectorOAuth ??
+    createConnectorOAuthManager({
+      settings,
+      onConnected: () => hub.poke(),
+    });
+  const desktop = deps.desktopHub ?? new DesktopHub();
   const auths = new Map<string, DeviceAuth>();
   const requiredToken = deps.authToken?.trim() ?? '';
   let lockdown: LockdownStatus = OPEN_STATUS;
@@ -351,6 +360,22 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const res = await deps.handleWebhook(connector, { headers, body: rawBody });
     hub.poke();
     return c.json({ ok: true, ...res });
+  });
+
+  /** Google OAuth 2.0 browser redirect lands here without bearer auth headers. */
+  app.get('/api/v1/connectors/oauth/callback', async (c) => {
+    const state = c.req.query('state');
+    const code = c.req.query('code');
+    const error = c.req.query('error');
+    const errorDescription = c.req.query('error_description');
+    const outcome = await connectorOAuth.handleCallback({
+      ...(state !== undefined ? { state } : {}),
+      ...(code !== undefined ? { code } : {}),
+      ...(error !== undefined ? { error } : {}),
+      ...(errorDescription !== undefined ? { errorDescription } : {}),
+    });
+    if (outcome.ok) hub.poke();
+    return c.html(connectorOAuth.renderCallbackHtml(outcome), outcome.ok ? 200 : 400);
   });
 
   /** Device auth + optional shared bearer token (for Tailscale / VPS exposure). */
@@ -593,6 +618,61 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const result = await deps.testConnector(id);
     hub.poke();
     return c.json(result);
+  });
+
+  app.post('/api/v1/connectors/:id/oauth/start', async (c) => {
+    const id = c.req.param('id');
+    const rawText = (await c.req.text()).trim();
+    let rawJson: unknown = {};
+    if (rawText !== '') {
+      try {
+        rawJson = JSON.parse(rawText);
+      } catch {
+        bad('body must be JSON');
+      }
+    }
+    const b = obj(rawJson, 'body');
+    const proto = c.req.header('x-forwarded-proto')?.split(',')[0]?.trim();
+    const host = c.req.header('x-forwarded-host')?.split(',')[0]?.trim() ?? c.req.header('host')?.trim();
+    const fallbackOrigin = proto && host ? `${proto}://${host}` : new URL(c.req.url).origin;
+    const clientId = typeof b['clientId'] === 'string' ? b['clientId'] : undefined;
+    const clientSecret = typeof b['clientSecret'] === 'string' ? b['clientSecret'] : undefined;
+    const origin = typeof b['origin'] === 'string' && b['origin'].trim() !== '' ? b['origin'].trim() : fallbackOrigin;
+    const res = await connectorOAuth.start(id, {
+      ...(clientId !== undefined ? { clientId } : {}),
+      ...(clientSecret !== undefined ? { clientSecret } : {}),
+      origin,
+    });
+    return c.json(res);
+  });
+
+  app.post('/api/v1/connectors/:id/oauth/poll', async (c) => {
+    const id = c.req.param('id');
+    const b = obj(await body(c), 'body');
+    if (typeof b['flowId'] !== 'string' || b['flowId'].trim() === '') bad('flowId must be a string');
+    const res = await connectorOAuth.poll(id, b['flowId'] as string);
+    if (res.status === 'connected') {
+      hub.poke();
+      return c.json({ ...res, connectors: settings.publicConnectorsConfig() });
+    }
+    return c.json(res);
+  });
+
+  app.post('/api/v1/connectors/:id/oauth/complete', async (c) => {
+    const id = c.req.param('id');
+    const b = obj(await body(c), 'body');
+    if (typeof b['flowId'] !== 'string' || b['flowId'].trim() === '') bad('flowId must be a string');
+    if (typeof b['codeOrUrl'] !== 'string' || b['codeOrUrl'].trim() === '') bad('codeOrUrl must be a string');
+    const res = await connectorOAuth.completeManual(id, b['flowId'] as string, b['codeOrUrl'] as string);
+    hub.poke();
+    return c.json({ ...res, connectors: settings.publicConnectorsConfig() });
+  });
+
+  app.post('/api/v1/connectors/:id/disconnect', (c) => {
+    const id = c.req.param('id');
+    connectorOAuth.disconnect(id);
+    hub.poke();
+    return c.json({ connectors: settings.publicConnectorsConfig() });
   });
 
   app.get('/api/v1/inbox/rules', (c) => c.json({ rules: settings.getInboxRules() }));

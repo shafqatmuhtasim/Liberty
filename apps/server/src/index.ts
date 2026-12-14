@@ -18,6 +18,7 @@ import { createWorkspace, loadWorkspaceConfig } from './workspace';
 import { createChatProposer, createDecisionAccounts, createDecisionService } from './decisions';
 import { createFollowUpHandoff } from './decisions/follow-up';
 import { createIntegrations } from './integrations';
+import { createConnectorOAuthManager } from './integrations/oauth';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { briefNotice, createPushStore, dueBriefs, localDay, type BriefSlot } from './push';
@@ -64,9 +65,12 @@ const settings = createSettingsStore({ filePath: settingsPath, env });
 const push = createPushStore({ filePath: env['LIBERTY_PUSH_PATH'] ?? join(dirname(settingsPath), 'push.json') });
 log(`Liber backends: ${settings.backendNames().join(' → ')}`);
 
+const connectorOAuth = createConnectorOAuthManager({ settings });
 const url = await database();
 // External actions: only accounts whose credential is verified right now can be named by a decision.
-const integrations = createIntegrations(settings);
+const integrations = createIntegrations(settings, {
+  ensureFreshToken: (provider, signal) => connectorOAuth.ensureFreshGoogleToken(provider, signal),
+});
 const decisionAccounts = createDecisionAccounts(integrations, settings);
 const engine = createEngine(
   {
@@ -88,7 +92,9 @@ if (seedDemo) {
 } else {
   log('clean start: demo seed disabled (set LIBERTY_SEED_DEMO=1 to load sample workspace)');
 }
-const mirror = buildManagedMirror(engine, env, settings);
+const mirror = buildManagedMirror(engine, env, settings, {
+  ensureFreshToken: (provider, signal) => connectorOAuth.ensureFreshGoogleToken(provider, signal),
+});
 const liveConnectors = mirror.statuses().filter((s) => s.mode === 'live');
 if (liveConnectors.length > 0) {
   const initialSync = await mirror.syncAll();
@@ -156,6 +162,7 @@ const app = createServerApp({
     proposeExternalAction: createChatProposer({ decisions, accounts: decisionAccounts, log }),
   }),
   settings,
+  connectorOAuth,
   capacity,
   syncMirror: async () => {
     const res = await mirror.syncAll();

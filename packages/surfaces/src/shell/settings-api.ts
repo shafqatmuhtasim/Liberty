@@ -343,10 +343,58 @@ export interface PublicConnectorField {
   readonly source: "settings" | "env" | "none";
 }
 
+export type ConnectorOAuthFlow = "github_device" | "google_pkce" | "discord_bot" | "manual";
+
+export interface PublicConnectorOAuth {
+  readonly flow: ConnectorOAuthFlow;
+  readonly ready: boolean;
+  readonly clientId: string;
+  readonly hasClientSecret: boolean;
+  readonly hasRefreshToken: boolean;
+  readonly expiresAt: string | null;
+  readonly account: string | null;
+  readonly callbackPath?: string;
+}
+
 export interface PublicConnectorConfig {
   readonly id: string;
   readonly mode: "live" | "starter";
   readonly fields: readonly PublicConnectorField[];
+  readonly oauth?: PublicConnectorOAuth;
+}
+
+export type ConnectorOAuthStartResult =
+  | {
+      readonly kind: "device";
+      readonly flowId: string;
+      readonly userCode: string;
+      readonly verificationUri: string;
+      readonly expiresIn: number;
+      readonly interval: number;
+    }
+  | {
+      readonly kind: "pkce";
+      readonly flowId: string;
+      readonly authorizeUrl: string;
+      readonly redirectUri: string;
+      readonly expiresIn: number;
+    }
+  | {
+      readonly kind: "discord_bot";
+      readonly inviteUrl: string;
+    };
+
+export type ConnectorOAuthPollResult =
+  | { readonly status: "pending"; readonly interval?: number }
+  | { readonly status: "connected"; readonly account: string | null; readonly connectors?: readonly PublicConnectorConfig[] }
+  | { readonly status: "error"; readonly error: string };
+
+export interface ConnectorSkillSummary {
+  readonly id: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly enabled: boolean;
+  readonly catalogId?: string;
 }
 
 export interface ConnectorTestResult {
@@ -574,6 +622,76 @@ export function testConnector(id: string): Promise<ConnectorTestResult> {
   });
 }
 
+export function startConnectorOAuth(
+  id: string,
+  body: { readonly clientId?: string; readonly clientSecret?: string; readonly origin?: string } = {},
+): Promise<ConnectorOAuthStartResult> {
+  return jsonRequest<ConnectorOAuthStartResult>(`/api/v1/connectors/${encodeURIComponent(id)}/oauth/start`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function pollConnectorOAuth(id: string, flowId: string): Promise<ConnectorOAuthPollResult> {
+  const res = await jsonRequest<ConnectorOAuthPollResult>(`/api/v1/connectors/${encodeURIComponent(id)}/oauth/poll`, {
+    method: "POST",
+    body: JSON.stringify({ flowId }),
+  });
+  if (res.status === "connected") void refreshSystemStatus();
+  return res;
+}
+
+export async function completeConnectorOAuth(
+  id: string,
+  flowId: string,
+  codeOrUrl: string,
+): Promise<{ readonly ok: true; readonly account: string | null; readonly connectors: readonly PublicConnectorConfig[] }> {
+  const res = await jsonRequest<{ readonly ok: true; readonly account: string | null; readonly connectors: readonly PublicConnectorConfig[] }>(
+    `/api/v1/connectors/${encodeURIComponent(id)}/oauth/complete`,
+    {
+      method: "POST",
+      body: JSON.stringify({ flowId, codeOrUrl }),
+    },
+  );
+  void refreshSystemStatus();
+  return res;
+}
+
+export async function disconnectConnector(id: string): Promise<readonly PublicConnectorConfig[]> {
+  const res = await jsonRequest<{ readonly connectors: readonly PublicConnectorConfig[] }>(
+    `/api/v1/connectors/${encodeURIComponent(id)}/disconnect`,
+    {
+      method: "POST",
+      body: "{}",
+    },
+  );
+  void refreshSystemStatus();
+  return res.connectors;
+}
+
+export async function fetchConnectorSkills(): Promise<readonly ConnectorSkillSummary[]> {
+  try {
+    const res = await jsonRequest<{ readonly skills?: readonly unknown[] }>("/api/v1/skills");
+    const rows = Array.isArray(res.skills) ? res.skills : [];
+    const out: ConnectorSkillSummary[] = [];
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const rec = row as Readonly<Record<string, unknown>>;
+      if (typeof rec["id"] !== "string" || typeof rec["title"] !== "string") continue;
+      out.push({
+        id: rec["id"],
+        title: rec["title"],
+        summary: typeof rec["summary"] === "string" ? rec["summary"] : "",
+        enabled: rec["enabled"] === true,
+        ...(typeof rec["catalogId"] === "string" ? { catalogId: rec["catalogId"] } : {}),
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 export function fetchDailyBrief(kind?: "morning" | "evening"): Promise<DailyBrief> {
   return jsonRequest<DailyBrief>(kind ? `/api/v1/brief?kind=${kind}` : "/api/v1/brief");
 }
@@ -731,7 +849,13 @@ export function useConnectorConfigs() {
     return next;
   }, []);
 
-  return { configs, loading, reload, save };
+  const disconnect = useCallback(async (id: string) => {
+    const next = await disconnectConnector(id);
+    setConfigs(next);
+    return next;
+  }, []);
+
+  return { configs, loading, reload, save, apply: setConfigs, disconnect };
 }
 
 /** The server's brief for today, asked again whenever `kind` or `nonce` moves. */

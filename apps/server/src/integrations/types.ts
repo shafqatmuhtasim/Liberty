@@ -136,4 +136,5 @@ export interface IntegrationOptions {
   readonly endpoints?: Partial<Record<'gmail' | 'discord' | 'github', string>>;
   readonly timeoutMs?: number;
   readonly now?: () => number;
+  readonly ensureFreshToken?: (provider: 'gmail' | 'gcal', signal: AbortSignal) => Promise<void>;
 }

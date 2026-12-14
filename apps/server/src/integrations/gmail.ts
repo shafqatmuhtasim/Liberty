@@ -98,6 +98,7 @@ export interface GmailOptions {
   readonly fetch: FetchLike;
   readonly limits: HttpLimits;
   readonly base?: string | undefined;
+  readonly ensureFreshToken?: ((provider: 'gmail' | 'gcal', signal: AbortSignal) => Promise<void>) | undefined;
 }
 
 export function createGmailAdapter(options: GmailOptions): EffectAdapter {
@@ -113,6 +114,7 @@ export function createGmailAdapter(options: GmailOptions): EffectAdapter {
     defineOp<Mail>({
       prepare: (payload) => prepareMail(payload, allowed()),
       async send(mail, ctx: AdapterContext): Promise<EffectResult> {
+        await options.ensureFreshToken?.('gmail', ctx.signal);
         const raw = rawMessage(mail, ctx.operationKey);
         const gmail = client();
         const sent = kind === 'messages' ? await gmail.post('/messages/send', { raw }, ctx.signal) : await gmail.post('/drafts', { message: { raw } }, ctx.signal);
@@ -120,6 +122,7 @@ export function createGmailAdapter(options: GmailOptions): EffectAdapter {
         return done({ provider: 'gmail', operation: kind === 'messages' ? 'send_message' : 'create_draft', id: idOf(sent, kind === 'messages' ? 'message' : 'draft'), account: ctx.account, detail });
       },
       async reconcile(mail, ctx): Promise<ReconcileResult> {
+        await options.ensureFreshToken?.('gmail', ctx.signal);
         const gmail = client();
         const marker = sha(ctx.operationKey);
         for (const id of await candidates(gmail, kind, mail, ctx.signal)) {
@@ -135,8 +138,9 @@ export function createGmailAdapter(options: GmailOptions): EffectAdapter {
     provider: 'gmail',
     retrySafe: false,
     ...fixedOps({ send_message: deliver('messages'), create_draft: deliver('drafts') }),
-    configured: () => secretOf(options.settings, GMAIL_KEYS.token) !== '',
+    configured: () => secretOf(options.settings, GMAIL_KEYS.token) !== '' || secretOf(options.settings, 'GMAIL_REFRESH_TOKEN') !== '',
     async account(signal) {
+      await options.ensureFreshToken?.('gmail', signal);
       const profile = await client().get('/profile', signal);
       const address = profile['emailAddress'];
       if (typeof address !== 'string' || !address.includes('@')) throw new IntegrationError('invalid_response', 'Gmail did not report which account this token belongs to.');

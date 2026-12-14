@@ -103,10 +103,15 @@ export interface ManagedMirror {
   statuses(): readonly ConnectorStatus[];
 }
 
+export interface MirrorBuildOptions {
+  readonly ensureFreshToken?: (provider: 'gmail' | 'gcal', signal?: AbortSignal) => Promise<void>;
+}
+
 export function buildMirrorRunner(
   engine: Engine,
   env: Readonly<Record<string, string | undefined>> = process.env,
   settings?: SettingsStore,
+  options: MirrorBuildOptions = {},
 ): MirrorRunner {
   const llmUrl = env['LIBERTY_LLM_URL']?.trim();
   const llmModel = env['LIBERTY_LLM_MODEL']?.trim();
@@ -128,11 +133,12 @@ export function buildMirrorRunner(
     openConnector: (def) => engine.connector(def),
     connectors: ALL_CONNECTORS,
     summarizer,
-    secrets: (name, connector) => {
+    secrets: async (name, connector) => {
       const prefix = PREFIX[connector] ?? '';
-      if (prefix !== '' && !name.startsWith(prefix)) return Promise.resolve('');
-      const value = settings ? settings.getConnectorSecret(name) : (env[name] ?? '');
-      return Promise.resolve(value);
+      if (prefix !== '' && !name.startsWith(prefix)) return '';
+      if (name === 'GMAIL_ACCESS_TOKEN') await options.ensureFreshToken?.('gmail');
+      if (name === 'GCAL_ACCESS_TOKEN') await options.ensureFreshToken?.('gcal');
+      return settings ? settings.getConnectorSecret(name) : (env[name] ?? '');
     },
   });
 }
@@ -209,8 +215,9 @@ export function buildManagedMirror(
   engine: Engine,
   env: Readonly<Record<string, string | undefined>> = process.env,
   settings?: SettingsStore,
+  options: MirrorBuildOptions = {},
 ): ManagedMirror {
-  const runner = buildMirrorRunner(engine, env, settings);
+  const runner = buildMirrorRunner(engine, env, settings, options);
   const state = new Map<string, { cursor: string | null; lastSyncAt: string | null }>();
   for (const def of ALL_CONNECTORS) {
     state.set(def.id, { cursor: null, lastSyncAt: null });
@@ -263,6 +270,9 @@ export function buildManagedMirror(
           latencyMs: Date.now() - started,
           message: 'Not connected — add credentials above to pull live signals.',
         };
+      }
+      if (connector === 'gmail' || connector === 'gcal') {
+        await options.ensureFreshToken?.(connector, signal);
       }
       const probe = await probeLiveConnector(connector, readSecret, signal);
       return {
