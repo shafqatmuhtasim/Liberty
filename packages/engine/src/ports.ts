@@ -157,7 +157,13 @@ export interface UserPort {
   metric(metric: MetricName, days: number): Promise<MetricSeries>;
 }
 
-export type VfsPath = `/spaces${string}` | `/diary${string}` | `/mirrors${string}` | `/learn${string}`;
+export type VfsPath =
+  | `/spaces${string}`
+  | `/diary${string}`
+  | `/mirrors${string}`
+  | `/learn${string}`
+  | `/memories${string}`
+  | `/archive${string}`;
 /** Read-only. Every method records its ledger reads and raises taint in the same transaction that returns the text. */
 export interface Vfs {
   ls(path: VfsPath): Promise<ModelText>;
@@ -218,10 +224,20 @@ export interface LiberArtifactPort {
   ): Promise<ArtifactResult>;
 }
 
+export interface SessionHandoffCandidate {
+  readonly sessionId: SessionId;
+  readonly streamKey: string;
+  readonly upToLedgerId: LedgerId;
+  readonly coveredCount: number;
+  readonly uncoveredChars: number;
+  readonly transcript: readonly string[];
+}
+
 export interface LiberPort {
   readonly turn: TurnId;
   prefix(): Promise<EpochPrefix>;
   readonly vfs: Vfs;
+  archiveSearch?(query: string, opts?: { readonly spaceId?: SpaceId | null; readonly limit?: number }): Promise<ModelText>;
   item<K extends KindName>(id: ItemId<K>): Promise<Item<K>>;
   /** Commit or proposal is decided inside the transaction. */
   submit(write: LiberWrite): Promise<Outcome>;

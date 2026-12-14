@@ -34,6 +34,7 @@ class BrokerClient:
             "cat": lambda params: self.call("vfs.cat", {"path": params} if isinstance(params, str) else params),
             "rg": lambda params: self.call("vfs.rg", params),
             "sql": lambda params: self.call("vfs.sql", {"query": params} if isinstance(params, str) else params),
+            "search": lambda params: self.call("vfs.search", {"query": params} if isinstance(params, str) else params),
         })
         self.artifacts = _Namespace({
             "list": lambda params=None: self.call("artifacts.list", params or {}),

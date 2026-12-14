@@ -33,7 +33,7 @@ export function topicWords(text: string, max = 12): string[] {
 const anyOf = (words: readonly string[]): string => words.map((w) => `'${w}'`).join(' | ');
 
 /** Which Space a conversation belongs to, for deciding which decisions it may see. Null for Main chat and unscoped threads. */
-async function spaceOfStream(sql: Sql, stream: StreamRef): Promise<{ readonly space: string | null; readonly main: boolean }> {
+export async function spaceOfStream(sql: Sql, stream: StreamRef): Promise<{ readonly space: string | null; readonly main: boolean }> {
   if (stream.stream === 'companion') return { space: null, main: true };
   if (stream.stream === 'space') return { space: stream.spaceId, main: false };
   const [row] = await sql.rows<{ space_id: string | null }>('SELECT space_id FROM threads WHERE stream_key = $1', [threadKey(stream)]);
@@ -44,7 +44,9 @@ async function spaceOfStream(sql: Sql, stream: StreamRef): Promise<{ readonly sp
  * A decision is seen by Main chat everywhere, and by a Space's own conversations. One made without a Space is seen by
  * every conversation, one made in a Space only by that Space's. An unrelated chat does not inherit another Space's work.
  */
-const VISIBLE = `($2::boolean OR d.space_id IS NULL OR d.space_id = $3::uuid)`;
+export const decisionVisible = (mainParam = 2, spaceParam = 3): string =>
+  `($${String(mainParam)}::boolean OR d.space_id IS NULL OR d.space_id = $${String(spaceParam)}::uuid)`;
+export const DECISION_VISIBLE = decisionVisible(2, 3);
 
 export async function saveDecision(tx: Tx, draft: DecisionDraft): Promise<DecisionRecord> {
   const key = threadKey(draft.stream);
@@ -71,16 +73,30 @@ export async function deleteDecision(tx: Tx, id: string): Promise<void> {
   await tx.rows('DELETE FROM thread_decisions WHERE id = $1', [id]);
 }
 
-/** Decisions that match the words, best first, among those this conversation may see. */
-export async function decisionsFor(sql: Sql, stream: StreamRef, words: readonly string[], limit = RECALL_LIMIT): Promise<DecisionRecord[]> {
+/** Decisions that match the words (English stemming + pg_trgm fallback), best first, among those this conversation may see. */
+export async function decisionsFor(
+  sql: Sql,
+  stream: StreamRef,
+  words: readonly string[],
+  limit = RECALL_LIMIT,
+  rawQuery?: string,
+): Promise<DecisionRecord[]> {
   if (words.length === 0) return [];
   const { space, main } = await spaceOfStream(sql, stream);
-  const rows = await sql.rows<DecisionRow>(
-    `SELECT d.id, d.stream_key, d.space_id, d.title, d.body, d.at FROM thread_decisions d, to_tsquery('simple', $1) q
-     WHERE d.tsv @@ q AND ${VISIBLE}
-     ORDER BY ts_rank(d.tsv, q) DESC, d.at DESC, d.id LIMIT ${String(limit)}`,
+  let rows = await sql.rows<DecisionRow>(
+    `SELECT d.id, d.stream_key, d.space_id, d.title, d.body, d.at FROM thread_decisions d, to_tsquery('english', $1) q
+     WHERE to_tsvector('english', d.title || ' ' || d.body) @@ q AND ${DECISION_VISIBLE}
+     ORDER BY ts_rank(to_tsvector('english', d.title || ' ' || d.body), q) DESC, d.at DESC, d.id LIMIT ${String(limit)}`,
     [anyOf(words), main, space],
   );
+  if (rows.length === 0 && rawQuery && rawQuery.trim().length >= 3) {
+    rows = await sql.rows<DecisionRow>(
+      `SELECT d.id, d.stream_key, d.space_id, d.title, d.body, d.at FROM thread_decisions d
+       WHERE similarity(d.title || ' ' || d.body, $1) >= 0.16 AND ${DECISION_VISIBLE}
+       ORDER BY similarity(d.title || ' ' || d.body, $1) DESC, d.at DESC, d.id LIMIT ${String(limit)}`,
+      [rawQuery.trim().slice(0, 200), main, space],
+    );
+  }
   return rows.map(toDecision);
 }
 
@@ -92,14 +108,18 @@ export async function recall(sql: Sql, query: string, scope: StreamRef | null): 
   const words = topicWords(q);
   if (words.length === 0) return [];
   const stream: StreamRef = scope ?? { stream: 'companion' };
-  const decisions = await decisionsFor(sql, stream, words, 5);
+  const decisions = await decisionsFor(sql, stream, words, 5, q);
+  const ts = anyOf(words);
   const messages = await sql.rows<{ id: string; stream_key: string; at: string; excerpt: string }>(
-    `SELECT l.id, l.stream_key, l.at, ts_headline('simple', l.content, plainto_tsquery('simple', $1), '${EXCERPT_WORDS}') AS excerpt
-     FROM ledger_active l WHERE l.tsv @@ plainto_tsquery('simple', $1) AND l.label <> 'external'
+    `SELECT l.id, l.stream_key, l.at, ts_headline('english', l.content, to_tsquery('english', $1), '${EXCERPT_WORDS}') AS excerpt
+     FROM ledger_active l WHERE to_tsvector('english', l.content) @@ to_tsquery('english', $1) AND l.label <> 'external'
      ORDER BY l.at DESC, l.id DESC LIMIT ${String(RECALL_LIMIT)}`,
-    [words.join(' ')],
+    [ts],
   );
-  const threads = await sql.rows<{ stream_key: string }>(`SELECT stream_key FROM threads WHERE title ILIKE $1 ESCAPE '\\' ORDER BY created_at DESC LIMIT 5`, [`%${escapeLike(q)}%`]);
+  const threads = await sql.rows<{ stream_key: string }>(
+    `SELECT stream_key FROM threads WHERE title ILIKE $1 ESCAPE '\\' OR similarity(coalesce(title, ''), $2) >= 0.28 ORDER BY created_at DESC LIMIT 5`,
+    [`%${escapeLike(q)}%`, q],
+  );
   return [
     ...decisions.map((decision): RecallHit => ({ kind: 'decision', decision })),
     ...threads.map((t): RecallHit => ({ kind: 'thread', streamKey: t.stream_key })),

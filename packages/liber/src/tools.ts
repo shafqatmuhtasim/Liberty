@@ -1,5 +1,5 @@
 import type { AnyOp, ArtifactKind, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ProvenanceSource, ReplyPart, SourceRef, SourceStatus, SpaceId, Stance } from '@liberty/domain';
-import { archive, edit, isArtifactKind, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
+import { archive, edit, isArtifactKind, isMemoryCategory, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
 import type { LiberPort, ModelText, VfsPath } from '@liberty/engine/ports';
 import type { ArtifactTouchedEvent, RuntimeHost } from './runtime-host';
 import { isSkillDraft, settleSkillDraft } from './skill-draft';
@@ -60,7 +60,7 @@ const note = (text: string): ModelText => text as ModelText;
 
 const STANCES: ReadonlySet<string> = new Set(['clear', 'reversal', 'self_report', 'hedged', 'implied', 'vent'] satisfies Stance[]);
 const SOURCE_KINDS: ReadonlySet<string> = new Set(['ledger', 'card', 'item'] satisfies SourceRef['kind'][]);
-const VFS_ROOTS = ['/spaces', '/diary', '/mirrors', '/learn'] as const;
+const VFS_ROOTS = ['/spaces', '/diary', '/mirrors', '/learn', '/memories', '/archive'] as const;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const KIND_SCHEMA_HINT: Readonly<Record<string, string>> = {
@@ -72,6 +72,8 @@ const KIND_SCHEMA_HINT: Readonly<Record<string, string>> = {
   habit_log: '{ habit: habitUuid, on: "YYYY-MM-DD", result: "done"|"slipped"|"skipped" }',
   check_in: '{ on: "YYYY-MM-DD", energy: "full_send"|"normal"|"low_battery", mood: 1-5|null }',
   note: '{ title } (+ markdown body)',
+  memory:
+    '{ topic, category?: "core"|"person"|"project"|"preference"|"commitment"|"procedure"|"pattern", pinned?: boolean, confidence?: "stated"|"observed", validFrom?: "YYYY-MM-DD", supersededBy?: memoryUuid|null } (+ body <= 600 chars)',
   decision: '{ title, state: "open"|"decided"|"reversed", choice: string|null, rejected: string[] }',
   person: '{ name, role: string|null }',
   curiosity: '{ title, url: string|null }',
@@ -289,6 +291,18 @@ function normalizeCreateFields(kind: string, rawFields: Obj, generatedId?: strin
       if (typeof f['edgeCase'] !== 'boolean') f['edgeCase'] = false;
       if (typeof f['at'] !== 'string') f['at'] = new Date().toISOString();
       return f;
+    case 'memory':
+      if (typeof f['topic'] === 'string') {
+        f['topic'] = f['topic'].replace(/^Memory\s*[·:]\s*/i, '').trim() || 'General';
+      }
+      if (!isMemoryCategory(f['category'])) f['category'] = 'preference';
+      if (typeof f['pinned'] !== 'boolean') f['pinned'] = f['category'] === 'core';
+      f['confidence'] = f['confidence'] === 'observed' ? 'observed' : 'stated';
+      if (typeof f['validFrom'] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(f['validFrom'])) {
+        f['validFrom'] = todayIso();
+      }
+      if (!('supersededBy' in f)) f['supersededBy'] = null;
+      return f;
     default:
       return f;
   }
@@ -476,18 +490,18 @@ async function normalizeShowBlock(raw: unknown, port: LiberPort, refs: ReadonlyM
 
 /** The model names what it wants; CAS evidence is captured here from the item as stored, never written by the model. */
 /** Liber writes each memory to fit, so every one reaches it whole. A longer one comes back to be tightened or split. */
-function checkMemorySize(title: unknown, body: string | undefined, where: string): void {
-  if (body === undefined || !isMemoryTitle(title)) return;
+function checkMemoryBodySize(body: string | undefined, where: string): void {
+  if (body === undefined) return;
   const size = body.trim().length;
   if (size > MEMORY_MAX_CHARS) {
     throw new ToolArgsError(
-      `${where}: this memory is ${String(size)} characters, over the ${String(MEMORY_MAX_CHARS)} limit. Rewrite it tighter (keep the facts, drop the wording), or split it into separate "Memory · <topic>" notes, then record again.`,
+      `${where}: this memory is ${String(size)} characters, over the ${String(MEMORY_MAX_CHARS)} limit. Rewrite it tighter (keep the facts, drop the wording), or split it into narrower memory topics, then record again.`,
     );
   }
 }
 
-function checkNote(scope: TurnScope, title: unknown, previous?: unknown): void {
-  if ((isMemoryTitle(title) || isMemoryTitle(previous)) && scope.canWriteMemory?.() === false) {
+function checkMemoryPermission(scope: TurnScope): void {
+  if (scope.canWriteMemory?.() === false) {
     throw new ToolArgsError('Auto-save is off. The owner can explicitly ask to save a memory or edit it in Settings.');
   }
 }
@@ -518,9 +532,9 @@ async function toOp(
         refs.set(rawRef.startsWith('$') ? rawRef : `$${rawRef}`, id);
       }
       const fields = normalizeCreateFields(kind, rawFields, id);
-      if (kind === 'note') {
-        checkNote(scope, (fields as Obj)['title']);
-        checkMemorySize((fields as Obj)['title'], body, `ops[${String(i)}]`);
+      if (kind === 'memory' || (kind === 'note' && isMemoryTitle((fields as Obj)['title']))) {
+        checkMemoryPermission(scope);
+        checkMemoryBodySize(body, `ops[${String(i)}]`);
       }
       return {
         op: 'create',
@@ -536,10 +550,15 @@ async function toOp(
       const resolvedId = rawId.startsWith('$') && refs.has(rawId) ? refs.get(rawId)! : rawId;
       const item = await port.item(resolvedId as ItemId<MutableKind>);
       const set = substituteRefs(obj(op['set'], `ops[${i}].set`), refs) as never;
-      if (item.kind === 'note') {
+      if (item.kind === 'memory') {
+        checkMemoryPermission(scope);
+        checkMemoryBodySize(body, `ops[${String(i)}]`);
+      } else if (item.kind === 'note') {
         const title = (set as Obj)['title'] ?? (item.fields as Obj)['title'];
-        checkNote(scope, title, (item.fields as Obj)['title']);
-        checkMemorySize(title, body, `ops[${String(i)}]`);
+        if (isMemoryTitle(title) || isMemoryTitle((item.fields as Obj)['title'])) {
+          checkMemoryPermission(scope);
+          checkMemoryBodySize(body, `ops[${String(i)}]`);
+        }
       }
       return edit(item, set, body);
     }
@@ -547,7 +566,9 @@ async function toOp(
       const rawId = str(op['id'], `ops[${i}].id`);
       const resolvedId = rawId.startsWith('$') && refs.has(rawId) ? refs.get(rawId)! : rawId;
       const item = await port.item(resolvedId as ItemId<MutableKind>);
-      if (item.kind === 'note') checkNote(scope, (item.fields as Obj)['title']);
+      if (item.kind === 'memory' || (item.kind === 'note' && isMemoryTitle((item.fields as Obj)['title']))) {
+        checkMemoryPermission(scope);
+      }
       return archive(item);
     }
     default:

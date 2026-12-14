@@ -256,7 +256,13 @@ describe('decisions and scoped recall', () => {
     const personal = await pc().createThread(newThread('Personal'));
     expect((await brief(streamOf(personal), 'remind me about annual pricing')).prefix.brief).not.toContain('Charge annually');
     expect((await brief({ stream: 'companion' }, 'annual pricing again')).prefix.brief).toContain('Charge annually');
-    expect((await brief(streamOf(sameSpace), 'something about gardening')).prefix.brief).not.toContain('Charge annually');
+    // Option 1 (Stage 2 cache-frozen brief): same stream & graph state emits byte-identical body across topics.
+    const bodyOf = (b: string) => b.replace(/^# Brief @ v\d+/, '# Brief');
+    const baseline = await brief(streamOf(sameSpace), 'what did we decide for billing?');
+    const unrelated = await brief(streamOf(sameSpace), 'something about gardening');
+    expect(bodyOf(unrelated.prefix.brief)).toBe(bodyOf(baseline.prefix.brief));
+    expect(unrelated.prefix.brief).toContain('Charge annually');
+    expect(await pc().recall('gardening', streamOf(sameSpace))).not.toContain('Charge annually');
   });
 
   it('removes a decision from the brief and from search when its source is forgotten, and cuts the session that read it', async () => {

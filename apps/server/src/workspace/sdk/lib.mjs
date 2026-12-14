@@ -126,6 +126,7 @@ export function createBrokerClient(socketPath = process.env['LIBERTY_BROKER_SOCK
       cat: (params) => call('vfs.cat', typeof params === 'string' ? { path: params } : params),
       rg: (params) => call('vfs.rg', params),
       sql: (params) => call('vfs.sql', typeof params === 'string' ? { query: params } : params),
+      search: (params) => call('vfs.search', typeof params === 'string' ? { query: params } : params),
     },
     artifacts: {
       list: (params = {}) => call('artifacts.list', params),

@@ -61,7 +61,7 @@ export async function forgetTx(tx: Tx, target: ForgetTarget): Promise<ForgetRepo
     await tx.rows<{ id: LedgerId }>('SELECT id FROM ledger_active WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [[...new Set([...seeds, ...children.map((c) => c.child_id)])]])
   ).map((r) => r.id);
 
-  const edges = await tx.rows<{ child_kind: 'item' | 'proposal' | 'ledger'; child_id: string }>(
+  const edges = await tx.rows<{ child_kind: 'item' | 'proposal' | 'ledger' | 'artifact' | 'epoch_handoff'; child_id: string }>(
     'SELECT DISTINCT child_kind, child_id FROM derives WHERE root_ledger_id = ANY($1::uuid[]) OR root_card_id = ANY($2::uuid[])',
     [closure, cards],
   );
@@ -108,6 +108,22 @@ export async function forgetTx(tx: Tx, target: ForgetTarget): Promise<ForgetRepo
   await tx.rows('DELETE FROM thread_decisions WHERE id IN (SELECT decision_id FROM thread_decision_sources WHERE ledger_id = ANY($1::uuid[]))', [closure]);
   // A skill built from an erased message is held out of context for review.
   await holdForgottenSources(tx, closure);
+  // Any epoch handoff covering an erased message or cut session is purged atomically so nothing resurrects via compaction.
+  const handoffIds = [
+    ...new Set([
+      ...edges.filter((e) => e.child_kind === 'epoch_handoff').map((e) => e.child_id),
+      ...(
+        await tx.rows<{ id: string }>(
+          'SELECT id FROM epoch_handoffs WHERE up_to_ledger_id = ANY($1::uuid[]) OR session_id = ANY($2::uuid[])',
+          [closure, cut],
+        )
+      ).map((r) => r.id),
+    ]),
+  ];
+  if (handoffIds.length > 0) {
+    await tx.rows("DELETE FROM derives WHERE child_kind = 'epoch_handoff' AND child_id = ANY($1::uuid[])", [handoffIds]);
+    await tx.rows('DELETE FROM epoch_handoffs WHERE id = ANY($1::uuid[])', [handoffIds]);
+  }
   await tx.rows('DELETE FROM session_reads WHERE ledger_id = ANY($1::uuid[])', [closure]);
   await tx.rows(
     "DELETE FROM derives WHERE root_ledger_id = ANY($1::uuid[]) OR root_card_id = ANY($2::uuid[]) OR (child_kind = 'ledger' AND child_id = ANY($1::uuid[]))",

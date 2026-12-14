@@ -355,7 +355,7 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
     name: 'vfs.ls',
     scope: 'vfs',
     trust: 'read_private',
-    summary: 'List Liberty VFS entries under /spaces, /diary, /mirrors, or /learn.',
+    summary: 'List Liberty VFS entries under /spaces, /diary, /mirrors, /learn, or /memories.',
     paramsHint: '{ path }',
     parseInput: (raw) => ({ path: assertVfsPath(asRecord(raw)['path']) }),
     execute: async (input) => {
@@ -411,6 +411,31 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
     execute: async (input) => {
       readPrivateData = true;
       return deps.port.vfs.sql(input.query);
+    },
+  });
+
+  registry.register({
+    name: 'vfs.search',
+    scope: 'vfs',
+    trust: 'read_private',
+    summary: 'Search across live memories, decisions, clean artifacts, and past threads using stemmed & fuzzy search.',
+    paramsHint: '{ query, spaceId?, limit? }',
+    parseInput: (raw) => {
+      const r = asRecord(raw);
+      const query = reqStr(r['query'], 'query');
+      const spaceId = optStr(r['spaceId'], 'spaceId') as SpaceId | undefined;
+      const limit = optInt(r['limit'], 'limit', 1, 25);
+      return { query, ...(spaceId ? { spaceId } : {}), ...(limit ? { limit } : {}) };
+    },
+    execute: async (input) => {
+      readPrivateData = true;
+      if (deps.port.archiveSearch) {
+        return deps.port.archiveSearch(input.query, {
+          ...(input.spaceId ? { spaceId: input.spaceId } : {}),
+          ...(input.limit ? { limit: input.limit } : {}),
+        });
+      }
+      return deps.port.vfs.rg(input.query, '/archive');
     },
   });
 

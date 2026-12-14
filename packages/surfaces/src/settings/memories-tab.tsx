@@ -1,7 +1,28 @@
-import { useItems } from "@liberty/client";
-import { Button, Field, IconButton, PlusIcon, SparkIcon, Switch, Textarea, TrashIcon, cn, toast } from "@liberty/ds";
-import { MEMORY_MAX_CHARS, archive, create, edit, isMemoryTitle } from "@liberty/domain";
-import type { Item } from "@liberty/domain";
+import { useItems, useLiberty } from "@liberty/client";
+import {
+  Button,
+  ChipButton,
+  Field,
+  IconButton,
+  PlusIcon,
+  Select,
+  SparkIcon,
+  Switch,
+  Textarea,
+  TrashIcon,
+  cn,
+  toast,
+} from "@liberty/ds";
+import {
+  MEMORY_CATEGORIES,
+  MEMORY_CATEGORY_LABEL,
+  MEMORY_MAX_CHARS,
+  archive,
+  create,
+  edit,
+  isMemoryTitle,
+} from "@liberty/domain";
+import type { IsoDate, Item, MemoryCategory } from "@liberty/domain";
 import { useState } from "react";
 import { useCommit } from "../shell/actions";
 import { useShell } from "../shell/context";
@@ -9,20 +30,89 @@ import { GET_TO_KNOW_ME } from "../shell/get-to-know";
 import type { PublicLibertySettings, SettingsUpdatePatch } from "../shell/settings-api";
 import { FormField, SettingRow, SettingsGroup, SettingsPage } from "./parts";
 
-type Note = Item<"note">;
+type TypedMemory = Item<"memory">;
+type LegacyNote = Item<"note">;
+
+type MemoryEntry =
+  | {
+      readonly kind: "memory";
+      readonly id: TypedMemory["id"];
+      readonly topic: string;
+      readonly category: MemoryCategory;
+      readonly pinned: boolean;
+      readonly body: string;
+      readonly needsReview: boolean;
+      readonly item: TypedMemory;
+    }
+  | {
+      readonly kind: "note";
+      readonly id: LegacyNote["id"];
+      readonly topic: string;
+      readonly category: MemoryCategory;
+      readonly pinned: boolean;
+      readonly body: string;
+      readonly needsReview: boolean;
+      readonly item: LegacyNote;
+    };
 
 /** Past this many memories, a search field appears above the list. */
 const SEARCH_FROM = 5;
 
 const TITLE_PREFIX = /^Memory\s*[·:]\s*/i;
 
+const CATEGORY_OPTIONS = MEMORY_CATEGORIES.map((value) => ({
+  value,
+  label: MEMORY_CATEGORY_LABEL[value],
+}));
+
 /** A memory's title without its "Memory · " lead, so every row shows only what it is about. */
 export const memoryTopic = (title: string): string => title.replace(TITLE_PREFIX, "").trim();
 
-/** The title a memory is stored under, never prefixed twice. */
+/** The title a legacy note memory is stored under, never prefixed twice. */
 export const toMemoryTitle = (topic: string): string => `Memory · ${memoryTopic(topic)}`;
 
-const topicOf = (note: Note): string => memoryTopic(note.fields.title);
+const todayIso = (): IsoDate => new Date().toISOString().slice(0, 10) as IsoDate;
+
+function isCoreEntry(entry: Pick<MemoryEntry, "pinned" | "category">): boolean {
+  return entry.pinned || entry.category === "core";
+}
+
+function toEntries(memories: readonly TypedMemory[], notes: readonly LegacyNote[]): MemoryEntry[] {
+  const list: MemoryEntry[] = [];
+  for (const item of memories) {
+    if (item.lifecycle !== "live" || item.fields.supersededBy !== null) continue;
+    list.push({
+      kind: "memory",
+      id: item.id,
+      topic: memoryTopic(item.fields.topic) || "General",
+      category: item.fields.category,
+      pinned: item.fields.pinned,
+      body: item.body,
+      needsReview: item.needsReview,
+      item,
+    });
+  }
+  for (const item of notes) {
+    if (item.lifecycle !== "live" || !isMemoryTitle(item.fields.title)) continue;
+    list.push({
+      kind: "note",
+      id: item.id,
+      topic: memoryTopic(item.fields.title) || "General",
+      category: "preference",
+      pinned: false,
+      body: item.body,
+      needsReview: item.needsReview,
+      item,
+    });
+  }
+  return list.toSorted((a, b) => {
+    const rev = Number(b.needsReview) - Number(a.needsReview);
+    if (rev !== 0) return rev;
+    const core = Number(isCoreEntry(b)) - Number(isCoreEntry(a));
+    if (core !== 0) return core;
+    return a.topic.localeCompare(b.topic);
+  });
+}
 
 /** The count of characters against the limit, in tabular figures and in the attention ink once over. */
 function Counter({ length, className }: { length: number; className?: string }) {
@@ -37,16 +127,36 @@ function Counter({ length, className }: { length: number; className?: string }) 
 
 interface MemoryFormProps {
   readonly initialTopic: string;
+  readonly initialCategory: MemoryCategory;
+  readonly initialPinned: boolean;
   readonly initialBody: string;
+  readonly showClassification?: boolean;
   readonly saveLabel: string;
-  readonly onSave: (topic: string, body: string) => void;
+  readonly onSave: (values: {
+    readonly topic: string;
+    readonly category: MemoryCategory;
+    readonly pinned: boolean;
+    readonly body: string;
+  }) => void;
   readonly onCancel: () => void;
   readonly onDelete?: () => void;
 }
 
-/** One memory's topic and facts, written or rewritten in place. Save waits for a topic, some facts, and the limit. */
-function MemoryForm({ initialTopic, initialBody, saveLabel, onSave, onCancel, onDelete }: MemoryFormProps) {
+/** One memory's topic, classification, and facts, written or rewritten in place. */
+function MemoryForm({
+  initialTopic,
+  initialCategory,
+  initialPinned,
+  initialBody,
+  showClassification = true,
+  saveLabel,
+  onSave,
+  onCancel,
+  onDelete,
+}: MemoryFormProps) {
   const [topic, setTopic] = useState(initialTopic);
+  const [category, setCategory] = useState<MemoryCategory>(initialCategory);
+  const [pinned, setPinned] = useState(initialPinned);
   const [body, setBody] = useState(initialBody);
   const length = body.trim().length;
   const ready = memoryTopic(topic) !== "" && length > 0 && length <= MEMORY_MAX_CHARS;
@@ -56,22 +166,52 @@ function MemoryForm({ initialTopic, initialBody, saveLabel, onSave, onCancel, on
       className="flex flex-col gap-4 py-4.5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready) onSave(memoryTopic(topic), body.trim());
+        if (ready) onSave({ topic: memoryTopic(topic), category, pinned, body: body.trim() });
       }}
     >
-      <FormField label="Topic">
-        {({ id }) => (
-          <Field
-            id={id}
-            label="Topic"
-            placeholder="Agency pipeline, Zitemaker, Daily rhythm…"
-            value={topic}
-            onChange={(event) => {
-              setTopic(event.target.value);
-            }}
-          />
-        )}
-      </FormField>
+      <div className="flex flex-wrap gap-3">
+        <div className="min-w-48 flex-1">
+          <FormField label="Topic">
+            {({ id }) => (
+              <Field
+                id={id}
+                label="Topic"
+                placeholder="Agency pipeline, Zitemaker, Daily rhythm…"
+                value={topic}
+                onChange={(event) => {
+                  setTopic(event.target.value);
+                }}
+              />
+            )}
+          </FormField>
+        </div>
+        {showClassification ? (
+          <div className="w-40">
+            <FormField label="Category">
+              {({ id }) => (
+                <Select
+                  id={id}
+                  label="Category"
+                  size="sm"
+                  value={category}
+                  onValueChange={(value) => {
+                    setCategory(value as MemoryCategory);
+                  }}
+                  options={CATEGORY_OPTIONS}
+                />
+              )}
+            </FormField>
+          </div>
+        ) : null}
+      </div>
+
+      {showClassification ? (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-label text-ink-2">Pin in Executive Core (always included in full)</span>
+          <Switch label="Pin in Executive Core" checked={pinned} onCheckedChange={setPinned} />
+        </div>
+      ) : null}
+
       <Textarea
         label="Facts"
         placeholder="Keep it concise — facts, not prose."
@@ -104,29 +244,77 @@ function MemoryForm({ initialTopic, initialBody, saveLabel, onSave, onCancel, on
   );
 }
 
-/** A saved memory at rest: its topic, how full it is, quiet Edit and Delete, and its facts underneath. */
-function MemoryRow({ note, onEdit, onDelete }: { note: Note; onEdit: () => void; onDelete: () => void }) {
-  const topic = topicOf(note);
+/** A saved memory at rest: topic, category/core labels, pin/edit/delete actions, facts, and review resolution if needed. */
+function MemoryRow({
+  entry,
+  onEdit,
+  onDelete,
+  onTogglePin,
+  onResolveReview,
+}: {
+  entry: MemoryEntry;
+  onEdit: () => void;
+  onDelete: () => void;
+  onTogglePin?: () => void;
+  onResolveReview: (choice: "keep" | "delete") => void;
+}) {
+  const core = isCoreEntry(entry);
   return (
     <div className="flex flex-col gap-1.5 py-3.5">
       <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-body-sm text-ink">{topic}</p>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <p className="min-w-0 truncate text-body-sm text-ink">{entry.topic}</p>
+          <span className="shrink-0 rounded-tag bg-sunken px-1.5 py-0.5 text-caption text-ink-2">
+            {MEMORY_CATEGORY_LABEL[entry.category]}
+          </span>
+          {core ? <span className="shrink-0 rounded-tag bg-wash px-1.5 py-0.5 text-caption text-ink">Core</span> : null}
+        </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Counter length={note.body.trim().length} className="me-1.5 text-caption" />
+          <Counter length={entry.body.trim().length} className="me-1.5 text-caption" />
+          {onTogglePin ? (
+            <Button variant="ghost" size="sm" onClick={onTogglePin}>
+              {entry.pinned ? "Unpin" : "Pin"}
+            </Button>
+          ) : null}
           <Button variant="ghost" size="sm" onClick={onEdit}>
             Edit
           </Button>
-          <IconButton label={`Delete ${topic}`} icon={<TrashIcon />} onClick={onDelete} />
+          <IconButton label={`Delete ${entry.topic}`} icon={<TrashIcon />} onClick={onDelete} />
         </div>
       </div>
-      <p className="text-label text-pretty break-words whitespace-pre-wrap text-ink-2">{note.body}</p>
+      <p className="text-label text-pretty break-words whitespace-pre-wrap text-ink-2">{entry.body}</p>
+      {entry.needsReview ? (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-sm bg-sunken px-3 py-2">
+          <p className="text-caption text-attention-text">Needs review: a source message was forgotten.</p>
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onResolveReview("keep");
+              }}
+            >
+              Keep
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onResolveReview("delete");
+              }}
+            >
+              Delete
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
 
 /**
- * Memories: whether Liber saves facts on its own, then the facts it carries into every conversation, written,
- * rewritten and removed here. The list is the live notes, so it shows even while the server's half of Settings loads.
+ * Memories: whether Liber consolidates facts on its own, then Executive Core (pinned/core) and Life Map entries,
+ * filtered by category and edited in place.
  */
 export function MemoriesTab({
   settings,
@@ -138,15 +326,22 @@ export function MemoriesTab({
   update: (patch: SettingsUpdatePatch) => Promise<PublicLibertySettings>;
 }) {
   const { ask } = useShell();
+  const store = useLiberty();
   const commit = useCommit();
+  const typedMemories = useItems("memory");
   const notes = useItems("note");
   const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<Note["id"] | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<MemoryCategory | "all">("all");
   const [query, setQuery] = useState("");
 
-  const memories = notes.filter((note) => isMemoryTitle(note.fields.title)).toSorted((a, b) => topicOf(a).localeCompare(topicOf(b)));
+  const entries = toEntries(typedMemories, notes);
   const needle = query.trim().toLowerCase();
-  const shown = needle === "" ? memories : memories.filter((note) => `${topicOf(note)}\n${note.body}`.toLowerCase().includes(needle));
+  const shown = entries.filter((entry) => {
+    if (categoryFilter !== "all" && entry.category !== categoryFilter) return false;
+    if (needle === "") return true;
+    return `${entry.topic}\n${entry.body}\n${MEMORY_CATEGORY_LABEL[entry.category]}`.toLowerCase().includes(needle);
+  });
   const autoMemory = settings?.persona.autoMemory ?? true;
 
   const toggleAuto = (next: boolean) => {
@@ -160,15 +355,21 @@ export function MemoriesTab({
     setAdding(true);
   };
 
-  const remove = (note: Note) => {
+  const remove = (entry: MemoryEntry) => {
     setEditing(null);
-    void commit(`Deleted memory “${topicOf(note)}”`, archive(note));
+    void commit(`Deleted memory “${entry.topic}”`, archive(entry.item));
+  };
+
+  const resolveReview = (entry: MemoryEntry, choice: "keep" | "delete") => {
+    void store.resolveReview(entry.id, choice).catch(() => {
+      toast("Couldn’t resolve review. Try again.");
+    });
   };
 
   return (
     <SettingsPage
       title="Memories"
-      line="Facts Liber carries into every conversation."
+      line="Facts Liber carries into Executive Core and Life Map."
       actions={
         <Button variant="primary" size="sm" icon={<PlusIcon />} disabled={adding} onClick={startAdding}>
           Add memory
@@ -178,33 +379,76 @@ export function MemoriesTab({
       <SettingsGroup title="Capture">
         <SettingRow
           title="Auto-save memories"
-          description="Let Liber save lasting facts during and after chats. When off, you can still ask Liber to remember something."
+          description="Let Liber consolidate durable facts during and after chats. When off, you can still ask Liber to remember something."
           control={<Switch label="Auto-save memories" checked={autoMemory} disabled={settings === null || saving} onCheckedChange={toggleAuto} />}
         />
       </SettingsGroup>
 
       <SettingsGroup
         title="Saved"
-        aside={<span>{memories.length} saved</span>}
-        note={`Each memory holds up to ${String(MEMORY_MAX_CHARS)} characters so every one fits into every chat turn.`}
+        aside={<span>{entries.length} saved</span>}
+        note={`Pinned memories stay in Executive Core up to ${String(MEMORY_MAX_CHARS)} characters each; unpinned ones stay indexed in Life Map.`}
       >
         {adding ? (
           <MemoryForm
             initialTopic=""
+            initialCategory="preference"
+            initialPinned={false}
             initialBody=""
             saveLabel="Save"
             onCancel={() => {
               setAdding(false);
             }}
-            onSave={(topic, body) => {
-              void commit(`Saved memory “${topic}”`, create("note", null, { title: toMemoryTitle(topic) }, body));
+            onSave={({ topic, category, pinned, body }) => {
+              void commit(
+                `Saved memory “${topic}”`,
+                create(
+                  "memory",
+                  null,
+                  {
+                    topic,
+                    category,
+                    pinned,
+                    confidence: "stated",
+                    validFrom: todayIso(),
+                    supersededBy: null,
+                  },
+                  body,
+                ),
+              );
               setAdding(false);
             }}
           />
         ) : null}
 
-        {memories.length > SEARCH_FROM ? (
-          <div className="py-3">
+        {entries.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 py-3">
+            <ChipButton
+              variant="line"
+              aria-pressed={categoryFilter === "all"}
+              onClick={() => {
+                setCategoryFilter("all");
+              }}
+            >
+              All
+            </ChipButton>
+            {MEMORY_CATEGORIES.map((cat) => (
+              <ChipButton
+                key={cat}
+                variant="line"
+                aria-pressed={categoryFilter === cat}
+                onClick={() => {
+                  setCategoryFilter(cat);
+                }}
+              >
+                {MEMORY_CATEGORY_LABEL[cat]}
+              </ChipButton>
+            ))}
+          </div>
+        ) : null}
+
+        {entries.length > SEARCH_FROM ? (
+          <div className="pb-3">
             <Field
               type="search"
               label="Search memories"
@@ -218,7 +462,7 @@ export function MemoriesTab({
           </div>
         ) : null}
 
-        {memories.length === 0 && !adding ? (
+        {entries.length === 0 && !adding ? (
           <div className="flex flex-col gap-3.5 py-4">
             <p className="text-label text-pretty text-ink-3">No memories saved yet. Add one here, or let Liber interview you.</p>
             <div className="flex flex-wrap items-center gap-2">
@@ -239,36 +483,61 @@ export function MemoriesTab({
           </div>
         ) : null}
 
-        {memories.length > 0 && shown.length === 0 ? <p className="py-4 text-label text-pretty text-ink-3">No memories match “{query.trim()}”.</p> : null}
+        {entries.length > 0 && shown.length === 0 ? (
+          <p className="py-4 text-label text-pretty text-ink-3">
+            {query.trim() ? `No memories match “${query.trim()}”.` : "No memories in this category yet."}
+          </p>
+        ) : null}
 
-        {shown.map((note) =>
-          editing === note.id ? (
+        {shown.map((entry) =>
+          editing === entry.id ? (
             <MemoryForm
-              key={note.id}
-              initialTopic={topicOf(note)}
-              initialBody={note.body}
+              key={entry.id}
+              initialTopic={entry.topic}
+              initialCategory={entry.category}
+              initialPinned={entry.pinned}
+              initialBody={entry.body}
+              showClassification={entry.kind === "memory"}
               saveLabel="Save"
               onCancel={() => {
                 setEditing(null);
               }}
               onDelete={() => {
-                remove(note);
+                remove(entry);
               }}
-              onSave={(topic, body) => {
-                void commit(`Saved memory “${topic}”`, edit(note, { title: toMemoryTitle(topic) }, body));
+              onSave={({ topic, category, pinned, body }) => {
+                if (entry.kind === "memory") {
+                  void commit(`Saved memory “${topic}”`, edit(entry.item, { topic, category, pinned }, body));
+                } else {
+                  void commit(`Saved memory “${topic}”`, edit(entry.item, { title: toMemoryTitle(topic) }, body));
+                }
                 setEditing(null);
               }}
             />
           ) : (
             <MemoryRow
-              key={note.id}
-              note={note}
+              key={entry.id}
+              entry={entry}
               onEdit={() => {
                 setAdding(false);
-                setEditing(note.id);
+                setEditing(entry.id);
               }}
               onDelete={() => {
-                remove(note);
+                remove(entry);
+              }}
+              {...(entry.kind === "memory"
+                ? {
+                    onTogglePin: () => {
+                      const nextPinned = !entry.pinned;
+                      void commit(
+                        `${nextPinned ? "Pinned" : "Unpinned"} “${entry.topic}”`,
+                        edit(entry.item, { pinned: nextPinned }),
+                      );
+                    },
+                  }
+                : {})}
+              onResolveReview={(choice) => {
+                resolveReview(entry, choice);
               }}
             />
           ),

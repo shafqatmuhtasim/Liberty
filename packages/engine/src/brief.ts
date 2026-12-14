@@ -3,7 +3,7 @@ import { MEMORY_MAX_CHARS } from '@liberty/domain';
 import type { ItemRow } from './codec';
 import { ITEM_COLUMNS, modelText, toItem, WITHHELD } from './codec';
 import type { Sql } from './db/pool';
-import { decisionsFor, topicWords } from './recall';
+import { decisionVisible, spaceOfStream } from './recall';
 import type { ModelText } from './ports';
 
 /** A field as a model may see it inside the brief: external text never reaches it unpulled. */
@@ -15,7 +15,7 @@ export function shown(item: AnyItem, key: string): string {
 }
 
 const titleOf = (item: AnyItem): string => {
-  for (const key of ['title', 'name', 'goal']) if (Object.hasOwn(item.fields, key)) return shown(item, key);
+  for (const key of ['title', 'name', 'goal', 'topic']) if (Object.hasOwn(item.fields, key)) return shown(item, key);
   return item.kind;
 };
 
@@ -31,14 +31,8 @@ function topTask(tasks: readonly AnyItem[]): AnyItem | undefined {
   return [...tasks].sort((a, b) => due(a).localeCompare(due(b)) || byId(a, b))[0];
 }
 
-/**
- * Deterministic: built only from committed rows, ordered by stable keys, no clock reads, so the same
- * state_version yields the same bytes. Gives Liber full situational awareness upfront (Life Pulse,
- * Spaces with exact IDs, latest Day Plan priorities, Habits, Schedule, Learn tracks, Long-Term Memories,
- * and open stream tasks) so it never wastes tool calls discovering basic workspace structure.
- */
 export interface BriefOptions {
-  /** The words of the turn, to recall decisions the owner saved earlier on the same subject. */
+  /** Kept in signature for compatibility; intentionally ignored inside `compileBrief` so consecutive turns keep an identical KV prompt cache prefix. */
   readonly topic?: string;
   /** This turn is Plan mode: talk, read, propose. Change nothing. */
   readonly plan?: boolean;
@@ -46,6 +40,14 @@ export interface BriefOptions {
   readonly session?: string;
 }
 
+const MAX_CORE_MEMORIES = 12;
+const CORE_CHAR_BUDGET = 3_600;
+const MAX_MAP_MEMORIES = 45;
+
+/**
+ * Deterministic, cache-frozen Life Map compiler: built purely from committed rows, sorted by stable keys,
+ * zero clock or per-turn topic dependencies so consecutive turns on the same `state_version` yield byte-identical prompts.
+ */
 export async function compileBrief(sql: Sql, stream: StreamRef, at: number, options: BriefOptions = {}): Promise<ModelText> {
   const checkIns = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'check_in' AND lifecycle = 'live' ORDER BY fields ->> 'on' DESC, id DESC LIMIT 3`)).map(toItem);
   const [sleep] = await sql.rows<{ hours: number | null }>(
@@ -66,11 +68,20 @@ export async function compileBrief(sql: Sql, stream: StreamRef, at: number, opti
   const events = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'event' AND lifecycle = 'live' ORDER BY fields ->> 'start' DESC, id DESC LIMIT 8`)).map(toItem);
   const tracks = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'skill_track' AND lifecycle = 'live' ORDER BY id LIMIT 6`)).map(toItem);
   const [learnSlots] = (await sql.rows<ItemRow>(`SELECT ${ITEM_COLUMNS} FROM items WHERE kind = 'learn_slots' AND lifecycle = 'live' ORDER BY id LIMIT 1`)).map(toItem);
-  // Every memory, oldest first: none ever silently drops out, and the lines already sent keep their place.
-  const memories = (
+
+  const memoryItems = (
     await sql.rows<ItemRow>(
       `SELECT ${ITEM_COLUMNS} FROM items
-       WHERE kind = 'note' AND lifecycle = 'live'
+       WHERE kind = 'memory' AND lifecycle = 'live' AND needs_review = false
+         AND (fields ->> 'supersededBy' IS NULL)
+       ORDER BY fields ->> 'topic', id`,
+    )
+  ).map(toItem);
+
+  const legacyNotes = (
+    await sql.rows<ItemRow>(
+      `SELECT ${ITEM_COLUMNS} FROM items
+       WHERE kind = 'note' AND lifecycle = 'live' AND needs_review = false
          AND (fields ->> 'title' LIKE 'Memory ·%' OR fields ->> 'title' LIKE 'Memory:%')
        ORDER BY id`,
     )
@@ -158,30 +169,85 @@ export async function compileBrief(sql: Sql, stream: StreamRef, at: number, opti
     }
   }
 
-  if (memories.length > 0) {
-    lines.push('## Long-Term Memory (durable facts & patterns)');
-    for (const m of memories) {
-      const topic = titleOf(m).replace(/^Memory\s*[·:]\s*/i, '');
-      const full = shown(m, 'body').replace(/\s+/g, ' ').trim();
-      if (full.length <= MEMORY_MAX_CHARS) {
-        lines.push(`- [${topic}] (note ${m.id}): ${full || '(empty)'}`);
-      } else {
-        // Written longer than a memory holds, by hand or before the limit: Liber sees the start and is asked to rewrite it.
-        lines.push(`- [${topic}] (note ${m.id}) [too long: ${String(full.length)} characters, rewrite it under ${String(MEMORY_MAX_CHARS)}; cat the note for all of it]: ${clipLine(full, MEMORY_MAX_CHARS)}`);
-      }
+  // Tier 1: Executive Core (pinned / core memories rendered in full up to bounded character cap).
+  const coreMemories = memoryItems.filter((m) => m.kind === 'memory' && (m.fields.pinned || m.fields.category === 'core'));
+  const mapMemories = memoryItems.filter((m) => m.kind === 'memory' && !m.fields.pinned && m.fields.category !== 'core');
+
+  if (coreMemories.length > 0) {
+    const coreLines: string[] = [];
+    let used = 0;
+    for (const m of coreMemories.slice(0, MAX_CORE_MEMORIES)) {
+      const cat = shown(m, 'category') || 'core';
+      const topic = shown(m, 'topic') || 'Memory';
+      const full = clipLine(shown(m, 'body'), MEMORY_MAX_CHARS) || '(empty)';
+      const row = `- [${cat}] ${topic} (memory ${m.id}): ${full}`;
+      if (coreLines.length > 0 && used + row.length > CORE_CHAR_BUDGET) break;
+      used += row.length;
+      coreLines.push(row);
+    }
+    if (coreLines.length > 0) {
+      lines.push('## Executive Core (pinned memories)', ...coreLines);
     }
   }
 
-  const recalled = await decisionsFor(sql, stream, topicWords(options.topic ?? ''), 4);
-  if (recalled.length > 0) {
-    lines.push('## Decisions you saved earlier on this subject (the owner’s own words, from past conversations)');
-    for (const d of recalled) lines.push(`- [${clipLine(d.title, 80)}] (${d.at.slice(0, 10)}, in ${d.streamKey}): ${clipLine(d.body, 400)}`);
-    if (options.session) {
-      await sql.rows(
-        'INSERT INTO session_reads (session_id, ledger_id) SELECT $1, ledger_id FROM thread_decision_sources WHERE decision_id = ANY($2::uuid[]) ON CONFLICT DO NOTHING',
-        [options.session, recalled.map((d) => d.id)],
-      );
-    }
+  // Tier 2: Compact Life Map index (memories + stream-visible decisions + clean artifacts + named threads).
+  const mapEntries: string[] = [];
+  for (const m of mapMemories.slice(0, MAX_MAP_MEMORIES)) {
+    const cat = shown(m, 'category') || 'preference';
+    const topic = shown(m, 'topic') || 'Memory';
+    const gist = clipLine(shown(m, 'body'), 90);
+    mapEntries.push(`- [${cat}] ${topic} (memory ${m.id})${gist ? ` — ${gist}` : ''}`);
+  }
+  const noteRoom = Math.max(0, MAX_MAP_MEMORIES - mapEntries.length);
+  for (const m of legacyNotes.slice(0, noteRoom)) {
+    const topic = titleOf(m).replace(/^Memory\s*[·:]\s*/i, '') || 'Memory';
+    const gist = clipLine(shown(m, 'body'), 90);
+    mapEntries.push(`- [preference] ${topic} (note ${m.id})${gist ? ` — ${gist}` : ''}`);
+  }
+
+  const { space: streamSpace, main } = await spaceOfStream(sql, stream);
+  const recentDecisions = await sql.rows<{ id: string; stream_key: string; title: string; body: string; at: string }>(
+    `SELECT d.id, d.stream_key, d.title, d.body, d.at
+     FROM thread_decisions d
+     WHERE ${decisionVisible(1, 2)}
+     ORDER BY d.at DESC, d.id DESC
+     LIMIT 12`,
+    [main, streamSpace],
+  );
+  if (recentDecisions.length > 0 && options.session) {
+    await sql.rows(
+      'INSERT INTO session_reads (session_id, ledger_id) SELECT $1, ledger_id FROM thread_decision_sources WHERE decision_id = ANY($2::uuid[]) ON CONFLICT DO NOTHING',
+      [options.session, recentDecisions.map((d) => d.id)],
+    );
+  }
+  for (const d of recentDecisions) {
+    mapEntries.push(`- decision [${clipLine(d.title, 80)}] (${d.at.slice(0, 10)}, in ${d.stream_key}): ${clipLine(d.body, 240)}`);
+  }
+
+  const recentArtifacts = await sql.rows<{ id: string; kind: string; title: string; head_rev: number }>(
+    `SELECT id, kind, title, head_rev
+     FROM artifacts
+     WHERE lifecycle = 'live' AND needs_review = false AND label <> 'external'
+     ORDER BY updated_at DESC, id DESC
+     LIMIT 12`,
+  );
+  for (const a of recentArtifacts) {
+    mapEntries.push(`- artifact [${a.kind}] ${clipLine(a.title, 80)} (${a.id}, rev ${String(a.head_rev)})`);
+  }
+
+  const recentThreads = await sql.rows<{ stream_key: string; title: string }>(
+    `SELECT stream_key, title
+     FROM threads
+     WHERE archived_at IS NULL AND title IS NOT NULL AND title <> ''
+     ORDER BY created_at DESC, stream_key
+     LIMIT 10`,
+  );
+  for (const t of recentThreads) {
+    mapEntries.push(`- thread ${t.stream_key}: ${clipLine(t.title, 80)}`);
+  }
+
+  if (mapEntries.length > 0) {
+    lines.push('## Life Map (index — use cat/rg/artifact read for full details)', ...mapEntries);
   }
 
   return modelText(lines.join('\n'));

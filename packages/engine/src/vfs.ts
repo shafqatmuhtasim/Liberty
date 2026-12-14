@@ -1,9 +1,11 @@
 import type { AnyItem, Label, SessionId } from '@liberty/domain';
+import { archiveSearch } from './archive-search';
 import { shown } from './brief';
 import type { ItemRow } from './codec';
 import { ITEM_COLUMNS, modelText, toItem } from './codec';
 import type { Db, Sql, Tx } from './db/pool';
 import type { ModelText, Vfs, VfsPath } from './ports';
+import { topicWords } from './recall';
 import { recordRead, taintSession } from './session';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,6 +18,9 @@ type Route =
   | { readonly at: 'spaces' }
   | { readonly at: 'space'; readonly space: string }
   | { readonly at: 'item'; readonly space: string; readonly item: string }
+  | { readonly at: 'memories' }
+  | { readonly at: 'memory'; readonly id: string }
+  | { readonly at: 'archive' }
   | { readonly at: 'diary' }
   | { readonly at: 'day'; readonly day: string }
   | { readonly at: 'entry'; readonly day: string; readonly id: string }
@@ -33,6 +38,11 @@ function route(path: VfsPath): Route | null {
       if (!id(a)) return null;
       if (b === undefined) return { at: 'space', space: a };
       return id(b) ? { at: 'item', space: a, item: b } : null;
+    case 'memories':
+      if (a === undefined) return { at: 'memories' };
+      return id(a) && b === undefined ? { at: 'memory', id: a } : null;
+    case 'archive':
+      return a === undefined ? { at: 'archive' } : null;
     case 'diary':
       if (a === undefined) return { at: 'diary' };
       if (!DATE.test(a)) return null;
@@ -48,7 +58,17 @@ function route(path: VfsPath): Route | null {
   }
 }
 
-const titleOf = (i: AnyItem) => shown(i, Object.hasOwn(i.fields, 'title') ? 'title' : Object.hasOwn(i.fields, 'name') ? 'name' : 'goal');
+const titleOf = (i: AnyItem) =>
+  shown(
+    i,
+    Object.hasOwn(i.fields, 'title')
+      ? 'title'
+      : Object.hasOwn(i.fields, 'topic')
+        ? 'topic'
+        : Object.hasOwn(i.fields, 'name')
+          ? 'name'
+          : 'goal',
+  );
 
 function renderItem(i: AnyItem): string {
   const fields = Object.keys(i.fields).sort().map((k) => `${k}: ${fieldText(i, k)}`);
@@ -82,6 +102,8 @@ async function readItems(tx: Tx, session: SessionId, items: readonly AnyItem[]):
   if (items.some((i) => Object.values(i.labels).includes('external'))) await taintSession(tx, session);
 }
 
+const ACTIVE_MEMORY_WHERE = "kind = 'memory' AND needs_review = false AND (fields ->> 'supersededBy' IS NULL)";
+
 export function createVfs(db: Db, session: SessionId, alive: (sql: Sql) => Promise<boolean>): Vfs {
   const run = (read: (tx: Tx) => Promise<string>): Promise<ModelText> =>
     db.mutate(async (tx) => ((await alive(tx)) ? modelText(await read(tx)) : modelText(CUT)));
@@ -96,6 +118,16 @@ export function createVfs(db: Db, session: SessionId, alive: (sql: Sql) => Promi
             return (await liveItems(tx, "kind = 'space'", [])).map((s) => `space ${s.id} ${titleOf(s)}`).join('\n') || '(no spaces)';
           case 'space':
             return (await liveItems(tx, "space_id = $1 AND kind <> 'space'", [r.space])).map((i) => `${i.kind} ${i.id} ${titleOf(i)}`).join('\n') || '(empty)';
+          case 'memories': {
+            const mems = await liveItems(tx, ACTIVE_MEMORY_WHERE, []);
+            return (
+              mems
+                .map((m) => `memory ${m.id} [${shown(m, 'category')}${m.kind === 'memory' && m.fields.pinned ? ', pinned' : ''}] ${shown(m, 'topic')}`)
+                .join('\n') || '(no memories)'
+            );
+          }
+          case 'archive':
+            return 'Use rg with path "/archive" to run English full-text and fuzzy archive search across items, memories, decisions, artifacts, and history.';
           case 'diary': {
             const days = await tx.rows<{ day: string; n: number }>("SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, count(*)::int AS n FROM ledger_active GROUP BY 1 ORDER BY 1 DESC");
             return days.map((d) => `${d.day} ${d.n} entries`).join('\n') || '(empty)';
@@ -125,6 +157,11 @@ export function createVfs(db: Db, session: SessionId, alive: (sql: Sql) => Promi
             await readItems(tx, session, items);
             return lines(items.map(renderItem).join('\n') || `no such item: ${path}`, range);
           }
+          case 'memory': {
+            const items = await liveItems(tx, "id = $1 AND kind = 'memory'", [r.id]);
+            await readItems(tx, session, items);
+            return lines(items.map(renderItem).join('\n') || `no such memory: ${path}`, range);
+          }
           case 'day':
           case 'entry': {
             const rows = await tx.rows<DiaryRow>(
@@ -147,20 +184,63 @@ export function createVfs(db: Db, session: SessionId, alive: (sql: Sql) => Promi
       run(async (tx) => {
         const r = route(path);
         if (!r) return `no such path: ${path}`;
+        if (r.at === 'archive') {
+          const [sess] = await tx.rows<{ stream: unknown }>('SELECT stream FROM sessions WHERE id = $1', [session]);
+          return archiveSearch(tx, pattern, { stream: sess?.stream as never });
+        }
+        if (r.at === 'memories') {
+          const words = topicWords(pattern);
+          const tsQuery = words.map((w) => `'${w}'`).join(' | ');
+          const mems = tsQuery
+            ? await liveItems(tx, `${ACTIVE_MEMORY_WHERE} AND tsv @@ to_tsquery('english', $1)`, [tsQuery])
+            : [];
+          const matched =
+            mems.length > 0
+              ? mems
+              : (await liveItems(tx, ACTIVE_MEMORY_WHERE, [])).filter((m) =>
+                  `${shown(m, 'topic')} ${shown(m, 'category')} ${shown(m, 'body')}`.toLowerCase().includes(pattern.toLowerCase()),
+                );
+          return matched.map((m) => `memory ${m.id} [${shown(m, 'category')}] ${shown(m, 'topic')}: ${shown(m, 'body')}`).join('\n') || '(no matches)';
+        }
         if (r.at === 'diary' || r.at === 'day') {
-          const rows = await tx.rows<DiaryRow>(
+          let rows = await tx.rows<DiaryRow>(
             `SELECT id, principal, label, at, content FROM ledger_active
-             WHERE tsv @@ websearch_to_tsquery('simple', $1) AND ($2::date IS NULL OR (at AT TIME ZONE 'UTC')::date = $2::date)
+             WHERE to_tsvector('english', content) @@ websearch_to_tsquery('english', $1)
+               AND ($2::date IS NULL OR (at AT TIME ZONE 'UTC')::date = $2::date)
              ORDER BY at DESC, id DESC LIMIT ${RG_LIMIT}`,
             [pattern, r.at === 'day' ? r.day : null],
           );
+          if (rows.length === 0) {
+            const escaped = pattern.replace(/[\\%_]/g, (c) => `\\${c}`);
+            rows = await tx.rows<DiaryRow>(
+              `SELECT id, principal, label, at, content FROM ledger_active
+               WHERE content ILIKE $1 ESCAPE '\\'
+                 AND ($2::date IS NULL OR (at AT TIME ZONE 'UTC')::date = $2::date)
+               ORDER BY at DESC, id DESC LIMIT ${RG_LIMIT}`,
+              [`%${escaped}%`, r.at === 'day' ? r.day : null],
+            );
+          }
           await recordRead(tx, session, rows);
           return rows.map(renderRow).join('\n\n') || '(no matches)';
         }
         if (r.at === 'spaces' || r.at === 'space') {
+          const words = topicWords(pattern);
+          const tsQuery = words.map((w) => `'${w}'`).join(' | ');
           const items = await liveItems(tx, '($1::uuid IS NULL OR space_id = $1)', [r.at === 'space' ? r.space : null]);
+          const ftsIds = tsQuery
+            ? new Set(
+                (
+                  await tx.rows<{ id: string }>(
+                    `SELECT id FROM items WHERE lifecycle = 'live' AND ($1::uuid IS NULL OR space_id = $1) AND tsv @@ to_tsquery('english', $2)`,
+                    [r.at === 'space' ? r.space : null, tsQuery],
+                  )
+                ).map((x) => x.id),
+              )
+            : new Set<string>();
           const needle = pattern.toLowerCase();
-          const hits = items.filter((i) => [...Object.keys(i.fields), 'body'].some((k) => shown(i, k).toLowerCase().includes(needle)));
+          const hits = items.filter(
+            (i) => ftsIds.has(i.id) || [...Object.keys(i.fields), 'body'].some((k) => shown(i, k).toLowerCase().includes(needle)),
+          );
           return hits.map((i) => `${i.kind} ${i.id} ${titleOf(i)}`).join('\n') || '(no matches)';
         }
         return `rg does not search ${path}`;

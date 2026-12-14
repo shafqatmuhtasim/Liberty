@@ -3,10 +3,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { TurnEvent } from '@liberty/domain';
+import { MEMORY_MAX_CHARS } from '@liberty/domain';
 import type { ModelText } from '@liberty/engine/ports';
 import type { ModelBackend, RuntimeHost, ToolHost } from '../index';
-import { createLiber, LIBER_TOOLS } from '../index';
-import { fakePort, ticket, world } from './fake-port';
+import { buildSystemPrompt, createLiber, LIBER_TOOLS } from '../index';
+import { fakePort, put, ticket, world } from './fake-port';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GUARD_PATH = join(HERE, '..', 'pre-tool-guard.mjs');
@@ -127,5 +128,93 @@ describe('v2 web, artifact, and exec tools', () => {
     expect(seenError).toContain('sheet_formula_error @ B1');
     expect(events.some((e) => e.ev === 'artifact' && e.artifactId === 'art-1' && e.action === 'created')).toBe(true);
     expect(events.some((e) => e.ev === 'part' && e.part.part === 'artifact' && e.part.artifactId === 'art-1')).toBe(true);
+  });
+});
+
+describe('Stage 2 memory kind and /memories + /archive VFS', () => {
+  it('normalizes first-class memory defaults, enforces MEMORY_MAX_CHARS & canWriteMemory, and allows /memories + /archive VFS paths', async () => {
+    const w = world();
+    const calls: string[] = [];
+    const results: string[] = [];
+
+    const backend: ModelBackend = {
+      id: 'pc_agy_acp',
+      trainingFree: true,
+      available: async () => true,
+      async *run(_req, tools: ToolHost) {
+        calls.push(await tools.call('ls', { path: '/memories' }, 'v1'));
+        calls.push(await tools.call('cat', { path: `/memories/${crypto.randomUUID()}` }, 'v2'));
+        calls.push(await tools.call('rg', { pattern: 'retainer', path: '/archive' }, 'v3'));
+
+        results.push(
+          await tools.call(
+            'record',
+            { stance: 'clear', ops: [{ op: 'create', kind: 'memory', fields: { topic: 'Memory · Brand', category: 'core' }, body: 'Liberty first.' }] },
+            'm1',
+          ),
+        );
+        results.push(
+          await tools.call(
+            'record',
+            {
+              stance: 'clear',
+              ops: [{ op: 'create', kind: 'memory', fields: { topic: 'Too Long', category: 'project' }, body: 'x'.repeat(MEMORY_MAX_CHARS + 1) }],
+            },
+            'm2',
+          ),
+        );
+        yield { ev: 'text', delta: 'Done.' };
+        yield { ev: 'end' };
+      },
+    };
+
+    const liber = createLiber({ open: () => fakePort(w, ['user: save memory']), backends: [backend], automaticMemory: () => true });
+    for await (const _ev of liber.respond(ticket(), new AbortController().signal)) {
+      // drain
+    }
+
+    expect(calls).toHaveLength(3);
+    expect(results[0]).toContain('committed');
+    expect(results[1]).toContain(`over the ${String(MEMORY_MAX_CHARS)} limit`);
+    const createdMem = [...w.items.values()].find((item) => item.kind === 'memory');
+    expect(createdMem).toBeDefined();
+    expect(createdMem!.fields).toMatchObject({
+      topic: 'Brand',
+      category: 'core',
+      pinned: true,
+      confidence: 'stated',
+      supersededBy: null,
+    });
+
+    // When automaticMemory is false, create/patch/archive on kind = 'memory' must be refused.
+    const existingId = put(w, 'memory', { topic: 'Schedule', category: 'preference', pinned: false, confidence: 'stated', validFrom: '2026-12-14', supersededBy: null });
+    const blocked: string[] = [];
+    const guardedBackend: ModelBackend = {
+      id: 'pc_agy_acp',
+      trainingFree: true,
+      available: async () => true,
+      async *run(_req, tools: ToolHost) {
+        blocked.push(
+          await tools.call('record', { stance: 'clear', ops: [{ op: 'create', kind: 'memory', fields: { topic: 'New' }, body: 'No' }] }, 'b1'),
+        );
+        blocked.push(
+          await tools.call('record', { stance: 'clear', ops: [{ op: 'patch', id: existingId, set: { pinned: true }, body: 'Still no' }] }, 'b2'),
+        );
+        blocked.push(await tools.call('record', { stance: 'clear', ops: [{ op: 'archive', id: existingId }] }, 'b3'));
+        yield { ev: 'text', delta: 'Blocked.' };
+        yield { ev: 'end' };
+      },
+    };
+    const liberManual = createLiber({ open: () => fakePort(w, ['user: test']), backends: [guardedBackend], automaticMemory: () => false });
+    for await (const _ev of liberManual.respond(ticket(), new AbortController().signal)) {
+      // drain
+    }
+    expect(blocked.filter((r) => r.includes('Auto-save is off'))).toHaveLength(3);
+
+    const sys = buildSystemPrompt();
+    expect(sys).toContain('Executive Core');
+    expect(sys).toContain('Life Map');
+    expect(sys).toContain('/memories/<id>');
+    expect(sys).toContain('/archive');
   });
 });

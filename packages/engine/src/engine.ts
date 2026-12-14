@@ -15,6 +15,7 @@ import type {
   Item,
   KindName,
   Label,
+  LedgerId,
   LedgerMessage,
   LiberDraftable,
   PrivilegedIntent,
@@ -31,6 +32,7 @@ import type {
 } from '@liberty/domain';
 import { clampRemoteTighten, nudgeGate, parseTighteningEdits, scoreUrgency, sealExternalText, unsealExternalText } from '@liberty/domain';
 import type { ModuleContract } from '@liberty/module-sdk';
+import { archiveSearch } from './archive-search';
 import { compileBrief } from './brief';
 import type { ConfirmResolutionRow, ItemRow, KindRegistry, LedgerRow } from './codec';
 import { ITEM_COLUMNS, kindRegistry, LEDGER_COLUMNS, modelText, partsText, streamKey, toItem, toMessage, uuidv5 } from './codec';
@@ -38,15 +40,16 @@ import { commit, decideProposal, undo } from './commit';
 import { Db } from './db/pool';
 import type { Sql, Tx } from './db/pool';
 import { forgetTx, purgeItems, suppressionKey } from './forget';
+import { type EpochHandoffRecord, latestEpochHandoff, type SaveEpochHandoffInput, writeEpochHandoff } from './handoff';
+import { fitHistoryWithHandoff } from './history-window';
 import { deleteDecision, recall, saveDecision } from './recall';
 import { deleteThread, recordOperatorDraft, saveSelection, splitThread, startPlan } from './thread-ops';
 import { createThread, listThreads, markRead, noteDevice, patchThread } from './threads';
 import type { RootSources } from './lineage';
 import { cardRoots, resolveRoots, writeDerives } from './lineage';
-import type { ConnectorPort, DeviceAuth, DevicePort, Engine, LiberPort, LiberReply, TurnReference, TurnTicket, UserPort } from './ports';
+import type { ConnectorPort, DeviceAuth, DevicePort, Engine, LiberPort, LiberReply, SessionHandoffCandidate, TurnReference, TurnTicket, UserPort } from './ports';
 import { appendLedger, assertTicket, liveTurn, mintTicket, openSession, recordRead, sessionTaint, taintSession } from './session';
 import { changesSince, metricSeries } from './sync';
-import { fitHistory } from './history-window';
 import type { JobOutputStore } from './job-ports';
 import type { ArtifactsService } from './artifacts';
 import { createArtifacts } from './artifacts';
@@ -112,6 +115,16 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
   return {
     turn: ticket.turn,
     vfs: createVfs(db, ticket.session, alive),
+    archiveSearch: (query, opts) =>
+      db.read(async (sql) => {
+        const [sess] = await sql.rows<{ stream_key: string }>('SELECT stream_key FROM sessions WHERE id = $1', [ticket.session]);
+        const stream: StreamRef | undefined = sess
+          ? sess.stream_key.startsWith('space:')
+            ? { stream: 'space', spaceId: sess.stream_key.slice(6) as SpaceId }
+            : { stream: 'companion' }
+          : undefined;
+        return archiveSearch(sql, query, { ...opts, stream });
+      }),
 
     prefix: () =>
       db.mutate(async (tx) => {
@@ -119,14 +132,18 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
         if (!turn) throw new Error('session_cut');
         const rows = await tx.rows<LedgerRow & { content: string }>(`SELECT ${LEDGER_COLUMNS}, content FROM ledger_active WHERE session_id = $1 ORDER BY at, id`, [ticket.session]);
         await recordRead(tx, ticket.session, rows);
+        const handoff = await latestEpochHandoff(tx, ticket.session);
+        const cutoffIdx = handoff ? rows.findIndex((r) => r.id === handoff.upToLedgerId) : -1;
+        const uncovered = cutoffIdx >= 0 ? rows.slice(cutoffIdx + 1) : rows;
         const recentUserText = rows.filter((r) => r.principal === 'user').slice(-3).map((r) => r.content).join('\n');
         const skills = await skillBrief(tx, turn.stream, recentUserText);
         const brief = await compileBrief(tx, turn.stream, tx.base, { topic: turn.userText, plan: ticket.mode === 'plan', session: ticket.session });
+        const lines = uncovered.map((r) => `${r.principal}${r.label === 'external' ? ' [external]' : ''}: ${r.content}`);
         return {
           session: ticket.session,
           at: tx.base,
           brief: skills === '' ? brief : modelText(`${brief}\n${skills}`),
-          history: fitHistory(rows.map((r) => `${r.principal}${r.label === 'external' ? ' [external]' : ''}: ${r.content}`)).map(modelText),
+          history: fitHistoryWithHandoff(lines, handoff ? handoff.summaryText : null).map(modelText),
         };
       }),
 
@@ -648,6 +665,11 @@ export interface LibertyEngine extends Engine {
     rulesFor: (connector: ConnectorId) => readonly UrgencyRule[],
     at?: Instant,
   ): Promise<{ readonly checked: number; readonly updated: number }>;
+  saveEpochHandoff(input: SaveEpochHandoffInput): Promise<EpochHandoffRecord | null>;
+  sessionHandoffCandidate(
+    sessionId: SessionId,
+    opts?: { readonly minChars?: number; readonly keepRecent?: number },
+  ): Promise<SessionHandoffCandidate | null>;
   /** Wipes all user items, chat history, mirror cards, proposals, and aggregates and forces connected clients to reset. */
   resetWorkspace(): Promise<{ readonly version: StateVersion }>;
   /** Durable background jobs: acceptance per device, and the fenced worker port for the server's runner. */
@@ -696,6 +718,8 @@ export function serializeCardView(card: CardView): CardViewWire {
     ref: card.ref,
   };
 }
+
+export type { EpochHandoffRecord, SaveEpochHandoffInput } from './handoff';
 
 export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): LibertyEngine {
   const store = new Db(db.url, db.readOnlyUrl ?? readOnlyUrlOf(db.url));
@@ -758,6 +782,41 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
         }
         return { checked: rows.length, updated };
       }),
+    saveEpochHandoff: (input) => store.mutate((tx) => writeEpochHandoff(tx, input)),
+    sessionHandoffCandidate: (sessionId, opts) =>
+      store.read(async (sql) => {
+        const minChars = opts?.minChars ?? 90_000;
+        const keepRecent = Math.max(0, opts?.keepRecent ?? 8);
+        const [sess] = await sql.rows<{ stream_key: string; cut_at: string | null }>(
+          'SELECT stream_key, cut_at FROM sessions WHERE id = $1',
+          [sessionId],
+        );
+        if (!sess || sess.cut_at !== null) return null;
+        const handoff = await latestEpochHandoff(sql, sessionId);
+        const rows = await sql.rows<{ id: LedgerId; principal: string; label: string; content: string }>(
+          'SELECT id, principal, label, content FROM ledger_active WHERE session_id = $1 ORDER BY at, id',
+          [sessionId],
+        );
+        const cutoffIdx = handoff ? rows.findIndex((r) => r.id === handoff.upToLedgerId) : -1;
+        const uncovered = cutoffIdx >= 0 ? rows.slice(cutoffIdx + 1) : rows;
+        if (uncovered.length < keepRecent + 4) return null;
+        const uncoveredChars = uncovered.reduce((acc, r) => acc + r.content.length + 16, 0);
+        if (uncoveredChars < minChars) return null;
+        const toCover = uncovered.slice(0, uncovered.length - keepRecent);
+        const upToLedgerId = toCover[toCover.length - 1]!.id;
+        const coveredCount = (cutoffIdx >= 0 ? cutoffIdx + 1 : 0) + toCover.length;
+        const transcript = toCover.map(
+          (r) => `${r.principal}${r.label === 'external' ? ' [external]' : ''}: ${r.content.slice(0, 1_200)}`,
+        );
+        return {
+          sessionId,
+          streamKey: sess.stream_key,
+          upToLedgerId,
+          coveredCount,
+          uncoveredChars,
+          transcript,
+        };
+      }),
     resetWorkspace: () =>
       store.mutate(async (tx) => {
         await tx.rows(
@@ -769,7 +828,8 @@ export function createEngine(db: DbConfig, modules: readonly ModuleContract[]): 
                     jobs, job_inputs, job_results, job_events,
                     responsibilities, automations, automation_fires, responsibility_state, checks, review_items, briefings,
                     notifications, budget_usage, notification_prefs, decisions, decision_events, decision_grants, decision_grant_uses,
-                    artifacts, artifact_revisions, artifact_streams, artifact_tombstones, artifact_files CASCADE`,
+                    artifacts, artifact_revisions, artifact_streams, artifact_tombstones, artifact_files,
+                    epoch_handoffs, workspace_files CASCADE`,
         );
         await wipeSkills(tx);
         await tx.rows('UPDATE state_clock SET version = $1, feed_floor = $1', [tx.next]);

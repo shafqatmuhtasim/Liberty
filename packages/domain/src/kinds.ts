@@ -91,6 +91,15 @@ export const CORE_KINDS = {
   }),
   /** Parking lot. */
   curiosity: mutable({ title: f.text, url: f.opt(f.text) }),
+  /** Typed long-term memory: pinned core identity/rules or 1-line Life Map entry, with supersession chain. */
+  memory: mutable({
+    topic: f.text,
+    category: f.oneOf('core', 'person', 'project', 'preference', 'commitment', 'procedure', 'pattern'),
+    pinned: f.bool,
+    confidence: f.oneOf('stated', 'observed'),
+    validFrom: f.date,
+    supersededBy: f.opt(f.ref('memory')),
+  }),
   /** Pre-written gauntlet material. An item, so `forget()` reaches it through lineage. */
   roast_kit: mutable({ lines: f.doc(textList) }),
 } satisfies Record<string, KindDef>;

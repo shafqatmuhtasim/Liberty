@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { AnyItem, BackendId, BlockSpec, Delta, DeviceId, ForgetReport, LedgerMessage, LockdownStatus, Outcome, Proposal, TurnEvent } from '@liberty/domain';
-import { create, isMemoryTitle, MAX_REMOTE_LOCK_MS } from '@liberty/domain';
+import { create, MAX_REMOTE_LOCK_MS } from '@liberty/domain';
 import type { LibertyEngine } from '@liberty/engine';
 import { createEngine, migrate, mintDeviceAuth } from '@liberty/engine';
 import { createLiber, createLocalCompanionBackend, type ModelBackend, type ModelEvent } from '@liberty/liber';
@@ -14,7 +14,7 @@ import { contract as releasesContract, seedChecklist } from '@liberty/module-rel
 import { createServerApp } from '../app';
 import { type SystemStatus } from '../desktop';
 import { compileInboxRules } from '../inbox-rules';
-import { createMemoryExtractor } from '../memory-extractor';
+import { createMemoryConsolidator } from '../memory-consolidator';
 import { buildManagedMirror, configureConnectorSpaces } from '../mirror';
 import { seedInitialData } from '../seed';
 import { createSettingsStore } from '../settings';
@@ -748,7 +748,7 @@ describe('desktop uplink, system status & bearer auth', () => {
         yield { ev: 'end' };
       },
     };
-    const extractor = createMemoryExtractor({
+    const consolidator = createMemoryConsolidator({
       backends: () => [fakeLlm],
       isEnabled: () => aSettings.get().persona.autoMemory,
       delayMs: 0,
@@ -757,7 +757,7 @@ describe('desktop uplink, system status & bearer auth', () => {
       engine,
       settings: aSettings,
       liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })], moduleBlocks: MODULE_BLOCKS }),
-      memoryExtractor: extractor,
+      memoryConsolidator: consolidator,
     });
     const req = (path: string, init: RequestInit = {}) =>
       aApp.request(path, { ...init, headers: { ...HEADERS, ...(init.headers as Record<string, string>) } });
@@ -765,7 +765,7 @@ describe('desktop uplink, system status & bearer auth', () => {
     const initialSettings = (await (await req('/api/v1/settings')).json()) as { persona: { autoMemory: boolean } };
     expect(initialSettings.persona.autoMemory).toBe(true);
 
-    // 1. User reveals a durable fact in chat; local companion does not save a memory -> background extractor saves it.
+    // 1. User reveals a durable fact in chat; local companion does not save a memory -> background consolidator saves typed memory item.
     const sayRes = await req('/api/v1/chat/say', {
       method: 'POST',
       headers: { accept: 'text/event-stream' },
@@ -776,13 +776,13 @@ describe('desktop uplink, system status & bearer auth', () => {
     });
     expect(sayRes.status).toBe(200);
     await sayRes.text();
-    await extractor.flush();
+    await consolidator.flush();
 
     const delta1 = (await (await req('/api/v1/changes?since=0')).json()) as Delta;
     const memories1 = delta1.upserts.flatMap((u) =>
-      u.e === 'item' && u.v.kind === 'note' && u.v.lifecycle === 'live' && isMemoryTitle(u.v.fields.title) ? [u.v] : [],
+      u.e === 'item' && u.v.kind === 'memory' && u.v.lifecycle === 'live' ? [u.v] : [],
     );
-    expect(memories1.some((m) => m.fields.title === 'Memory · Agency' && m.body.includes('Zitemaker'))).toBe(true);
+    expect(memories1.some((m) => m.fields.topic === 'Agency' && m.body.includes('Zitemaker'))).toBe(true);
 
     // 2. Toggle autoMemory off -> subsequent turns do NOT create new memories.
     const toggled = (await (
@@ -803,13 +803,13 @@ describe('desktop uplink, system status & bearer auth', () => {
     });
     expect(sayRes2.status).toBe(200);
     await sayRes2.text();
-    await extractor.flush();
+    await consolidator.flush();
 
     const delta2 = (await (await req('/api/v1/changes?since=0')).json()) as Delta;
     const memories2 = delta2.upserts.flatMap((u) =>
-      u.e === 'item' && u.v.kind === 'note' && u.v.lifecycle === 'live' && isMemoryTitle(u.v.fields.title) ? [u.v] : [],
+      u.e === 'item' && u.v.kind === 'memory' && u.v.lifecycle === 'live' ? [u.v] : [],
     );
-    expect(memories2.some((m) => m.fields.title === 'Memory · ShouldNotSave')).toBe(false);
+    expect(memories2.some((m) => m.fields.topic === 'ShouldNotSave')).toBe(false);
   });
 });
 

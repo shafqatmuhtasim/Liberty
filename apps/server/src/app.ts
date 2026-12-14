@@ -56,7 +56,7 @@ import { mountDecisionRoutes, type DecisionRoutesDeps } from './decisions/routes
 import { mountJobRoutes, type JobRoutesDeps } from './jobs/routes';
 import { mountResponsibilityRoutes, type ResponsibilityRoutesDeps } from './responsibilities/routes';
 import { applyTightening, OPEN_STATUS, settle } from './lockdown';
-import { createMemoryExtractor, type MemoryExtractor } from './memory-extractor';
+import { createMemoryConsolidator, type MemoryConsolidator } from './memory-consolidator';
 import { OperatorCapacity } from './operator/capacity';
 import type { ConnectorTestResult } from './mirror';
 import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
@@ -105,8 +105,8 @@ export interface ServerDeps {
   readonly lockdown?: 'simulate' | 'relay';
   /** Optional timing override for the PC-local Lockdown unlock gauntlet (primarily for tests). */
   readonly gauntletConfig?: LocalGauntletConfig;
-  /** Optional preconfigured background memory extractor (primarily for tests). */
-  readonly memoryExtractor?: MemoryExtractor;
+  /** Optional preconfigured background memory consolidator & epoch handoff compactor (primarily for tests). */
+  readonly memoryConsolidator?: MemoryConsolidator;
   /** Optional background thread auto-namer (primarily for tests). */
   readonly threadNamer?: ThreadNamer;
   readonly capacity?: OperatorCapacity;
@@ -306,15 +306,20 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   let lockdown: LockdownStatus = OPEN_STATUS;
   const localGauntlet = createLocalGauntlet(deps.gauntletConfig);
   const capacity = deps.capacity ?? new OperatorCapacity(settings);
-  const memoryExtractor =
-    deps.memoryExtractor ??
-    createMemoryExtractor({
+  const handoffEngine =
+    'sessionHandoffCandidate' in deps.engine && 'saveEpochHandoff' in deps.engine
+      ? (deps.engine as LibertyEngine)
+      : undefined;
+  const memoryConsolidator =
+    deps.memoryConsolidator ??
+    createMemoryConsolidator({
       backends: () => [settings.backends()[0]],
       mayRun: async () => {
         if (settings.backends()[0].id !== 'pc_agy_acp') return settings.get().ai.provider !== 'auto';
         return capacity.check().then(() => true, () => false);
       },
       isEnabled: () => settings.get().persona.autoMemory,
+      ...(handoffEngine ? { engine: handoffEngine } : {}),
       onSaved: () => hub.poke(),
       onLog: (line) => process.stdout.write(`[liberty] ${line}\n`),
     });
@@ -599,7 +604,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     }
     const res = await maybeEngine.resetWorkspace();
     localGauntlet.clear();
-    memoryExtractor.clear();
+    memoryConsolidator.clear();
     lockdown = OPEN_STATUS;
     settings.clearLockHistory();
     hub.poke();
@@ -735,10 +740,10 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         sse.onAbort(() => cancel.abort());
         let open = true;
         let liberTouchedMemory = false;
-        const changedNoteIds = new Set<ItemId<'note'>>();
+        const changedMemoryIds = new Set<ItemId>();
         let doneMessage: LedgerMessage | null = null;
         capacity.foreground(true);
-        memoryExtractor.markLiveTurnActive(true);
+        memoryConsolidator.markLiveTurnActive(true);
         try {
           // The turn runs to its end even if the client leaves, so the reply is finished and stored.
           for await (const ev of liber.respond(ticket, cancel.signal, turnContext)) {
@@ -751,8 +756,11 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
                     ? ev.outcome.proposal.preview
                     : [];
               for (const ch of changes) {
-                if (ch.kind === 'note') {
-                  changedNoteIds.add(ch.itemId as ItemId<'note'>);
+                if (ch.kind === 'memory') {
+                  changedMemoryIds.add(ch.itemId);
+                  liberTouchedMemory = true;
+                } else if (ch.kind === 'note') {
+                  changedMemoryIds.add(ch.itemId);
                   if (ch.changes.some((fc) => fc.field === 'title' && isMemoryTitle(fc.after))) {
                     liberTouchedMemory = true;
                   }
@@ -770,7 +778,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
           hub.poke();
         } finally {
           capacity.foreground(false);
-          memoryExtractor.markLiveTurnActive(false);
+          memoryConsolidator.markLiveTurnActive(false);
         }
         if (doneMessage && !doneMessage.interrupted && doneMessage.label !== 'external') {
           const assistantText = doneMessage.parts
@@ -778,16 +786,17 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
             .map((p) => p.text)
             .join('\n');
           if (userTextForMemory) {
-            memoryExtractor.enqueue({
+            memoryConsolidator.enqueue({
               user: c.var.user,
               userText: userTextForMemory,
               assistantText,
               label: doneMessage.label,
               interrupted: doneMessage.interrupted,
               liberTouchedMemory,
-              changedNoteIds,
+              changedMemoryIds,
             });
           }
+          memoryConsolidator.enqueueHandoff(ticket.session);
           if (titleTarget) {
             threadNamer.enqueue({
               user: c.var.user,

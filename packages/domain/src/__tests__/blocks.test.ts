@@ -8,8 +8,8 @@ const S1 = 'space-1' as SpaceId;
 const HOUR = 3_600_000;
 
 describe('registries', () => {
-  it('has exactly the 16 core kinds and 25 core blocks', () => {
-    expect(Object.keys(CORE_KINDS)).toHaveLength(16);
+  it('has exactly the 17 core kinds and 25 core blocks', () => {
+    expect(Object.keys(CORE_KINDS)).toHaveLength(17);
     expect(Object.keys(CORE_BLOCKS)).toHaveLength(25);
     const byData = (d: BlockSpec['data']) => Object.values(CORE_BLOCKS).filter((b: BlockSpec) => b.data === d).length;
     expect([byData('bound'), byData('measured'), byData('authored')]).toEqual([15, 2, 8]);
@@ -31,6 +31,34 @@ describe('field validation', () => {
       ok: false,
       issues: ['smuggled: unknown field', 'title: expected text', 'state: expected one of todo, doing, done, dropped', 'due: expected YYYY-MM-DD'],
     });
+  });
+
+  it('parses memory fields, categories, and nullable supersededBy refs', () => {
+    const valid = parseKindFields(CORE_KINDS.memory, {
+      topic: 'Zitemaker pricing',
+      category: 'project',
+      pinned: true,
+      confidence: 'stated',
+      validFrom: '2026-12-14',
+      supersededBy: null,
+    });
+    expect(valid.ok).toBe(true);
+
+    const invalid = parseKindFields(CORE_KINDS.memory, {
+      topic: 'Bad',
+      category: 'ephemeral',
+      pinned: true,
+      confidence: 'guessed',
+      validFrom: '2026-12-14',
+      supersededBy: 'mem-2',
+    });
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.issues).toEqual([
+        'category: expected one of core, person, project, preference, commitment, procedure, pattern',
+        'confidence: expected one of stated, observed',
+      ]);
+    }
   });
 
   it('runs the kind invariant on the merged state', () => {
