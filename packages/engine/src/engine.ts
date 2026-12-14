@@ -19,6 +19,7 @@ import type {
   LiberDraftable,
   PrivilegedIntent,
   Rejection,
+  ReplyPart,
   SessionId,
   SourceRef,
   SpaceId,
@@ -237,12 +238,24 @@ function userPort(db: Db, kinds: KindRegistry, device: string): UserPort {
         const mode = input.mode === 'plan' ? 'plan' : 'chat';
         const session = await openSession(tx, stream);
         await noteReference(tx, session, reference);
-        const attached = hasAttachedContext(input.text);
+        const hasImages = Boolean(input.images && input.images.length > 0);
+        const attached = hasAttachedContext(input.text) || hasImages;
         if (attached) await taintSession(tx, session);
+        const parts: ReplyPart[] = [
+          ...(input.text !== '' || !hasImages ? [{ part: 'text' as const, text: input.text, ...(inline ? { inline } : {}) }] : []),
+          ...(input.images ?? []).map((img) => ({
+            part: 'image' as const,
+            name: img.name,
+            mime: img.mime,
+            data: img.data,
+            size: img.size,
+            ...(img.caption ? { caption: img.caption } : {}),
+          })),
+        ];
         const row = await appendLedger(tx, session, stream, {
           principal: 'user',
           label: attached ? 'external' : 'user',
-          parts: [{ part: 'text', text: input.text, ...(inline ? { inline } : {}) }],
+          parts,
         });
         const hasStructured = Boolean(input.skillId || input.refs?.length || inline?.mentions.length);
         await tx.rows(

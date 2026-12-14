@@ -478,6 +478,22 @@ function buildDeltaPromptText(request: ModelRequest): string {
   return parts.join('\n');
 }
 
+type AcpPromptBlock =
+  | { readonly type: 'text'; readonly text: string }
+  | { readonly type: 'image'; readonly mimeType: string; readonly data: string };
+
+function buildPromptBlocks(text: string, request: ModelRequest): readonly AcpPromptBlock[] {
+  const images = request.images;
+  if (!images || images.length === 0) return [{ type: 'text', text }];
+  const imageNotes = images
+    .map((img, i) => `- Image ${String(i + 1)}: ${img.name}${img.caption ? ` (caption: ${img.caption})` : ''}`)
+    .join('\n');
+  return [
+    { type: 'text', text: `${text}\n\nAttached images (reference data only; inspect visually):\n${imageNotes}` },
+    ...images.map((img): AcpPromptBlock => ({ type: 'image', mimeType: img.mime, data: img.data })),
+  ];
+}
+
 /** What one agy session has confirmed so far. The warm chat session keeps its own; isolated sessions never touch it. */
 interface SessionConfigState {
   appliedModel: string;
@@ -976,7 +992,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
             try {
               await w.requestRpc('session/prompt', {
                 sessionId,
-                prompt: [{ type: 'text', text: reused ? buildDeltaPromptText(request) : buildFullPromptText(request) }],
+                prompt: buildPromptBlocks(reused ? buildDeltaPromptText(request) : buildFullPromptText(request), request),
               });
             } catch (err) {
               // If a reused session expired or failed before emitting text, rebuild session once cleanly.
@@ -989,7 +1005,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
                 announce(request, fresh.model);
                 await w.requestRpc('session/prompt', {
                   sessionId,
-                  prompt: [{ type: 'text', text: buildFullPromptText(request) }],
+                  prompt: buildPromptBlocks(buildFullPromptText(request), request),
                 });
               } else {
                 throw err;

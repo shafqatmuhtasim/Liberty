@@ -13,6 +13,7 @@ import {
   contextChips,
   cut,
   honestLine,
+  imageInputsOf,
   looksLikeText,
   readAttachment,
   remainingChars,
@@ -32,7 +33,16 @@ function file(name: string, type: string, content: string | Uint8Array, size?: n
 }
 
 const text = (name: string, body: string, truncated = false): TextAttachment => ({ id: name, kind: "text", name, size: body.length, text: body, truncated });
-const image = (name: string, caption = ""): ImageAttachment => ({ id: name, kind: "image", name, size: 2048, mime: "image/png", caption });
+const image = (name: string, caption = ""): ImageAttachment => ({
+  id: name,
+  kind: "image",
+  name,
+  size: 2048,
+  mime: "image/png",
+  data: "AQID",
+  previewUrl: "data:image/png;base64,AQID",
+  caption,
+});
 
 describe("what a file is", () => {
   it("reads text by type or name, and images by type, without opening them", () => {
@@ -42,9 +52,12 @@ describe("what a file is", () => {
     expect(classify({ name: "logo.svg", type: "image/svg+xml" })).toBe("text");
   });
 
-  it("turns away what is not text with a reason, rather than skipping it", () => {
-    const pdf = classify({ name: "brief.pdf", type: "application/pdf" });
-    expect(typeof pdf === "object" && pdf.refuse).toContain("PDFs");
+  it("classifies PDFs and Office docs as documents and refuses unsupported binaries", () => {
+    expect(classify({ name: "brief.pdf", type: "application/pdf" })).toBe("document");
+    expect(classify({ name: "notes.docx", type: "" })).toBe("document");
+    expect(classify({ name: "sheet.xlsx", type: "" })).toBe("document");
+    const legacy = classify({ name: "old.doc", type: "application/msword" });
+    expect(typeof legacy === "object" && legacy.refuse).toContain(".docx");
     expect(typeof classify({ name: "thing.bin", type: "application/octet-stream" })).toBe("object");
     expect(typeof classify({ name: "a.tiff", type: "image/tiff" })).toBe("object");
   });
@@ -68,7 +81,7 @@ describe("reading a file", () => {
     if (!read.ok || read.attachment.kind !== "text") throw new Error("expected text");
     expect(read.attachment.text).toHaveLength(LIMITS.charsPerFile);
     expect(read.attachment.truncated).toBe(true);
-    expect(honestLine(read.attachment)).toContain("first 6,000 characters");
+    expect(honestLine(read.attachment)).toContain("First 12,000 characters");
   });
 
   it("only reads a bounded slice of a huge file", async () => {
@@ -90,19 +103,36 @@ describe("reading a file", () => {
     expect(read.ok).toBe(false);
   });
 
-  it("refuses an empty file and a PDF, with the reason in plain words", async () => {
+  it("refuses an empty file and extracts a PDF via extractDocument with honest truncation", async () => {
     const empty = await readAttachment(file("e.txt", "text/plain", ""), 1000);
     expect(!empty.ok && empty.reason).toContain("empty");
-    const pdf = await readAttachment(file("brief.pdf", "application/pdf", "%PDF-1.7 ..."), 1000);
-    expect(!pdf.ok && pdf.reason).toContain("PDFs");
+    const legacy = await readAttachment(file("old.doc", "application/msword", "doc"), 1000);
+    expect(!legacy.ok && legacy.reason).toContain(".docx");
+
+    const pdf = await readAttachment(file("brief.pdf", "application/pdf", "%PDF-1.7 ..."), 100, {
+      extractDocument: async () => ({
+        ok: true,
+        text: "A".repeat(150),
+        truncated: false,
+        detail: "3 pages",
+      }),
+    });
+    expect(pdf.ok).toBe(true);
+    if (!pdf.ok || pdf.attachment.kind !== "text") throw new Error("expected extracted document");
+    expect(pdf.attachment.text).toHaveLength(100);
+    expect(pdf.attachment.truncated).toBe(true);
+    expect(pdf.attachment.detail).toBe("3 pages");
+    expect(honestLine(pdf.attachment)).toContain("3 pages");
   });
 
-  it("takes an image as a name and a caption only: its pixels are never read", async () => {
-    let read = false;
-    const picked: PickedFile = { name: "shot.png", type: "image/png", size: 5000, slice: () => ({ arrayBuffer: () => { read = true; return Promise.resolve(new ArrayBuffer(0)); } }) };
-    const result = await readAttachment(picked, 1000);
-    expect(read).toBe(false);
-    expect(result.ok && result.attachment.kind === "image" && result.attachment.caption).toBe("");
+  it("reads image bytes into base64 data and a data URL preview", async () => {
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    const result = await readAttachment(file("shot.png", "image/png", pngBytes), 1000);
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.attachment.kind !== "image") throw new Error("expected image");
+    expect(result.attachment.caption).toBe("");
+    expect(result.attachment.data).toBe("iVBORw==");
+    expect(result.attachment.previewUrl).toBe("data:image/png;base64,iVBORw==");
   });
 
   it("counts the room left across files", () => {
@@ -132,12 +162,18 @@ describe("the message that is sent", () => {
     expect(sent.split("\n").filter((line) => line === "~~~~~")).toHaveLength(2);
   });
 
-  it("describes an image honestly: it cannot be seen, and the caption is the owner's", () => {
-    const sent = composeMessage("Look", [image("shot.png", "A pricing table with three tiers")]);
-    expect(sent).toContain("[image] shot.png");
-    expect(sent).toContain("Liber can’t see this image");
-    expect(sent).toContain("Caption: A pricing table with three tiers");
-    expect(composeMessage("Look", [image("blank.png")])).toContain("No caption was given.");
+  it("omits image boilerplate when sent natively, and includes captions when temporary chat needs text fallback", () => {
+    expect(composeMessage("Look", [image("shot.png", "A pricing table")])).toBe("Look");
+    const fallback = composeMessage("Look", [image("shot.png", "A pricing table with three tiers")], true);
+    expect(fallback).toContain("[image] shot.png");
+    expect(fallback).toContain("Caption: A pricing table with three tiers");
+    expect(composeMessage("Look", [image("blank.png")], true)).toContain("No caption was given.");
+  });
+
+  it("extracts native wire image payloads via imageInputsOf while ignoring text files", () => {
+    expect(imageInputsOf([text("notes.md", "body"), image("shot.png", "A caption")])).toEqual([
+      { name: "shot.png", mime: "image/png", data: "AQID", size: 2048, caption: "A caption" },
+    ]);
   });
 
   it("keeps names to one line", () => {
@@ -146,7 +182,7 @@ describe("the message that is sent", () => {
   });
 
   it("is taken apart again for display: the words, and a line per attachment, never the file text", () => {
-    const sent = composeMessage("Summarise", [text("notes.md", "secret body"), image("shot.png", "cap")]);
+    const sent = composeMessage("Summarise", [text("notes.md", "secret body"), image("shot.png", "cap")], true);
     const parts = splitAttached(sent);
     expect(parts.words).toBe("Summarise");
     expect(parts.attached).toHaveLength(2);
@@ -157,9 +193,9 @@ describe("the message that is sent", () => {
   });
 
   it("states what the screen promises about an image", () => {
-    expect(IMAGE_NOTE).toContain("can’t see images");
-    expect(honestLine(image("a.png"))).toContain("Add a caption");
-    expect(honestLine(image("a.png", "x"))).toContain("caption go along");
+    expect(IMAGE_NOTE).toContain("sees this image directly");
+    expect(honestLine(image("a.png"))).toContain("Image sent natively");
+    expect(honestLine(image("a.png", "x"))).toContain("Image and your caption go along");
   });
 });
 
@@ -241,5 +277,14 @@ describe("the composer", () => {
     const html = renderToStaticMarkup(createElement(Composer, { label: "Message Liber", onSend: () => undefined, above: createElement("p", null, "Room: Today") }));
     expect(html.indexOf("Room: Today")).toBeGreaterThan(-1);
     expect(html.indexOf("Room: Today")).toBeLessThan(html.indexOf("<textarea"));
+  });
+
+  it("enables Send when attachments are present even without text", () => {
+    const idleHtml = renderToStaticMarkup(createElement(Composer, { label: "Message Liber", onSend: () => undefined }));
+    expect(idleHtml).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Send"|<button[^>]*aria-label="Send"[^>]*disabled=""/);
+
+    const attachedHtml = renderToStaticMarkup(createElement(Composer, { label: "Message Liber", onSend: () => undefined, hasAttachments: true }));
+    expect(attachedHtml).toContain('aria-label="Send"');
+    expect(attachedHtml).not.toMatch(/<button[^>]*disabled=""[^>]*aria-label="Send"|<button[^>]*aria-label="Send"[^>]*disabled=""/);
   });
 });

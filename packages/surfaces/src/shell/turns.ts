@@ -1,6 +1,6 @@
 import type { ActiveStep, ChatChannel, ViewContext } from "@liberty/client";
 import { classifyDelegation, threadKey } from "@liberty/domain";
-import type { ChatMentionData, ChatRef, LedgerId, LedgerMessage, Outcome, TurnEvent, UserInput } from "@liberty/domain";
+import type { ChatMentionData, ChatRef, ImageAttachmentInput, LedgerId, LedgerMessage, Outcome, TurnEvent, UserInput } from "@liberty/domain";
 import { toast } from "@liberty/ds";
 import type { ThoughtStep } from "@liberty/ds";
 import { useRef, useState } from "react";
@@ -45,6 +45,7 @@ export interface Composed {
   readonly refs?: readonly ChatRef[];
   readonly skillId?: string;
   readonly inline?: ChatMentionData;
+  readonly images?: readonly ImageAttachmentInput[];
 }
 
 /**
@@ -355,6 +356,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
     const refs = attempt.composed?.refs;
     const skillId = attempt.composed?.skillId;
     const inline = attempt.composed?.inline;
+    const images = attempt.composed?.images;
     const input: UserInput = {
       text,
       via: "typed",
@@ -363,6 +365,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
       ...(refs && refs.length > 0 ? { refs } : {}),
       ...(skillId ? { skillId } : {}),
       ...(inline && inline.mentions.length > 0 ? { inline } : {}),
+      ...(images && images.length > 0 ? { images } : {}),
     };
     await run(view ? to.send(input, view) : to.send(input), attempt);
   };

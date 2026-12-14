@@ -166,7 +166,10 @@ export function isEmptyChat(state: EmptyChatState): boolean {
 }
 
 /** The wire form of one composed message: what you typed with its inline mentions, the chosen context and attached files. */
-export function composedOf(wire: SerializedChatDocument, chosen: ReturnType<Compose["take"]>): Composed {
+export function composedOf(
+  wire: SerializedChatDocument,
+  chosen: Omit<ReturnType<Compose["take"]>, "images"> & { readonly images?: ReturnType<Compose["take"]>["images"] },
+): Composed {
   return {
     text: chosen.text,
     context: chosen.context ?? null,
@@ -174,6 +177,7 @@ export function composedOf(wire: SerializedChatDocument, chosen: ReturnType<Comp
     ...(wire.refs && wire.refs.length > 0 ? { refs: wire.refs } : {}),
     ...(wire.skillId ? { skillId: wire.skillId } : {}),
     ...(wire.inline ? { inline: wire.inline } : {}),
+    ...(chosen.images && chosen.images.length > 0 ? { images: chosen.images } : {}),
   };
 }
 
@@ -242,7 +246,7 @@ export function useConversation(stream: StreamRef, active: boolean) {
     const shown = displayChatText(wire.text, wire.inline);
     setDraft(EMPTY_DRAFT);
     if (temporary && temporaryChat.chat) {
-      void temporaryChat.chat.send(compose.take(shown).text);
+      void temporaryChat.chat.send(compose.take(shown, true).text);
       return;
     }
     void turns.send(shown, plan ? "plan" : undefined, composedOf(wire, compose.take(wire.text)), source);
@@ -785,6 +789,13 @@ function ChatComposer({ convo, locked, menuPlacement, tall }: Required<Conversat
         trailing={<ComposerMode convo={convo} />}
         running={busy}
         disabled={busy}
+        hasAttachments={compose.files.length > 0}
+        onPasteFiles={(files) => {
+          void compose.add(files);
+        }}
+        onDropFiles={(files) => {
+          void compose.add(files);
+        }}
         {...(temporary ? {} : { onStop: convo.turns.stop })}
         onSend={() => {
           convo.sendComposed(draft);

@@ -36,6 +36,8 @@ export interface InlineEditorProps<T = unknown>
   activeDescendant?: string;
   editorRef?: Ref<InlineEditorHandle<T>>;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
+  /** Called when the clipboard contains pasted files or screenshots. */
+  onPasteFiles?: (files: readonly File[]) => void;
 }
 
 interface PortalHost<T> {
@@ -434,6 +436,22 @@ function collectPortals<T>(
   return portals;
 }
 
+export function clipboardFiles(data: DataTransfer | null | undefined): File[] {
+  if (!data) return [];
+  const plain = data.getData("text/plain")?.trim() ?? "";
+  const hasOsFiles = Array.from(data.types ?? []).includes("Files");
+  if (plain !== "" && !hasOsFiles) return [];
+  const list = data.files && data.files.length > 0 ? Array.from(data.files) : [];
+  if (list.length > 0) return list;
+  const fromItems: File[] = [];
+  for (const item of Array.from(data.items ?? [])) {
+    if (item.kind !== "file") continue;
+    const f = item.getAsFile();
+    if (f) fromItems.push(f);
+  }
+  return fromItems;
+}
+
 /**
  * Rich `contenteditable` inline-token editor supporting non-editable token spans (`contentEditable={false}`),
  * bidirectional UTF-16 + token selection mapping, atomic Backspace/Delete over tokens, plain-text-only paste,
@@ -452,6 +470,7 @@ export function InlineEditor<T = unknown>({
   activeDescendant,
   editorRef,
   onKeyDown,
+  onPasteFiles,
   onFocus,
   onBlur,
   className,
@@ -645,6 +664,12 @@ export function InlineEditor<T = unknown>({
   };
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    const pasted = clipboardFiles(event.clipboardData);
+    if (pasted.length > 0 && onPasteFiles) {
+      event.preventDefault();
+      if (!disabled && !composingRef.current) onPasteFiles(pasted);
+      return;
+    }
     event.preventDefault();
     if (disabled || composingRef.current) return;
     const plain = cleanText(event.clipboardData?.getData("text/plain") ?? "");

@@ -252,6 +252,21 @@ function SkillDraftView({ part }: { readonly part: Extract<ReplyPart, { part: "s
   return <SkillDraftPart draft={part.draft} stream={stream} />;
 }
 
+export function ImagePartView({ part }: { readonly part: Extract<ReplyPart, { part: "image" }> }) {
+  const alt = part.caption ? `${part.name}: ${part.caption}` : part.name;
+  return (
+    <figure className="inline-flex max-w-full flex-col gap-1">
+      <img
+        src={`data:${part.mime};base64,${part.data}`}
+        alt={alt}
+        loading="lazy"
+        className="max-h-64 max-w-full rounded-control bg-sunken object-contain"
+      />
+      {part.caption ? <figcaption className="text-caption text-ink-3">{part.caption}</figcaption> : null}
+    </figure>
+  );
+}
+
 /** Each kind of reply part has exactly one renderer. Quoted words are sealed until InertText puts them on screen. */
 export const PART_VIEWS: PartViews = {
   text: ({ part }) => <FormattedReply text={part.text} />,
@@ -260,6 +275,7 @@ export const PART_VIEWS: PartViews = {
   quoted: ({ part }) => <InertText text={part.text} source="Quoted from an inbox card" />,
   external_decision: ExternalDecisionPart,
   skill_draft: SkillDraftView,
+  image: ImagePartView,
 };
 
 /** `ledgerId` and `partIndex` place a card in its saved message, so answering it is durable. */
@@ -277,6 +293,8 @@ export function PartView({ part, ledgerId, partIndex }: { part: ReplyPart } & Pa
       return <PART_VIEWS.external_decision part={part} />;
     case "skill_draft":
       return <PART_VIEWS.skill_draft part={part} />;
+    case "image":
+      return <PART_VIEWS.image part={part} />;
   }
 }
 

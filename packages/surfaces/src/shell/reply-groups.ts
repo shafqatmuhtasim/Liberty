@@ -3,9 +3,11 @@ import type { ChatMention, ChatMentionData, CoreBlock, ReplyPart } from "@libert
 export type ReplyGridVariant = "habits" | "metrics";
 
 export type NonTextReplyPart = Exclude<ReplyPart, { readonly part: "text" }>;
+export type ImageReplyPart = Extract<ReplyPart, { readonly part: "image" }>;
 
 export type ReplyGroup =
   | { readonly kind: "text"; readonly key: string; readonly text: string; readonly inline?: ChatMentionData }
+  | { readonly kind: "images"; readonly key: string; readonly start: number; readonly images: readonly ImageReplyPart[] }
   | { readonly kind: "grid"; readonly key: string; readonly variant: ReplyGridVariant; readonly blocks: readonly CoreBlock[] }
   /** `index` is the part's place in `message.parts`: a saved confirm card is answered by that position. */
   | { readonly kind: "part"; readonly key: string; readonly index: number; readonly part: NonTextReplyPart };
@@ -84,6 +86,18 @@ export function groupReplyParts(parts: readonly ReplyPart[]): readonly ReplyGrou
     if (part.part === "text") {
       appendTextGroup(out, part, i);
       i += 1;
+      continue;
+    }
+    if (part.part === "image") {
+      const start = i;
+      const images: ImageReplyPart[] = [];
+      while (i < parts.length) {
+        const candidate = parts[i];
+        if (!candidate || candidate.part !== "image") break;
+        images.push(candidate);
+        i += 1;
+      }
+      out.push({ kind: "images", key: `images-${String(start)}`, start, images });
       continue;
     }
     const gridType = gridTypeOf(part);

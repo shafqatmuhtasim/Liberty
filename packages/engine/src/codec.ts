@@ -143,6 +143,8 @@ export function partsText(parts: readonly ReplyPart[]): string {
         // Searchable and forgettable like any other words in the reply, and visible to Liber when asked to revise it.
         case 'skill_draft':
           return `Skill draft: ${p.draft.title}\n${p.draft.summary}\n${p.draft.instructions}`;
+        case 'image':
+          return p.caption ? `[image: ${p.name}] ${p.caption}` : `[image: ${p.name}]`;
       }
     })
     .filter((s) => s !== '')

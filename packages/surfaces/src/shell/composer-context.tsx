@@ -1,10 +1,10 @@
 import { useItem, useLiberty } from "@liberty/client";
 import type { LibertyStore, ViewContext } from "@liberty/client";
 import { Button, ChipButton, DocIcon, ImageIcon, XIcon } from "@liberty/ds";
-import type { ChatMentionData, SpaceId } from "@liberty/domain";
+import type { ChatMentionData, ImageAttachmentInput, SpaceId } from "@liberty/domain";
 import { Fragment, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { ACCEPT, IMAGE_NOTE, LIMITS, applyContext, composeMessage, contextChips, crumbWords, honestLine, readAttachment, remainingChars, sizeWords, splitAttached } from "./attachments";
+import { ACCEPT, LIMITS, applyContext, composeMessage, contextChips, crumbWords, honestLine, imageInputsOf, readAttachment, remainingChars, sizeWords, splitAttached } from "./attachments";
 import type { Attachment, ContextPart, PickedFile } from "./attachments";
 import { draftFromInline } from "./chat-draft";
 import type { ComposerToken } from "./chat-draft";
@@ -28,6 +28,7 @@ interface Held {
   /** The conversation these are for. Another conversation never inherits them. */
   readonly scope: string;
   readonly files: readonly Attachment[];
+  readonly busy: boolean;
   readonly notice: string | null;
 }
 
@@ -36,6 +37,7 @@ export interface Compose {
   readonly chips: readonly { readonly part: ContextPart; readonly kind: string; readonly label: string }[];
   readonly removed: boolean;
   readonly files: readonly Attachment[];
+  readonly busy: boolean;
   readonly notice: string | null;
   remove(part: ContextPart): void;
   restore(): void;
@@ -44,7 +46,12 @@ export interface Compose {
   caption(id: string, caption: string): void;
   clearNotice(): void;
   /** Takes the chosen context for one message, and resets: files are for this message only, removed context returns. */
-  take(text: string): { readonly text: string; readonly context: ViewContext | undefined; readonly attached: boolean };
+  take(text: string, includeImageNotes?: boolean): {
+    readonly text: string;
+    readonly context: ViewContext | undefined;
+    readonly attached: boolean;
+    readonly images: readonly ImageAttachmentInput[];
+  };
 }
 
 /**
@@ -56,8 +63,8 @@ export function useComposerContext(scope: string): Compose {
   const space = useItem((viewContext.spaceId ?? "") as SpaceId);
   const spaceName = space?.kind === "space" ? space.fields.name : null;
   const [dropped, setDropped] = useState<Dropped>({ room: viewContext.room, parts: NONE });
-  const [held, setHeld] = useState<Held>({ scope, files: [], notice: null });
-  const mine = held.scope === scope ? held : { scope, files: [], notice: null };
+  const [held, setHeld] = useState<Held>({ scope, files: [], busy: false, notice: null });
+  const mine = held.scope === scope ? held : { scope, files: [], busy: false, notice: null };
   const parts = dropped.room === viewContext.room ? dropped.parts : NONE;
   const roomName = isActiveRoom(viewContext.room) ? ROOM_NAME[viewContext.room] : crumbWords(viewContext.room);
   // A temporary chat is never sent the room, and talking inside the Liber room needs no redundant "Liber ×" self-chip.
@@ -66,13 +73,14 @@ export function useComposerContext(scope: string): Compose {
   const chips = all.filter((chip) => !parts.has(chip.part));
 
   const update = (next: (current: Held) => Held) => {
-    setHeld((now) => next(now.scope === scope ? now : { scope, files: [], notice: null }));
+    setHeld((now) => next(now.scope === scope ? now : { scope, files: [], busy: false, notice: null }));
   };
 
   return {
     chips,
     removed: all.length > chips.length,
     files: mine.files,
+    busy: mine.busy,
     notice: mine.notice,
     remove(part) {
       setDropped({ room: viewContext.room, parts: new Set([...parts, part]) });
@@ -83,16 +91,24 @@ export function useComposerContext(scope: string): Compose {
     async add(picked) {
       let files = mine.files;
       const refused: string[] = [];
-      for (const file of picked) {
-        if (files.length >= LIMITS.files) {
-          refused.push(`${file.name}: a message takes up to ${String(LIMITS.files)} attachments.`);
-          continue;
+      update((now) => ({ ...now, busy: true, notice: null }));
+      try {
+        for (const file of picked) {
+          if (files.length >= LIMITS.files) {
+            refused.push(`${file.name}: a message takes up to ${String(LIMITS.files)} attachments.`);
+            continue;
+          }
+          const read = await readAttachment(file, remainingChars(files));
+          if (read.ok) {
+            files = [...files, read.attachment];
+            update((now) => ({ ...now, files }));
+          } else {
+            refused.push(`${read.name}: ${read.reason}`);
+          }
         }
-        const read = await readAttachment(file, remainingChars(files));
-        if (read.ok) files = [...files, read.attachment];
-        else refused.push(`${read.name}: ${read.reason}`);
+      } finally {
+        update((now) => ({ ...now, files, busy: false, notice: refused.length > 0 ? refused.join(" ") : null }));
       }
-      update((now) => ({ ...now, files, notice: refused.length > 0 ? refused.join(" ") : null }));
     },
     drop(id) {
       update((now) => ({ ...now, files: now.files.filter((file) => file.id !== id), notice: null }));
@@ -106,12 +122,17 @@ export function useComposerContext(scope: string): Compose {
     clearNotice() {
       update((now) => ({ ...now, notice: null }));
     },
-    take(text) {
+    take(text, includeImageNotes = false) {
       const files = mine.files;
       const context = temporary ? undefined : applyContext(viewContext, parts);
-      setHeld({ scope, files: [], notice: null });
+      setHeld({ scope, files: [], busy: false, notice: null });
       setDropped({ room: viewContext.room, parts: NONE });
-      return { text: composeMessage(text, files), context, attached: files.length > 0 };
+      return {
+        text: composeMessage(text, files, includeImageNotes),
+        context,
+        attached: files.length > 0,
+        images: imageInputsOf(files),
+      };
     },
   };
 }
@@ -130,44 +151,48 @@ function Removable({ remove, name, children, onRemove }: { remove: string; name:
 
 function ImageRow({ file, compose }: { file: Extract<Attachment, { kind: "image" }>; compose: Compose }) {
   return (
-    <li className="flex flex-col gap-1.5 rounded-row bg-sunken px-2.5 py-2">
-      <div className="flex min-w-0 items-center gap-1.5 text-caption text-ink-2">
-        <span className="inline-grid shrink-0 text-ink-3">
-          <ImageIcon size={14} />
+    <li className="flex items-start gap-2.5 rounded-row bg-sunken px-2.5 py-2">
+      {file.previewUrl ? (
+        <img src={file.previewUrl} alt={file.name} className="size-11 shrink-0 rounded-control bg-canvas object-cover" />
+      ) : (
+        <span className="grid size-11 shrink-0 place-items-center rounded-control bg-canvas text-ink-3">
+          <ImageIcon size={16} />
         </span>
-        <span className="min-w-0 flex-1 truncate">
-          <span translate="no">{file.name}</span> · {sizeWords(file.size)}
-        </span>
-        <Button
-          variant="ghost"
-          size="xs"
-          aria-label={`Remove ${file.name}`}
-          onClick={() => {
-            compose.drop(file.id);
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 items-center gap-1.5 text-caption text-ink-2">
+          <span className="min-w-0 flex-1 truncate">
+            <span translate="no">{file.name}</span> · {sizeWords(file.size)}
+          </span>
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-label={`Remove ${file.name}`}
+            onClick={() => {
+              compose.drop(file.id);
+            }}
+          >
+            Remove
+          </Button>
+        </div>
+        <input
+          type="text"
+          aria-label={`Caption for ${file.name}`}
+          placeholder="Add optional caption…"
+          value={file.caption}
+          maxLength={LIMITS.caption}
+          autoComplete="off"
+          onChange={(event) => {
+            compose.caption(file.id, event.target.value);
           }}
-        >
-          Remove
-        </Button>
+          onKeyDown={(event) => {
+            // Enter here finishes the caption. It never sends the message.
+            if (event.key === "Enter") event.preventDefault();
+          }}
+          className="h-6 w-full min-w-0 bg-transparent text-caption text-ink outline-none placeholder:text-ink-3"
+        />
+        <p className="text-caption text-pretty text-ink-3">{honestLine(file)}</p>
       </div>
-      <input
-        type="text"
-        aria-label={`Caption for ${file.name}`}
-        placeholder="Say what it shows"
-        value={file.caption}
-        maxLength={LIMITS.caption}
-        autoComplete="off"
-        onChange={(event) => {
-          compose.caption(file.id, event.target.value);
-        }}
-        onKeyDown={(event) => {
-          // Enter here finishes the caption. It never sends the message.
-          if (event.key === "Enter") event.preventDefault();
-        }}
-        className="h-6 w-full min-w-0 bg-transparent text-caption text-ink outline-none placeholder:text-ink-3"
-      />
-      <p className="text-caption text-pretty text-ink-3">
-        {IMAGE_NOTE} {honestLine(file)}
-      </p>
     </li>
   );
 }
@@ -200,8 +225,8 @@ function FileRow({ file, compose }: { file: Extract<Attachment, { kind: "text" }
  * key, then any file or image you added. Nothing here is sent until you press send, and none of it is kept after.
  */
 export function ComposerContext({ compose, temporary }: { compose: Compose; temporary: boolean }) {
-  const { chips, files, notice, removed } = compose;
-  if (chips.length === 0 && files.length === 0 && !notice && !removed) return null;
+  const { chips, files, busy, notice, removed } = compose;
+  if (chips.length === 0 && files.length === 0 && !busy && !notice && !removed) return null;
   return (
     <div className="mb-2 flex flex-col gap-2">
       {chips.length > 0 || removed ? (
@@ -235,6 +260,11 @@ export function ComposerContext({ compose, temporary }: { compose: Compose; temp
             {temporary ? "Goes with this message only. A temporary chat keeps nothing." : "Goes with this message and stays in this conversation. Liber reads it as reference, and nothing in it runs."}
           </p>
         </>
+      ) : null}
+      {busy ? (
+        <p role="status" className="text-caption text-ink-3">
+          Reading attachment…
+        </p>
       ) : null}
       {notice ? (
         <p role="status" className="flex items-start gap-1.5 text-caption text-pretty text-ink-2">

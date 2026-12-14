@@ -29,10 +29,30 @@ interface GroupProps {
   readonly ledgerId: LedgerId;
 }
 
+function ImagesGroup({
+  group,
+  from,
+  ledgerId,
+}: {
+  readonly group: Extract<ReplyGroup, { kind: "images" }>;
+  readonly from: "user" | "liber";
+  readonly ledgerId: LedgerId;
+}) {
+  return (
+    <div className={from === "user" ? "arrive flex max-w-[78%] flex-wrap justify-end gap-2 self-end" : "arrive flex max-w-full flex-wrap gap-2"}>
+      {group.images.map((image, idx) => (
+        <PartView key={`${group.key}-${String(idx)}`} part={image} ledgerId={ledgerId} partIndex={group.start + idx} />
+      ))}
+    </div>
+  );
+}
+
 function Group({ group, from, citations, ledgerId }: GroupProps) {
   switch (group.kind) {
     case "text":
       return <TextGroup group={group} from={from} citations={citations} />;
+    case "images":
+      return <ImagesGroup group={group} from={from} ledgerId={ledgerId} />;
     case "grid":
       return (
         <WidgetGrid variant={group.variant}>

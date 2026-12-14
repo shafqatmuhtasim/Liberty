@@ -110,6 +110,23 @@ describe("an ordered reply", () => {
     expect(out).toContain("File: notes.txt");
     expect(out).not.toContain(ATTACHED_MARK);
   });
+
+  it("renders user image parts with thumbnails, captions, and right-aligned grouping", () => {
+    const out = row(
+      message(
+        [
+          { part: "image", name: "shot.png", mime: "image/png", data: "iVBORw==", size: 4, caption: "Pricing table" },
+          text("Check this"),
+        ],
+        { principal: "user" },
+      ),
+    );
+    expect(out).toContain('src="data:image/png;base64,iVBORw=="');
+    expect(out).toContain('alt="shot.png: Pricing table"');
+    expect(out).toContain("Pricing table");
+    expect(out).toContain("self-end");
+    expect(out).toContain("Check this");
+  });
 });
 
 describe("reply words", () => {

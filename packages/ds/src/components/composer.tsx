@@ -1,8 +1,8 @@
 import { ArrowUpIcon, StopIcon } from "../icons/glyphs";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import type { ComponentProps, KeyboardEvent, ReactNode, Ref } from "react";
+import type { ComponentProps, DragEvent, KeyboardEvent, ReactNode, Ref } from "react";
 import { cn } from "../lib/cn";
-import { hasSubmittableSegments, InlineEditor, segmentsToPlainText } from "./inline-editor";
+import { clipboardFiles, hasSubmittableSegments, InlineEditor, segmentsToPlainText } from "./inline-editor";
 import type { EditorSelection, InlineEditorHandle, InlineSegment } from "./inline-editor";
 
 export type ComposerMenuPlacement = "top" | "bottom";
@@ -52,6 +52,12 @@ export interface ComposerProps<T = unknown>
   onEditorKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   /** ID of the popup SuggestionList listbox paired with aria-controls in rich mode. */
   controlsId?: string;
+  /** Called when clipboard contains pasted images or files. */
+  onPasteFiles?: (files: readonly File[]) => void;
+  /** Called when files are dropped onto the composer. */
+  onDropFiles?: (files: readonly File[]) => void;
+  /** True when attached files/images are ready to send even if the text box is empty. */
+  hasAttachments?: boolean;
 }
 
 const MAX_HEIGHT_PX = 192;
@@ -104,15 +110,54 @@ export function Composer<T = unknown>({
   editorRef,
   onEditorKeyDown,
   controlsId,
+  onPasteFiles,
+  onDropFiles,
+  hasAttachments = false,
   className,
   ...props
 }: ComposerProps<T>) {
   const [inner, setInner] = useState(defaultValue);
+  const [dropping, setDropping] = useState(false);
+  const dragDepthRef = useRef(0);
   const area = useRef<HTMLTextAreaElement | null>(null);
   const innerEditor = useRef<InlineEditorHandle<T> | null>(null);
   const draft = value ?? inner;
   const activeSegments = segments ?? [];
-  const canSend = rich ? hasSubmittableSegments(activeSegments) : draft.trim().length > 0;
+  const canSend = (rich ? hasSubmittableSegments(activeSegments) : draft.trim().length > 0) || hasAttachments;
+
+  const hasDraggedFiles = (event: DragEvent<HTMLFormElement>): boolean =>
+    Boolean(onDropFiles && Array.from(event.dataTransfer?.types ?? []).includes("Files"));
+
+  const handleDragEnter = (event: DragEvent<HTMLFormElement>) => {
+    if (!hasDraggedFiles(event)) return;
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setDropping(true);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLFormElement>) => {
+    if (!hasDraggedFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    if (!dropping) setDropping(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLFormElement>) => {
+    if (!onDropFiles) return;
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDropping(false);
+    void event;
+  };
+
+  const handleDrop = (event: DragEvent<HTMLFormElement>) => {
+    if (!onDropFiles) return;
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    dragDepthRef.current = 0;
+    setDropping(false);
+    if (files.length === 0) return;
+    event.preventDefault();
+    if (!disabled && !running) onDropFiles(files);
+  };
 
   const changeText = (next: string) => {
     setInner(next);
@@ -136,13 +181,14 @@ export function Composer<T = unknown>({
     if (disabled || running || !canSend) return;
     if (rich) {
       const text = segmentsToPlainText(activeSegments).trim();
+      if (!text && !hasAttachments) return;
       onSend(text);
       if (innerEditor.current) innerEditor.current.clear();
       else onSegmentsChange?.([], { start: 0, end: 0 });
       return;
     }
     const sent = draft.trim();
-    if (!sent) return;
+    if (!sent && !hasAttachments) return;
     onSend(sent);
     changeText("");
   };
@@ -154,6 +200,11 @@ export function Composer<T = unknown>({
 
   return (
     <form
+      data-dropping={dropping ? "true" : undefined}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
       onSubmit={(event) => {
         event.preventDefault();
         submitDraft();
@@ -161,7 +212,7 @@ export function Composer<T = unknown>({
       className={cn(
         "relative flex flex-col rounded-composer bg-raised pt-3.5 pe-2.5 pb-2 ps-4 shadow-composer",
         "transition-[box-shadow] duration-hover ease-out",
-        "has-[textarea:focus]:shadow-composer-focus has-[[contenteditable=true]:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus data-[force=focus]:outline-none",
+        "has-[textarea:focus]:shadow-composer-focus has-[[contenteditable=true]:focus]:shadow-composer-focus data-[force=focus]:shadow-composer-focus data-[dropping=true]:shadow-composer-focus data-[force=focus]:outline-none",
         className,
       )}
       {...props}
@@ -184,6 +235,7 @@ export function Composer<T = unknown>({
             {...(controlsId ? { controlsId } : {})}
             {...(activeDescendant ? { activeDescendant } : {})}
             {...(onEditorKeyDown ? { onKeyDown: onEditorKeyDown } : {})}
+            {...(onPasteFiles ? { onPasteFiles } : {})}
             editorRef={(handle) => {
               innerEditor.current = handle;
               assignRef(editorRef, handle);
@@ -205,6 +257,13 @@ export function Composer<T = unknown>({
             disabled={disabled}
             onChange={(event) => {
               changeText(event.target.value);
+            }}
+            onPaste={(event) => {
+              if (!onPasteFiles) return;
+              const pasted = clipboardFiles(event.clipboardData);
+              if (pasted.length === 0) return;
+              event.preventDefault();
+              if (!disabled && !running) onPasteFiles(pasted);
             }}
             onKeyDown={(event) => {
               onTextareaKeyDown?.(event);

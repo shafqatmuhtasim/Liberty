@@ -8,6 +8,7 @@ import type { AnyItem, Item, ItemReader, KindName, ModuleKindName } from './kind
 import type { SourceRef } from './commands';
 import type { LiberDraftable } from './lockdown';
 import type { ChatMentionData } from './chat-mentions';
+import type { ImageAttachmentMime } from './policy';
 
 export type StreamRef =
   | { readonly stream: 'companion' }
@@ -294,7 +295,15 @@ export type ReplyPart =
     }
   | { readonly part: 'quoted'; readonly card: CardId; readonly text: ExternalText }
   | { readonly part: 'external_decision'; readonly id: string }
-  | { readonly part: 'skill_draft'; readonly draft: SkillDraftPayload };
+  | { readonly part: 'skill_draft'; readonly draft: SkillDraftPayload }
+  | {
+      readonly part: 'image';
+      readonly name: string;
+      readonly mime: ImageAttachmentMime;
+      readonly data: string;
+      readonly size: number;
+      readonly caption?: string;
+    };
 export interface LedgerMessage {
   readonly id: LedgerId;
   readonly principal: Principal;

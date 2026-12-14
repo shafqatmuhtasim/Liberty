@@ -46,11 +46,40 @@ fi
 # Settings added after the first provision.
 grep -q '^LIBERTY_BACKUP_DIR=' "$ENV_FILE" || echo 'LIBERTY_BACKUP_DIR=/home/liberty/backups' >> "$ENV_FILE"
 
+if [ "${LIBERTY_SKIP_SEARXNG:-0}" != "1" ]; then
+  grep -q '^LIBERTY_SEARXNG_URL=' "$ENV_FILE" || echo 'LIBERTY_SEARXNG_URL=http://127.0.0.1:8888' >> "$ENV_FILE"
+  if [ ! -x /home/liberty/searxng/venv/bin/waitress-serve ] || ! su -s /bin/bash liberty -c '/home/liberty/searxng/venv/bin/python -c "import searx.webapp"' >/dev/null 2>&1; then
+    apt-get update -qq
+    apt-get install -y -qq python3-venv python3-dev build-essential libxslt1-dev libxml2-dev zlib1g-dev libffi-dev git
+    install -d -o liberty -g liberty -m 755 /home/liberty/searxng
+    if [ ! -d /home/liberty/searxng/src/.git ]; then
+      su -s /bin/bash liberty -c 'git clone --depth 1 https://github.com/searxng/searxng.git /home/liberty/searxng/src'
+    fi
+    if [ ! -x /home/liberty/searxng/venv/bin/python ]; then
+      su -s /bin/bash liberty -c 'python3 -m venv /home/liberty/searxng/venv'
+    fi
+    su -s /bin/bash liberty -c '/home/liberty/searxng/venv/bin/pip install -q --upgrade pip setuptools wheel'
+    su -s /bin/bash liberty -c '/home/liberty/searxng/venv/bin/pip install -q --upgrade -r /home/liberty/searxng/src/requirements.txt waitress'
+    su -s /bin/bash liberty -c '/home/liberty/searxng/venv/bin/pip install -q --no-build-isolation --no-deps -e /home/liberty/searxng/src'
+  fi
+  if [ ! -f /etc/liberty/searxng-settings.yml ]; then
+    SEARXNG_SECRET=$(openssl rand -hex 32)
+    install -d -o root -g liberty -m 750 /etc/liberty
+    sed "s/__SEARXNG_SECRET__/${SEARXNG_SECRET}/" "$HERE/searxng-settings.yml" > /etc/liberty/searxng-settings.yml
+    chown root:liberty /etc/liberty/searxng-settings.yml
+    chmod 640 /etc/liberty/searxng-settings.yml
+  fi
+  install -m 644 "$HERE/searxng.service" /etc/systemd/system/searxng.service
+fi
+
 install -m 644 "$HERE/liberty.service" /etc/systemd/system/liberty.service
 install -m 644 "$HERE/liberty-backup.service" /etc/systemd/system/liberty-backup.service
 install -m 644 "$HERE/liberty-backup.timer" /etc/systemd/system/liberty-backup.timer
 systemctl daemon-reload
 systemctl enable liberty >/dev/null
+if [ "${LIBERTY_SKIP_SEARXNG:-0}" != "1" ]; then
+  systemctl enable --now searxng >/dev/null
+fi
 # Backups need the public half of your backup key in /etc/liberty/backup-recipient.txt.
 if [ -s /etc/liberty/backup-recipient.txt ]; then systemctl enable --now liberty-backup.timer >/dev/null; fi
 echo "provisioned"

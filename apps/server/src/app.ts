@@ -40,7 +40,8 @@ import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
 import { createAgyLoginManager, type AgyLoginManager } from './agy-accounts';
 import { buildDailyBrief } from './brief';
-import { inlineOf, refsOf, skillIdOf } from './chat/input';
+import { extractDocumentBuffer, MAX_EXTRACT_BYTES } from './chat/extract';
+import { imagesOf, inlineOf, refsOf, skillIdOf } from './chat/input';
 import { resolveRefs, type ResolvedRefs } from './chat/refs';
 import { invokedSkill, SkillRefused } from './chat/skill';
 import { isPushSubscription, type PushStore } from './push';
@@ -190,7 +191,12 @@ function streamFromQuery(q: (k: string) => string | undefined): StreamRef {
 
 function inputOf(raw: unknown): UserInput {
   const i = obj(raw, 'input');
-  const text = typeof i['text'] === 'string' && i['text'].trim() !== '' ? i['text'] : bad('input.text must be non-empty');
+  const images = imagesOf(i['images']);
+  const hasImages = Boolean(images && images.length > 0);
+  const text =
+    typeof i['text'] === 'string' && (i['text'].trim() !== '' || hasImages)
+      ? i['text']
+      : bad('input.text must be non-empty');
   const via = i['via'] === undefined ? 'typed' : typeof i['via'] === 'string' && VIA.has(i['via']) ? (i['via'] as UserInput['via']) : bad('input.via is invalid');
   const mode = i['mode'] === undefined ? undefined : i['mode'] === 'plan' ? ('plan' as const) : bad('input.mode must be plan');
   const refs = refsOf(i['refs']);
@@ -204,6 +210,7 @@ function inputOf(raw: unknown): UserInput {
     ...(refs ? { refs } : {}),
     ...(skillId ? { skillId } : {}),
     ...(inline ? { inline } : {}),
+    ...(hasImages ? { images } : {}),
   };
 }
 
@@ -997,6 +1004,25 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
         })
       : null;
 
+  app.post('/api/v1/chat/extract', async (c) => {
+    const declared = Number(c.req.header('content-length') ?? '0');
+    if (Number.isFinite(declared) && declared > MAX_EXTRACT_BYTES) {
+      return c.json({ error: 'This file is too large to read (max 15 MB).' }, 413);
+    }
+    const buf = new Uint8Array(await c.req.arrayBuffer());
+    if (buf.byteLength === 0) return c.json({ error: 'This file is empty.' }, 400);
+    if (buf.byteLength > MAX_EXTRACT_BYTES) {
+      return c.json({ error: 'This file is too large to read (max 15 MB).' }, 413);
+    }
+    const name = (c.req.query('name') ?? 'document').slice(0, 200);
+    const mime = c.req.header('content-type') ?? '';
+    const rawMax = Number(c.req.query('maxChars') ?? '');
+    const maxChars = Number.isFinite(rawMax) && rawMax > 0 ? Math.floor(rawMax) : undefined;
+    const extracted = await extractDocumentBuffer(buf, name, mime, maxChars);
+    if (!extracted.ok) return c.json({ error: extracted.error }, 400);
+    return c.json(extracted);
+  });
+
   app.post('/api/v1/chat/say', async (c) => {
     const b = obj(await body(c), 'body');
     const parsedInput = inputOf(b['input']);
@@ -1007,14 +1033,18 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const refs = await refsFor(c, parsedInput);
     const ticket = await c.var.user.say(stream, parsedInput, refs?.reference);
     hub.poke();
+    const hasImages = Boolean(parsedInput.images && parsedInput.images.length > 0);
     const turnContext: TurnContext = {
       ...chatContext(b['context']),
       ...(refs?.text ? { referenceContext: refs.text } : {}),
       ...(skill ? { skillContext: skill } : {}),
+      ...(hasImages ? { images: parsedInput.images } : {}),
     };
-    const canLearn = ticket.mode !== 'plan' && !hasAttachedContext(parsedInput.text);
+    const canLearn = ticket.mode !== 'plan' && !hasAttachedContext(parsedInput.text) && !hasImages;
     const attachAt = parsedInput.text.indexOf(ATTACHED_MARK);
-    const rawUserText = (attachAt === -1 ? parsedInput.text : parsedInput.text.slice(0, attachAt)).trim();
+    const typedText = (attachAt === -1 ? parsedInput.text : parsedInput.text.slice(0, attachAt)).trim();
+    const imageTitleFallback = parsedInput.images?.[0]?.caption || parsedInput.images?.[0]?.name || '';
+    const rawUserText = typedText || imageTitleFallback;
     const titleTarget = stream.stream === 'thread' && rawUserText ? { stream, userText: rawUserText } : undefined;
     return turn(c, ticket, turnContext, canLearn ? parsedInput.text : undefined, titleTarget);
   });

@@ -1,4 +1,4 @@
-import type { BackendId, BlockSpec, EvidenceRef, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, TurnEvent } from '@liberty/domain';
+import type { BackendId, BlockSpec, EvidenceRef, ImageAttachmentInput, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, TurnEvent } from '@liberty/domain';
 import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { SystemPrompt } from './prompt';
 import { isSkillDraft } from './skill-draft';
@@ -16,6 +16,8 @@ export interface TurnContext {
   readonly skillContext?: string;
   /** Optional turn-scoped proposer override for connected external actions (`gmail`, `github`, `discord`, `zitemaker`, `mcp`). */
   readonly proposeExternalAction?: ProposeExternalAction;
+  /** Image attachments belonging to this message, passed natively to vision-capable backends. */
+  readonly images?: readonly ImageAttachmentInput[];
 }
 /** The provider and model a backend confirmed for one request, as it names them. */
 export interface ModelSelection {
@@ -44,6 +46,7 @@ export interface ModelRequest {
   readonly personaContext?: string;
   readonly referenceContext?: string;
   readonly skillContext?: string;
+  readonly images?: readonly ImageAttachmentInput[];
 }
 /** This message's picks, each under a heading that says how far to trust it. They travel as conversation data. */
 export function pickedSections(request: ModelRequest): readonly (readonly [heading: string, body: string])[] {
@@ -242,6 +245,7 @@ export function createLiber(deps: LiberDeps): Liber {
         ...(personaContext ? { personaContext } : {}),
         ...(context?.referenceContext ? { referenceContext: context.referenceContext } : {}),
         ...(context?.skillContext ? { skillContext: context.skillContext } : {}),
+        ...(context?.images?.length ? { images: context.images } : {}),
       };
 
       const activeBackends = deps.resolveBackends ? deps.resolveBackends() : deps.backends;

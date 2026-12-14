@@ -35,6 +35,7 @@ import type {
   Receipt,
   RecallHit,
   Rejection,
+  ReplyPart,
   SpaceId,
   SplitRequest,
   StreamRef,
@@ -682,13 +683,26 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
         async *send({ clientMessageId: retryId, ...input }, context) {
           const clientMessageId = retryId ?? newCommandId();
           const fullInput: UserInput = { ...input, clientMessageId };
-          // Optimistically show the user's message immediately.
+          const optimisticParts: ReplyPart[] = [
+            ...(input.text !== '' || !input.images?.length
+              ? [{ part: 'text' as const, text: input.text, ...(input.inline ? { inline: input.inline } : {}) }]
+              : []),
+            ...(input.images ?? []).map((img) => ({
+              part: 'image' as const,
+              name: img.name,
+              mime: img.mime,
+              data: img.data,
+              size: img.size,
+              ...(img.caption ? { caption: img.caption } : {}),
+            })),
+          ];
+          // Optimistically show the user's message and images immediately.
           const optimisticMsg: LedgerMessage = {
             id: (`pending-${clientMessageId}` as unknown) as LedgerMessage['id'],
             principal: 'user',
             label: 'user',
             at: new Date().toISOString() as LedgerMessage['at'],
-            parts: [{ part: 'text', text: input.text, ...(input.inline ? { inline: input.inline } : {}) }],
+            parts: optimisticParts,
             evidence: [],
             interrupted: false,
           };

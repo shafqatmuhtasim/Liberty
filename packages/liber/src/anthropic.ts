@@ -1,4 +1,4 @@
-import type { BackendId } from '@liberty/domain';
+import type { BackendId, ImageAttachmentMime } from '@liberty/domain';
 import type { ModelBackend, ModelEvent, ModelRequest } from './liber';
 import { pickedSections } from './liber';
 import { TOOL_DEFS } from './prompt';
@@ -16,9 +16,13 @@ export interface AnthropicOptions {
 }
 
 type TextBlock = { readonly type: 'text'; readonly text: string };
+type ImageBlock = {
+  readonly type: 'image';
+  readonly source: { readonly type: 'base64'; readonly media_type: ImageAttachmentMime; readonly data: string };
+};
 type ToolUseBlock = { readonly type: 'tool_use'; readonly id: string; readonly name: string; readonly input: Record<string, unknown> };
 type ToolResultBlock = { readonly type: 'tool_result'; readonly tool_use_id: string; readonly content: string };
-type ContentBlock = TextBlock | ToolUseBlock | ToolResultBlock;
+type ContentBlock = TextBlock | ImageBlock | ToolUseBlock | ToolResultBlock;
 
 interface AnthropicMessage {
   readonly role: 'user' | 'assistant';
@@ -64,6 +68,28 @@ function buildMessages(request: ModelRequest): AnthropicMessage[] {
       merged[merged.length - 1] = { role: prev.role, content: `${prev.content}\n\n${msg.content}` };
     } else {
       merged.push(msg);
+    }
+  }
+  if (request.images && request.images.length > 0) {
+    const mediaBlocks: ContentBlock[] = [];
+    for (const img of request.images) {
+      mediaBlocks.push({
+        type: 'text',
+        text: img.caption ? `[Attached image: ${img.name} — caption: ${img.caption}]` : `[Attached image: ${img.name}]`,
+      });
+      mediaBlocks.push({ type: 'image', source: { type: 'base64', media_type: img.mime, data: img.data } });
+    }
+    const last = merged.at(-1);
+    if (last && last.role === 'user') {
+      const prior: readonly ContentBlock[] =
+        typeof last.content === 'string'
+          ? last.content
+            ? [{ type: 'text', text: last.content }]
+            : []
+          : last.content;
+      merged[merged.length - 1] = { role: 'user', content: [...prior, ...mediaBlocks] };
+    } else {
+      merged.push({ role: 'user', content: mediaBlocks });
     }
   }
   return merged;

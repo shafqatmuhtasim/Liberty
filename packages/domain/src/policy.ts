@@ -201,6 +201,18 @@ export const ROOMS = {
 export type RoomId = keyof typeof ROOMS;
 
 export type { ChatRef, ChatRefKind } from './chat-mentions';
+export const IMAGE_ATTACHMENT_MIMES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
+export type ImageAttachmentMime = (typeof IMAGE_ATTACHMENT_MIMES)[number];
+
+export interface ImageAttachmentInput {
+  readonly name: string;
+  readonly mime: ImageAttachmentMime;
+  /** Base64-encoded image bytes without a `data:...;base64,` prefix. */
+  readonly data: string;
+  readonly size: number;
+  readonly caption?: string;
+}
+
 export interface UserInput {
   readonly text: string;
   readonly via: 'typed' | 'voice' | 'spotlight';
@@ -213,6 +225,8 @@ export interface UserInput {
   readonly skillId?: string;
   /** Validated inline mention spans mapping `[skill]` and `[ref:N]` placeholders back to UI labels. */
   readonly inline?: ChatMentionData;
+  /** Image attachments sent natively as multimodal content alongside the message. */
+  readonly images?: readonly ImageAttachmentInput[];
 }
 
 export type BackendId = 'pc_agy_acp' | 'vps_cloud';
