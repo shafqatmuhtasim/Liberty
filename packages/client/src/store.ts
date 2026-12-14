@@ -47,6 +47,7 @@ import type {
   TighteningEdit,
   TurnEvent,
   UserInput,
+  WorkerStatus,
 } from '@liberty/domain';
 import { newItemId } from '@liberty/domain';
 import { applyDelta, emptyReplica, hydrateReplica, overlayItems, type PendingChange, type Replica } from './replica';
@@ -74,10 +75,20 @@ export interface ActiveStep {
   readonly detail?: string;
 }
 
+export interface ActiveWorker {
+  readonly workerId: string;
+  readonly label: string;
+  readonly status: WorkerStatus;
+  readonly detail?: string;
+  readonly runId?: string;
+}
+
 export interface ActiveTurnState {
   readonly running: boolean;
   readonly steps: readonly ActiveStep[];
   readonly streamingText: string;
+  readonly runId?: string | null;
+  readonly workers?: readonly ActiveWorker[];
 }
 
 export interface Submission {
@@ -102,6 +113,8 @@ export interface ChatChannel {
   pull(card: CardId): Promise<void>;
   capture(material: { readonly text: string; readonly url: string | null }): AsyncIterable<TurnEvent>;
   stop(): void;
+  steer?(text: string): Promise<void>;
+  reconnect?(): AsyncIterable<TurnEvent>;
   cleanReset(): Promise<void>;
   taint(): Taint;
 }
@@ -395,6 +408,30 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
 
   const updateChatTurn = (state: InternalChatState, ev: TurnEvent) => {
     switch (ev.ev) {
+      case 'run':
+        state.activeTurn = {
+          ...state.activeTurn,
+          running: true,
+          runId: ev.runId,
+        };
+        emit();
+        break;
+      case 'worker': {
+        const workers = [...(state.activeTurn.workers ?? [])];
+        const idx = workers.findIndex((w) => w.workerId === ev.workerId);
+        const worker: ActiveWorker = {
+          workerId: ev.workerId,
+          label: ev.label,
+          status: ev.status,
+          ...(ev.detail ? { detail: ev.detail } : {}),
+          ...(ev.runId ? { runId: ev.runId } : {}),
+        };
+        if (idx >= 0) workers[idx] = worker;
+        else workers.push(worker);
+        state.activeTurn = { ...state.activeTurn, running: true, workers };
+        emit();
+        break;
+      }
       case 'step': {
         const steps = [...state.activeTurn.steps];
         const idx = steps.findIndex((s) => s.id === ev.id);
@@ -727,6 +764,10 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
           yield* streamTurn((signal) => transport.capture(stream, material, signal));
         },
         stop() {
+          const runId = state.activeTurn.runId;
+          if (runId) {
+            void transport.stopRun?.(runId).catch(() => {});
+          }
           const ctrl = activeAbort;
           activeAbort = null;
           if (ctrl) ctrl.abort();
@@ -734,6 +775,20 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
             state.activeTurn = IDLE_TURN;
             emit();
           }
+        },
+        async steer(text) {
+          const runId = state.activeTurn.runId;
+          if (!runId || !transport.steerRun) return;
+          await transport.steerRun(runId, { clientMessageId: newCommandId(), text });
+        },
+        async *reconnect() {
+          if (!transport.activeRuns || !transport.streamRun) return;
+          const active = await transport.activeRuns(stream);
+          const head = active[0];
+          if (!head) return;
+          state.activeTurn = { running: true, steps: [], streamingText: '', runId: head.runId, workers: [] };
+          emit();
+          yield* streamTurn((signal) => transport.streamRun!(head.runId, 0, signal));
         },
         async cleanReset() {
           activeAbort?.abort();

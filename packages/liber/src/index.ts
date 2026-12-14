@@ -9,18 +9,23 @@ export type {
   BrowserFrameEvent,
   BrowserOp,
   ConnectorProvider,
+  DelegateTaskSpec,
+  DelegateWorkerOutcome,
   RuntimeArtifactInput,
   RuntimeArtifactResult,
   RuntimeBrowserInput,
   RuntimeBrowserResult,
   RuntimeConnectorInput,
   RuntimeConnectorResult,
+  RuntimeDelegateInput,
+  RuntimeDelegateResult,
   RuntimeExecInput,
   RuntimeExecResult,
   RuntimeHost,
   RuntimeHostCallbacks,
   RuntimeHostFactory,
   RuntimeWebInput,
+  WorkerProgressEvent,
 } from './runtime-host';
 export type { BatchCall, BatchResult } from './tool-runner';
 export { executeToolBatch, isParallelSafeCall } from './tool-runner';

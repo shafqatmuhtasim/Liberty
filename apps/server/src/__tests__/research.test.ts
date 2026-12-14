@@ -615,7 +615,7 @@ it('SearXNG normalizes the endpoint and filters duplicates and unsafe schemes', 
 });
 
 import { tavilySearchProvider } from '../research/search';
-import { runDiscovery } from '../research/work';
+import { runDiscovery } from '../research/prospect';
 it('Tavily uses bounded basic POST search and recovers from another provider’s quota error', async () => {
   const limited = searxngSearchProvider({ baseUrl: 'https://test', fetchImpl: async () => new Response(null,{status:429}) });
   const tavily = tavilySearchProvider({ apiKey: 'fixture', fetchImpl: async (_, init) => {

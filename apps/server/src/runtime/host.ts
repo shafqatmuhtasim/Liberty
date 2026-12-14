@@ -1,5 +1,5 @@
 import type { ProvenanceSource, SearchSettings, SpaceId } from '@liberty/domain';
-import type { ArtifactView, ModelText, TurnTicket } from '@liberty/engine/ports';
+import type { ArtifactView, JobsRuntimePort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { ModelBackend, RuntimeHost, RuntimeHostCallbacks, RuntimeHostFactory, RuntimeWebInput } from '@liberty/liber';
 import type { BrowserManager } from '../browser';
 import type { ChatProposer } from '../decisions/chat-proposal';
@@ -10,6 +10,7 @@ import { verifiedArtifactCreate, verifiedArtifactPatch } from './artifact-ops';
 import { runBrowserToolCall } from './browser-caps';
 import type { QuarantinedExtractRequest, QuarantinedExtractResult } from './camel-extract';
 import { runConnectorToolCall } from './connector-caps';
+import { runDelegateTasks } from './delegate';
 import { createTurnBroker } from './turn-broker';
 import {
   type ResolveSearchProviders,
@@ -32,6 +33,7 @@ export interface ServerRuntimeHostDeps {
   readonly proposeExternalAction?: ChatProposer;
   readonly connectorReaders?: ConnectorReaders;
   readonly browserManager?: BrowserManager;
+  readonly jobsRuntime?: JobsRuntimePort | (() => JobsRuntimePort | undefined);
 }
 
 function focusClip(text: string, focus: string | undefined, maxChars = CLIP_PAGE_TEXT): string {
@@ -279,6 +281,28 @@ export function createServerRuntimeHost(deps: ServerRuntimeHostDeps): RuntimeHos
       }
     };
 
+    const delegate: RuntimeHost['delegate'] = (input, signal) => {
+      const runtimePort = typeof deps.jobsRuntime === 'function' ? deps.jobsRuntime() : deps.jobsRuntime;
+      return runDelegateTasks(
+        input,
+        {
+          parentRunId: callbacks.runId,
+          stream: callbacks.stream ?? { stream: 'companion' },
+          spaceId: callbacks.spaceId,
+          port: callbacks.port,
+          ...(runtimePort ? { jobsRuntime: runtimePort } : {}),
+          backends: deps.backends,
+          searchSettings: deps.searchSettings,
+          ...(deps.searchProviders ? { searchProviders: deps.searchProviders } : {}),
+          pageFetcher: defaultFetcher,
+          ...(deps.connectorReaders ? { connectorReaders: deps.connectorReaders } : {}),
+          ...(callbacks.pullSteering ? { pullSteering: callbacks.pullSteering } : {}),
+          ...(callbacks.emitWorker ? { emitWorker: callbacks.emitWorker } : {}),
+        },
+        signal,
+      );
+    };
+
     const dispose = async () => {
       if (deps.browserManager && openedBrowserSessions.size > 0) {
         const ids = [...openedBrowserSessions];
@@ -291,6 +315,7 @@ export function createServerRuntimeHost(deps: ServerRuntimeHostDeps): RuntimeHos
       web,
       connector,
       ...(deps.browserManager ? { browser } : {}),
+      delegate,
       artifact,
       exec,
       dispose,

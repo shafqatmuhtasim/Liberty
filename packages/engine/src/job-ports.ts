@@ -6,7 +6,7 @@ import type { OperatorJobOptions } from '@liberty/domain';
  * Every string a step produced (progress, error, title, body) came from material Liber read outside, so it
  * crosses this boundary sealed as `ExternalText` and is never handed back to a model as trusted words.
  */
-import type { ArtifactKind, ExternalText, Instant, LedgerId, SpaceId, StreamRef } from '@liberty/domain';
+import type { ArtifactKind, ExternalText, Instant, LedgerId, RunMode, SpaceId, StreamRef } from '@liberty/domain';
 import type { Tx } from './db/pool';
 
 export type JobId = string & { readonly __job: true };
@@ -29,6 +29,9 @@ export interface JobResultView {
 export interface JobView {
   readonly id: JobId;
   readonly kind: string;
+  readonly runMode: RunMode;
+  readonly parentJobId: JobId | null;
+  readonly fanoutGroupId: string | null;
   readonly status: JobStatus;
   readonly stream: StreamRef;
   readonly spaceId: SpaceId | null;
@@ -165,6 +168,40 @@ export interface JobPublication {
   readonly spaceId: SpaceId | null;
   readonly stream: StreamRef;
   readonly revision: number;
+}
+
+export interface LiveRunStart {
+  readonly turnId?: string;
+  readonly stream: StreamRef;
+  readonly spaceId: SpaceId | null;
+  readonly kind: string;
+  readonly text: string;
+}
+
+export interface ChildRunStart {
+  readonly parentJobId: JobId;
+  readonly fanoutGroupId: string;
+  readonly stream: StreamRef;
+  readonly spaceId: SpaceId | null;
+  readonly kind: string;
+  readonly label: string;
+  readonly goal: string;
+}
+
+export interface RunOutcome {
+  readonly status: 'done' | 'failed' | 'stopped';
+  readonly progress?: string;
+  readonly error?: string | null;
+}
+
+/** Server-internal lifecycle port for durable live turns and parallel read-only subagent runs. */
+export interface JobsRuntimePort {
+  startLiveRun(input: LiveRunStart): Promise<JobView>;
+  startChildRun(input: ChildRunStart): Promise<JobView>;
+  updateRunProgress(id: JobId, progress: string): Promise<void>;
+  finishRun(id: JobId, outcome: RunOutcome): Promise<JobView | null>;
+  listChildren(parentId: JobId): Promise<readonly JobView[]>;
+  listActiveLiveRuns(stream?: StreamRef): Promise<readonly JobView[]>;
 }
 
 /**

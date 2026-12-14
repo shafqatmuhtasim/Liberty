@@ -65,6 +65,7 @@ export interface State {
   readonly startedAt: string;
   readonly plan: Plan;
   readonly discovery: Discovery;
+  readonly followUpDone?: boolean;
   readonly items: readonly Item[];
   readonly notes: readonly string[];
   readonly synthesis: Synthesis;

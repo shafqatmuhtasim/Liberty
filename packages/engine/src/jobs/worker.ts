@@ -26,7 +26,8 @@ interface Claimed {
 const CLAIM = `
   WITH next AS (
     SELECT id, status = 'running' AS reclaimed FROM jobs
-    WHERE (status IN ('queued', 'waiting_capacity') AND run_after <= now()) OR (status = 'running' AND lease_expires_at < now())
+    WHERE run_mode IN ('background', 'routine')
+      AND ((status IN ('queued', 'waiting_capacity') AND run_after <= now()) OR (status = 'running' AND lease_expires_at < now()))
     ORDER BY run_after, created_at LIMIT 1 FOR UPDATE SKIP LOCKED
   )
   UPDATE jobs j SET status = 'running', attempt = j.attempt + 1, lease_owner = $1,
@@ -91,7 +92,9 @@ async function heartbeat(tx: Tx, lease: JobLease, leaseMs: number): Promise<Leas
 async function nextNotification(tx: Tx): Promise<JobView | null> {
   const [row] = await tx.rows<{ id: JobId }>(
     `UPDATE jobs SET notified_at = now() WHERE id = (
-       SELECT id FROM jobs WHERE status = 'done' AND notified_at IS NULL ORDER BY finished_at LIMIT 1 FOR UPDATE SKIP LOCKED
+       SELECT id FROM jobs
+       WHERE status = 'done' AND notified_at IS NULL AND run_mode IN ('background', 'routine')
+       ORDER BY finished_at LIMIT 1 FOR UPDATE SKIP LOCKED
      ) RETURNING id`,
   );
   return row ? loadJob(tx, row.id) : null;

@@ -3,6 +3,7 @@ export declare const LIBER_TOOLS: readonly [
   'browser',
   'cat',
   'connector',
+  'delegate',
   'draft',
   'exec',
   'learn_reveal',

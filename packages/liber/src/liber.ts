@@ -1,7 +1,7 @@
-import type { BackendId, BlockSpec, EvidenceRef, ImageAttachmentInput, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, SpaceId, TurnEvent } from '@liberty/domain';
+import type { BackendId, BlockSpec, EvidenceRef, ImageAttachmentInput, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, SpaceId, StreamRef, TurnEvent } from '@liberty/domain';
 import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { SystemPrompt } from './prompt';
-import type { ArtifactTouchedEvent, BrowserFrameEvent, RuntimeHost, RuntimeHostFactory } from './runtime-host';
+import type { ArtifactTouchedEvent, BrowserFrameEvent, RuntimeHost, RuntimeHostFactory, WorkerProgressEvent } from './runtime-host';
 import { isSkillDraft } from './skill-draft';
 import { buildSystemPrompt, manualMemoryPrompt } from './prompt';
 import type { ExternalActionOutcome, ProposeExternalAction, ToolHost, ToolName, TurnScope } from './tools';
@@ -21,6 +21,12 @@ export interface TurnContext {
   readonly images?: readonly ImageAttachmentInput[];
   /** Active Space scope of the conversation, forwarded to runtime host for persistent workspace & artifact scoping. */
   readonly spaceId?: SpaceId | null;
+  /** Originating stream of the live turn (used by subagent durable run tracking). */
+  readonly stream?: StreamRef;
+  /** Durable parent Run UUID assigned by RunManager when live_turn durability is enabled. */
+  readonly runId?: string;
+  /** Drains any owner steering messages submitted while this turn is mid-flight. */
+  readonly pullSteering?: () => readonly string[];
   /** Optional turn-scoped runtime host override (web, verified artifacts, sandboxed exec). */
   readonly runtimeHost?: RuntimeHost;
 }
@@ -192,6 +198,14 @@ function stepLabel(name: ToolName, args: unknown): { readonly label: string; rea
       const provider = text('provider') || 'connectors';
       return { label: provider === 'status' ? 'Checking connected services' : `Checking ${provider}`, source: 'connector' };
     }
+    case 'delegate': {
+      const tasks = Array.isArray(a['tasks']) ? a['tasks'] : text('goal') ? [a] : [];
+      const n = tasks.length;
+      return {
+        label: n > 0 ? `Delegating ${String(n)} parallel task${n === 1 ? '' : 's'}` : 'Delegating parallel tasks',
+        source: 'delegate',
+      };
+    }
     case 'browser': {
       const op = text('op');
       const label =
@@ -339,14 +353,31 @@ export function createLiber(deps: LiberDeps): Liber {
             },
           });
         };
+        const emitWorker = (ev: WorkerProgressEvent) => {
+          channel.push({
+            k: 'turn',
+            ev: {
+              ev: 'worker',
+              workerId: ev.workerId,
+              label: ev.label,
+              status: ev.status,
+              ...(ev.detail ? { detail: ev.detail } : {}),
+              ...(ev.runId ? { runId: ev.runId } : {}),
+            },
+          });
+        };
         const runtimeHost =
           context?.runtimeHost ??
           deps.createRuntimeHost?.(ticket, {
             port,
             userText: latestUserText(prefix),
             spaceId: context?.spaceId ?? null,
+            ...(context?.stream ? { stream: context.stream } : {}),
+            ...(context?.runId ? { runId: context.runId } : {}),
+            ...(context?.pullSteering ? { pullSteering: context.pullSteering } : {}),
             emitArtifact,
             emitBrowserFrame,
+            emitWorker,
           });
         const scope: TurnScope = {
           port,
@@ -382,6 +413,23 @@ export function createLiber(deps: LiberDeps): Liber {
             try {
               const result: ModelText = await TOOL_TABLE[name](scope, args, toolCallId);
               channel.push({ k: 'turn', ev: { ev: 'step', id, label, ...stepDetail(name, result), ...(source ? { source } : {}) } });
+              const steeringNotes = context?.pullSteering?.() ?? [];
+              if (steeringNotes.length > 0) {
+                channel.push({
+                  k: 'turn',
+                  ev: {
+                    ev: 'step',
+                    id: `steer-${String(steps)}`,
+                    label: 'Applied owner steering',
+                    status: 'done',
+                    source: 'steer',
+                    detail: clip(steeringNotes[steeringNotes.length - 1]!, 100),
+                  },
+                });
+                return `${result}\n\n[owner steering received mid-turn — incorporate immediately]\n${steeringNotes
+                  .map((n, i) => `${String(i + 1)}. ${n}`)
+                  .join('\n')}` as ModelText;
+              }
               return result;
             } catch (error) {
               channel.push({ k: 'turn', ev: { ev: 'step', id, label, status: 'error', detail: clip(causeOf(error), 120), ...(source ? { source } : {}) } });

@@ -285,6 +285,26 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
         // The last provider error stands unless a later provider took the turn over.
         live.failed = null;
         break;
+      case "run":
+        break;
+      case "worker": {
+        const id = `worker-${ev.workerId}`;
+        const status: ActiveStep["status"] =
+          ev.status === "queued" || ev.status === "running"
+            ? "running"
+            : ev.status === "done"
+              ? "done"
+              : "error";
+        const detail = ev.detail ?? ev.status;
+        live.steps.set(id, thoughtStep({ id, label: ev.label, status, source: "worker", detail }));
+        live.traceSteps.set(id, {
+          label: ev.label,
+          status,
+          source: "worker",
+          detail,
+        });
+        break;
+      }
       case "step":
         onStep(ev, live);
         break;

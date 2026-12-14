@@ -1,8 +1,10 @@
 export { createResearchStep } from './step';
 export type { ResearchDeps, ResearchStepInput, ResearchStepResult } from './step';
+export { runDeepResearch, decomposeGoalQueries, identifyResearchGaps, sanitizeAndVerifyReport } from './deep';
+export type { DeepResearchDeps, DeepResearchEvidence, DeepResearchHop, DeepResearchInput, DeepResearchResult } from './deep';
 export { ResearchError } from './state';
 export type { CrmStatus } from './state';
-export type { CrmCandidate, CrmLookup } from './work';
+export type { CrmCandidate, CrmLookup } from './prospect';
 export { searxngSearchProvider, tavilySearchProvider, serperSearchProvider, type SearxngOptions, type TavilyOptions, type SerperOptions, braveSearchProvider, DiscoveryError, openStreetMapProvider } from './search';
 export type { Discovered, DiscoveryQuery, DiscoveryResult, SearchProvider } from './search';
 export { createPublicFetcher, FetchError, isPublicAddress } from './net';

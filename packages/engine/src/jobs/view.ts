@@ -1,4 +1,4 @@
-import type { Instant, LedgerId, SpaceId, StreamRef } from '@liberty/domain';
+import type { Instant, LedgerId, RunMode, SpaceId, StreamRef } from '@liberty/domain';
 import { sealExternalText, unsealExternalText } from '@liberty/domain';
 import type { Sql } from '../db/pool';
 import type { JobId, JobResultView, JobStatus, JobView } from '../job-ports';
@@ -6,6 +6,9 @@ import type { JobId, JobResultView, JobStatus, JobView } from '../job-ports';
 export interface JobRow {
   id: JobId;
   kind: string;
+  run_mode: RunMode;
+  parent_job_id: JobId | null;
+  fanout_group_id: string | null;
   status: JobStatus;
   stream: StreamRef;
   space_id: SpaceId | null;
@@ -32,7 +35,7 @@ export interface JobRow {
 }
 
 const VIEW_SQL = `
-  SELECT j.id, j.kind, j.status, j.stream, j.space_id, j.revision, j.checkpoint_revision, j.attempt, j.steps_done,
+  SELECT j.id, j.kind, j.run_mode, j.parent_job_id, j.fanout_group_id, j.status, j.stream, j.space_id, j.revision, j.checkpoint_revision, j.attempt, j.steps_done,
          j.progress, j.error, j.seen_at, j.created_at, j.updated_at, j.finished_at, j.run_after,
          (SELECT ledger_id FROM job_inputs WHERE job_id = j.id AND revision = 1) AS request_ledger_id,
          r.id AS r_id, r.title AS r_title, r.body AS r_body, r.artifact_id AS r_artifact, r.space_id AS r_space,
@@ -57,6 +60,9 @@ export function toJobView(r: JobRow): JobView {
   return {
     id: r.id,
     kind: r.kind,
+    runMode: r.run_mode,
+    parentJobId: r.parent_job_id,
+    fanoutGroupId: r.fanout_group_id,
     status: r.status,
     stream: r.stream,
     spaceId: r.space_id,

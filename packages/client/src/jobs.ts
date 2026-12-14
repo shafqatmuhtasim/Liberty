@@ -1,6 +1,5 @@
-import type { OperatorJobOptions } from '@liberty/domain';
+import type { ExternalText, LedgerId, OperatorJobOptions, RunMode, SpaceId, StreamRef, ThreadId } from '@liberty/domain';
 import { sealExternalText } from '@liberty/domain';
-import type { ExternalText, LedgerId, SpaceId, StreamRef, ThreadId } from '@liberty/domain';
 import { authHeaders, delay, parseSseEvents } from './transport';
 import type { TransportConfig } from './transport';
 
@@ -28,6 +27,9 @@ export interface JobResult {
 export interface Job {
   readonly id: string;
   readonly kind: string;
+  readonly runMode?: RunMode;
+  readonly parentJobId?: string | null;
+  readonly fanoutGroupId?: string | null;
   readonly status: JobStatus;
   readonly stream: StreamRef;
   readonly spaceId: string | null;
@@ -109,6 +111,7 @@ export class JobsRequestError extends Error {
 /** 0 is no answer at all. A 503 is the server saying jobs are paused, so asking again at once will not help. */
 const RETRYABLE: ReadonlySet<number> = new Set([0, 408, 425, 429, 500, 502, 504]);
 const STATUSES: ReadonlySet<string> = new Set(['queued', 'running', 'waiting_capacity', 'done', 'failed', 'stopped', 'forgotten']);
+const RUN_MODES: ReadonlySet<string> = new Set(['live_turn', 'background', 'subagent', 'routine']);
 const RECONNECT_MIN_MS = 1000;
 const RECONNECT_MAX_MS = 15_000;
 const ERROR_MAX = 200;
@@ -164,8 +167,13 @@ export function parseJob(raw: unknown): Job | null {
   const identity = isObj(raw) ? identityOf(raw) : null;
   if (!isObj(raw) || !identity) return null;
   const error = strOf(raw['error']);
+  const rawRunMode = strOf(raw['runMode']);
+  const runMode = rawRunMode && RUN_MODES.has(rawRunMode) ? (rawRunMode as RunMode) : undefined;
   return {
     ...identity,
+    ...(runMode ? { runMode } : {}),
+    ...(raw['parentJobId'] !== undefined ? { parentJobId: nullableStr(raw['parentJobId']) } : {}),
+    ...(raw['fanoutGroupId'] !== undefined ? { fanoutGroupId: nullableStr(raw['fanoutGroupId']) } : {}),
     spaceId: nullableStr(raw['spaceId']),
     revision: intOf(raw['revision'], 1),
     checkpointRevision: typeof raw['checkpointRevision'] === 'number' ? intOf(raw['checkpointRevision'], 0) : null,

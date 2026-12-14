@@ -240,8 +240,23 @@ export interface BrowserApprovalPrompt {
 }
 
 export type BackendId = 'pc_agy_acp' | 'vps_cloud';
+export type RunMode = 'live_turn' | 'background' | 'subagent' | 'routine';
+export type WorkerStatus = 'queued' | 'running' | 'done' | 'failed';
 export type TurnEvent =
   | { readonly ev: 'backend'; readonly id: BackendId }
+  | {
+      readonly ev: 'run';
+      readonly runId: string;
+      readonly mode: RunMode;
+    }
+  | {
+      readonly ev: 'worker';
+      readonly workerId: string;
+      readonly label: string;
+      readonly status: WorkerStatus;
+      readonly detail?: string;
+      readonly runId?: string;
+    }
   | {
       readonly ev: 'step';
       readonly id: string;

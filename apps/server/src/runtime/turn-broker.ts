@@ -11,6 +11,7 @@ import type { BrowserManager } from '../browser';
 import type { ChatProposer } from '../decisions/chat-proposal';
 import type { ConnectorReaders } from '../integrations';
 import { createPublicFetcher, type PageFetcher } from '../research/net';
+import { runDeepResearch } from '../research/deep';
 import { verifiedArtifactCreate, verifiedArtifactPatch } from './artifact-ops';
 import { registerBrowserCapabilities } from './browser-caps';
 import { registerConnectorCapabilities } from './connector-caps';
@@ -314,6 +315,59 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
         text: fetched.text.slice(0, CLIP_RAW_FETCH_CHARS),
         truncated: fetched.truncated || fetched.text.length > CLIP_RAW_FETCH_CHARS,
         observedAt: fetched.observedAt,
+      };
+    },
+  });
+
+  registry.register({
+    name: 'research.deep',
+    scope: 'web',
+    trust: 'read_external',
+    summary: 'Run iterative multi-hop deep research (decompose -> parallel search/fetch -> gap-check follow-up -> cited Markdown report).',
+    paramsHint: '{ goal, focus?, urls?, maxHops?, maxPagesPerHop? }',
+    parseInput: (raw) => {
+      const r = asRecord(raw);
+      const goal = reqStr(r['goal'], 'goal').slice(0, 2000);
+      const focus = optStr(r['focus'], 'focus')?.slice(0, 200);
+      let urls: string[] | undefined;
+      if (r['urls'] !== undefined) {
+        if (!Array.isArray(r['urls'])) throw new BadCapabilityInput('urls must be an array');
+        urls = r['urls'].slice(0, 6).map((u, idx) => reqStr(u, `urls[${String(idx)}]`));
+      }
+      const maxHops = optInt(r['maxHops'], 'maxHops', 1, 3);
+      const maxPagesPerHop = optInt(r['maxPagesPerHop'], 'maxPagesPerHop', 1, 6);
+      return {
+        goal,
+        ...(focus ? { focus } : {}),
+        ...(urls && urls.length > 0 ? { urls } : {}),
+        ...(maxHops !== undefined ? { maxHops } : {}),
+        ...(maxPagesPerHop !== undefined ? { maxPagesPerHop } : {}),
+      };
+    },
+    execute: async (input, ctx) => {
+      assertOutboundAllowed('search', input.goal);
+      for (const u of input.urls ?? []) {
+        assertOutboundAllowed('fetch', u);
+      }
+      externalTainted = true;
+      rawExternalExposed = true;
+      const res = await runDeepResearch(
+        input,
+        {
+          searchSettings: () => searchSettings,
+          ...(deps.searchProviders ? { searchProviders: deps.searchProviders } : {}),
+          pageFetcher: fetcher,
+        },
+        ctx.signal,
+      );
+      return {
+        ok: res.ok,
+        title: res.title,
+        summary: res.summary,
+        markdown: res.markdown,
+        hops: res.hops,
+        sources: res.sources,
+        gapsIdentified: res.gapsIdentified,
       };
     },
   });

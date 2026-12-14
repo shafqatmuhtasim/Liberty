@@ -1,4 +1,4 @@
-import type { ArtifactKind, BrowserApprovalPrompt, ProvenanceSource, SpaceId, VerifyIssue } from '@liberty/domain';
+import type { ArtifactKind, BrowserApprovalPrompt, ProvenanceSource, SpaceId, StreamRef, VerifyIssue, WorkerStatus } from '@liberty/domain';
 import type { ArtifactSummary, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 
 export interface ArtifactTouchedEvent {
@@ -113,11 +113,50 @@ export interface RuntimeConnectorResult {
   readonly text: ModelText;
 }
 
-/** Server-provided capability host for web, connectors, browser, verified artifacts, and sandboxed exec. Zero DB/node imports in liber. */
+export interface WorkerProgressEvent {
+  readonly workerId: string;
+  readonly label: string;
+  readonly status: WorkerStatus;
+  readonly detail?: string;
+  readonly runId?: string;
+}
+
+export interface DelegateTaskSpec {
+  readonly label: string;
+  readonly goal: string;
+  readonly focus?: string;
+  readonly urls?: readonly string[];
+  readonly spaceId?: SpaceId | null;
+  readonly mode?: 'auto' | 'research';
+  readonly maxHops?: number;
+}
+
+export interface RuntimeDelegateInput {
+  readonly tasks: readonly DelegateTaskSpec[];
+}
+
+export interface DelegateWorkerOutcome {
+  readonly workerId: string;
+  readonly label: string;
+  readonly status: 'done' | 'failed';
+  readonly summary: string;
+  readonly sources: readonly ProvenanceSource[];
+  readonly runId?: string;
+}
+
+export interface RuntimeDelegateResult {
+  readonly ok: boolean;
+  readonly text: ModelText;
+  readonly workers: readonly DelegateWorkerOutcome[];
+  readonly sources: readonly ProvenanceSource[];
+}
+
+/** Server-provided capability host for web, connectors, browser, verified artifacts, sandboxed exec, and read-only subagent delegation. Zero DB/node imports in liber. */
 export interface RuntimeHost {
   web(input: RuntimeWebInput, signal: AbortSignal): Promise<{ readonly ok: boolean; readonly text: ModelText; readonly sources: readonly ProvenanceSource[] }>;
   connector?(input: RuntimeConnectorInput, signal: AbortSignal): Promise<RuntimeConnectorResult>;
   browser?(input: RuntimeBrowserInput, signal: AbortSignal): Promise<RuntimeBrowserResult>;
+  delegate?(input: RuntimeDelegateInput, signal: AbortSignal): Promise<RuntimeDelegateResult>;
   artifact(input: RuntimeArtifactInput, signal: AbortSignal): Promise<RuntimeArtifactResult>;
   exec(input: RuntimeExecInput, signal: AbortSignal): Promise<RuntimeExecResult>;
   dispose?(): Promise<void> | void;
@@ -127,8 +166,12 @@ export interface RuntimeHostCallbacks {
   readonly port: LiberPort;
   readonly userText: string;
   readonly spaceId: SpaceId | null;
+  readonly stream?: StreamRef;
+  readonly runId?: string;
+  readonly pullSteering?: () => readonly string[];
   emitArtifact(ev: ArtifactTouchedEvent): void;
   emitBrowserFrame?(ev: BrowserFrameEvent): void;
+  emitWorker?(ev: WorkerProgressEvent): void;
 }
 
 export type RuntimeHostFactory = (ticket: TurnTicket, callbacks: RuntimeHostCallbacks) => RuntimeHost;

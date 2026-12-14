@@ -23,7 +23,6 @@ import type {
   Instant,
   ItemId,
   LedgerId,
-  LedgerMessage,
   LockdownStatus,
   MetricName,
   NonEmpty,
@@ -35,10 +34,11 @@ import type {
   TighteningEdit,
   UserInput,
 } from '@liberty/domain';
-import { clampRemoteTighten, isMemoryTitle, METRICS, parseTighteningEdits } from '@liberty/domain';
-import type { ArtifactsService, DeviceAuth, Engine, LibertyEngine, TurnTicket, UserPort } from '@liberty/engine';
-import { mintDeviceAuth, serializeCardView } from '@liberty/engine';
+import { clampRemoteTighten, METRICS, parseTighteningEdits } from '@liberty/domain';
+import type { ArtifactsService, DeviceAuth, Engine, JobId, JobsService, LibertyEngine, TurnTicket, UserPort } from '@liberty/engine';
+import { mintDeviceAuth, serializeCardView, serializeJobView } from '@liberty/engine';
 import type { Liber, TurnContext } from '@liberty/liber';
+import { createRunManager } from './runtime/run-manager';
 import { createAgyLoginManager, type AgyLoginManager } from './agy-accounts';
 import { createConnectorOAuthManager, type ConnectorOAuthManager } from './integrations/oauth';
 import { buildDailyBrief } from './brief';
@@ -92,6 +92,8 @@ export interface ServerDeps {
   readonly backupDir?: string;
   /** Web Push to phones and browsers that turned notifications on. */
   readonly push?: PushStore;
+  /** Toggle controlling Web Push notifications for detached live turns (default true). */
+  readonly runsPushEnabled?: () => boolean;
   /** Signs more Google accounts in to agy from Settings (defaults to one running this server's agy). */
   readonly agyLogin?: AgyLoginManager;
   /** Interactive OAuth / Device Flow manager for external connectors (defaults to an internal instance). */
@@ -729,92 +731,72 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return c.json(brief);
   });
 
-  const turn = (
+  const jobsService: JobsService | undefined =
+    deps.jobs?.service ?? ('jobs' in engine ? (engine as Engine & { readonly jobs?: JobsService }).jobs : undefined);
+  const runManager = createRunManager({
+    liber,
+    engine: jobsService ? { ...engine, jobs: jobsService } : engine,
+    capacity,
+    memoryConsolidator,
+    hub,
+    ...(deps.push ? { push: deps.push } : {}),
+    ...(deps.runsPushEnabled ? { pushEnabled: deps.runsPushEnabled } : {}),
+  });
+
+  const turn = async (
     c: Context<Env>,
     ticket: TurnTicket,
+    stream: StreamRef,
     turnContext?: TurnContext,
     userTextForMemory?: string,
     titleTarget?: { readonly stream: StreamRef; readonly userText: string },
-  ) =>
-    streamSSE(
+  ) => {
+    const userPort = c.var.user;
+    const summary = await runManager.start({
+      ticket,
+      stream,
+      spaceId: turnContext?.spaceId ?? null,
+      userText: userTextForMemory ?? titleTarget?.userText,
+      turnContext,
+      onComplete: async (done) => {
+        if (!done.message || done.message.interrupted || done.message.label === 'external') return;
+        const assistantText = done.message.parts
+          .filter((p): p is Extract<ReplyPart, { readonly part: 'text' }> => p.part === 'text')
+          .map((p) => p.text)
+          .join('\n');
+        if (userTextForMemory) {
+          memoryConsolidator.enqueue({
+            user: userPort,
+            userText: userTextForMemory,
+            assistantText,
+            label: done.message.label,
+            interrupted: done.message.interrupted,
+            liberTouchedMemory: done.liberTouchedMemory,
+            changedMemoryIds: done.changedMemoryIds,
+          });
+        }
+        memoryConsolidator.enqueueHandoff(ticket.session);
+        if (titleTarget) {
+          threadNamer.enqueue({
+            user: userPort,
+            stream: titleTarget.stream,
+            userText: titleTarget.userText,
+            assistantText,
+          });
+        }
+      },
+    });
+    return streamSSE(
       c,
       async (sse) => {
-        const cancel = new AbortController();
-        sse.onAbort(() => cancel.abort());
-        let open = true;
-        let liberTouchedMemory = false;
-        const changedMemoryIds = new Set<ItemId>();
-        let doneMessage: LedgerMessage | null = null;
-        capacity.foreground(true);
-        memoryConsolidator.markLiveTurnActive(true);
-        try {
-          // The turn runs to its end even if the client leaves, so the reply is finished and stored.
-          for await (const ev of liber.respond(ticket, cancel.signal, turnContext)) {
-            if (ev.ev === 'outcome') {
-              hub.poke();
-              const changes =
-                ev.outcome.kind === 'committed'
-                  ? ev.outcome.receipt.changes
-                  : ev.outcome.kind === 'proposed'
-                    ? ev.outcome.proposal.preview
-                    : [];
-              for (const ch of changes) {
-                if (ch.kind === 'memory') {
-                  changedMemoryIds.add(ch.itemId);
-                  liberTouchedMemory = true;
-                } else if (ch.kind === 'note') {
-                  changedMemoryIds.add(ch.itemId);
-                  if (ch.changes.some((fc) => fc.field === 'title' && isMemoryTitle(fc.after))) {
-                    liberTouchedMemory = true;
-                  }
-                }
-              }
-            } else if (ev.ev === 'artifact') {
-              hub.poke();
-            } else if (ev.ev === 'done') {
-              hub.poke();
-              doneMessage = ev.message;
-            }
-            if (!open) continue;
-            await sse.writeSSE({ event: 'turn', data: JSON.stringify(ev) }).catch(() => (open = false));
-          }
-          hub.poke();
-        } finally {
-          capacity.foreground(false);
-          memoryConsolidator.markLiveTurnActive(false);
-        }
-        if (doneMessage && !doneMessage.interrupted && doneMessage.label !== 'external') {
-          const assistantText = doneMessage.parts
-            .filter((p): p is Extract<ReplyPart, { readonly part: 'text' }> => p.part === 'text')
-            .map((p) => p.text)
-            .join('\n');
-          if (userTextForMemory) {
-            memoryConsolidator.enqueue({
-              user: c.var.user,
-              userText: userTextForMemory,
-              assistantText,
-              label: doneMessage.label,
-              interrupted: doneMessage.interrupted,
-              liberTouchedMemory,
-              changedMemoryIds,
-            });
-          }
-          memoryConsolidator.enqueueHandoff(ticket.session);
-          if (titleTarget) {
-            threadNamer.enqueue({
-              user: c.var.user,
-              stream: titleTarget.stream,
-              userText: titleTarget.userText,
-              assistantText,
-            });
-          }
-        }
+        await runManager.stream(summary.runId, 0, sse, true);
       },
       async (error, sse) => {
         console.error('[liberty] turn failed', error);
         await sse.writeSSE({ event: 'turn', data: JSON.stringify({ ev: 'interrupted', why: 'backend_lost' }) });
       },
     );
+  };
 
   function appendViewContext(lines: string[], raw: Record<string, unknown>) {
     const fields = [
@@ -860,7 +842,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   }
 
   mountThreadRoutes(app, {
-    turn: (c, ticket, raw) => turn(c, ticket, chatContext(raw)),
+    turn: (c, ticket, raw, stream) => turn(c, ticket, stream ?? { stream: 'companion' }, chatContext(raw, stream)),
     allowedJobs: () => deps.jobs && deps.jobs.admit?.() !== false ? deps.jobs.kinds() : [],
     onJob: () => {
       deps.jobs?.hub?.poke();
@@ -1150,16 +1132,85 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const imageTitleFallback = parsedInput.images?.[0]?.caption || parsedInput.images?.[0]?.name || '';
     const rawUserText = typedText || imageTitleFallback;
     const titleTarget = stream.stream === 'thread' && rawUserText ? { stream, userText: rawUserText } : undefined;
-    return turn(c, ticket, turnContext, canLearn ? parsedInput.text : undefined, titleTarget);
+    return turn(c, ticket, stream, turnContext, canLearn ? parsedInput.text : undefined, titleTarget);
   });
 
   app.post('/api/v1/chat/capture', async (c) => {
     const b = obj(await body(c), 'body');
     const text = typeof b['text'] === 'string' && b['text'].trim() !== '' ? b['text'] : bad('text must be non-empty');
     const url = b['url'] == null ? null : typeof b['url'] === 'string' ? b['url'] : bad('url must be a string');
-    const ticket = await c.var.user.capture(streamOf(b['stream']), { text, url });
+    const stream = streamOf(b['stream']);
+    const ticket = await c.var.user.capture(stream, { text, url });
     hub.poke();
-    return turn(c, ticket);
+    return turn(c, ticket, stream);
+  });
+
+  app.get('/api/v1/runs/active', (c) => {
+    const kind = c.req.query('stream');
+    const streamFilter = kind ? streamFromQuery((k) => c.req.query(k)) : undefined;
+    return c.json({ runs: runManager.activeRuns(streamFilter) });
+  });
+
+  app.get('/api/v1/runs/:id', async (c) => {
+    const id = uuid<JobId>(c.req.param('id'), 'run id');
+    const live = runManager.getSummary(id);
+    const job = jobsService ? await jobsService.user(c.var.auth).get(id) : null;
+    if (!live && !job) return c.json({ error: 'no such run' }, 404);
+    const children = jobsService?.runtime ? await jobsService.runtime().listChildren(id) : [];
+    return c.json({
+      run: job ? serializeJobView(job) : null,
+      children: children.map(serializeJobView),
+      live,
+    });
+  });
+
+  app.get('/api/v1/runs/:id/stream', async (c) => {
+    const id = uuid<JobId>(c.req.param('id'), 'run id');
+    const rawAfter = c.req.query('after');
+    const after = rawAfter === undefined ? 0 : Number(rawAfter);
+    if (!Number.isSafeInteger(after) || after < 0) bad('after must be a non-negative integer');
+    if (runManager.getSummary(id)) {
+      return streamSSE(c, async (sse) => {
+        await runManager.stream(id, after, sse, false);
+      });
+    }
+    const job = jobsService ? await jobsService.user(c.var.auth).get(id) : null;
+    if (job) return c.json({ error: 'run_finished_evicted', run: serializeJobView(job) }, 410);
+    return c.json({ error: 'no such run' }, 404);
+  });
+
+  app.post('/api/v1/runs/:id/steer', async (c) => {
+    const id = uuid<JobId>(c.req.param('id'), 'run id');
+    const b = obj(await body(c), 'body');
+    const clientMessageId = uuid(b['clientMessageId'], 'clientMessageId');
+    const rawText = b['text'];
+    if (typeof rawText !== 'string' || rawText.trim() === '') return bad('text must be non-empty');
+    if (rawText.length > 20_000) return bad('text must be at most 20000 characters');
+    const text: string = rawText;
+
+    if (jobsService) {
+      const out = await jobsService.user(c.var.auth).steer(id, { clientMessageId, text });
+      if (out.kind === 'not_found') return c.json({ error: 'no such run' }, 404);
+      if (out.kind === 'conflict') return c.json({ error: out.why }, 409);
+      if (out.kind === 'finished') return c.json({ error: 'finished', run: serializeJobView(out.job) }, 409);
+      if (!out.replay) runManager.steer(id, text);
+      hub.poke();
+      return c.json({ run: serializeJobView(out.job), replay: out.replay });
+    }
+
+    const ok = runManager.steer(id, text);
+    if (!ok) return c.json({ error: 'no such active run' }, 404);
+    hub.poke();
+    return c.json({ run: null, replay: false });
+  });
+
+  app.post('/api/v1/runs/:id/stop', async (c) => {
+    const id = uuid<JobId>(c.req.param('id'), 'run id');
+    const aborted = runManager.stop(id);
+    const job = jobsService ? await jobsService.user(c.var.auth).stop(id) : null;
+    if (!aborted && !job) return c.json({ error: 'no such run' }, 404);
+    hub.poke();
+    return c.json({ run: job ? serializeJobView(job) : null, stopped: true });
   });
 
   app.post('/api/v1/chat/pull-card', async (c) => {

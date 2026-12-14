@@ -107,18 +107,23 @@ async function transition(tx: Tx, id: JobId, update: string, event: string): Pro
 const STOP = `UPDATE jobs SET status = 'stopped', lease_owner = NULL, lease_expires_at = NULL, finished_at = now(), updated_at = now()
   WHERE id = $1 AND status IN ('queued', 'running', 'waiting_capacity')`;
 const RETRY = `UPDATE jobs SET status = 'queued', failures = 0, error = NULL, run_after = now(), finished_at = NULL, updated_at = now()
-  WHERE id = $1 AND status = 'failed' AND responsibility_id IS NULL`;
+  WHERE id = $1 AND status = 'failed' AND responsibility_id IS NULL AND run_mode IN ('background', 'routine')`;
 const SEEN = 'UPDATE jobs SET seen_at = now() WHERE id = $1 AND seen_at IS NULL';
 
 async function changes(sql: Sql, after: number): Promise<JobChanges> {
   const [clock] = await sql.rows<{ seq: number | null }>('SELECT max(seq) AS seq FROM job_events');
   const latest = clock?.seq ?? 0;
   if (after <= 0 || after > latest) {
-    const recent = await sql.rows<{ id: string }>(`SELECT id FROM jobs ORDER BY created_at DESC, id DESC LIMIT ${RECENT}`);
+    const recent = await sql.rows<{ id: string }>(
+      `SELECT id FROM jobs WHERE run_mode IN ('background', 'routine') ORDER BY created_at DESC, id DESC LIMIT ${RECENT}`,
+    );
     return { cursor: latest, jobs: await loadJobs(sql, recent.map((r) => r.id)) };
   }
   const changed = await sql.rows<{ job_id: string; seq: number }>(
-    `SELECT job_id, max(seq) AS seq FROM job_events WHERE seq > $1 GROUP BY job_id ORDER BY 2 LIMIT ${PAGE}`,
+    `SELECT e.job_id, max(e.seq) AS seq FROM job_events e
+     JOIN jobs j ON j.id = e.job_id
+     WHERE e.seq > $1 AND j.run_mode IN ('background', 'routine')
+     GROUP BY e.job_id ORDER BY 2 LIMIT ${PAGE}`,
     [after],
   );
   const cursor = changed.length === PAGE ? changed[PAGE - 1]!.seq : latest;

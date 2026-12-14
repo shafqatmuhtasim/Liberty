@@ -1,7 +1,7 @@
 import type { AnyOp, ArtifactKind, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ProvenanceSource, ReplyPart, SourceRef, SourceStatus, SpaceId, Stance } from '@liberty/domain';
 import { archive, edit, isArtifactKind, isMemoryCategory, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
 import type { LiberPort, ModelText, VfsPath } from '@liberty/engine/ports';
-import type { ArtifactTouchedEvent, BrowserOp, ConnectorProvider, RuntimeBrowserInput, RuntimeHost } from './runtime-host';
+import type { ArtifactTouchedEvent, BrowserOp, ConnectorProvider, DelegateTaskSpec, RuntimeBrowserInput, RuntimeHost } from './runtime-host';
 import { isSkillDraft, settleSkillDraft } from './skill-draft';
 import { LIBER_TOOLS } from './tool-names.mjs';
 
@@ -1036,6 +1036,78 @@ export const TOOL_TABLE: ToolTable = {
       ...(typeof a['pressEnter'] === 'boolean' ? { pressEnter: a['pressEnter'] } : {}),
     };
     const res = await s.runtimeHost.browser(input, s.signal ?? new AbortController().signal);
+    return res.text;
+  },
+
+  delegate: async (s, args) => {
+    if (!s.runtimeHost?.delegate) return note('error: parallel subagent delegation is unavailable on this turn');
+    const a = obj(args, 'args');
+    const rawTasks = Array.isArray(a['tasks'])
+      ? a['tasks']
+      : typeof a['goal'] === 'string' && a['goal'].trim()
+        ? [a]
+        : null;
+    if (!rawTasks || rawTasks.length === 0) {
+      throw new ToolArgsError('delegate requires a non-empty tasks array (or shorthand { label, goal })');
+    }
+    if (rawTasks.length > 5) {
+      throw new ToolArgsError('delegate accepts at most 5 parallel tasks per call');
+    }
+
+    const refs = s.refs ?? new Map<string, string>();
+    let spaceCache: Map<string, string> | null = null;
+    const tasks: DelegateTaskSpec[] = [];
+    for (let i = 0; i < rawTasks.length; i += 1) {
+      const item = obj(rawTasks[i], `tasks[${String(i)}]`);
+      const label = str(item['label'], `tasks[${String(i)}].label`).slice(0, 80);
+      const goal = str(item['goal'], `tasks[${String(i)}].goal`).slice(0, 2000);
+      const focus =
+        item['focus'] === undefined
+          ? undefined
+          : str(item['focus'], `tasks[${String(i)}].focus`).slice(0, 200);
+      let urls: string[] | undefined;
+      if (item['urls'] !== undefined) {
+        if (!Array.isArray(item['urls'])) throw new ToolArgsError(`tasks[${String(i)}].urls must be an array`);
+        urls = item['urls'].slice(0, 6).map((u, idx) => str(u, `tasks[${String(i)}].urls[${String(idx)}]`));
+      }
+      let spaceId: SpaceId | null | undefined;
+      if (typeof item['spaceId'] === 'string' && item['spaceId'].trim()) {
+        const resolved = await resolveSpaceId(s.port, item['spaceId'], refs, spaceCache);
+        spaceId = resolved.id;
+        spaceCache = resolved.cache;
+      } else if (item['spaceId'] === null) {
+        spaceId = null;
+      }
+      const rawMode = item['mode'];
+      const mode =
+        rawMode === undefined
+          ? undefined
+          : rawMode === 'auto' || rawMode === 'research'
+            ? rawMode
+            : (() => {
+                throw new ToolArgsError(`tasks[${String(i)}].mode must be "auto" or "research"`);
+              })();
+      const rawHops = item['maxHops'];
+      const maxHops =
+        rawHops === undefined
+          ? undefined
+          : typeof rawHops === 'number' && Number.isFinite(rawHops)
+            ? Math.min(3, Math.max(1, Math.round(rawHops)))
+            : (() => {
+                throw new ToolArgsError(`tasks[${String(i)}].maxHops must be a number`);
+              })();
+      tasks.push({
+        label,
+        goal,
+        ...(focus ? { focus } : {}),
+        ...(urls && urls.length > 0 ? { urls } : {}),
+        ...(spaceId !== undefined ? { spaceId } : {}),
+        ...(mode ? { mode } : {}),
+        ...(maxHops !== undefined ? { maxHops } : {}),
+      });
+    }
+
+    const res = await s.runtimeHost.delegate({ tasks }, s.signal ?? new AbortController().signal);
     return res.text;
   },
 };

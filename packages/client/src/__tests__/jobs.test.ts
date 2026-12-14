@@ -159,3 +159,13 @@ it('preserves the selected script input and target revision', async () => {
   await createJobsClient(config(fetchFn)).submit(request);
   expect(JSON.parse(String(calls[0]?.init.body))).toEqual(request);
 });
+
+it('preserves Stage 5 runMode, parentJobId, and fanoutGroupId fields when present', () => {
+  const subagent = parseJob(wireJob({ runMode: 'subagent', parentJobId: ID, fanoutGroupId: ID }));
+  expect(subagent?.runMode).toBe('subagent');
+  expect(subagent?.parentJobId).toBe(ID);
+  expect(subagent?.fanoutGroupId).toBe(ID);
+
+  const legacy = parseJob(wireJob({ runMode: 'unknown_future_mode' }));
+  expect(legacy?.runMode).toBeUndefined();
+});

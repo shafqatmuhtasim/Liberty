@@ -309,3 +309,86 @@ describe('durable outputs', () => {
     expect((await jobs().get(job.id as JobId))!.result!.spaceId).toBeNull();
   });
 });
+
+describe('migration 013 runtime runs & subagents', () => {
+  it('separates live_turn and subagent runs from background queue and cascades forget()', async () => {
+    const migration = await h.q<{ name: string }>("SELECT name FROM schema_migrations WHERE name = '013_liber_v2_runtime.sql'");
+    expect(migration).toHaveLength(1);
+
+    const sayTicket = await h.user.say(companion, { text: 'Research 5 rivals', via: 'typed', clientMessageId: cmd() });
+    const rt = h.engine.jobs.runtime!();
+    const live = await rt.startLiveRun({
+      turnId: sayTicket.turn,
+      stream: companion,
+      spaceId: null,
+      kind: 'live_turn',
+      text: 'Research 5 rivals',
+    });
+    expect(live.runMode).toBe('live_turn');
+    expect(live.status).toBe('running');
+    expect(live.parentJobId).toBeNull();
+    expect(live.requestLedgerId).toBeTruthy();
+
+    const fanoutGroupId = randomUUID();
+    const child = await rt.startChildRun({
+      parentJobId: live.id,
+      fanoutGroupId,
+      stream: companion,
+      spaceId: null,
+      kind: 'subagent',
+      label: 'Rival A',
+      goal: 'Check Rival A pricing',
+    });
+    expect(child.runMode).toBe('subagent');
+    expect(child.parentJobId).toBe(live.id);
+    expect(child.fanoutGroupId).toBe(fanoutGroupId);
+
+    // Background worker and notification feed never steal live turns or subagents.
+    while ((await worker().nextNotification()) !== null) {
+      // Drain completions left by earlier tests in this file.
+    }
+    await only(live.id);
+    await h.q("UPDATE jobs SET status = 'running' WHERE id = $1", [child.id]);
+    expect(await worker().claim('bg-worker', 60_000)).toBeNull();
+    expect(await worker().nextNotification()).toBeNull();
+
+    const active = await rt.listActiveLiveRuns(companion);
+    expect(active.map((j) => j.id)).toContain(live.id);
+    const children = await rt.listChildren(live.id);
+    expect(children.map((c) => c.id)).toEqual([child.id]);
+
+    // Activity changes() excludes live_turn and subagent rows.
+    const recentIds = new Set((await jobs().changes(0)).jobs.map((j) => j.id));
+    expect(recentIds.has(live.id)).toBe(false);
+    expect(recentIds.has(child.id)).toBe(false);
+
+    // Forgetting the originating user message forgets both live_turn and child subagent.
+    await h.user.forget({ kind: 'ledger', id: live.requestLedgerId! });
+    expect((await jobs().get(live.id))?.status).toBe('forgotten');
+    expect((await jobs().get(child.id))?.status).toBe('forgotten');
+  });
+
+  it('finishRun transitions active runs idempotently and never overwrites stopped', async () => {
+    const rt = h.engine.jobs.runtime!();
+    const live = await rt.startLiveRun({
+      stream: companion,
+      spaceId: null,
+      kind: 'live_turn',
+      text: 'Hello',
+    });
+    const done = await rt.finishRun(live.id, { status: 'done', progress: 'Completed' });
+    expect(done?.status).toBe('done');
+    const second = await rt.finishRun(live.id, { status: 'failed', error: 'late error' });
+    expect(second?.status).toBe('done');
+
+    const toStop = await rt.startLiveRun({
+      stream: companion,
+      spaceId: null,
+      kind: 'live_turn',
+      text: 'Stoppable',
+    });
+    await jobs().stop(toStop.id);
+    const afterDone = await rt.finishRun(toStop.id, { status: 'done' });
+    expect(afterDone?.status).toBe('stopped');
+  });
+});

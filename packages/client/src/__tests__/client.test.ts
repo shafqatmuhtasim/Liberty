@@ -230,6 +230,65 @@ describe('packages/client LibertyStore', () => {
     expect(chat.activeTurn().running).toBe(false);
     expect(chat.messages().at(-1)?.parts[0]).toEqual({ part: 'text', text: 'Keeping today to three things.' });
 
+    // Stage 5 run + worker tracking + reconnect + steer + stop
+    const runEvents: TurnEvent[] = [
+      { ev: 'run', runId: 'run-live-1', mode: 'live_turn' },
+      { ev: 'worker', workerId: 'w-1', label: 'CompA', status: 'queued' },
+      { ev: 'worker', workerId: 'w-1', label: 'CompA', status: 'done', detail: '2 sources', runId: 'child-1' },
+      { ev: 'text', delta: 'Done.' },
+      {
+        ev: 'done',
+        message: {
+          id: newItemId() as unknown as LedgerId,
+          principal: 'assistant',
+          label: 'assistant',
+          at: new Date().toISOString() as Instant,
+          parts: [{ part: 'text', text: 'Done.' }],
+          evidence: [],
+          interrupted: false,
+        },
+      },
+    ];
+    let steered: string | null = null;
+    let stoppedRun: string | null = null;
+    const replayStore = createStore({
+      origin: 'http://localhost:4180',
+      vault: createMemoryVault(),
+      autoConnect: false,
+      transport: {
+        ...transport,
+        activeRuns: async () => [
+          { runId: 'run-live-1', stream: { stream: 'companion' }, status: 'running', lastSeq: 1, subscribers: 0, startedAt: new Date().toISOString() },
+        ],
+        async *streamRun() {
+          for (const e of runEvents) yield e;
+        },
+        steerRun: async (_id, input) => {
+          steered = input.text;
+          return { replay: false };
+        },
+        stopRun: async (id) => {
+          stoppedRun = id;
+        },
+      },
+    });
+    const replayChat = replayStore.chat({ stream: 'companion' });
+    const reconnected: TurnEvent[] = [];
+    let activeWorkersDuringStream = 0;
+    for await (const ev of replayChat.reconnect!()) {
+      reconnected.push(ev);
+      if (ev.ev === 'worker') {
+        activeWorkersDuringStream = replayChat.activeTurn().workers?.length ?? 0;
+        await replayChat.steer!('focus on UK');
+        if (ev.status === 'done') replayChat.stop();
+      }
+    }
+    expect(reconnected.some((e) => e.ev === 'run' && e.runId === 'run-live-1')).toBe(true);
+    expect(activeWorkersDuringStream).toBe(1);
+    expect(steered).toBe('focus on UK');
+    expect(stoppedRun).toBe('run-live-1');
+    replayStore.dispose();
+
     store.dispose();
   });
 });

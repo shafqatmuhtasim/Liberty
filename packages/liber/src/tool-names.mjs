@@ -8,6 +8,7 @@ export const LIBER_TOOLS = Object.freeze([
   'browser',
   'cat',
   'connector',
+  'delegate',
   'draft',
   'exec',
   'learn_reveal',

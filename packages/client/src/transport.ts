@@ -75,6 +75,15 @@ export interface ViewContext {
   readonly activeArtifactRev?: number | null;
 }
 
+export interface ActiveRunSummary {
+  readonly runId: string;
+  readonly stream: StreamRef;
+  readonly status: 'running' | 'done' | 'failed' | 'stopped';
+  readonly lastSeq: number;
+  readonly subscribers: number;
+  readonly startedAt: string;
+}
+
 export interface TransportConfig {
   readonly origin: string;
   readonly deviceId: DeviceId;
@@ -127,6 +136,10 @@ export interface Transport {
   keepLines(stream: StreamRef, lines: readonly string[]): Promise<LedgerId>;
   /** One temporary reply. The server stores nothing of it. */
   temporary(lines: readonly TemporaryLine[], signal?: AbortSignal): AsyncIterable<TemporaryEvent>;
+  activeRuns?(stream?: StreamRef): Promise<readonly ActiveRunSummary[]>;
+  streamRun?(runId: string, after?: number, signal?: AbortSignal): AsyncIterable<TurnEvent>;
+  steerRun?(runId: string, input: { readonly clientMessageId: string; readonly text: string }): Promise<{ readonly replay: boolean }>;
+  stopRun?(runId: string): Promise<void>;
   subscribeDeltas(since: StateVersion, onDelta: (delta: Delta) => void, onStatus: (link: 'live' | 'offline') => void): () => void;
 }
 
@@ -387,6 +400,37 @@ export function createHttpTransport(config: TransportConfig): Transport {
     },
     temporary(lines, signal) {
       return streamEvents<TemporaryEvent>('/api/v1/chat/temporary', { lines }, signal);
+    },
+    async activeRuns(stream) {
+      const qs = new URLSearchParams();
+      if (stream) {
+        qs.set('stream', stream.stream);
+        if (stream.stream === 'space') qs.set('spaceId', stream.spaceId);
+        if (stream.stream === 'thread') {
+          qs.set('threadId', stream.threadId);
+          if (stream.spaceId) qs.set('spaceId', stream.spaceId);
+        }
+      }
+      const query = qs.toString();
+      return (await send<{ runs: readonly ActiveRunSummary[] }>('GET', `/api/v1/runs/active${query ? `?${query}` : ''}`)).runs;
+    },
+    async *streamRun(runId, after = 0, signal) {
+      const res = await fetchImpl(`${base}/api/v1/runs/${encodeURIComponent(runId)}/stream?after=${String(after)}`, {
+        method: 'GET',
+        headers: headers({ accept: 'text/event-stream' }),
+        signal,
+      });
+      if (!res.ok || !res.body) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Liberty run stream ${res.status}: ${text}`);
+      }
+      yield* parseSseEvents<TurnEvent>(res.body);
+    },
+    steerRun(runId, input) {
+      return send<{ readonly replay: boolean }>('POST', `/api/v1/runs/${encodeURIComponent(runId)}/steer`, input);
+    },
+    async stopRun(runId) {
+      await send('POST', `/api/v1/runs/${encodeURIComponent(runId)}/stop`, {});
     },
     subscribeDeltas(since, onDelta, onStatus) {
       const controller = new AbortController();

@@ -135,8 +135,13 @@ export async function readItem(item: Item, fetcher: PageFetcher, plan: Plan, sig
     const page = await fetcher.fetchPage(item.url, signal, reserveRender);
     const extracted = extractPage(page.body, new URL(page.finalUrl));
     if (!page.rendered && needsBrowser(extracted)) return failed(item, 'The page needs a browser (JavaScript) to show its content, so it was not read');
+    const sublinks = extracted.links
+      .filter((l) => /^https?:\/\//i.test(l.href))
+      .slice(0, 12)
+      .map((l) => ({ href: l.href, text: l.text }));
     const record: PageRecord = {
       ...(item.kind === 'url' ? { excerpt: extracted.text.replace(/\s+/g, ' ').trim().slice(0, 1200) } : {}),
+      ...(item.kind === 'url' && sublinks.length > 0 ? { sublinks } : {}),
       requestedUrl: page.requestedUrl,
       url: page.finalUrl,
       observedAt: page.observedAt,

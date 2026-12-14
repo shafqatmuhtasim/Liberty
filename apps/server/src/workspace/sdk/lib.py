@@ -29,6 +29,9 @@ class BrokerClient:
             "search": lambda params: self.call("web.search", {"query": params} if isinstance(params, str) else params),
             "fetch": lambda params: self.call("web.fetch", {"url": params} if isinstance(params, str) else params),
         })
+        self.research = _Namespace({
+            "deep": lambda params: self.call("research.deep", {"goal": params} if isinstance(params, str) else params),
+        })
         self.browser = _Namespace({
             "open": lambda params: self.call("browser.open", {"url": params} if isinstance(params, str) else params),
             "snapshot": lambda params: self.call("browser.snapshot", {"sessionId": params} if isinstance(params, str) else params),

@@ -7,8 +7,9 @@ import type { Plan } from './request';
 import { openStreetMapProvider } from './search';
 import type { DiscoveryResult, SearchProvider } from './search';
 import { buildMaterial, buildInstruction } from './synth';
-import { candidatesFrom, discoveryFrom, lookupItem, readItem, requireFallback, runDiscovery } from './work';
-import type { CrmLookup } from './work';
+import { candidatesFrom, discoveryFrom, lookupItem, readItem, requireFallback, runDiscovery } from './prospect';
+import type { CrmLookup } from './prospect';
+import { decomposeGoalQueries } from './deep';
 import type { Item, State, Verdict } from './state';
 import { countVerdicts, freshDiscovery, isState, normalizeCrm, ResearchError, targetOf, textKeyOf, urlItem, verdictOf } from './state';
 
@@ -57,6 +58,7 @@ function freshState(input: ResearchStepInput, plan: Plan, now: Date): State {
     plan,
     discovery: freshDiscovery(plan),
     items: plan.urls.map(urlItem),
+    followUpDone: false,
     notes: [],
     synthesis: { status: 'pending', text: null, note: null },
   };
@@ -93,7 +95,15 @@ function replan(state: State, input: ResearchStepInput, plan: Plan): State {
     const reconsider = reset.read === 'skipped' && !reset.excluded;
     return normalizeCrm(reconsider ? { ...reset, read: 'queued' } : reset, plan);
   });
-  const next: State = { ...state, revision: input.revision, textKey: textKeyOf(input.text), plan, items, discovery: keepSearch ? state.discovery : freshDiscovery(plan) };
+  const next: State = {
+    ...state,
+    revision: input.revision,
+    textKey: textKeyOf(input.text),
+    plan,
+    items,
+    discovery: keepSearch ? state.discovery : freshDiscovery(plan),
+    followUpDone: false,
+  };
   const dropped = keepSearch ? [] : [`Revision ${String(input.revision)}: the search changed, so earlier discovered candidates were set aside and discovery will run again.`];
   const changes = describeChanges(before, next, input.revision);
   const note = changes.length + dropped.length === 0 ? [`Revision ${String(input.revision)} received; earlier results are unchanged.`] : [...dropped, ...changes];
@@ -145,7 +155,7 @@ function pagesFromSearch(result: DiscoveryResult, plan: Plan): Item[] {
   }));
 }
 
-type Action = { kind: 'lookup' | 'read'; item: Item } | { kind: 'synthesize' } | { kind: 'finish' };
+type Action = { kind: 'lookup' | 'read'; item: Item } | { kind: 'followup' } | { kind: 'synthesize' } | { kind: 'finish' };
 
 function skipSurplus(state: State): State {
   const enough = countVerdicts(state).qualified >= targetOf(state.plan);
@@ -163,8 +173,73 @@ function nextAction(state: State, canSynthesize: boolean): Action {
   const read = state.items.find((i) => i.read === 'queued');
   if (read) return { kind: 'read', item: read };
   const hasEvidence = state.items.some((i) => i.page !== null);
+  if (!prospectSearch(state.plan) && state.plan.discover && state.discovery.status === 'done' && !state.followUpDone && hasEvidence) {
+    return { kind: 'followup' };
+  }
   if (canSynthesize && hasEvidence && state.synthesis.status === 'pending') return { kind: 'synthesize' };
   return { kind: 'finish' };
+}
+
+async function followUpDiscoverStep(
+  state: State,
+  deps: Required<Pick<ResearchDeps, 'providers'>> & Pick<ResearchDeps, 'synthesize'>,
+  text: string,
+  signal: AbortSignal,
+): Promise<ResearchStepResult> {
+  const known = new Set(state.items.map((i) => i.url));
+  const candidateUrls: string[] = [];
+  for (const item of state.items) {
+    if (!item.page?.sublinks) continue;
+    let itemHost = '';
+    try {
+      itemHost = new URL(item.page.url).hostname;
+    } catch {
+      continue;
+    }
+    for (const sub of item.page.sublinks) {
+      if (known.has(sub.href)) continue;
+      try {
+        const subUrl = new URL(sub.href);
+        if (subUrl.hostname === itemHost && /\/(?:pricing|plans|features|docs|compare|security|enterprise)\b/i.test(`${subUrl.pathname} ${sub.text}`)) {
+          candidateUrls.push(sub.href);
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  const queries = decomposeGoalQueries(state.plan.query);
+  const followUpQuery = queries[1] ?? `${state.plan.query} pricing features comparison`.trim().slice(0, 200);
+  if (candidateUrls.length < 4) {
+    const outcome = await runDiscovery(
+      { ...state.plan, query: followUpQuery },
+      typeof deps.providers === 'function' ? deps.providers(state.plan) : deps.providers,
+      signal,
+    ).catch(() => ({ kind: 'unavailable' as const, note: 'follow-up search unavailable' }));
+    if (outcome.kind === 'found') {
+      for (const hit of outcome.result.hits) {
+        if (!known.has(hit.sourceUrl)) candidateUrls.push(hit.sourceUrl);
+      }
+    }
+  }
+
+  const maxAdded = Math.min(4, Math.max(0, (state.plan.maxProspects ?? Infinity) - state.items.length));
+  const uniqueNew = [...new Set(candidateUrls)].filter((u) => !known.has(u)).slice(0, maxAdded);
+  if (uniqueNew.length > 0) {
+    const nextItems = uniqueNew.map((url) => ({
+      ...urlItem(url),
+      listing: { label: 'Hop 2 gap follow-up', url, observedAt: state.discovery.observedAt ?? state.startedAt },
+    }));
+    const nextState: State = { ...state, followUpDone: true, items: [...state.items, ...nextItems] };
+    return progress(nextState, `Hop 2 follow-up queued ${String(nextItems.length)} additional page(s).`);
+  }
+
+  const settledState: State = { ...state, followUpDone: true };
+  if (deps.synthesize !== undefined && settledState.items.some((i) => i.page !== null) && settledState.synthesis.status === 'pending') {
+    return synthesizeStep(settledState, deps.synthesize, text, signal);
+  }
+  return finish(settledState);
 }
 
 function finish(state: State): ResearchStepResult {
@@ -220,6 +295,7 @@ export function createResearchStep(deps: ResearchDeps = {}): (input: ResearchSte
     state = skipSurplus(state);
     const action = nextAction(state, deps.synthesize !== undefined);
     if (action.kind === 'finish') return finish(state);
+    if (action.kind === 'followup') return followUpDiscoverStep(state, { providers, synthesize: deps.synthesize }, input.text, input.signal);
     if (action.kind === 'synthesize') return synthesizeStep(state, deps.synthesize!, input.text, input.signal);
     if (action.kind === 'lookup') {
       const checked = await lookupItem(action.item, deps.lookup, input.signal, now);

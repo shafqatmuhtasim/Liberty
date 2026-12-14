@@ -16,6 +16,7 @@ export interface Observation {
 
 export interface PageRecord {
   readonly excerpt?: string;
+  readonly sublinks?: readonly { readonly href: string; readonly text: string }[];
   readonly requestedUrl: string;
   readonly url: string;
   readonly observedAt: string;

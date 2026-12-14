@@ -343,3 +343,97 @@ describe('Stage 4 isolated browser tool', () => {
     ).toBe(true);
   });
 });
+
+describe('Stage 5 delegate tool & mid-turn steering', () => {
+  it('registers delegate as the 14th sorted tool, streams ev:worker, validates inputs, and injects steering', async () => {
+    expect(LIBER_TOOLS).toHaveLength(14);
+    expect(LIBER_TOOLS).toContain('delegate');
+    expect(LIBER_TOOLS).toEqual([...LIBER_TOOLS].sort());
+    expect(isParallelSafeCall('delegate', { tasks: [{ label: 'A', goal: 'Check A' }] })).toBe(false);
+
+    const w = world();
+    let delegateCalls = 0;
+    const steering = ['Focus on UK GBP pricing only'];
+    const observedResults: string[] = [];
+
+    const liber = createLiber({
+      open: () => fakePort(w, ['user: compare 2 competitors and adapt to steering']),
+      backends: [
+        {
+          id: 'pc_agy_acp',
+          trainingFree: true,
+          available: async () => true,
+          async *run(_req, tools: ToolHost) {
+            observedResults.push(await tools.call('delegate', { tasks: [] }, 'd0'));
+            observedResults.push(
+              await tools.call(
+                'delegate',
+                {
+                  tasks: [
+                    { label: 'CompA', goal: 'Pricing for CompA', mode: 'research', maxHops: 2 },
+                    { label: 'CompB', goal: 'Pricing for CompB' },
+                  ],
+                },
+                'd1',
+              ),
+            );
+            yield { ev: 'text', delta: 'Comparison complete.' };
+            yield { ev: 'end' };
+          },
+        },
+      ],
+      createRuntimeHost: (_ticket, callbacks) => ({
+        web: async () => ({ ok: true, text: '' as ModelText, sources: [] }),
+        artifact: async () => ({ ok: false, error: 'unused' }),
+        exec: async () => ({
+          exitCode: 0,
+          stdout: '',
+          stderr: '',
+          artifactsTouched: [],
+          proposalsEmitted: [],
+          savedFiles: [],
+          tainted: false,
+        }),
+        delegate: async (input) => {
+          delegateCalls += 1;
+          expect(callbacks.runId).toBe('run-stage5-1');
+          for (const [idx, task] of input.tasks.entries()) {
+            callbacks.emitWorker?.({ workerId: `w-${idx}`, label: task.label, status: 'queued', runId: `child-${idx}` });
+            callbacks.emitWorker?.({ workerId: `w-${idx}`, label: task.label, status: 'running', detail: 'Searching', runId: `child-${idx}` });
+            callbacks.emitWorker?.({ workerId: `w-${idx}`, label: task.label, status: 'done', detail: '2 sources', runId: `child-${idx}` });
+          }
+          return {
+            ok: true,
+            text: 'Delegated 2 worker(s): 2 succeeded, 0 failed' as ModelText,
+            workers: input.tasks.map((t, idx) => ({
+              workerId: `w-${idx}`,
+              label: t.label,
+              status: 'done',
+              summary: `Summary for ${t.label}`,
+              sources: [],
+              runId: `child-${idx}`,
+            })),
+            sources: [],
+          };
+        },
+      }),
+    });
+
+    const events: TurnEvent[] = [];
+    for await (const ev of liber.respond(ticket(), new AbortController().signal, {
+      runId: 'run-stage5-1',
+      pullSteering: () => steering.splice(0),
+    })) {
+      events.push(ev);
+    }
+
+    expect(delegateCalls).toBe(1);
+    expect(observedResults[0]).toContain('non-empty tasks array');
+    expect(observedResults[1]).toContain('Delegated 2 worker(s)');
+    expect(observedResults[1]).toContain('[owner steering received mid-turn');
+    expect(observedResults[1]).toContain('Focus on UK GBP pricing only');
+    expect(events.filter((e) => e.ev === 'worker')).toHaveLength(6);
+    expect(events.some((e) => e.ev === 'step' && e.label === 'Applied owner steering')).toBe(true);
+    expect(events.some((e) => e.ev === 'done')).toBe(true);
+  });
+});

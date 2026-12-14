@@ -107,6 +107,33 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
       required: ['provider', 'op'],
     },
   },
+  delegate: {
+    description:
+      'Spawn up to 5 strictly read-only parallel subagent workers (`tasks:[{label, goal, focus?, urls?, spaceId?, mode?:"auto"|"research", maxHops?}]`). Each worker runs in its own isolated child Run (web search/fetch, multi-hop deep research, VFS/artifact/connector reads — zero writes, drafts, exec, or nested delegation), streams live worker status beside chat, and returns grounded verified source URLs so you can synthesize comparative reports or Artifacts with 100% verified citations.',
+    parameters: {
+      type: 'object',
+      properties: {
+        tasks: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              label: { type: 'string' },
+              goal: { type: 'string' },
+              focus: { type: 'string' },
+              urls: { type: 'array', items: { type: 'string' } },
+              spaceId: { type: 'string' },
+              mode: { type: 'string', enum: ['auto', 'research'] },
+              maxHops: { type: 'integer' },
+            },
+            required: ['label', 'goal'],
+          },
+        },
+        label: { type: 'string' },
+        goal: { type: 'string' },
+      },
+    },
+  },
   draft: {
     description:
       'Draft either a connected external action approval card (kind:"external_action", provider:"gmail"|"github"|"discord"|"zitemaker"|"mcp", operation, payload, reason?, evidence?) OR a privileged intent (lock.tighten, trigger.put, trigger.remove, outbox.send, policy.put) as an interactive confirm card. Nothing executes or sends until the owner accepts the card. Lock edits can only tighten (lock.start / lock.extend / block.add / allow.remove / schedule.add / gauntlet.tighten). Payload per operation: gmail send_message or create_draft {to:[email], subject, body}; github create_issue {repo:"owner/name", title, body?}, comment_issue {repo, number, body}; discord post_message {channel_id, content}; mcp only eligible owner-configured MCP_DECISION_TOOLS operations with payload matching their declared properties; zitemaker add_lead {business_name, website?, email?, contact_name?, city?, state?, niche?, source?, problem_spotted?, notes?, source_urls?}, add_draft {lead_id, kind:"initial"|"follow_up", subject, body}.' +
@@ -315,6 +342,7 @@ Exact \`fields\` shapes:
 - **Verify Math & Multi-Source Work (\`exec\` + \`web\`):** Never guess arithmetic, compound financial scenarios, or multi-page pricing/research comparisons. Use \`web\` for fast live search/fetch, or \`exec\` (Node/Python) with \`lib.web\` + \`lib.extract\` + \`lib.artifacts.save\` to crunch real numbers and verify before surfacing.
 - **Live Connected Services (\`connector\` + \`draft\`):** When asked about live emails, calendar slots, GitHub PRs/issues, Discord messages, Zitemaker CRM leads, or configured MCP read tools, query them directly (and in parallel!) via \`connector\`, or compose them with Python/Node in \`exec\` using \`lib.gmail\` / \`lib.gcal\` / \`lib.github\` / \`lib.discord\` / \`lib.zitemaker\` / \`lib.mcp\`. Any write or send MUST go through \`draft\` (\`kind:"external_action"\`) or \`lib.propose.*\` as a 1-tap owner Approval Card.
 - **Interactive Web & Live Browser (\`browser\`):** Use \`browser\` (or \`lib.browser.*\` inside \`exec\`) when a JS-rendered site requires clicking tabs, filtering, or multi-step form navigation; live screenshots stream to Split View and sensitive submits automatically pause for 1-tap owner approval.
+- **Parallel Subagents & Deep Research (\`delegate\`):** When investigating multiple competitors, multi-angle questions, or deep research that benefits from iterative multi-hop verification, spawn up to 5 read-only workers in ONE \`delegate\` call, then synthesize their verified citations into your reply or an Artifact.
 
 # Your Host, and What the User Sees
 - Only use the Liberty tools listed below. The owner delegates background work through the Liber composer. Offer a specific editable request when useful. The owner can type /research followed by a topic or public URLs, /pipeline for a Zitemaker overview, /responsibility followed by an objective, /reminder followed by a reminder, or /artifact followed by a deliverable.

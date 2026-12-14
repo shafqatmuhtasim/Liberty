@@ -1,6 +1,6 @@
 import type { Context, Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { classifyDelegation, type LedgerId } from '@liberty/domain';
+import { classifyDelegation, type LedgerId, type StreamRef } from '@liberty/domain';
 import type { TurnTicket } from '@liberty/engine';
 import type { Env } from '../app';
 import { streamOf } from '../app';
@@ -9,7 +9,7 @@ import { temporaryReply, type TemporaryDeps } from './temporary';
 
 export interface ThreadRoutesDeps {
   /** Streams a turn for a ticket, the way `/chat/say` does. */
-  readonly turn: (c: Context<Env>, ticket: TurnTicket, context?: unknown) => Response | Promise<Response>;
+  readonly turn: (c: Context<Env>, ticket: TurnTicket, context?: unknown, stream?: StreamRef) => Response | Promise<Response>;
   readonly allowedJobs: () => readonly string[];
   readonly onJob: () => void;
   /** Wakes the change stream after a write. */
@@ -77,7 +77,8 @@ function mountPlanAndTemporary(app: Hono<Env>, deps: ThreadRoutesDeps): void {
   /** Start for a plan. The first press streams the turn; a press after that, from any device, gets `started: false`. */
   app.post('/api/v1/chat/start', async (c) => {
     const b = await bodyOf(c);
-    const ticket = await c.var.user.startPlan(streamOf(b['stream']), uuid<LedgerId>(b['plan'], 'plan'), deps.allowedJobs());
+    const stream = streamOf(b['stream']);
+    const ticket = await c.var.user.startPlan(stream, uuid<LedgerId>(b['plan'], 'plan'), deps.allowedJobs());
     if (!ticket) return c.json({ started: false });
     deps.poke();
     if ('job' in ticket) {
@@ -85,7 +86,7 @@ function mountPlanAndTemporary(app: Hono<Env>, deps: ThreadRoutesDeps): void {
       return c.json({ started: true, job: ticket.job });
     }
     if ('draft' in ticket) return c.json({ started: true, ...ticket });
-    return deps.turn(c, ticket, b['context']);
+    return deps.turn(c, ticket, b['context'], stream);
   });
 
   app.post('/api/v1/chat/operator-draft', async (c) => {
