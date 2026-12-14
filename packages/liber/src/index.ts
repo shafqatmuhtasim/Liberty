@@ -6,9 +6,13 @@ export type { ExternalActionDraft, ExternalActionOutcome, ProposeExternalAction,
 export { isToolName, LIBER_TOOLS, TOOL_TABLE } from './tools';
 export type {
   ArtifactTouchedEvent,
+  BrowserFrameEvent,
+  BrowserOp,
   ConnectorProvider,
   RuntimeArtifactInput,
   RuntimeArtifactResult,
+  RuntimeBrowserInput,
+  RuntimeBrowserResult,
   RuntimeConnectorInput,
   RuntimeConnectorResult,
   RuntimeExecInput,

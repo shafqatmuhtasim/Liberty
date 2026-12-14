@@ -280,3 +280,66 @@ describe('Stage 3 read-only connector tool', () => {
     expect(results[2]).toContain('provider must be one of');
   });
 });
+
+describe('Stage 4 isolated browser tool', () => {
+  it('keeps browser sequential, routes through RuntimeHost, and streams browser_frame events mid-turn', async () => {
+    expect(LIBER_TOOLS.indexOf('browser')).toBeGreaterThan(-1);
+    expect(LIBER_TOOLS).toEqual([...LIBER_TOOLS].sort());
+    expect(isParallelSafeCall('browser', { op: 'open', url: 'https://example.org' })).toBe(false);
+
+    const w = world();
+    const seenOps: string[] = [];
+    const results: string[] = [];
+    const host: RuntimeHost = {
+      web: async () => ({ ok: true, text: '' as ModelText, sources: [] }),
+      artifact: async () => ({ ok: false, error: 'unused' }),
+      exec: async () => ({ exitCode: 0, stdout: '', stderr: '', artifactsTouched: [], proposalsEmitted: [], savedFiles: [], tainted: false }),
+    };
+
+    const liber = createLiber({
+      open: () => fakePort(w, ['user: inspect https://example.org in browser']),
+      backends: [
+        {
+          id: 'pc_agy_acp',
+          trainingFree: true,
+          available: async () => true,
+          async *run(_req, tools: ToolHost) {
+            results.push(await tools.call('browser', { op: 'open', url: 'https://example.org' }, 'b1'));
+            results.push(await tools.call('browser', { op: 'click', sessionId: 'bs-1', ref: 'e1' }, 'b2'));
+            results.push(await tools.call('browser', { op: 'bogus_op' }, 'b3'));
+            yield { ev: 'text', delta: 'Inspected example.org.' };
+            yield { ev: 'end' };
+          },
+        },
+      ],
+      createRuntimeHost: (_ticket, callbacks) => ({
+        ...host,
+        browser: async (input) => {
+          seenOps.push(input.op);
+          callbacks.emitBrowserFrame?.({
+            sessionId: 'bs-1',
+            url: 'https://example.org',
+            title: 'Example Domain',
+            imageBase64: 'ZmFrZQ==',
+          });
+          return { ok: true, sessionId: 'bs-1', text: `[browser.${input.op}] Example Domain` as ModelText };
+        },
+      }),
+    });
+
+    const events: TurnEvent[] = [];
+    for await (const ev of liber.respond(ticket(), new AbortController().signal)) {
+      events.push(ev);
+    }
+
+    expect(seenOps).toEqual(['open', 'click']);
+    expect(results[0]).toContain('[browser.open]');
+    expect(results[1]).toContain('[browser.click]');
+    expect(results[2]).toContain('browser op must be one of');
+    expect(
+      events.some(
+        (e) => e.ev === 'browser_frame' && e.sessionId === 'bs-1' && e.title === 'Example Domain' && e.imageBase64 === 'ZmFrZQ==',
+      ),
+    ).toBe(true);
+  });
+});

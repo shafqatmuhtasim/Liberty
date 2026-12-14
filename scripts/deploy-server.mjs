@@ -47,6 +47,9 @@ sudo -u liberty tar -xf /tmp/liberty-release.tar -C ${release}
 rm -f /tmp/liberty-release.tar
 sudo bash ${release}/deploy/server/provision.sh
 sudo -u liberty -H bash -c "cd ${release} && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile --filter @liberty/server... --reporter=append-only 2>&1 | tail -3"
+if [ "\${LIBERTY_SKIP_BROWSER:-0}" != "1" ] && ! find /home/liberty/.cache/ms-playwright -maxdepth 1 -name 'chromium*' -print -quit 2>/dev/null | grep -q .; then
+  sudo -u liberty -H bash -c "cd ${release} && PLAYWRIGHT_BROWSERS_PATH=/home/liberty/.cache/ms-playwright ./apps/server/node_modules/.bin/playwright-core install chromium 2>&1 | tail -3 || true"
+fi
 sudo -u liberty ln -sfn ${release} /home/liberty/app/current
 sudo systemctl restart liberty
 for i in $(seq 1 60); do

@@ -1,7 +1,7 @@
 import type { BackendId, BlockSpec, EvidenceRef, ImageAttachmentInput, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, SpaceId, TurnEvent } from '@liberty/domain';
 import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { SystemPrompt } from './prompt';
-import type { ArtifactTouchedEvent, RuntimeHost, RuntimeHostFactory } from './runtime-host';
+import type { ArtifactTouchedEvent, BrowserFrameEvent, RuntimeHost, RuntimeHostFactory } from './runtime-host';
 import { isSkillDraft } from './skill-draft';
 import { buildSystemPrompt, manualMemoryPrompt } from './prompt';
 import type { ExternalActionOutcome, ProposeExternalAction, ToolHost, ToolName, TurnScope } from './tools';
@@ -192,6 +192,20 @@ function stepLabel(name: ToolName, args: unknown): { readonly label: string; rea
       const provider = text('provider') || 'connectors';
       return { label: provider === 'status' ? 'Checking connected services' : `Checking ${provider}`, source: 'connector' };
     }
+    case 'browser': {
+      const op = text('op');
+      const label =
+        op === 'open'
+          ? 'Opening page in browser'
+          : op === 'click'
+            ? 'Clicking in browser'
+            : op === 'type'
+              ? 'Typing in browser'
+              : op === 'close'
+                ? 'Closing browser session'
+                : 'Inspecting page in browser';
+      return { label, source: 'browser' };
+    }
   }
 }
 
@@ -207,6 +221,7 @@ function stepDetail(name: ToolName, result: string): { readonly status: 'done' |
     case 'rg':
       return { status: 'done', detail: result.startsWith('(') ? first : `${result.split('\n').length} lines` };
     case 'connector':
+    case 'browser':
       return { status: 'done', detail: `${result.split('\n').length} lines` };
     default:
       return { status: 'done', detail: clip(first, 120) };
@@ -311,6 +326,19 @@ export function createLiber(deps: LiberDeps): Liber {
             },
           });
         };
+        const emitBrowserFrame = (ev: BrowserFrameEvent) => {
+          channel.push({
+            k: 'turn',
+            ev: {
+              ev: 'browser_frame',
+              sessionId: ev.sessionId,
+              url: ev.url,
+              title: ev.title,
+              imageBase64: ev.imageBase64,
+              ...(ev.approval ? { approval: ev.approval } : {}),
+            },
+          });
+        };
         const runtimeHost =
           context?.runtimeHost ??
           deps.createRuntimeHost?.(ticket, {
@@ -318,6 +346,7 @@ export function createLiber(deps: LiberDeps): Liber {
             userText: latestUserText(prefix),
             spaceId: context?.spaceId ?? null,
             emitArtifact,
+            emitBrowserFrame,
           });
         const scope: TurnScope = {
           port,

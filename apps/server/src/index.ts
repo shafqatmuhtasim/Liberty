@@ -9,6 +9,7 @@ import { createLiber } from '@liberty/liber';
 import { contract as agentsContract } from '@liberty/module-agents';
 import { contract as releasesContract } from '@liberty/module-releases';
 import { createServerApp, DEFAULT_CORS_ORIGINS } from './app';
+import { createBrowserManager } from './browser';
 import { compileInboxRules } from './inbox-rules';
 import { createJobNotifier, createJobRunner, JobHub } from './jobs';
 import { OperatorCapacity } from './operator/capacity';
@@ -125,11 +126,12 @@ const workspaceConfig = loadWorkspaceConfig(env);
 const workspace = createWorkspace(workspaceConfig);
 await workspace.refresh();
 const workspacePool = createWorkspacePool({ config: workspaceConfig, workspaceService: workspace, env });
+const browserManager = createBrowserManager({ env });
 const proposeExternalAction = createChatProposer({ decisions, accounts: decisionAccounts, log });
 const jobSteps = operatorSteps({
   integrations, capacity, workspace,
   artifacts: engine.artifacts(mintDeviceAuth('operator-worker' as DeviceId)),
-  research: { fetcher: researchFetcher(workspace) },
+  research: { fetcher: researchFetcher(workspace, undefined, browserManager) },
   search: () => settings.get().search,
 });
 const jobsOn = (name: string) => env[name] !== '0';
@@ -174,6 +176,7 @@ const app = createServerApp({
       searchSettings: () => settings.get().search,
       proposeExternalAction,
       connectorReaders,
+      browserManager,
     }),
   }),
   settings,
@@ -200,6 +203,7 @@ const app = createServerApp({
   workspace: { workspace, limits: workspaceConfig.script },
   jobs: { service: engine.jobs, kinds: () => Object.keys(jobSteps), admit: () => jobsOn('LIBERTY_JOBS_ADMIT'), runner: jobRunner, hub: jobHub },
   decisions: { service: decisions },
+  browser: browserManager,
   responsibilities: {
     service: engine.responsibilities,
     followUp: createFollowUpHandoff(decisions, decisionAccounts, integrations),
@@ -285,6 +289,7 @@ const shutdown = () => {
   decisions.stop();
   responsibilitiesRunner.stop();
   server.close();
+  void browserManager.dispose().catch(() => undefined);
   void workspacePool.dispose().catch(() => undefined);
   void jobRunner
     .stop()

@@ -1,7 +1,7 @@
 import type { AnyOp, ArtifactKind, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ProvenanceSource, ReplyPart, SourceRef, SourceStatus, SpaceId, Stance } from '@liberty/domain';
 import { archive, edit, isArtifactKind, isMemoryCategory, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
 import type { LiberPort, ModelText, VfsPath } from '@liberty/engine/ports';
-import type { ArtifactTouchedEvent, ConnectorProvider, RuntimeHost } from './runtime-host';
+import type { ArtifactTouchedEvent, BrowserOp, ConnectorProvider, RuntimeBrowserInput, RuntimeHost } from './runtime-host';
 import { isSkillDraft, settleSkillDraft } from './skill-draft';
 import { LIBER_TOOLS } from './tool-names.mjs';
 
@@ -68,6 +68,17 @@ const CONNECTOR_PROVIDERS: ReadonlySet<ConnectorProvider> = new Set([
   'discord',
   'zitemaker',
   'mcp',
+]);
+const BROWSER_OPS: ReadonlySet<BrowserOp> = new Set([
+  'open',
+  'snapshot',
+  'click',
+  'type',
+  'select',
+  'scroll',
+  'wait',
+  'back',
+  'close',
 ]);
 const VFS_ROOTS = ['/spaces', '/diary', '/mirrors', '/learn', '/memories', '/archive'] as const;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -983,6 +994,48 @@ export const TOOL_TABLE: ToolTable = {
       { provider, op, ...(params ? { params } : {}) },
       s.signal ?? new AbortController().signal,
     );
+    return res.text;
+  },
+
+  browser: async (s, args) => {
+    if (!s.runtimeHost?.browser) return note('error: isolated browser worker is unavailable on this turn');
+    const a = obj(args, 'args');
+    const rawOp = str(a['op'], 'op').trim();
+    if (!BROWSER_OPS.has(rawOp as BrowserOp)) {
+      throw new ToolArgsError(`browser op must be one of ${[...BROWSER_OPS].join(', ')}`);
+    }
+    const op = rawOp as BrowserOp;
+    const optText = (key: string): string | undefined => {
+      const v = a[key];
+      if (v === undefined) return undefined;
+      if (typeof v !== 'string') throw new ToolArgsError(`${key} must be a string`);
+      return v;
+    };
+    const optNum = (key: string, min: number, max: number): number | undefined => {
+      const v = a[key];
+      if (v === undefined) return undefined;
+      if (typeof v !== 'number' || !Number.isFinite(v)) throw new ToolArgsError(`${key} must be a number`);
+      return Math.min(max, Math.max(min, Math.round(v)));
+    };
+    const rawDir = optText('direction');
+    if (rawDir !== undefined && rawDir !== 'up' && rawDir !== 'down') {
+      throw new ToolArgsError('direction must be up or down');
+    }
+    const input: RuntimeBrowserInput = {
+      op,
+      ...(optText('sessionId') ? { sessionId: optText('sessionId') } : {}),
+      ...(optText('url') ? { url: optText('url') } : {}),
+      ...(optText('ref') ? { ref: optText('ref') } : {}),
+      ...(optText('selector') ? { selector: optText('selector') } : {}),
+      ...(a['text'] !== undefined ? { text: typeof a['text'] === 'string' ? a['text'] : (() => { throw new ToolArgsError('text must be a string'); })() } : {}),
+      ...(optText('value') !== undefined ? { value: optText('value') } : {}),
+      ...(rawDir ? { direction: rawDir } : {}),
+      ...(optNum('pixels', 1, 5_000) !== undefined ? { pixels: optNum('pixels', 1, 5_000) } : {}),
+      ...(optNum('ms', 50, 30_000) !== undefined ? { ms: optNum('ms', 50, 30_000) } : {}),
+      ...(typeof a['clear'] === 'boolean' ? { clear: a['clear'] } : {}),
+      ...(typeof a['pressEnter'] === 'boolean' ? { pressEnter: a['pressEnter'] } : {}),
+    };
+    const res = await s.runtimeHost.browser(input, s.signal ?? new AbortController().signal);
     return res.text;
   },
 };

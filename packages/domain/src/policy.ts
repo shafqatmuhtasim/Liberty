@@ -230,6 +230,15 @@ export interface UserInput {
   readonly images?: readonly ImageAttachmentInput[];
 }
 
+export interface BrowserApprovalPrompt {
+  readonly approvalId: string;
+  readonly action: string;
+  readonly reason: string;
+  readonly url: string;
+  readonly targetLabel: string;
+  readonly status: 'pending' | 'approved' | 'denied';
+}
+
 export type BackendId = 'pc_agy_acp' | 'vps_cloud';
 export type TurnEvent =
   | { readonly ev: 'backend'; readonly id: BackendId }
@@ -250,6 +259,14 @@ export type TurnEvent =
       readonly title: string;
       readonly kind: ArtifactKind;
       readonly rev: number;
+    }
+  | {
+      readonly ev: 'browser_frame';
+      readonly sessionId: string;
+      readonly url: string;
+      readonly title: string;
+      readonly imageBase64: string;
+      readonly approval?: BrowserApprovalPrompt;
     }
   | { readonly ev: 'outcome'; readonly outcome: Outcome }
   | { readonly ev: 'done'; readonly message: LedgerMessage }

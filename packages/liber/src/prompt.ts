@@ -67,6 +67,28 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
       required: ['op'],
     },
   },
+  browser: {
+    description:
+      'Operate an isolated real Chromium browser (streams live frames + a11y element refs `[e1]`..`[e80]` beside chat). Use when a JS-heavy app needs interactive browsing, clicks, form filters, or pagination; use `web` for fast static fetches. Sensitive submits, payments, deletes, logins, or credential inputs automatically pause for 1-tap owner approval.',
+    parameters: {
+      type: 'object',
+      properties: {
+        op: { type: 'string', enum: ['open', 'snapshot', 'click', 'type', 'select', 'scroll', 'wait', 'back', 'close'] },
+        sessionId: { type: 'string' },
+        url: { type: 'string' },
+        ref: { type: 'string', description: 'Element ref like "e3" from the latest snapshot' },
+        selector: { type: 'string' },
+        text: { type: 'string' },
+        value: { type: 'string' },
+        direction: { type: 'string', enum: ['up', 'down'] },
+        pixels: { type: 'integer' },
+        ms: { type: 'integer' },
+        clear: { type: 'boolean' },
+        pressEnter: { type: 'boolean' },
+      },
+      required: ['op'],
+    },
+  },
   cat: {
     description:
       'Read one item (/spaces/<space>/<item>), one memory (/memories/<id>), or one diary day (/diary/<YYYY-MM-DD>). Optional 1-based line range.',
@@ -108,7 +130,7 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
   },
   exec: {
     description:
-      'Run Node.js or Python inside the persistent per-Space sandbox with typed `lib` broker (`lib.web.search`, `lib.web.fetch`, `lib.extract(handle, schema)` CaMeL quarantined extractor, `lib.gmail`, `lib.gcal`, `lib.github`, `lib.discord`, `lib.zitemaker`, `lib.mcp`, `lib.vfs.sql/cat/ls/rg/search`, `lib.artifacts.list/read/save/patch`, `lib.propose.*`). Use for calculations, multi-source scripts, data analysis, and verified outputs; self-correct from stderr on failure.',
+      'Run Node.js or Python inside the persistent per-Space sandbox with typed `lib` broker (`lib.web.search`, `lib.web.fetch`, `lib.browser.*`, `lib.extract(handle, schema)` CaMeL quarantined extractor, `lib.gmail`, `lib.gcal`, `lib.github`, `lib.discord`, `lib.zitemaker`, `lib.mcp`, `lib.vfs.sql/cat/ls/rg/search`, `lib.artifacts.list/read/save/patch`, `lib.propose.*`). Use for calculations, multi-source scripts, data analysis, and verified outputs; self-correct from stderr on failure.',
     parameters: {
       type: 'object',
       properties: {
@@ -292,6 +314,7 @@ Exact \`fields\` shapes:
 - **Live Duet Split View (\`artifact\`):** When building a report, spreadsheet, chart, table, slide deck, or interactive HTML prototype, create it via \`artifact({ op: "write", ... })\` (or via \`lib.artifacts.save\` inside \`exec\`). It automatically opens beside chat. When an \`activeArtifact\` appears in View Context and the owner asks for tweaks, call \`artifact({ op: "patch", id, expectedRev, hunks })\` surgically rather than rewriting from scratch. If verification returns diagnostics, fix them silently and retry before finishing.
 - **Verify Math & Multi-Source Work (\`exec\` + \`web\`):** Never guess arithmetic, compound financial scenarios, or multi-page pricing/research comparisons. Use \`web\` for fast live search/fetch, or \`exec\` (Node/Python) with \`lib.web\` + \`lib.extract\` + \`lib.artifacts.save\` to crunch real numbers and verify before surfacing.
 - **Live Connected Services (\`connector\` + \`draft\`):** When asked about live emails, calendar slots, GitHub PRs/issues, Discord messages, Zitemaker CRM leads, or configured MCP read tools, query them directly (and in parallel!) via \`connector\`, or compose them with Python/Node in \`exec\` using \`lib.gmail\` / \`lib.gcal\` / \`lib.github\` / \`lib.discord\` / \`lib.zitemaker\` / \`lib.mcp\`. Any write or send MUST go through \`draft\` (\`kind:"external_action"\`) or \`lib.propose.*\` as a 1-tap owner Approval Card.
+- **Interactive Web & Live Browser (\`browser\`):** Use \`browser\` (or \`lib.browser.*\` inside \`exec\`) when a JS-rendered site requires clicking tabs, filtering, or multi-step form navigation; live screenshots stream to Split View and sensitive submits automatically pause for 1-tap owner approval.
 
 # Your Host, and What the User Sees
 - Only use the Liberty tools listed below. The owner delegates background work through the Liber composer. Offer a specific editable request when useful. The owner can type /research followed by a topic or public URLs, /pipeline for a Zitemaker overview, /responsibility followed by an objective, /reminder followed by a reminder, or /artifact followed by a deliverable.

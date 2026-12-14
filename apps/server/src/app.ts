@@ -52,6 +52,7 @@ import { attachGauntletView, createLocalGauntlet, generatePersonalRoast, type Lo
 import { guardPipeReplaceRoastKit, guardPipeStartReleaseGauntlet, guardPipeStepGauntlet } from './guard-pipe';
 import { compileInboxRules } from './inbox-rules';
 import { mountArtifactRoutes } from './artifacts';
+import { mountBrowserRoutes, type BrowserManager } from './browser';
 import { mountDecisionRoutes, type DecisionRoutesDeps } from './decisions/routes';
 import { mountJobRoutes, type JobRoutesDeps } from './jobs/routes';
 import { mountResponsibilityRoutes, type ResponsibilityRoutesDeps } from './responsibilities/routes';
@@ -118,6 +119,8 @@ export interface ServerDeps {
   readonly workspace?: WorkspaceRoutesDeps;
   /** Owner decisions and standing grants for external actions: `/api/v1/decisions`. Absent, the routes are not mounted. */
   readonly decisions?: DecisionRoutesDeps;
+  /** Isolated Playwright/Chromium browser manager & approval routes: `/api/v1/browser/approvals`. */
+  readonly browser?: BrowserManager;
   /** Standing responsibilities, reminders and review: `/api/v1/responsibilities` and friends. Absent, not mounted. */
   readonly responsibilities?: ResponsibilityRoutesDeps;
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
@@ -877,6 +880,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   }
   if (deps.artifacts) mountArtifactRoutes(app, { service: deps.artifacts, capacity, onChange: () => hub.poke() });
   if (deps.decisions) mountDecisionRoutes(app, deps.decisions);
+  if (deps.browser) mountBrowserRoutes(app, deps.browser.approvals);
   if (deps.responsibilities) mountResponsibilityRoutes(app, deps.responsibilities);
 
   app.get('/api/v1/changes', async (c) => c.json(await c.var.user.changes(version(c.req.query('since')))));

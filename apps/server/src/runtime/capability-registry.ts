@@ -10,6 +10,7 @@ export type CapabilityTrust =
 
 export type CapabilityScope =
   | 'web'
+  | 'browser'
   | 'vfs'
   | 'artifacts'
   | 'extract'

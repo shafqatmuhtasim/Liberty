@@ -9,6 +9,7 @@ import {
   EntityLink,
   FilePdfIcon,
   FolderIcon,
+  GlobeIcon,
   IconScale,
   LayersIcon,
   LearnIcon,
@@ -177,6 +178,7 @@ export interface EntityReferenceProps {
 
 const FALLBACK_LABELS: Readonly<Record<EntityReferenceSubject["kind"], string>> = {
   artifact: "Document",
+  browser: "Browser",
   job: "Background job",
   run: "Run trace",
   space: "Space",
@@ -228,7 +230,8 @@ function resolveEntityIcon(
   if (target.kind === "connector") {
     return <ConnectorGlyph id={target.id} />;
   }
-  const STATIC_ICON: Readonly<Record<"thread" | "skill" | "job" | "run" | "track", ReactNode>> = {
+  const STATIC_ICON: Readonly<Record<"browser" | "thread" | "skill" | "job" | "run" | "track", ReactNode>> = {
+    browser: <GlobeIcon />,
     thread: <ChatIcon />,
     skill: <WandIcon />,
     job: <PulseIcon />,

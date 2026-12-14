@@ -1,8 +1,9 @@
-import { ClockIcon, DocIcon, LearnIcon, SparkIcon, SpacesIcon, WorkspaceTabs, cn } from "@liberty/ds";
+import { ClockIcon, DocIcon, GlobeIcon, LearnIcon, SparkIcon, SpacesIcon, WorkspaceTabs, cn } from "@liberty/ds";
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useShell } from "./context";
 import { useOperatorSlots } from "./operator-slots";
+import { SplitBrowser } from "./split-browser";
 import { useSplit } from "./split-context";
 import { isOperatorSplitTarget } from "./split-model";
 import type { SplitTarget } from "./split-model";
@@ -12,6 +13,7 @@ import { SplitTrack } from "./split-track";
 
 const ICONS: Readonly<Record<SplitTarget["kind"], ReactNode>> = {
   artifact: <DocIcon />,
+  browser: <GlobeIcon />,
   job: <ClockIcon />,
   run: <ClockIcon />,
   space: <SpacesIcon />,
@@ -48,6 +50,8 @@ function TabView({ target }: { readonly target: SplitTarget }) {
       return <SplitTrack id={target.id} subskillId={target.subskillId} />;
     case "run":
       return <SplitTrace id={target.id} streamKey={target.streamKey} />;
+    case "browser":
+      return <SplitBrowser id={target.id} />;
   }
 }
 

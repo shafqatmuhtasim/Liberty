@@ -66,6 +66,8 @@ function controller(state: SplitState, over: Partial<SplitController> = {}): Spl
     getRunTrace: () => undefined,
     recordArtifactMeta: () => undefined,
     getArtifactMeta: () => undefined,
+    recordBrowserFrame: () => undefined,
+    getBrowserFrame: () => undefined,
     ...over,
   };
 }
@@ -181,6 +183,34 @@ describe("the side panel", () => {
     for (const text of ["Play a full song", "Learning · 0% mastery · 0 of 2 held", "Start 10 minutes", "On Open chords", "Ready to learn", "Barre chords", 'aria-label="Recall for Barre chords"']) {
       expect(out).toContain(text);
     }
+  });
+
+  it("renders a live browser frame and 1-tap approval bar when an action pauses", () => {
+    const state = open([{ kind: "browser", id: "br-live" }, "Checkout"]);
+    world.split = controller(state, {
+      getBrowserFrame: () => ({
+        sessionId: "br-live",
+        url: "https://shop.example.org/checkout",
+        title: "Checkout",
+        imageBase64: "ZmFrZQ==",
+        updatedAt: 1,
+        approval: {
+          approvalId: "app-1",
+          action: "click",
+          reason: "Form submission requires owner approval",
+          url: "https://shop.example.org/checkout",
+          targetLabel: "Confirm Order",
+          status: "pending",
+        },
+      }),
+    });
+    const out = withSlots(<SplitPane />);
+    expect(out).toContain("https://shop.example.org/checkout");
+    expect(out).toContain("Approval needed");
+    expect(out).toContain("Form submission requires owner approval");
+    expect(out).toContain("Allow once");
+    expect(out).toContain("Deny");
+    expect(out).toContain("data:image/jpeg;base64,ZmFrZQ==");
   });
 });
 

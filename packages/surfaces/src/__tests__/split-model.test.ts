@@ -22,6 +22,7 @@ const LEDGER_ID = "00000000-0000-4000-8000-000000000005" as LedgerId;
 describe("splitTabKey and target classification", () => {
   it("builds canonical keys for every split target kind", () => {
     expect(splitTabKey({ kind: "artifact", id: "art-1", sourceIndex: 2 })).toBe("artifact:art-1");
+    expect(splitTabKey({ kind: "browser", id: "br-1" })).toBe("browser:br-1");
     expect(splitTabKey({ kind: "job", id: "job-1" })).toBe("job:job-1");
     expect(splitTabKey({ kind: "run", id: LEDGER_ID, streamKey: "thread:t1" })).toBe(`run:thread:t1:${LEDGER_ID}`);
     expect(splitTabKey({ kind: "space", id: SPACE_ID })).toBe(`space:${SPACE_ID}`);
@@ -37,6 +38,7 @@ describe("splitTabKey and target classification", () => {
       { kind: "skill", id: "sk-1", source: "installed" },
     ];
     const shellTargets: readonly SplitTarget[] = [
+      { kind: "browser", id: "br-1" },
       { kind: "run", id: LEDGER_ID, streamKey: "companion" },
       { kind: "space", id: SPACE_ID },
       { kind: "track", id: TRACK_ID },

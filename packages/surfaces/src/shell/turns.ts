@@ -302,6 +302,17 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
         split.recordArtifactMeta?.(ev.artifactId, { rev: ev.rev, kind: ev.kind, title: ev.title });
         split.openSplitTab({ kind: "artifact", id: ev.artifactId }, ev.title);
         break;
+      case "browser_frame":
+        split.recordBrowserFrame?.({
+          sessionId: ev.sessionId,
+          url: ev.url,
+          title: ev.title,
+          imageBase64: ev.imageBase64,
+          updatedAt: Date.now(),
+          ...(ev.approval ? { approval: ev.approval } : {}),
+        });
+        split.openSplitTab({ kind: "browser", id: ev.sessionId }, ev.title || ev.url || "Browser");
+        break;
       case "part":
         break;
     }

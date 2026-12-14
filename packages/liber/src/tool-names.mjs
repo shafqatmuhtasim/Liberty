@@ -5,6 +5,7 @@
  */
 export const LIBER_TOOLS = Object.freeze([
   'artifact',
+  'browser',
   'cat',
   'connector',
   'draft',

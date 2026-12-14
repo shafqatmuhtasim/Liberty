@@ -45,6 +45,15 @@ fi
 
 # Settings added after the first provision.
 grep -q '^LIBERTY_BACKUP_DIR=' "$ENV_FILE" || echo 'LIBERTY_BACKUP_DIR=/home/liberty/backups' >> "$ENV_FILE"
+grep -q '^PLAYWRIGHT_BROWSERS_PATH=' "$ENV_FILE" || echo 'PLAYWRIGHT_BROWSERS_PATH=/home/liberty/.cache/ms-playwright' >> "$ENV_FILE"
+
+if [ "${LIBERTY_SKIP_BROWSER:-0}" != "1" ]; then
+  install -d -o liberty -g liberty -m 755 /home/liberty/.cache/ms-playwright
+  if ! dpkg -s libgbm1 >/dev/null 2>&1 || ! dpkg -s libnss3 >/dev/null 2>&1; then
+    apt-get update -qq
+    apt-get install -y -qq libnspr4 libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 || true
+  fi
+fi
 
 if [ "${LIBERTY_SKIP_SEARXNG:-0}" != "1" ]; then
   grep -q '^LIBERTY_SEARXNG_URL=' "$ENV_FILE" || echo 'LIBERTY_SEARXNG_URL=http://127.0.0.1:8888' >> "$ENV_FILE"

@@ -1,4 +1,4 @@
-import type { ArtifactKind, ProvenanceSource, SpaceId, VerifyIssue } from '@liberty/domain';
+import type { ArtifactKind, BrowserApprovalPrompt, ProvenanceSource, SpaceId, VerifyIssue } from '@liberty/domain';
 import type { ArtifactSummary, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 
 export interface ArtifactTouchedEvent {
@@ -8,6 +8,37 @@ export interface ArtifactTouchedEvent {
   readonly kind: ArtifactKind;
   readonly rev: number;
   readonly summary?: string;
+}
+
+export interface BrowserFrameEvent {
+  readonly sessionId: string;
+  readonly url: string;
+  readonly title: string;
+  readonly imageBase64: string;
+  readonly approval?: BrowserApprovalPrompt;
+}
+
+export type BrowserOp = 'open' | 'snapshot' | 'click' | 'type' | 'select' | 'scroll' | 'wait' | 'back' | 'close';
+
+export interface RuntimeBrowserInput {
+  readonly op: BrowserOp;
+  readonly sessionId?: string;
+  readonly url?: string;
+  readonly ref?: string;
+  readonly selector?: string;
+  readonly text?: string;
+  readonly value?: string;
+  readonly direction?: 'up' | 'down';
+  readonly pixels?: number;
+  readonly ms?: number;
+  readonly clear?: boolean;
+  readonly pressEnter?: boolean;
+}
+
+export interface RuntimeBrowserResult {
+  readonly ok: boolean;
+  readonly text: ModelText;
+  readonly sessionId?: string;
 }
 
 export type RuntimeWebInput =
@@ -82,10 +113,11 @@ export interface RuntimeConnectorResult {
   readonly text: ModelText;
 }
 
-/** Server-provided capability host for web, connectors, verified artifacts, and sandboxed exec. Zero DB/node imports in liber. */
+/** Server-provided capability host for web, connectors, browser, verified artifacts, and sandboxed exec. Zero DB/node imports in liber. */
 export interface RuntimeHost {
   web(input: RuntimeWebInput, signal: AbortSignal): Promise<{ readonly ok: boolean; readonly text: ModelText; readonly sources: readonly ProvenanceSource[] }>;
   connector?(input: RuntimeConnectorInput, signal: AbortSignal): Promise<RuntimeConnectorResult>;
+  browser?(input: RuntimeBrowserInput, signal: AbortSignal): Promise<RuntimeBrowserResult>;
   artifact(input: RuntimeArtifactInput, signal: AbortSignal): Promise<RuntimeArtifactResult>;
   exec(input: RuntimeExecInput, signal: AbortSignal): Promise<RuntimeExecResult>;
   dispose?(): Promise<void> | void;
@@ -96,6 +128,7 @@ export interface RuntimeHostCallbacks {
   readonly userText: string;
   readonly spaceId: SpaceId | null;
   emitArtifact(ev: ArtifactTouchedEvent): void;
+  emitBrowserFrame?(ev: BrowserFrameEvent): void;
 }
 
 export type RuntimeHostFactory = (ticket: TurnTicket, callbacks: RuntimeHostCallbacks) => RuntimeHost;

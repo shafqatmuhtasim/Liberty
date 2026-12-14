@@ -29,6 +29,18 @@ class BrokerClient:
             "search": lambda params: self.call("web.search", {"query": params} if isinstance(params, str) else params),
             "fetch": lambda params: self.call("web.fetch", {"url": params} if isinstance(params, str) else params),
         })
+        self.browser = _Namespace({
+            "open": lambda params: self.call("browser.open", {"url": params} if isinstance(params, str) else params),
+            "snapshot": lambda params: self.call("browser.snapshot", {"sessionId": params} if isinstance(params, str) else params),
+            "click": lambda params: self.call("browser.click", params),
+            "type": lambda params: self.call("browser.type", params),
+            "select": lambda params: self.call("browser.select", params),
+            "scroll": lambda params: self.call("browser.scroll", params),
+            "wait": lambda params: self.call("browser.wait", params),
+            "back": lambda params: self.call("browser.back", {"sessionId": params} if isinstance(params, str) else params),
+            "extract": lambda params: self.call("browser.extract", params),
+            "close": lambda params: self.call("browser.close", {"sessionId": params} if isinstance(params, str) else params),
+        })
         self.vfs = _Namespace({
             "ls": lambda params: self.call("vfs.ls", {"path": params} if isinstance(params, str) else params),
             "cat": lambda params: self.call("vfs.cat", {"path": params} if isinstance(params, str) else params),

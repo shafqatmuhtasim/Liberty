@@ -120,6 +120,18 @@ export function createBrokerClient(socketPath = process.env['LIBERTY_BROKER_SOCK
       search: (params) => call('web.search', typeof params === 'string' ? { query: params } : params),
       fetch: (params) => call('web.fetch', typeof params === 'string' ? { url: params } : params),
     },
+    browser: {
+      open: (params) => call('browser.open', typeof params === 'string' ? { url: params } : params),
+      snapshot: (params) => call('browser.snapshot', typeof params === 'string' ? { sessionId: params } : params),
+      click: (params) => call('browser.click', params),
+      type: (params) => call('browser.type', params),
+      select: (params) => call('browser.select', params),
+      scroll: (params) => call('browser.scroll', params),
+      wait: (params) => call('browser.wait', params),
+      back: (params) => call('browser.back', typeof params === 'string' ? { sessionId: params } : params),
+      extract: (params) => call('browser.extract', params),
+      close: (params) => call('browser.close', typeof params === 'string' ? { sessionId: params } : params),
+    },
     extract: (params) => call('extract', params),
     vfs: {
       ls: (params) => call('vfs.ls', typeof params === 'string' ? { path: params } : params),

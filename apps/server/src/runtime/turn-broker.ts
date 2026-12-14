@@ -6,11 +6,13 @@ import { dirname, join } from 'node:path';
 import type { ArtifactKind, ProvenanceSource, SearchSettings, SpaceId } from '@liberty/domain';
 import { isArtifactKind } from '@liberty/domain';
 import type { ArtifactHunk, LiberPort, TurnTicket, VfsPath } from '@liberty/engine/ports';
-import type { ArtifactTouchedEvent, ExternalActionDraft, ModelBackend } from '@liberty/liber';
+import type { ArtifactTouchedEvent, BrowserFrameEvent, ExternalActionDraft, ModelBackend } from '@liberty/liber';
+import type { BrowserManager } from '../browser';
 import type { ChatProposer } from '../decisions/chat-proposal';
 import type { ConnectorReaders } from '../integrations';
 import { createPublicFetcher, type PageFetcher } from '../research/net';
 import { verifiedArtifactCreate, verifiedArtifactPatch } from './artifact-ops';
+import { registerBrowserCapabilities } from './browser-caps';
 import { registerConnectorCapabilities } from './connector-caps';
 import {
   type ExtractSchema,
@@ -63,12 +65,15 @@ export interface TurnBrokerDeps {
   readonly extractFn?: (req: QuarantinedExtractRequest, signal: AbortSignal) => Promise<QuarantinedExtractResult>;
   readonly proposeExternalAction?: ChatProposer;
   readonly connectorReaders?: ConnectorReaders;
+  readonly browserManager?: BrowserManager;
   readonly spaceId?: SpaceId | null;
   readonly promptText?: string;
   readonly initialExternalTainted?: boolean;
   readonly maxSubcalls?: number;
   readonly signal?: AbortSignal;
   readonly onArtifactTouched?: (ev: ArtifactTouchedEvent) => void;
+  readonly onBrowserFrame?: (ev: BrowserFrameEvent) => void;
+  readonly onBrowserSessionOpened?: (sessionId: string) => void;
   readonly onProposalEmitted?: (decisionId: string) => void;
 }
 
@@ -335,24 +340,30 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
         schema: r['schema'] as ExtractSchema,
       };
     },
-    execute: async (input, ctx) => {
+    execute: (input, ctx) => {
       let sourceText = input.text;
       if (input.handle) {
         const stored = handles.get(input.handle);
         if (!stored) throw new BadCapabilityInput(`Unknown external handle "${input.handle}"`);
         sourceText = stored.text;
       }
-      externalTainted = true;
-      const res = await extractFn(
-        { text: sourceText ?? '', instruction: input.instruction, schema: input.schema },
-        ctx.signal,
-      );
-      if (!res.primitiveOnly) {
-        rawExternalExposed = true;
-      }
-      return res;
+      return extractFromText(sourceText ?? '', input.instruction, input.schema, ctx.signal);
     },
   });
+
+  const extractFromText = async (
+    text: string,
+    instruction: string,
+    schema: ExtractSchema,
+    signal: AbortSignal,
+  ): Promise<QuarantinedExtractResult> => {
+    externalTainted = true;
+    const res = await extractFn({ text, instruction, schema }, signal);
+    if (!res.primitiveOnly) {
+      rawExternalExposed = true;
+    }
+    return res;
+  };
 
   registry.register({
     name: 'vfs.ls',
@@ -580,6 +591,21 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
     return { ok: true, id: outcome.id, ...(outcome.summary ? { summary: outcome.summary } : {}) };
   };
 
+  const storeBrokerHandle = (source: string, title: string, text: string, url?: string): string => {
+    const handle = `h_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const observedAt = new Date().toISOString();
+    const refUrl = url ?? `liberty://${source}`;
+    handles.set(handle, {
+      id: handle,
+      url: refUrl,
+      title,
+      text,
+      observedAt,
+      source: { url: refUrl, title, observedAt, status: 'read' },
+    });
+    return handle;
+  };
+
   registerConnectorCapabilities({
     readers: () => {
       if (!deps.connectorReaders) {
@@ -592,23 +618,32 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
       externalTainted = true;
       if (exposeRaw) rawExternalExposed = true;
     },
-    storeHandle: (source, title, text, url) => {
-      const handle = `h_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
-      const observedAt = new Date().toISOString();
-      const refUrl = url ?? `liberty://${source}`;
-      handles.set(handle, {
-        id: handle,
-        url: refUrl,
-        title,
-        text,
-        observedAt,
-        source: { url: refUrl, title, observedAt, status: 'read' },
-      });
-      return handle;
-    },
+    storeHandle: storeBrokerHandle,
     propose: proposeDraft,
     register: (def) => registry.register(def),
   });
+
+  if (deps.browserManager) {
+    const manager = deps.browserManager;
+    registerBrowserCapabilities({
+      manager: () => manager,
+      assertOutboundAllowed: (url) => assertOutboundAllowed('fetch', url),
+      markReadExternal: (exposeRaw) => {
+        externalTainted = true;
+        if (exposeRaw) rawExternalExposed = true;
+      },
+      storeHandle: storeBrokerHandle,
+      extractWithHandle: (handle, instruction, schema, signal) => {
+        const stored = handles.get(handle);
+        if (!stored) throw new BadCapabilityInput(`Unknown external handle "${handle}"`);
+        return extractFromText(stored.text, instruction, schema, signal);
+      },
+      extractFromText,
+      ...(deps.onBrowserFrame ? { onFrame: deps.onBrowserFrame } : {}),
+      ...(deps.onBrowserSessionOpened ? { onSessionOpened: deps.onBrowserSessionOpened } : {}),
+      register: (def) => registry.register(def),
+    });
+  }
 
   registry.register({
     name: 'propose.action',

@@ -1,11 +1,13 @@
 import type { ProvenanceSource, SearchSettings, SpaceId } from '@liberty/domain';
 import type { ArtifactView, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { ModelBackend, RuntimeHost, RuntimeHostCallbacks, RuntimeHostFactory, RuntimeWebInput } from '@liberty/liber';
+import type { BrowserManager } from '../browser';
 import type { ChatProposer } from '../decisions/chat-proposal';
 import type { ConnectorReaders } from '../integrations';
 import { createPublicFetcher, type PageFetcher } from '../research/net';
 import type { WorkspacePool } from '../workspace';
 import { verifiedArtifactCreate, verifiedArtifactPatch } from './artifact-ops';
+import { runBrowserToolCall } from './browser-caps';
 import type { QuarantinedExtractRequest, QuarantinedExtractResult } from './camel-extract';
 import { runConnectorToolCall } from './connector-caps';
 import { createTurnBroker } from './turn-broker';
@@ -29,6 +31,7 @@ export interface ServerRuntimeHostDeps {
   readonly extractFn?: (req: QuarantinedExtractRequest, signal: AbortSignal) => Promise<QuarantinedExtractResult>;
   readonly proposeExternalAction?: ChatProposer;
   readonly connectorReaders?: ConnectorReaders;
+  readonly browserManager?: BrowserManager;
 }
 
 function focusClip(text: string, focus: string | undefined, maxChars = CLIP_PAGE_TEXT): string {
@@ -62,6 +65,7 @@ export function createServerRuntimeHost(deps: ServerRuntimeHostDeps): RuntimeHos
   const defaultFetcher = deps.pageFetcher ?? createPublicFetcher();
 
   return (ticket: TurnTicket, callbacks: RuntimeHostCallbacks): RuntimeHost => {
+    const openedBrowserSessions = new Set<string>();
     const web = async (
       input: RuntimeWebInput,
       signal: AbortSignal,
@@ -181,11 +185,16 @@ export function createServerRuntimeHost(deps: ServerRuntimeHostDeps): RuntimeHos
         ...(deps.extractFn ? { extractFn: deps.extractFn } : {}),
         ...(deps.proposeExternalAction ? { proposeExternalAction: deps.proposeExternalAction } : {}),
         ...(deps.connectorReaders ? { connectorReaders: deps.connectorReaders } : {}),
+        ...(deps.browserManager ? { browserManager: deps.browserManager } : {}),
         spaceId: effectiveSpaceId,
         promptText: callbacks.userText,
         initialExternalTainted: priorLabel === 'external',
         signal,
         onArtifactTouched: callbacks.emitArtifact,
+        ...(callbacks.emitBrowserFrame ? { onBrowserFrame: callbacks.emitBrowserFrame } : {}),
+        onBrowserSessionOpened: (id) => {
+          openedBrowserSessions.add(id);
+        },
       });
 
       try {
@@ -245,6 +254,46 @@ export function createServerRuntimeHost(deps: ServerRuntimeHostDeps): RuntimeHos
       }
     };
 
-    return { web, connector, artifact, exec };
+    const browser: RuntimeHost['browser'] = async (input, signal) => {
+      if (!deps.browserManager) {
+        return { ok: false, text: 'error: isolated browser worker is unavailable.' as ModelText };
+      }
+      try {
+        const res = await runBrowserToolCall(deps.browserManager, input, {
+          signal,
+          onFrame: callbacks.emitBrowserFrame,
+          onSessionOpened: (id) => {
+            openedBrowserSessions.add(id);
+          },
+        });
+        if (input.op === 'close' && input.sessionId) {
+          openedBrowserSessions.delete(input.sessionId);
+        }
+        if (res.taint) {
+          await callbacks.port.taint?.(`browser:${input.op}`);
+        }
+        return { ok: res.ok, ...(res.sessionId ? { sessionId: res.sessionId } : {}), text: res.text };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { ok: false, text: `error: ${msg}` as ModelText };
+      }
+    };
+
+    const dispose = async () => {
+      if (deps.browserManager && openedBrowserSessions.size > 0) {
+        const ids = [...openedBrowserSessions];
+        openedBrowserSessions.clear();
+        await deps.browserManager.closeSessions(ids);
+      }
+    };
+
+    return {
+      web,
+      connector,
+      ...(deps.browserManager ? { browser } : {}),
+      artifact,
+      exec,
+      dispose,
+    };
   };
 }

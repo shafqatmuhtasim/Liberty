@@ -1,4 +1,4 @@
-import type { ArtifactKind, LedgerId } from "@liberty/domain";
+import type { ArtifactKind, BrowserApprovalPrompt, LedgerId } from "@liberty/domain";
 import { createContext, use, useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useOptionalShell } from "./context";
@@ -27,6 +27,15 @@ export interface ArtifactSplitMeta {
   readonly title?: string;
 }
 
+export interface BrowserFrameState {
+  readonly sessionId: string;
+  readonly url: string;
+  readonly title: string;
+  readonly imageBase64: string;
+  readonly updatedAt: number;
+  readonly approval?: BrowserApprovalPrompt;
+}
+
 export interface SplitController extends SplitState {
   openSplitTab(target: SplitTarget, title: string): void;
   activateSplitTab(key: string): void;
@@ -37,6 +46,8 @@ export interface SplitController extends SplitState {
   getRunTrace(streamKey: string, id: LedgerId): RunTraceRecord | undefined;
   recordArtifactMeta(id: string, meta: ArtifactSplitMeta): void;
   getArtifactMeta(id: string): ArtifactSplitMeta | undefined;
+  recordBrowserFrame(frame: BrowserFrameState): void;
+  getBrowserFrame(sessionId: string): BrowserFrameState | undefined;
 }
 
 const NOOP_SPLIT: SplitController = {
@@ -50,6 +61,8 @@ const NOOP_SPLIT: SplitController = {
   getRunTrace: () => undefined,
   recordArtifactMeta: () => undefined,
   getArtifactMeta: () => undefined,
+  recordBrowserFrame: () => undefined,
+  getBrowserFrame: () => undefined,
 };
 
 const SplitContext = createContext<SplitController | null>(null);
@@ -77,6 +90,8 @@ function expandTarget(shell: Shell | null, target: SplitTarget): void {
     case "run":
       shell.openThread(target.streamKey, target.id);
       return;
+    case "browser":
+      return;
   }
 }
 
@@ -86,6 +101,7 @@ export function SplitProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<SplitState>(EMPTY_SPLIT);
   const [traces, setTraces] = useState<ReadonlyMap<string, RunTraceRecord>>(() => new Map());
   const [artifactMeta, setArtifactMeta] = useState<ReadonlyMap<string, ArtifactSplitMeta>>(() => new Map());
+  const [browserFrames, setBrowserFrames] = useState<ReadonlyMap<string, BrowserFrameState>>(() => new Map());
 
   const openSplitTab = useCallback(
     (target: SplitTarget, title: string) => {
@@ -149,6 +165,19 @@ export function SplitProvider({ children }: { readonly children: ReactNode }) {
     [artifactMeta],
   );
 
+  const recordBrowserFrame = useCallback((frame: BrowserFrameState) => {
+    setBrowserFrames((prev) => {
+      const next = new Map(prev);
+      next.set(frame.sessionId, frame);
+      return next;
+    });
+  }, []);
+
+  const getBrowserFrame = useCallback(
+    (sessionId: string): BrowserFrameState | undefined => browserFrames.get(sessionId),
+    [browserFrames],
+  );
+
   const controller = useMemo<SplitController>(
     () => ({
       tabs: state.tabs,
@@ -162,8 +191,10 @@ export function SplitProvider({ children }: { readonly children: ReactNode }) {
       getRunTrace,
       recordArtifactMeta,
       getArtifactMeta,
+      recordBrowserFrame,
+      getBrowserFrame,
     }),
-    [state.tabs, state.activeKey, openSplitTab, activateSplitTab, closeSplitTab, closeAllSplitTabs, expandSplitTab, publishRunTrace, getRunTrace, recordArtifactMeta, getArtifactMeta],
+    [state.tabs, state.activeKey, openSplitTab, activateSplitTab, closeSplitTab, closeAllSplitTabs, expandSplitTab, publishRunTrace, getRunTrace, recordArtifactMeta, getArtifactMeta, recordBrowserFrame, getBrowserFrame],
   );
 
   return <SplitContext value={controller}>{children}</SplitContext>;

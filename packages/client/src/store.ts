@@ -440,6 +440,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
         void syncNow();
         break;
       case 'artifact':
+      case 'browser_frame':
       case 'backend':
       case 'part':
         break;

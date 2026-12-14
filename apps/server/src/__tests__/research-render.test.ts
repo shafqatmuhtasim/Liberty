@@ -58,3 +58,15 @@ it('bounds offline renders and skips rich static content', async () => {
   }
   expect(renderPage).toHaveBeenCalledTimes(5);
 });
+
+it('prefers the live Playwright browser worker over legacy --dump-dom when available', async () => {
+  const { fetchPage, renderPage } = fixture('ready');
+  const status = { state: 'ready' as const, reason: null };
+  const renderer = { capability: () => ({ state: 'ready' as const, script: status, render: status, checkedAt: null }), renderPage };
+  const renderPublicPage = vi.fn(async () => ({ finalUrl: page.finalUrl, dom: '<main>Playwright Live DOM</main>' }));
+  const reader = researchFetcher(renderer, { fetchPage }, { available: () => true, renderPublicPage });
+  const result = await reader.fetchPage(page.requestedUrl, new AbortController().signal);
+  expect(renderPublicPage).toHaveBeenCalledWith(page.finalUrl, expect.any(AbortSignal));
+  expect(renderPage).not.toHaveBeenCalled();
+  expect(result).toEqual({ ...page, rendered: true, body: '<main>Playwright Live DOM</main>' });
+});

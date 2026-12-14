@@ -3,6 +3,7 @@ import type { ItemId, LedgerId, SpaceId, SubskillId } from "@liberty/domain";
 /** Any entity or trace that can open in the Liber Split View tab strip. */
 export type SplitTarget =
   | { readonly kind: "artifact"; readonly id: string; readonly sourceIndex?: number }
+  | { readonly kind: "browser"; readonly id: string }
   | { readonly kind: "job"; readonly id: string }
   | { readonly kind: "run"; readonly id: LedgerId; readonly streamKey: string }
   | { readonly kind: "space"; readonly id: SpaceId; readonly eventId?: ItemId<"event"> }
@@ -32,6 +33,8 @@ export function splitTabKey(target: SplitTarget): string {
   switch (target.kind) {
     case "artifact":
       return `artifact:${target.id}`;
+    case "browser":
+      return `browser:${target.id}`;
     case "job":
       return `job:${target.id}`;
     case "run":
