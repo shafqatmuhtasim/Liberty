@@ -312,9 +312,9 @@ test.describe("Today parity, 1 to 39", () => {
   test("39 the one font loads, and nothing else is shipped", async () => {
     const faces = await page.evaluate(async () => {
       await document.fonts.ready;
-      return [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family.replaceAll('"', ""));
+      return [...new Set([...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family.replaceAll('"', "")))];
     });
-    expect(faces).toEqual(["Inter"]);
+    expect(faces).toEqual(["Suisse Int'l"]);
   });
 });
 

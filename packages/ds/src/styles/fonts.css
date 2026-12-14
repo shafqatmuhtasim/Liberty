@@ -1,13 +1,43 @@
-/* One face: Inter, upright only. No other family, no italics, no synthesised styles (see base.css).
-   Inter is the OFL-licensed Inter 4 variable face (latin) with both of its axes: optical size (opsz 14 to 32) and
-   weight (wght 100 to 900). base.css turns on font-optical-sizing, so the browser draws small text sturdier and
-   looser and large text tighter and finer, with no extra file. Its licence sits beside it in inter-OFL.txt.
-   Times, counters, durations and shortcuts are the same Inter with tabular figures.
-   swap: text shows in the fallback at once and settles into Inter when it arrives, never invisible. */
+/* One face: Suisse Int'l, upright only across five static weights (200, 300, 400, 500, 600). No italics,
+   no synthesised styles (see base.css).
+   Times, counters, durations and shortcuts use the same Suisse Int'l with tabular figures.
+   swap: text shows in the fallback at once and settles into Suisse Int'l when it arrives, never invisible. */
 @font-face {
-  font-family: "Inter";
-  font-weight: 100 900;
+  font-family: "Suisse Int'l";
+  font-weight: 200;
   font-style: normal;
   font-display: swap;
-  src: url("../assets/fonts/inter-variable.woff2") format("woff2");
+  src: url("../assets/fonts/suisse-intl-thin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Suisse Int'l";
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/suisse-intl-light.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Suisse Int'l";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/suisse-intl-regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Suisse Int'l";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/suisse-intl-medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Suisse Int'l";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/suisse-intl-semibold.woff2") format("woff2");
 }

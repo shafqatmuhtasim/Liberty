@@ -441,7 +441,7 @@ function SetupPanel({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-caption text-ink-3">Enter this verification code on GitHub</p>
-                    <p className="mt-1 font-mono text-title tracking-wider text-ink select-all">{deviceFlow.userCode}</p>
+                    <p className="mt-1 text-title tracking-wider text-ink tabular-nums select-all">{deviceFlow.userCode}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant="secondary" size="sm" icon={<CopyIcon />} onClick={() => copyText(deviceFlow.userCode, "GitHub code")}>
@@ -874,7 +874,7 @@ export function ConnectorDetail({
                 <ul className="flex flex-col divide-y divide-line">
                   {profile.commands.map((cmd) => (
                     <li key={cmd.slug} className="grid grid-cols-[9.5rem_minmax(0,1fr)] items-baseline gap-4 py-2.5 max-sheet:grid-cols-1 max-sheet:gap-1">
-                      <span className="truncate font-mono text-label text-ink">{cmd.slug}</span>
+                      <span className="truncate text-label text-ink tabular-nums">{cmd.slug}</span>
                       <span className="text-body-sm text-ink-3">{cmd.description}</span>
                     </li>
                   ))}

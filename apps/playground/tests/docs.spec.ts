@@ -57,16 +57,16 @@ test("the docs render with the real fonts and no errors", async ({ page }) => {
   await open(page, "#/typography", "Typography");
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready;
-    return [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family.replaceAll('"', ""));
+    return [...new Set([...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family.replaceAll('"', "")))];
   });
-  expect(loaded).toEqual(["Inter"]);
+  expect(loaded).toEqual(["Suisse Int'l"]);
   const computed = await page.evaluate(() => {
     const h1 = document.querySelector("h1");
     const body = getComputedStyle(document.body);
     return { h1: h1 ? getComputedStyle(h1).fontFamily : "", body: body.fontFamily, synthesis: body.fontSynthesis };
   });
-  expect(computed.h1).toContain("Inter");
-  expect(computed.body).toContain("Inter");
+  expect(computed.h1).toContain("Suisse Int'l");
+  expect(computed.body).toContain("Suisse Int'l");
   expect(problems).toEqual([]);
 });
 
@@ -99,7 +99,7 @@ test.describe("layout", () => {
     await open(page, "#/colors", "Colors");
     const h1 = page.getByRole("heading", { level: 1 });
     await expect(h1).toHaveCSS("font-size", "48px");
-    await expect(h1).toHaveCSS("letter-spacing", "-1.44px");
+    await expect(h1).toHaveCSS("letter-spacing", "-1.344px");
   });
 
   for (const hash of ["#/", "#/colors", "#/typography", "#/font", "#/materials", "#/motion", "#/scenery", "#/component/button", "#/component/command-bar", "#/component/tooltip", "#/component/drawer", "#/component/scenery", "#/component/composer", "#/component/popover", "#/component/message"]) {

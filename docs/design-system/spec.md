@@ -2,11 +2,11 @@
 
 For whoever builds next in `packages/ds` and `apps/playground`. `packages/ds/src/styles/tokens.css` is the source of truth for every colour, shadow, radius, size, easing and duration. This spec says what the system is for and the rules around it. When the two disagree, fix the one that is wrong in the same change.
 
-The look is **Study 1 v2, the Instrument**: a calm zinc ladder (rail, canvas, card), crisp 1px hairlines, near-black bevelled charcoal pills, one terracotta accent, and real materials (a recessed well, a dot-screen meter, a knurled knob). The type is **Inter**, for every word and figure. The mark is **Logo B1**, the tight woven bloom. Lockdown is the same room after dark. The canonical implementation of the look is `docs/design/studies/study-1-v2/index.html`; the playground reproduces it in live React from the primitives.
+The look is **Study 1 v2, the Instrument**: a calm zinc ladder (rail, canvas, card), crisp 1px hairlines, near-black bevelled charcoal pills, one terracotta accent, and real materials (a recessed well, a dot-screen meter, a knurled knob). The type is **Suisse Int'l**, for every word and figure. The mark is **Logo B1**, the tight woven bloom. Lockdown is the same room after dark. The canonical implementation of the look is `docs/design/studies/study-1-v2/index.html`; the playground reproduces it in live React from the primitives.
 
 ## 0. Non-negotiables
 
-- **Inter for everything.** No serif, no monospace, no pixel face. Times, counters, durations, shortcuts and code are Inter with tabular figures (`tabular-nums`). Do not add a family, and do not reach for `font-serif`, `font-mono` or `font-pixel`: none of them exists. `pre`, `code`, `kbd`, `samp` and form controls take the page's face in `base.css`. Tests read the fonts Chrome actually rendered and fail on any other.
+- **Suisse Int'l for everything.** No serif, no monospace, no pixel face. Times, counters, durations, shortcuts and code are Suisse Int'l with tabular figures (`tabular-nums`). Do not add a family, and do not reach for `font-serif`, `font-mono` or `font-pixel`: none of them exists. `pre`, `code`, `kbd`, `samp` and form controls take the page's face in `base.css`. Tests read the fonts Chrome actually rendered and fail on any other.
 - **No italics.** No italic font files, `font-synthesis: none`, `em`, `i`, `cite` and the rest reset to normal.
 - **No gradient backgrounds in scenery.** Colour and warmth come from real places: the painted ridgeline at dawn, golden hour and night, three photographs, and a clean sheet of paper. The `mesh-*` gradients and the blue `halftone-*` pictures are gone.
 - **Light first, dark on purpose.** Daylight is the default. Lockdown is a state under `[data-mode="lockdown"]`, not a theme: put it on a room and every semantic token re-binds (an obsidian ladder, with ember as its one warm light). No `dark:` classes.
@@ -23,7 +23,7 @@ The look is **Study 1 v2, the Instrument**: a calm zinc ladder (rail, canvas, ca
 ```
 packages/ds/
   src/
-    assets/fonts/        Inter (variable, OFL)
+    assets/fonts/        Suisse Int'l (static WOFF2 weights 200, 300, 400, 500, 600)
     assets/brand/        the Logo B1 marks as files, for the app icon and favicon
     styles/
       index.css          entry: tailwindcss, fonts, tokens, base, utilities
@@ -59,7 +59,7 @@ Read `tokens.css`. Rules that hold across it:
 - Surfaces are a ladder: `rail` (the sidebar and the page behind the frame, `#FAFAFA`), `canvas` (the framed page, `#FCFCFC`, also `surface`), `raised` (white card), `sunken` (pale inset), `drawer`. Ink steps are `ink`, `ink-2`, `ink-3` (muted, must pass 4.5:1 on every surface it sits on), `ink-4` (decorative strokes only, never text), `ink-art` (words over a painted scene) and `ink-photo` (white type over a light-ink photograph, fixed so Lockdown never darkens it). `control-line` outlines a resting control at 3:1.
 - Elevation is a hairline first and a whisper of lift second: `shadow-raised`, `-lifted`, `-floating`, `-frame`, with named shapes for controls (`-primary`, `-well`, `-knob`, `-slot`). Nothing blurs wider than 30px. In Lockdown a lift is an outline and a tight black drop, never a glow.
 - Radii are concentric: outer radius is inner radius plus the padding between. 6 a key, 8 a nav row, 12 a row or field, 14 a proposal, 16 a card, 18 a bubble or composer, 22 a drawer or sheet, 28 the frame. Buttons, pills, checks and thumbs are round.
-- Type scale is tokens: `text-micro` 11 to `text-lead` 17, the headings, the room titles (`text-title-sm` to `text-hero`, in Inter at 500) and the counters (`text-counter` 13, `text-counter-xl` 136 at weight 200). Spacing is Tailwind's 4px scale. The monogram sizes are `--size-monogram-*`.
+- Type scale is tokens: `text-micro` 11 to `text-lead` 17, the headings, the room titles (`text-title-sm` to `text-hero`, in Suisse Int'l at 500) and the counters (`text-counter` 13, `text-counter-xl` 136 at weight 200). Spacing is Tailwind's 4px scale. The monogram sizes are `--size-monogram-*`.
 - Easing: `ease-out`, `ease-detent`, `ease-in-out`, `ease-drawer`, `ease-standard`, `ease-settle`. Every duration is a token and all are under 300ms except the ambient material, the hold and the Lockdown curtain.
 - The phone breakpoint is 640px and below (`max-sheet`, `SHEET_QUERY`, `useSheet()`).
 
@@ -87,7 +87,7 @@ Each room has a current scene. The scenery popover changes it, per room or for a
 
 ## 5. Docs site
 
-The playground is the design system's documentation, light mode, Inter. Foundations are Introduction, Colors, Typography, Font, Materials, Motion and Scenery.
+The playground is the design system's documentation, light mode, Suisse Int'l. Foundations are Introduction, Colors, Typography, Font, Materials, Motion and Scenery.
 
 - Fixed left sidebar (236px), grouped *Foundations*, *Components* (alphabetical, 36) and *Screens* (Today). Active item is a soft filled row.
 - Top bar with the mark, "Liberty Design System" and a search field showing `Ctrl K` that opens a command bar over every page.
@@ -105,8 +105,8 @@ The playground is the design system's documentation, light mode, Inter. Foundati
 - **Meter** is a recessed well of cells that fade up one after the next; a needle marks now. **DotMatrix** is a canvas of dots, paused under reduced motion and while the tab is hidden.
 - **SlideSwitch** is a real switch (`role="switch"`, Space, Enter and the arrows). The knob follows the hand one to one, resists past either end and goes where its speed carries it.
 - **HoldButton** fills over ten seconds (`holdMs` shortens it for tests) and snaps back in 160ms on release. The fill is the motion itself, so it keeps running under reduced motion.
-- **Message** is Inter: Liber plain under its bloom, with a `cite` line that links back to what it is about; you in a pale bubble.
-- **Counter** is Inter with tabular figures; the Lockdown clock is the same face at 136px, weight 200.
+- **Message** is Suisse Int'l: Liber plain under its bloom, with a `cite` line that links back to what it is about; you in a pale bubble.
+- **Counter** is Suisse Int'l with tabular figures; the Lockdown clock is the same face at 136px, weight 200.
 
 ## 7. Today
 

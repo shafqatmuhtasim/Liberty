@@ -2,7 +2,8 @@ import { Counter, cn } from "@liberty/ds";
 import { DocSection, Subhead } from "../shell/doc-section";
 
 const WEIGHTS = [
-  { name: "Extralight", value: 200, className: "font-extralight", use: "The Lockdown clock, set large" },
+  { name: "Thin", value: 200, className: "font-extralight", use: "The Lockdown clock, set large" },
+  { name: "Light", value: 300, className: "font-light", use: "Phone Lockdown clock, 60px" },
   { name: "Regular", value: 400, className: "font-normal", use: "Body text and descriptions" },
   { name: "Medium", value: 500, className: "font-medium", use: "Controls, labels, links and every room title" },
   { name: "Semibold", value: 600, className: "font-bold", use: "Group labels and headings in these docs" },
@@ -13,7 +14,7 @@ const ALPHABET = ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0
 export function FontPage() {
   return (
     <>
-      <DocSection title="Inter" description="The one typeface, for every word and figure: the interface, Liber's lines, times, counters, shortcuts and code. One variable family, upright only. It is self-hosted, with the calt feature on.">
+      <DocSection title="Suisse Int'l" description="The one typeface, for every word and figure: the interface, Liber's lines, times, counters, shortcuts and code. Five self-hosted static weights (200 to 600), upright only, with built-in kerning.">
         <div className="flex flex-col gap-1 rounded-xl border border-line px-6 py-8 sm:px-8">
           {ALPHABET.map((line) => (
             <p key={line} className="text-heading text-ink break-all">
@@ -58,7 +59,7 @@ export function FontPage() {
         </div>
       </DocSection>
 
-      <DocSection title="Counters" description="A live number is the same Inter with tabular figures. It is set light and large for Lockdown's clock, where its seconds are a shade quieter than its hours and minutes.">
+      <DocSection title="Counters" description="A live number is the same Suisse Int'l with tabular figures. It is set light and large for Lockdown's clock, where its seconds are a shade quieter than its hours and minutes.">
         <div className="flex flex-wrap items-end gap-x-16 gap-y-8 rounded-xl border border-line px-6 py-8 sm:px-8">
           <figure className="flex flex-col gap-3">
             <Counter value="24:58" />
@@ -71,9 +72,9 @@ export function FontPage() {
         </div>
       </DocSection>
 
-      <DocSection title="Only Inter" description="No serif, no monospace, no pixel face and no italics are shipped, and none is faked. Code is set in Inter. Emphasis, citations and icon tags all stay upright.">
+      <DocSection title="Only Suisse Int'l" description="No serif, no monospace, no pixel face and no italics are shipped, and none is faked. Code is set in Suisse Int'l. Emphasis, citations and icon tags all stay upright.">
         <p className="text-body text-ink-2">
-          This <em>emphasised</em> word, this <i>icon-font tag</i>, this <cite>citation</cite> and this <code>inline code</code> all stay in upright Inter.
+          This <em>emphasised</em> word, this <i>icon-font tag</i>, this <cite>citation</cite> and this <code>inline code</code> all stay in upright Suisse Int'l.
         </p>
       </DocSection>
     </>

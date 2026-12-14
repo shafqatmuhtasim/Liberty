@@ -19,34 +19,34 @@ Each of these is a rejected change, not a matter of taste.
 2. No gradient backgrounds on surfaces, glows, neon, glassmorphism for its own sake, or blurred colour blobs. Colour comes from the scenery pictures, from materials, and from identity tiles: the one place a gradient is right is the mesh behind a Space's tile (section 4), never a panel, button or page.
 3. No eyebrows (small uppercase labels above headings), no 01/02/03 numbering, no decorative badges, no edge stripes, no arrows that go nowhere.
 4. No decorative icons. An icon earns its place by being faster to read than the word, or by marking a place you return to (a room, a Space). Never put an icon where plain words are clearer.
-5. No serif, no monospace, no italics. Inter, upright, for every word and figure, including times, code and shortcuts.
+5. No serif, no monospace, no italics. Suisse Int'l, upright, for every word and figure, including times, code and shortcuts.
 6. No fake placeholder data, no lorem ipsum, no "John Doe". Onboarding and empty states use the person's real situation or say plainly that there is nothing yet.
 7. No copy that explains the UI to itself ("Here you can…", "Welcome to your dashboard"). Say the thing.
 8. No spinners. Waiting is Liber's bloom, a shimmering line, or dots that lag each other.
 
 ## 3. Typography
 
-**Inter only.** Self-hosted, variable, upright, `calt` on, `font-synthesis: none`.
+**Suisse Int'l only.** Self-hosted WOFF2 static weights (`200`, `300`, `400`, `500`, `600`), upright, `font-kerning: normal`, `font-synthesis: none`.
 
 | Token | Size / line | Use |
 | --- | --- | --- |
-| `text-micro` | 11 / 1.45 | Counts in tiny pills, meta under a tile |
-| `text-caption` | 12 / 1.45 | Captions, timestamps, secondary meta |
-| `text-label` | 13 / 1.45, −0.01em | Control labels, table headers |
-| `text-body-sm` | 14 / 1.5, −0.01em | Dense reading rows |
-| `text-nav` | 14 / 20, Medium, −0.01em | Sidebar and rail rows, menu items |
-| `text-control` | 14 / 1.4, Medium, −0.01em | Buttons, chips, segmented, tabs, field-trigger labels |
-| `text-control-sm` | 13 / 1.4, Medium, −0.01em | Small buttons and chips |
-| `text-group` | 13 / 1.5, Medium, −0.01em | Group labels (Spaces, Recent), in `ink-3` |
-| `text-badge` | 12 / 1, Medium | Counts in badges |
-| `text-body` | 15 / 1.45 | Default reading size |
-| `text-body-lg`, `text-lead` | 16, 17 | Intros, Liber's longer lines |
-| `text-subtitle`, `text-heading` | 20, 24 | Section and page headings |
-| `text-title-sm` … `text-hero` | 23 → 56 | Room titles, set in Medium with tight tracking |
+| `text-micro` | 11 / 1.45, +0.012em | Counts in tiny pills, meta under a tile |
+| `text-caption` | 12 / 1.45, +0.004em | Captions, timestamps, secondary meta |
+| `text-label` | 13 / 1.45, 0em | Control labels, table headers |
+| `text-body-sm` | 14 / 1.5, 0em | Dense reading rows |
+| `text-nav` | 14 / 1.43, Medium, −0.004em | Sidebar and rail rows, menu items |
+| `text-control` | 14 / 1.4, Medium, −0.004em | Buttons, chips, segmented, tabs, field-trigger labels |
+| `text-control-sm` | 13 / 1.4, Medium, 0em | Small buttons and chips |
+| `text-group` | 13 / 1.5, Medium, 0em | Group labels (Spaces, Recent), in `ink-3` |
+| `text-badge` | 12 / 1, Medium, +0.005em | Counts in badges |
+| `text-body` | 15 / 1.55, 0em | Default reading size |
+| `text-body-lg`, `text-lead` | 16, 16 / 1.4 | Intros, Liber's longer lines |
+| `text-subtitle`, `text-heading` | 18, 24 | Section and page headings |
+| `text-title-sm` … `text-hero` | 20 → 56 | Room titles, set in Medium with tight tracking |
 | `text-counter-xl` | 136, weight 200 | The Lockdown clock, and nothing else |
 
-- **Weight lives in the text token, never on a surface.** Menu rows, the rail, buttons, chips, segmented controls and field-trigger labels are 14px Medium 500 (`text-nav`, `text-control`); reading text is Regular 400; group labels are 13px Medium in `ink-3`. Room titles are Medium with tight tracking, Space letters use the same Medium. Extralight 200 is the clock alone. No other weights, and no `font-medium` or `font-bold` classes in surfaces (`pnpm check:style` enforces it). Phone tab labels stay `text-micro`.
-- **Tracking tightens with size**: 0 at 11–12, crisp −0.01em (−0.15px) on UI names (14px/20px Medium), headers (13px Regular/Medium) and controls, −2% to −3.4% for titles and display. The tokens carry it; never set `letter-spacing` by hand.
+- **Weight lives in the text token, never on a surface.** Menu rows, the rail, buttons, chips, segmented controls and field-trigger labels are 14px Medium 500 (`text-nav`, `text-control`); reading text is Regular 400; group labels are 13px Medium in `ink-3`. Room titles are Medium with tight tracking, Space letters use the same Medium. Light 300 (`text-counter-phone`) and Thin/Extralight 200 (`text-counter-xl`) are for the Lockdown clocks alone. No `font-medium` or `font-bold` classes in surfaces (`pnpm check:style` enforces it). Phone tab labels stay `text-micro`.
+- **Tracking tightens with size**: +0.004em to +0.012em at 11–12, neutral 0em on reading copy (13–15px), subtle −0.004em to −0.005em on 14px UI controls and section titles, and −0.8% to −3.0% from 16px up to display. The tokens carry it; never set `letter-spacing` by hand.
 - **Tabular figures** (`tabular-nums`) wherever a number changes or lines up: counters, times, durations, counts, tables.
 - Sentence case everywhere. Titles are short nouns or plain statements, never slogans.
 

@@ -11,10 +11,11 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-synthesis: none;
-    /* Inter's optical-size axis follows the rendered size: sturdier at 14px, finer at 32px. */
-    font-optical-sizing: auto;
+    font-kerning: normal;
     font-style: normal;
     letter-spacing: 0;
+    text-underline-position: from-font;
+    text-decoration-skip-ink: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-size-adjust: 100%;
@@ -42,14 +43,13 @@
 
   body {
     min-height: 100dvh;
-    font-feature-settings: "calt" 1;
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     letter-spacing: var(--text-body--letter-spacing);
   }
 
   /* Form controls and keys take the page's face. The browser's own stylesheet gives keys, code and samples a
-     face of their own; Liberty has one family, so they are set back to Inter. */
+     face of their own; Liberty has one family, so they are set back to Suisse Int'l. */
   button,
   input,
   textarea,
@@ -64,7 +64,7 @@
     color: inherit;
   }
 
-  /* Times, counts, durations and shortcuts line up: tabular figures, in Inter. */
+  /* Times, counts, durations and shortcuts line up: tabular figures, in Suisse Int'l. */
   kbd,
   time,
   output,

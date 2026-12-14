@@ -9,7 +9,7 @@ gone, so keep a line for every component and no line for a component that does n
 Never put another component's name in a code span inside a description: only the final path
 goes in backticks.
 
-The look is Clean v3: neutral greys (#fafafa chrome, #ededed selected, no tint), cool-slate ink, Inter for every word and figure
+The look is Clean v3: neutral greys (#fafafa chrome, #ededed selected, no tint), cool-slate ink, Suisse Int'l for every word and figure
 with the weight held in text roles (14px Medium menus and controls, Regular for reading), mesh tiles with glass pictographs for
 identity, and Lockdown as the same room after dark (put a data-mode of lockdown on the room and every token re-binds). Motion has
 four materials: tactile detent, weighted hardware, interruptible spatial transitions and quiet ambient presence.
@@ -17,14 +17,14 @@ four materials: tactile detent, weighted hardware, interruptible spatial transit
 Icons are Hugeicons (free set), one import per icon so the bundle only holds the ones used: stroke 1.75 on a 24 grid with round
 caps and joins, behind src/icons/glyphs.tsx. ICONS.md at the repo root says how to add one.
 
-- Badge: a count in a small blue pill with Inter figures and a ring in the colour of the surface under it, or a flat red square count (tone alert, shape square) for the sidebar's Inbox. `src/components/badge.tsx`
+- Badge: a count in a small blue pill with Suisse Int'l figures and a ring in the colour of the surface under it, or a flat red square count (tone alert, shape square) for the sidebar's Inbox. `src/components/badge.tsx`
 - Button: runs an action as a crisp 6px rounded control (32px default sm/md height), in nine variants (a flat blue primary, a hairline secondary, ghost, plain ink text for a menu trigger, danger, raised, text and two for Lockdown) and five sizes, with a leading icon, a loading state and a crisp press squeeze. `src/components/button.tsx`
 - Card: one 8px white container on a crisp hairline and a 1px drop, a pale inset, or a recessed instrument well. It holds one instrument and never another box. `src/components/card.tsx`
 - Check: an 18px check that fills with blue when done, whose tick materialises on a spring that never overshoots. `src/components/check.tsx`
 - ChipButton: a 32px pill for a quick reply (soft), a bare hairline follow-up or choice (line) that whitens on hover, a flat grey way to begin (quiet), or a follow-up pill with a leading reply arrow (follow-up), inline or as a full-width row (block). Pressed shows an ink ring, never a tick. `src/components/chip-button.tsx`
 - CommandBar: cmdk in a dialog, opened by Ctrl K or Alt+Space at once, or by a click with a 40ms fade, with groups, an empty state and key hints. `src/components/command-bar.tsx`
 - Composer: one white 20px box on a hairline and a single soft shadow, holding either an auto-growing multiline textarea or a rich inline-token editor, with above-context and top/bottom floating command menu slots, and a bottom row for a plus menu, model, mode chips and a 32px rounded-square send or stop key. Text stays 16px on touch. `src/components/composer.tsx`
-- Counter: a live number in Inter with tabular figures that tick without shifting layout, light and large for Lockdown's clock. `src/components/counter.tsx`
+- Counter: a live number in Suisse Int'l with tabular figures that tick without shifting layout, light and large for Lockdown's clock. `src/components/counter.tsx`
 - DayTrack: a horizontal 08:00 to 20:00 schedule track over 12 hourly hairlines with overlap-safe multi-lane pastel event pills, a live blue now line, and tabular hour marks below. `src/components/day-track.tsx`
 - Dot: a small status dot for attention, accent, positive or live, the live one with a slow ping. `src/components/dot.tsx`
 - DotMatrix: a fine dot-matrix display of live activity in a recessed well, blue lit, paused under reduced motion. `src/components/dot-matrix.tsx`
@@ -38,8 +38,8 @@ caps and joins, behind src/icons/glyphs.tsx. ICONS.md at the repo root says how 
 - IconButton: a 24, 30 or 32px button with only an icon and a required label, round or rounded-square (6px), with a 40px touch hit area. `src/components/icon-button.tsx`
 - InlineEditor: a contenteditable inline-token editor with non-editable token spans, bidirectional UTF-16 selection mapping, atomic token Backspace/Delete, plain-text paste, and IME composition safety. `src/components/inline-editor.tsx`
 - JewelTile: a 20 to 28px rounded mesh tile (three or four soft glows of neighbouring hues over a base, a pale inner edge, no border) holding a translucent glass pictograph, a near-white icon or a letter, for Spaces, Liber operator tools and deliverables. `src/components/jewel-tile.tsx`
-- Kbd: a key cap for a shortcut, in Inter. `src/components/kbd.tsx`
-- Message: one line of the conversation in Inter, Liber as plain prose with no bubble or avatar, or you in a pale 18px bubble at the end edge, with a cite chip and optional quick replies. `src/components/message.tsx`
+- Kbd: a key cap for a shortcut, in Suisse Int'l. `src/components/kbd.tsx`
+- Message: one line of the conversation in Suisse Int'l, Liber as plain prose with no bubble or avatar, or you in a pale 18px bubble at the end edge, with a cite chip and optional quick replies. `src/components/message.tsx`
 - Mark: Liberty's six-petal or Liber's three-petal B1 bloom, drawn inline in the colour of the text, with Liber's staggered bloom for while it works. `src/components/mark.tsx`
 - Meter: a recessed well of dot-screen blue cells for sleep, deep focus or a Lockdown session, with an optional needle for now. `src/components/meter.tsx`
 - Monogram: a tile that stands for a space, with its letter or an icon, charcoal when current, or the space's own luminous orb. `src/components/monogram.tsx`

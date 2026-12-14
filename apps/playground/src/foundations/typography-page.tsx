@@ -27,15 +27,15 @@ interface Spec {
   usage: string;
 }
 
-/** How each role is shown and what it is for. Every role in the stylesheet needs a line here. Everything is Inter. */
+/** How each role is shown and what it is for. Every role in the stylesheet needs a line here. Everything is Suisse Int'l. */
 const SPECS: Readonly<Record<string, Spec>> = {
   micro: { group: "regular", sample: "Key caps and badges, 0123456789", usage: "Key caps, badge counts and tiny meta." },
   caption: { group: "regular", sample: "Tools, Chat, Recents · 11:42", usage: "Quiet section labels over a list, timestamps and the line under a specimen." },
   label: { group: "regular", sample: "Home, Analytics, Deliverables", usage: "Sidebar rows, pills, chips, table cells and the label over a field." },
   "body-sm": { group: "regular", sample: "Glow Serum creatives", usage: "The title of a row, buttons, tabs and Liber's lines." },
-  body: { group: "regular", sample: "Default interface text, set in Inter", usage: "Reading text: a message, a note, a reply." },
+  body: { group: "regular", sample: "Default interface text, set in Suisse Int'l", usage: "Reading text: a message, a note, a reply." },
   "body-lg": { group: "regular", sample: "Can you create folders in Google Docs", usage: "The composer and the longest lines." },
-  code: { group: "regular", sample: "<Button variant=\"primary\" />", usage: "Code blocks and inline snippets, in Inter like everything else." },
+  code: { group: "regular", sample: "<Button variant=\"primary\" />", usage: "Code blocks and inline snippets, in Suisse Int'l like everything else." },
   counter: { group: "regular", sample: "24:58", usage: "Live counters in a row, with tabular figures." },
   section: { group: "medium", sample: "Deliverables", usage: "Section headers, widget and panel titles, the heading of a form section." },
   subhead: { group: "medium", sample: "What should we work on?", usage: "Prominent item, modal and empty-state headings." },
@@ -260,7 +260,7 @@ export function TypographyPage() {
           </li>
           <li className="flex flex-col gap-1.5">
             <h3 className="text-section text-ink">Tracking follows size</h3>
-            <p className="text-body-sm text-ink-3">Inter sets its own optical size, so small text stays open. Only 20px and up tighten, and nothing under 28px is lighter than 400.</p>
+            <p className="text-body-sm text-ink-3">Small sizes stay open (+0.004em to +0.012em), reading copy sits at 0em, and titles tighten progressively from 16px up. Nothing under 28px is lighter than 400.</p>
           </li>
         </ul>
       </DocSection>
