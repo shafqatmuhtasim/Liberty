@@ -2,7 +2,9 @@ import type { BackendId } from '@liberty/domain';
 import type { ModelBackend, ModelEvent, ModelRequest } from './liber';
 import { pickedSections } from './liber';
 import { TOOL_DEFS } from './prompt';
-import type { ToolHost } from './tools';
+import type { BatchCall } from './tool-runner';
+import { executeToolBatch } from './tool-runner';
+import type { ToolHost, ToolName } from './tools';
 import { isToolName } from './tools';
 
 export interface OpenAICompatibleOptions {
@@ -168,6 +170,7 @@ export function createOpenAICompatibleBackend(options: OpenAICompatibleOptions):
           content: text === '' ? null : text,
           tool_calls: made.map((c, i) => ({ id: c.id || `call_${round}_${i}`, type: 'function', function: { name: c.name, arguments: c.arguments } })),
         });
+        const batch: BatchCall<undefined>[] = [];
         for (const [i, call] of made.entries()) {
           if (!isToolName(call.name)) {
             yield { ev: 'foreign_tool', name: call.name };
@@ -175,13 +178,23 @@ export function createOpenAICompatibleBackend(options: OpenAICompatibleOptions):
           }
           const id = call.id || `call_${round}_${i}`;
           let args: unknown;
+          let parseError: string | undefined;
           try {
             args = call.arguments.trim() === '' ? {} : JSON.parse(call.arguments);
           } catch {
-            messages.push({ role: 'tool', tool_call_id: id, content: 'error: arguments were not valid JSON' });
-            continue;
+            parseError = 'error: arguments were not valid JSON';
           }
-          messages.push({ role: 'tool', tool_call_id: id, content: await tools.call(call.name, args, id) });
+          batch.push({
+            id,
+            name: call.name as ToolName,
+            args,
+            meta: undefined,
+            ...(parseError !== undefined ? { parseError } : {}),
+          });
+        }
+        const batchResults = await executeToolBatch(batch, (call) => tools.call(call.name, call.args, call.id));
+        for (const r of batchResults) {
+          messages.push({ role: 'tool', tool_call_id: r.id, content: r.output });
         }
       }
       yield { ev: 'end' };

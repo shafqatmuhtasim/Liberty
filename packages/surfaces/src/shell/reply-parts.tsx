@@ -1,8 +1,8 @@
 import { useLiberty } from "@liberty/client";
-import { Button, Card, CheckIcon, PermissionCard, PermissionReceipt, ShieldIcon, XIcon, toast } from "@liberty/ds";
+import { Button, Card, CheckIcon, DocIcon, PermissionCard, PermissionReceipt, ShieldIcon, XIcon, toast } from "@liberty/ds";
 import type { PermissionField } from "@liberty/ds";
 import type { AnyBlock, ConfirmRef, CoreBlock, LedgerId, LiberDraftable, ReplyPart, TighteningEdit } from "@liberty/domain";
-import { clampRemoteTighten, isCoreBlockName } from "@liberty/domain";
+import { ARTIFACT_KIND_LABEL, clampRemoteTighten, isCoreBlockName } from "@liberty/domain";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { CoreBlockWidget } from "./chat-widgets";
@@ -11,6 +11,7 @@ import { FormattedReply } from "./formatted-reply";
 import { InertText } from "./inert-text";
 import { ModuleBlockSlot } from "./modules";
 import { useOperatorSlots } from "./operator-slots";
+import { useOptionalSplit } from "./split-context";
 import { hhmm, nowInstant } from "./time";
 import type { PartViews } from "./views";
 import { rejectionWords, valueWords } from "./words";
@@ -267,6 +268,38 @@ export function ImagePartView({ part }: { readonly part: Extract<ReplyPart, { pa
   );
 }
 
+export function ArtifactPartView({ part }: { readonly part: Extract<ReplyPart, { part: "artifact" }> }) {
+  const split = useOptionalSplit();
+  const verb = part.action === "created" ? "Created" : "Updated";
+  return (
+    <div className="arrive">
+      <Card padding="sm">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span aria-hidden="true" className="mt-0.5 shrink-0 text-ink-2">
+              <DocIcon />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-body-sm text-ink">{part.title}</p>
+              <p className="text-caption text-ink-3">
+                {ARTIFACT_KIND_LABEL[part.kind]} · {verb} · rev {String(part.rev)}
+              </p>
+              {part.summary ? <p className="mt-1 line-clamp-2 text-caption text-ink-2">{part.summary}</p> : null}
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => split.openSplitTab({ kind: "artifact", id: part.artifactId }, part.title)}
+          >
+            Open
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 /** Each kind of reply part has exactly one renderer. Quoted words are sealed until InertText puts them on screen. */
 export const PART_VIEWS: PartViews = {
   text: ({ part }) => <FormattedReply text={part.text} />,
@@ -276,6 +309,7 @@ export const PART_VIEWS: PartViews = {
   external_decision: ExternalDecisionPart,
   skill_draft: SkillDraftView,
   image: ImagePartView,
+  artifact: ArtifactPartView,
 };
 
 /** `ledgerId` and `partIndex` place a card in its saved message, so answering it is durable. */
@@ -295,6 +329,8 @@ export function PartView({ part, ledgerId, partIndex }: { part: ReplyPart } & Pa
       return <PART_VIEWS.skill_draft part={part} />;
     case "image":
       return <PART_VIEWS.image part={part} />;
+    case "artifact":
+      return <PART_VIEWS.artifact part={part} />;
   }
 }
 

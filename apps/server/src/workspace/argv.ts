@@ -200,3 +200,82 @@ export function buildLaunch(plan: LaunchPlan): Launch {
   ];
   return { command: tools.bwrap, args };
 }
+
+/** Paths visible inside the persistent warm exec container. */
+export const EXEC_INSIDE = {
+  space: '/work/space',
+  brokerDir: '/work/broker',
+  sdk: '/opt/sdk',
+  node: '/opt/runtime/node',
+  python: '/opt/runtime/python3',
+  tmp: '/tmp',
+} as const;
+
+export interface ExecWorkerLaunchPlan {
+  readonly tools: HostTools;
+  readonly runtime: 'node' | 'python';
+  readonly hostRuntimeBin: string;
+  readonly sdkDir: string;
+  readonly spaceDir: string;
+  readonly brokerDir: string;
+  readonly limits: ProcessLimits;
+}
+
+/** Builds a network-less bwrap launch for a persistent Node/Python worker sharing only `/work/space` and `/work/broker`. */
+export function buildExecWorkerLaunch(plan: ExecWorkerLaunchPlan): Launch {
+  const { tools, runtime, hostRuntimeBin, sdkDir, spaceDir, brokerDir, limits } = plan;
+  const underUsr = hostRuntimeBin.startsWith('/usr/');
+  const insideRuntime = underUsr ? hostRuntimeBin : runtime === 'node' ? EXEC_INSIDE.node : EXEC_INSIDE.python;
+  const mounts = [
+    ...isolationFlags(),
+    ...systemMounts(limits.tmpBytes),
+    '--dir',
+    '/work',
+    '--ro-bind',
+    sdkDir,
+    EXEC_INSIDE.sdk,
+    '--bind',
+    spaceDir,
+    EXEC_INSIDE.space,
+    '--bind',
+    brokerDir,
+    EXEC_INSIDE.brokerDir,
+    ...(underUsr ? [] : ['--ro-bind', hostRuntimeBin, insideRuntime]),
+    '--clearenv',
+    '--setenv',
+    'PATH',
+    '/usr/bin:/bin',
+    '--setenv',
+    'HOME',
+    EXEC_INSIDE.tmp,
+    '--setenv',
+    'TMPDIR',
+    EXEC_INSIDE.tmp,
+    '--setenv',
+    'LANG',
+    'C.UTF-8',
+    ...(runtime === 'python' && underUsr ? ['--setenv', 'PYTHONHOME', '/usr'] : []),
+    '--setenv',
+    'LIBERTY_SPACE_DIR',
+    EXEC_INSIDE.space,
+    '--chdir',
+    EXEC_INSIDE.space,
+  ];
+  const runtimeCmd =
+    runtime === 'node'
+      ? [
+          insideRuntime,
+          '--permission',
+          `--allow-fs-read=${EXEC_INSIDE.sdk}`,
+          `--allow-fs-read=${EXEC_INSIDE.space}`,
+          `--allow-fs-read=${EXEC_INSIDE.brokerDir}`,
+          `--allow-fs-write=${EXEC_INSIDE.space}`,
+          `--max-old-space-size=${heapMegabytes(limits.memoryBytes)}`,
+          `${EXEC_INSIDE.sdk}/worker.mjs`,
+        ]
+      : [insideRuntime, '-u', `${EXEC_INSIDE.sdk}/worker.py`];
+  return {
+    command: tools.bwrap,
+    args: [...mounts, '--', tools.prlimit, ...rlimitArgs(limits), '--', ...runtimeCmd],
+  };
+}

@@ -298,6 +298,10 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
       case "interrupted":
         onInterrupted(ev.why, attempt);
         break;
+      case "artifact":
+        split.recordArtifactMeta?.(ev.artifactId, { rev: ev.rev, kind: ev.kind, title: ev.title });
+        split.openSplitTab({ kind: "artifact", id: ev.artifactId }, ev.title);
+        break;
       case "part":
         break;
     }

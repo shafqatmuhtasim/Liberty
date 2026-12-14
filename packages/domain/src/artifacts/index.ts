@@ -8,4 +8,5 @@ export * from './xlsx';
 export * from './html';
 export * from './brief';
 export * from './validate';
+export * from './verify';
 export * from './export';

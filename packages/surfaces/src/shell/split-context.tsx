@@ -1,4 +1,4 @@
-import type { LedgerId } from "@liberty/domain";
+import type { ArtifactKind, LedgerId } from "@liberty/domain";
 import { createContext, use, useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useOptionalShell } from "./context";
@@ -21,6 +21,12 @@ export interface RunTraceRecord {
   readonly title?: string;
 }
 
+export interface ArtifactSplitMeta {
+  readonly rev: number;
+  readonly kind?: ArtifactKind;
+  readonly title?: string;
+}
+
 export interface SplitController extends SplitState {
   openSplitTab(target: SplitTarget, title: string): void;
   activateSplitTab(key: string): void;
@@ -29,6 +35,8 @@ export interface SplitController extends SplitState {
   expandSplitTab(key: string): void;
   publishRunTrace(record: RunTraceRecord): void;
   getRunTrace(streamKey: string, id: LedgerId): RunTraceRecord | undefined;
+  recordArtifactMeta(id: string, meta: ArtifactSplitMeta): void;
+  getArtifactMeta(id: string): ArtifactSplitMeta | undefined;
 }
 
 const NOOP_SPLIT: SplitController = {
@@ -40,6 +48,8 @@ const NOOP_SPLIT: SplitController = {
   expandSplitTab: () => undefined,
   publishRunTrace: () => undefined,
   getRunTrace: () => undefined,
+  recordArtifactMeta: () => undefined,
+  getArtifactMeta: () => undefined,
 };
 
 const SplitContext = createContext<SplitController | null>(null);
@@ -75,6 +85,7 @@ export function SplitProvider({ children }: { readonly children: ReactNode }) {
   const shell = useOptionalShell();
   const [state, setState] = useState<SplitState>(EMPTY_SPLIT);
   const [traces, setTraces] = useState<ReadonlyMap<string, RunTraceRecord>>(() => new Map());
+  const [artifactMeta, setArtifactMeta] = useState<ReadonlyMap<string, ArtifactSplitMeta>>(() => new Map());
 
   const openSplitTab = useCallback(
     (target: SplitTarget, title: string) => {
@@ -121,6 +132,23 @@ export function SplitProvider({ children }: { readonly children: ReactNode }) {
     [traces],
   );
 
+  const recordArtifactMeta = useCallback((id: string, meta: ArtifactSplitMeta) => {
+    setArtifactMeta((prev) => {
+      const existing = prev.get(id);
+      if (existing && existing.rev === meta.rev && existing.kind === meta.kind && existing.title === meta.title) {
+        return prev;
+      }
+      const next = new Map(prev);
+      next.set(id, meta);
+      return next;
+    });
+  }, []);
+
+  const getArtifactMeta = useCallback(
+    (id: string): ArtifactSplitMeta | undefined => artifactMeta.get(id),
+    [artifactMeta],
+  );
+
   const controller = useMemo<SplitController>(
     () => ({
       tabs: state.tabs,
@@ -132,8 +160,10 @@ export function SplitProvider({ children }: { readonly children: ReactNode }) {
       expandSplitTab,
       publishRunTrace,
       getRunTrace,
+      recordArtifactMeta,
+      getArtifactMeta,
     }),
-    [state.tabs, state.activeKey, openSplitTab, activateSplitTab, closeSplitTab, closeAllSplitTabs, expandSplitTab, publishRunTrace, getRunTrace],
+    [state.tabs, state.activeKey, openSplitTab, activateSplitTab, closeSplitTab, closeAllSplitTabs, expandSplitTab, publishRunTrace, getRunTrace, recordArtifactMeta, getArtifactMeta],
   );
 
   return <SplitContext value={controller}>{children}</SplitContext>;

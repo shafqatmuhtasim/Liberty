@@ -1,9 +1,11 @@
-import type { AnyOp, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ReplyPart, SourceRef, Stance } from '@liberty/domain';
-import { archive, edit, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
+import type { AnyOp, ArtifactKind, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ProvenanceSource, ReplyPart, SourceRef, SourceStatus, SpaceId, Stance } from '@liberty/domain';
+import { archive, edit, isArtifactKind, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
 import type { LiberPort, ModelText, VfsPath } from '@liberty/engine/ports';
+import type { ArtifactTouchedEvent, RuntimeHost } from './runtime-host';
 import { isSkillDraft, settleSkillDraft } from './skill-draft';
+import { LIBER_TOOLS } from './tool-names.mjs';
 
-export const LIBER_TOOLS = Object.freeze(['cat', 'draft', 'learn_reveal', 'ls', 'record', 'rg', 'show', 'sql'] as const);
+export { LIBER_TOOLS };
 export type ToolName = (typeof LIBER_TOOLS)[number];
 export const isToolName = (name: string): name is ToolName => (LIBER_TOOLS as readonly string[]).includes(name);
 
@@ -34,13 +36,16 @@ export type ProposeExternalAction = (input: {
 /** What one tool may touch during one turn: the port, symbolic $ref bindings, and the two channels back to the UI. */
 export interface TurnScope {
   readonly port: LiberPort;
+  readonly signal?: AbortSignal;
   readonly mode?: 'chat' | 'plan';
   readonly canWriteMemory?: () => boolean;
   /** Per-turn `$ref` -> generated UUID map so atomic `record` + `show` calls wire newly created items seamlessly. */
   readonly refs?: Map<string, string>;
   readonly moduleBlocks?: Readonly<Record<string, BlockSpec>>;
   readonly proposeExternalAction?: ProposeExternalAction;
+  readonly runtimeHost?: RuntimeHost;
   emitPart(part: ReplyPart): void;
+  emitArtifact?(ev: ArtifactTouchedEvent): void;
   outcome(outcome: Outcome): void;
 }
 export type ToolTable = { readonly [N in ToolName]: (scope: TurnScope, args: unknown, toolCallId: string) => Promise<ModelText> };
@@ -627,7 +632,150 @@ function parseExternalActionDraft(raw: Obj): ExternalActionDraft {
   };
 }
 
+function parseProvenanceSources(raw: unknown): ProvenanceSource[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) throw new ToolArgsError('sources must be an array');
+  const out: ProvenanceSource[] = [];
+  for (const [i, item] of raw.slice(0, 50).entries()) {
+    const s = obj(item, `sources[${i}]`);
+    const url = str(s['url'], `sources[${i}].url`);
+    const title = typeof s['title'] === 'string' && s['title'].trim() ? s['title'].trim() : url;
+    const observedAt = typeof s['observedAt'] === 'string' && s['observedAt'].trim() ? s['observedAt'].trim() : null;
+    const rawStatus = s['status'];
+    const status: SourceStatus = rawStatus === 'failed' || rawStatus === 'unread' ? rawStatus : 'read';
+    out.push({ url, title, observedAt, status });
+  }
+  return out;
+}
+
+function parseHunks(raw: unknown): { readonly find: string; readonly replace: string }[] {
+  if (!Array.isArray(raw) || raw.length === 0) throw new ToolArgsError('hunks must be a non-empty array');
+  return raw.map((entry, i) => {
+    const h = obj(entry, `hunks[${i}]`);
+    const find = str(h['find'], `hunks[${i}].find`);
+    if (typeof h['replace'] !== 'string') throw new ToolArgsError(`hunks[${i}].replace must be a string`);
+    return { find, replace: h['replace'] };
+  });
+}
+
+function clipIo(text: string, max = 12_000): string {
+  if (text.length <= max) return text;
+  return `${text.slice(0, max)}\n…[truncated ${String(text.length - max)} chars]`;
+}
+
 export const TOOL_TABLE: ToolTable = {
+  artifact: async (s, args) => {
+    if (!s.runtimeHost) return note('error: artifact runtime is unavailable on this turn');
+    const a = obj(args, 'args');
+    const op = str(a['op'], 'op');
+    const refs = s.refs ?? new Map<string, string>();
+    const signal = s.signal ?? new AbortController().signal;
+
+    let res;
+    switch (op) {
+      case 'list': {
+        const q = typeof a['q'] === 'string' ? a['q'] : undefined;
+        const kind =
+          a['kind'] === undefined
+            ? undefined
+            : isArtifactKind(a['kind'])
+              ? (a['kind'] as ArtifactKind)
+              : (() => {
+                  throw new ToolArgsError('unknown artifact kind');
+                })();
+        const spaceId =
+          typeof a['spaceId'] === 'string' && a['spaceId'].trim()
+            ? (await resolveSpaceId(s.port, a['spaceId'], refs, null)).id
+            : undefined;
+        res = await s.runtimeHost.artifact(
+          { op: 'list', ...(q ? { q } : {}), ...(kind ? { kind } : {}), ...(spaceId ? { spaceId } : {}) },
+          signal,
+        );
+        break;
+      }
+      case 'read':
+        res = await s.runtimeHost.artifact({ op: 'read', id: str(a['id'], 'id') }, signal);
+        break;
+      case 'write': {
+        if (!isArtifactKind(a['kind'])) throw new ToolArgsError('kind must be document, table, sheet, slides, chart, or prototype');
+        const title = str(a['title'], 'title');
+        if (typeof a['body'] !== 'string') throw new ToolArgsError('body must be a string');
+        const spaceId: SpaceId | null =
+          typeof a['spaceId'] === 'string' && a['spaceId'].trim()
+            ? (await resolveSpaceId(s.port, a['spaceId'], refs, null)).id
+            : null;
+        const sources = parseProvenanceSources(a['sources']);
+        const noteText = typeof a['note'] === 'string' ? a['note'] : undefined;
+        res = await s.runtimeHost.artifact(
+          { op: 'write', kind: a['kind'], title, body: a['body'], spaceId, ...(sources ? { sources } : {}), ...(noteText ? { note: noteText } : {}) },
+          signal,
+        );
+        break;
+      }
+      case 'patch': {
+        const id = str(a['id'], 'id');
+        const expectedRev = a['expectedRev'];
+        if (typeof expectedRev !== 'number' || !Number.isSafeInteger(expectedRev) || expectedRev < 1) {
+          throw new ToolArgsError('expectedRev must be a positive integer');
+        }
+        const title = typeof a['title'] === 'string' && a['title'].trim() ? a['title'].trim() : undefined;
+        const hunks = a['hunks'] !== undefined ? parseHunks(a['hunks']) : undefined;
+        const body = typeof a['body'] === 'string' ? a['body'] : undefined;
+        if (!hunks && body === undefined && title === undefined && a['sources'] === undefined) {
+          throw new ToolArgsError('patch requires hunks, body, title, or sources');
+        }
+        const sources = parseProvenanceSources(a['sources']);
+        const noteText = typeof a['note'] === 'string' ? a['note'] : undefined;
+        res = await s.runtimeHost.artifact(
+          {
+            op: 'patch',
+            id,
+            expectedRev,
+            ...(title ? { title } : {}),
+            ...(hunks ? { hunks } : {}),
+            ...(body !== undefined ? { body } : {}),
+            ...(sources ? { sources } : {}),
+            ...(noteText ? { note: noteText } : {}),
+          },
+          signal,
+        );
+        break;
+      }
+      default:
+        throw new ToolArgsError('artifact op must be list, read, write, or patch');
+    }
+
+    if (!res.ok) {
+      if (res.issues && res.issues.length > 0) {
+        const lines = res.issues.map((iss) => `- [${iss.code}${iss.location ? ` @ ${iss.location}` : ''}] ${iss.message}`);
+        return note(`error: verification failed (fix and retry):\n${lines.join('\n')}`);
+      }
+      return note(`error: ${res.error}`);
+    }
+
+    if ((op === 'write' || op === 'patch') && res.artifact) {
+      const action = res.action ?? (op === 'write' ? 'created' : 'updated');
+      s.emitArtifact?.({
+        action,
+        artifactId: res.artifact.id,
+        title: res.artifact.title,
+        kind: res.artifact.kind,
+        rev: res.artifact.headRev,
+        summary: res.summary,
+      });
+      s.emitPart({
+        part: 'artifact',
+        artifactId: res.artifact.id,
+        title: res.artifact.title,
+        kind: res.artifact.kind,
+        rev: res.artifact.headRev,
+        action,
+        summary: res.summary,
+      });
+    }
+    return note(res.body ? `${res.summary}\n\n${res.body}` : res.summary);
+  },
+
   ls: (s, args) => s.port.vfs.ls(vfsPath(obj(args, 'args')['path'])),
 
   cat: (s, args) => {
@@ -697,5 +845,97 @@ export const TOOL_TABLE: ToolTable = {
     const block = parseBlock({ type: 'socratic_drill', params: { track: rawTrack, subskill: a['subskill'], drill: a['drill'] ?? 'chat-drill', question: a['question'] } }, {});
     s.emitPart({ part: 'block', block });
     return note(block.type === 'unverified' ? `reveal shown as unverified: ${block.reason}` : 'revealed: the drill and its worked answer are on screen');
+  },
+
+  exec: async (s, args) => {
+    if (!s.runtimeHost) return note('error: sandboxed exec is unavailable on this turn');
+    const a = obj(args, 'args');
+    const runtime = a['runtime'];
+    if (runtime !== 'node' && runtime !== 'python') {
+      throw new ToolArgsError('runtime must be "node" or "python"');
+    }
+    const code = str(a['code'], 'code');
+    const refs = s.refs ?? new Map<string, string>();
+    const spaceId: SpaceId | null =
+      typeof a['spaceId'] === 'string' && a['spaceId'].trim()
+        ? (await resolveSpaceId(s.port, a['spaceId'], refs, null)).id
+        : null;
+    const rawTimeout = a['timeoutMs'];
+    const timeoutMs =
+      typeof rawTimeout === 'number' && Number.isFinite(rawTimeout)
+        ? Math.min(120_000, Math.max(1_000, Math.round(rawTimeout)))
+        : undefined;
+
+    const res = await s.runtimeHost.exec(
+      { runtime, code, spaceId, ...(timeoutMs !== undefined ? { timeoutMs } : {}) },
+      s.signal ?? new AbortController().signal,
+    );
+
+    for (const touched of res.artifactsTouched) {
+      s.emitPart({
+        part: 'artifact',
+        artifactId: touched.artifactId,
+        title: touched.title,
+        kind: touched.kind,
+        rev: touched.rev,
+        action: touched.action,
+        ...(touched.summary ? { summary: touched.summary } : {}),
+      });
+    }
+    for (const decisionId of res.proposalsEmitted) {
+      s.emitPart({ part: 'external_decision', id: decisionId });
+    }
+
+    const lines = [`exitCode: ${String(res.exitCode)}${res.tainted ? ' · tainted: true' : ''}`];
+    if (res.error) lines.push(`error: ${res.error}`);
+    if (res.stdout.trim()) lines.push(`stdout:\n${clipIo(res.stdout)}`);
+    if (res.stderr.trim()) lines.push(`stderr:\n${clipIo(res.stderr, 4_000)}`);
+    if (res.artifactsTouched.length > 0) {
+      lines.push(
+        `artifacts:\n${res.artifactsTouched.map((t) => `- ${t.action} ${t.kind} "${t.title}" (${t.artifactId} rev ${String(t.rev)})`).join('\n')}`,
+      );
+    }
+    if (res.proposalsEmitted.length > 0) {
+      lines.push(`proposals: ${res.proposalsEmitted.join(', ')}`);
+    }
+    if (res.savedFiles.length > 0) {
+      lines.push(`savedFiles: ${res.savedFiles.join(', ')}`);
+    }
+    return note(lines.join('\n\n'));
+  },
+
+  web: async (s, args) => {
+    if (!s.runtimeHost) return note('error: web search/fetch is unavailable on this turn');
+    const a = obj(args, 'args');
+    const op = str(a['op'], 'op');
+    const signal = s.signal ?? new AbortController().signal;
+    if (op === 'search') {
+      const rawQueries = Array.isArray(a['queries'])
+        ? a['queries']
+        : typeof a['query'] === 'string' && a['query'].trim()
+          ? [a['query']]
+          : null;
+      if (!rawQueries || rawQueries.length === 0) throw new ToolArgsError('search requires queries (array of strings) or query');
+      const queries = rawQueries.slice(0, 4).map((q, i) => str(q, `queries[${i}]`));
+      const maxPerQuery =
+        typeof a['maxPerQuery'] === 'number' && Number.isFinite(a['maxPerQuery'])
+          ? Math.min(10, Math.max(1, Math.round(a['maxPerQuery'])))
+          : undefined;
+      const res = await s.runtimeHost.web({ op: 'search', queries, ...(maxPerQuery ? { maxPerQuery } : {}) }, signal);
+      return res.text;
+    }
+    if (op === 'fetch') {
+      const rawUrls = Array.isArray(a['urls'])
+        ? a['urls']
+        : typeof a['url'] === 'string' && a['url'].trim()
+          ? [a['url']]
+          : null;
+      if (!rawUrls || rawUrls.length === 0) throw new ToolArgsError('fetch requires urls (array of URLs) or url');
+      const urls = rawUrls.slice(0, 4).map((u, i) => str(u, `urls[${i}]`));
+      const focus = typeof a['focus'] === 'string' && a['focus'].trim() ? a['focus'].trim() : undefined;
+      const res = await s.runtimeHost.web({ op: 'fetch', urls, ...(focus ? { focus } : {}) }, signal);
+      return res.text;
+    }
+    throw new ToolArgsError('web op must be search or fetch');
   },
 };

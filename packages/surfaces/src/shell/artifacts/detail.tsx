@@ -16,7 +16,7 @@ import {
   UndoIcon,
   cn,
 } from "@liberty/ds";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Empty, Tag } from "../parts";
 import { download, draftRevision, exportPath, getArtifact, removeArtifact, resolveReview, saveArtifact, setArchived } from "./api";
 import { chartPng, downloadChoices, printPdf } from "./download";
@@ -255,6 +255,8 @@ function MoreMenu({
 export interface DetailProps {
   readonly fileTools?: FileTools;
   readonly id: string;
+  readonly refreshKey?: number;
+  readonly onLoaded?: (art: ArtifactWire) => void;
   /** Shows the mobile "Library" back button. Disabled inside Split View, which has its own Back to chat button. */
   readonly showBack?: boolean;
   readonly onClose: () => void;
@@ -262,21 +264,32 @@ export interface DetailProps {
   readonly onChanged: () => void;
 }
 
-export function ArtifactDetail({ id, showBack = true, onClose, onChanged, fileTools }: DetailProps) {
+export function ArtifactDetail({ id, refreshKey = 0, onLoaded, showBack = true, onClose, onChanged, fileTools }: DetailProps) {
   const [art, setArt] = useState<ArtifactWire | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const loadedIdRef = useRef<string | null>(null);
+  const onLoadedRef = useRef(onLoaded);
+  onLoadedRef.current = onLoaded;
 
   const load = useCallback(async () => {
     const res = await getArtifact(id);
-    if (res.ok) setArt(res.value.artifact);
-    else setError(res.status === 404 ? "This output no longer exists." : res.error);
+    if (res.ok) {
+      loadedIdRef.current = id;
+      setError(null);
+      setArt(res.value.artifact);
+      onLoadedRef.current?.(res.value.artifact);
+    } else {
+      setError(res.status === 404 ? "This output no longer exists." : res.error);
+    }
   }, [id]);
 
   useEffect(() => {
-    setArt(null);
-    setError(null);
+    if (loadedIdRef.current !== id) {
+      setArt(null);
+      setError(null);
+    }
     void load();
-  }, [load]);
+  }, [id, refreshKey, load]);
 
   if (error !== null) {
     return (
@@ -301,6 +314,9 @@ export interface DetailLoadedProps extends Omit<DetailProps, "id"> {
 /** Loaded artifact view, split out so state resets cleanly per artifact and renders deterministically in tests. */
 export function ArtifactDetailLoaded({ initial, showBack = true, onClose, onChanged, fileTools }: DetailLoadedProps) {
   const [art, setArt] = useState<ArtifactWire>(initial);
+  useEffect(() => {
+    setArt(initial);
+  }, [initial]);
   const [tab, setTab] = useState<Tab>("preview");
   const [pending, setPending] = useState<Pending | null>(null);
   const [conflict, setConflict] = useState<ArtifactWire | null>(null);

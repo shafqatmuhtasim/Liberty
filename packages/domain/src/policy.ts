@@ -9,6 +9,7 @@ import type { ChatMentionData, ChatRef } from './chat-mentions';
 import type { LockdownStatus } from './lockdown';
 import type { DrillPlan } from './learn';
 import type { ThreadSummary } from './threads';
+import type { ArtifactKind } from './artifacts/kinds';
 
 export interface EpochStats {
   readonly tokens: number;
@@ -242,6 +243,14 @@ export type TurnEvent =
     }
   | { readonly ev: 'text'; readonly delta: string }
   | { readonly ev: 'part'; readonly part: ReplyPart }
+  | {
+      readonly ev: 'artifact';
+      readonly action: 'created' | 'updated';
+      readonly artifactId: string;
+      readonly title: string;
+      readonly kind: ArtifactKind;
+      readonly rev: number;
+    }
   | { readonly ev: 'outcome'; readonly outcome: Outcome }
   | { readonly ev: 'done'; readonly message: LedgerMessage }
   | { readonly ev: 'interrupted'; readonly why: 'cancelled' | 'backend_lost' | 'containment' | 'forgotten' };

@@ -2,7 +2,9 @@ import type { BackendId, ImageAttachmentMime } from '@liberty/domain';
 import type { ModelBackend, ModelEvent, ModelRequest } from './liber';
 import { pickedSections } from './liber';
 import { TOOL_DEFS } from './prompt';
-import type { ToolHost } from './tools';
+import type { BatchCall } from './tool-runner';
+import { executeToolBatch } from './tool-runner';
+import type { ToolHost, ToolName } from './tools';
 import { isToolName } from './tools';
 
 export interface AnthropicOptions {
@@ -208,22 +210,33 @@ export function createAnthropicBackend(options: AnthropicOptions): ModelBackend 
         if (toolCalls.length === 0) break;
 
         messages.push({ role: 'assistant', content: assistantBlocks });
-        const results: ToolResultBlock[] = [];
+        const batch: BatchCall<undefined>[] = [];
         for (const call of toolCalls) {
           if (!isToolName(call.name)) {
             yield { ev: 'foreign_tool', name: call.name };
             return;
           }
           let args: unknown;
+          let parseError: string | undefined;
           try {
             args = call.inputJson.trim() === '' ? {} : JSON.parse(call.inputJson);
           } catch {
-            results.push({ type: 'tool_result', tool_use_id: call.id, content: 'error: arguments were not valid JSON' });
-            continue;
+            parseError = 'error: arguments were not valid JSON';
           }
-          const output = await tools.call(call.name, args, call.id);
-          results.push({ type: 'tool_result', tool_use_id: call.id, content: output });
+          batch.push({
+            id: call.id,
+            name: call.name as ToolName,
+            args,
+            meta: undefined,
+            ...(parseError !== undefined ? { parseError } : {}),
+          });
         }
+        const batchResults = await executeToolBatch(batch, (call) => tools.call(call.name, call.args, call.id));
+        const results: ToolResultBlock[] = batchResults.map((r) => ({
+          type: 'tool_result',
+          tool_use_id: r.id,
+          content: r.output,
+        }));
         messages.push({ role: 'user', content: results });
       }
       yield { ev: 'end' };

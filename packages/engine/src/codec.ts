@@ -145,6 +145,8 @@ export function partsText(parts: readonly ReplyPart[]): string {
           return `Skill draft: ${p.draft.title}\n${p.draft.summary}\n${p.draft.instructions}`;
         case 'image':
           return p.caption ? `[image: ${p.name}] ${p.caption}` : `[image: ${p.name}]`;
+        case 'artifact':
+          return `Artifact: ${p.title} (${p.kind} rev ${String(p.rev)})`;
       }
     })
     .filter((s) => s !== '')

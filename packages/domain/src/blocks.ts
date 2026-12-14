@@ -9,6 +9,7 @@ import type { SourceRef } from './commands';
 import type { LiberDraftable } from './lockdown';
 import type { ChatMentionData } from './chat-mentions';
 import type { ImageAttachmentMime } from './policy';
+import type { ArtifactKind } from './artifacts/kinds';
 
 export type StreamRef =
   | { readonly stream: 'companion' }
@@ -303,6 +304,15 @@ export type ReplyPart =
       readonly data: string;
       readonly size: number;
       readonly caption?: string;
+    }
+  | {
+      readonly part: 'artifact';
+      readonly artifactId: string;
+      readonly title: string;
+      readonly kind: ArtifactKind;
+      readonly rev: number;
+      readonly action: 'created' | 'updated';
+      readonly summary?: string;
     };
 export interface LedgerMessage {
   readonly id: LedgerId;

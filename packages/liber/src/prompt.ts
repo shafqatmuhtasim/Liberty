@@ -26,6 +26,47 @@ const citesSchema = {
 } as const;
 
 const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
+  artifact: {
+    description:
+      'Create, read, list, or surgically patch verified Library Artifacts ("document" | "table" | "sheet" | "slides" | "chart" | "prototype"). Runs Verify-Before-Surface checks (HTML/JS syntax, spreadsheet formulas, chart/table schema, citations) and auto-opens/refreshes Split View beside chat. Always prefer op:"patch" with expectedRev + hunks when editing an already-open artifact in View Context.',
+    parameters: {
+      type: 'object',
+      properties: {
+        op: { type: 'string', enum: ['list', 'read', 'write', 'patch'] },
+        id: { type: 'string', description: 'Artifact UUID for read or patch' },
+        expectedRev: { type: 'integer', description: 'Required head revision for op:"patch"' },
+        kind: { type: 'string', enum: ['document', 'table', 'sheet', 'slides', 'chart', 'prototype'] },
+        title: { type: 'string' },
+        body: { type: 'string' },
+        hunks: {
+          type: 'array',
+          description: 'Surgical exact {find, replace} edits for op:"patch"',
+          items: {
+            type: 'object',
+            properties: { find: { type: 'string' }, replace: { type: 'string' } },
+            required: ['find', 'replace'],
+          },
+        },
+        spaceId: { type: 'string' },
+        q: { type: 'string' },
+        note: { type: 'string' },
+        sources: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              url: { type: 'string' },
+              title: { type: 'string' },
+              observedAt: { type: 'string' },
+              status: { type: 'string', enum: ['read', 'failed', 'unread'] },
+            },
+            required: ['url'],
+          },
+        },
+      },
+      required: ['op'],
+    },
+  },
   cat: {
     description: 'Read one item (/spaces/<space>/<item>) or one diary day (/diary/<YYYY-MM-DD>). Optional 1-based line range.',
     parameters: { type: 'object', properties: { path, from: { type: 'integer' }, to: { type: 'integer' } }, required: ['path'] },
@@ -49,6 +90,20 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
         intent: { type: 'object' },
         cites: citesSchema,
       },
+    },
+  },
+  exec: {
+    description:
+      'Run Node.js or Python inside the persistent per-Space sandbox with typed `lib` broker (`lib.web.search`, `lib.web.fetch`, `lib.extract(handle, schema)` CaMeL quarantined extractor, `lib.vfs.sql/cat/ls/rg`, `lib.artifacts.list/read/save/patch`, `lib.propose.action`). Use for calculations, multi-source scripts, data analysis, and verified outputs; self-correct from stderr on failure.',
+    parameters: {
+      type: 'object',
+      properties: {
+        runtime: { type: 'string', enum: ['node', 'python'] },
+        code: { type: 'string', description: 'Top-level async JS (with global `lib` in Node) or Python script (`import lib`)' },
+        spaceId: { type: 'string' },
+        timeoutMs: { type: 'integer' },
+      },
+      required: ['runtime', 'code'],
     },
   },
   learn_reveal: {
@@ -110,6 +165,23 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
     description:
       'Run one read-only SELECT over views vfs.items(id, kind, space_id, version, lifecycle, needs_review, fields jsonb, body), vfs.diary, vfs.cards, vfs.day_aggregates. External fields appear as NULL. No trailing semicolon.',
     parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+  },
+  web: {
+    description:
+      'Search the live web (op:"search", queries:[...]) or fetch & extract readable Markdown from public http(s) URLs (op:"fetch", urls:[...], focus?). Never invent URLs or facts you did not fetch.',
+    parameters: {
+      type: 'object',
+      properties: {
+        op: { type: 'string', enum: ['search', 'fetch'] },
+        queries: { type: 'array', items: { type: 'string' } },
+        query: { type: 'string' },
+        urls: { type: 'array', items: { type: 'string' } },
+        url: { type: 'string' },
+        focus: { type: 'string' },
+        maxPerQuery: { type: 'integer' },
+      },
+      required: ['op'],
+    },
   },
 };
 
@@ -201,6 +273,8 @@ Exact \`fields\` shapes:
 # Tool Discipline
 - Use IDs already in the Brief directly — do not waste turns running \`sql\` for Spaces, open tasks, habits, tracks, or memories already listed in the Brief.
 - Pair every state change or structured answer with the most useful interactive \`show\` widget(s), and keep your text concise and high-signal.
+- **Live Duet Split View (\`artifact\`):** When building a report, spreadsheet, chart, table, slide deck, or interactive HTML prototype, create it via \`artifact({ op: "write", ... })\` (or via \`lib.artifacts.save\` inside \`exec\`). It automatically opens beside chat. When an \`activeArtifact\` appears in View Context and the owner asks for tweaks, call \`artifact({ op: "patch", id, expectedRev, hunks })\` surgically rather than rewriting from scratch. If verification returns diagnostics, fix them silently and retry before finishing.
+- **Verify Math & Multi-Source Work (\`exec\` + \`web\`):** Never guess arithmetic, compound financial scenarios, or multi-page pricing/research comparisons. Use \`web\` for fast live search/fetch, or \`exec\` (Node/Python) with \`lib.web\` + \`lib.extract\` + \`lib.artifacts.save\` to crunch real numbers and verify before surfacing.
 
 # Your Host, and What the User Sees
 - Only use the Liberty tools listed below. The owner delegates background work through the Liber composer. Offer a specific editable request when useful. The owner can type /research followed by a topic or public URLs, /pipeline for a Zitemaker overview, /responsibility followed by an objective, /reminder followed by a reminder, or /artifact followed by a deliverable.

@@ -439,6 +439,7 @@ export function createStore(options: CreateStoreOptions): LibertyStore {
       case 'outcome':
         void syncNow();
         break;
+      case 'artifact':
       case 'backend':
       case 'part':
         break;

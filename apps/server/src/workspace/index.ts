@@ -7,6 +7,8 @@
  */
 export { loadWorkspaceConfig, DEFAULT_SCRIPT_LIMITS, DEFAULT_RENDER_LIMITS, CEILINGS } from './config';
 export { createWorkspace } from './service';
+export { createWorkspacePool } from './pool';
+export type { WorkspacePool, WorkspacePoolDeps, WorkspacePoolExecRequest, WorkspacePoolExecResult, WorkspaceExecFileChange } from './pool';
 export type { SelfTestSummary, WorkspaceDeps, WorkspaceService } from './service';
 export type { ProbeResult } from './selftest';
 export type {

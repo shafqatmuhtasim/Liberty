@@ -73,13 +73,16 @@ export function SplitContent({ target, stream, SkillSlot }: { readonly target: O
     split.closeSplitTab(splitTabKey(target));
   };
   switch (target.kind) {
-    case "artifact":
+    case "artifact": {
+      const meta = split.getArtifactMeta?.(target.id);
       return (
         <div className="@container/horizon flex min-h-0 min-w-0 flex-1 flex-col">
           {target.sourceIndex === undefined ? null : <CitedSource artifactId={target.id} index={target.sourceIndex} />}
           <ArtifactDetail
             key={target.id}
             id={target.id}
+            refreshKey={meta?.rev ?? 0}
+            onLoaded={(art) => split.recordArtifactMeta?.(art.id, { rev: art.headRev, kind: art.kind, title: art.title })}
             showBack={false}
             onClose={close}
             onChanged={() => undefined}
@@ -92,6 +95,7 @@ export function SplitContent({ target, stream, SkillSlot }: { readonly target: O
           />
         </div>
       );
+    }
     case "job":
       return (
         <JobDetail

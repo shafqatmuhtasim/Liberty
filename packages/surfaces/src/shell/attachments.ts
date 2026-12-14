@@ -449,9 +449,9 @@ export function crumbWords(value: string): string {
 
 const present = (value: string | null | undefined): value is string => typeof value === "string" && value.trim() !== "";
 
-/** The page's own crumbs: the track, the tab, the skill and the thing open in it. */
+/** The page's own crumbs: the track, the tab, the skill, open artifact and the thing open in it. */
 export function pageCrumbs(view: ViewContext): readonly string[] {
-  return [view.trackGoal, view.tab ? crumbWords(view.tab) : null, view.subskillName, view.itemTitle].filter(present);
+  return [view.trackGoal, view.tab ? crumbWords(view.tab) : null, view.subskillName, view.itemTitle, view.activeArtifactTitle].filter(present);
 }
 
 /** What Liber would be shown with the next message, as removable pieces: the room, the Space, and the page open in it. */
@@ -472,7 +472,7 @@ export function contextChips(view: ViewContext, roomName: string, spaceName: str
 export function applyContext(view: ViewContext, dropped: ReadonlySet<ContextPart>): ViewContext | undefined {
   if (dropped.size === 0) return view;
   const hasSpace = present(view.spaceId) || present(view.spaceName);
-  const hasPage = pageCrumbs(view).length > 0 || present(view.trackId) || present(view.subskillId);
+  const hasPage = pageCrumbs(view).length > 0 || present(view.trackId) || present(view.subskillId) || present(view.activeArtifactId);
   const keepRoom = !dropped.has("room");
   const keepSpace = hasSpace && !dropped.has("space");
   const keepPage = hasPage && !dropped.has("page");
@@ -487,5 +487,9 @@ export function applyContext(view: ViewContext, dropped: ReadonlySet<ContextPart
     ...(keepPage && view.subskillId !== undefined ? { subskillId: view.subskillId } : {}),
     ...(keepPage && view.subskillName !== undefined ? { subskillName: view.subskillName } : {}),
     ...(keepPage && view.itemTitle !== undefined ? { itemTitle: view.itemTitle } : {}),
+    ...(keepPage && view.activeArtifactId !== undefined ? { activeArtifactId: view.activeArtifactId } : {}),
+    ...(keepPage && view.activeArtifactTitle !== undefined ? { activeArtifactTitle: view.activeArtifactTitle } : {}),
+    ...(keepPage && view.activeArtifactKind !== undefined ? { activeArtifactKind: view.activeArtifactKind } : {}),
+    ...(keepPage && view.activeArtifactRev !== undefined ? { activeArtifactRev: view.activeArtifactRev } : {}),
   };
 }

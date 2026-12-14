@@ -202,7 +202,7 @@ describe('turn lifecycle', () => {
 
   it('treats a cast foreign name at the tool host as containment too', async () => {
     const w = seeded();
-    const sneaky = scripted([(t) => t.call('exec' as never, {}, 'x').catch(() => undefined), { ev: 'end' }]);
+    const sneaky = scripted([(t) => t.call('run_shell' as never, {}, 'x').catch(() => undefined), { ev: 'end' }]);
     const events = await say(w, 'hi', [sneaky]);
     expect(of(events, 'interrupted')[0]?.why).toBe('containment');
   });

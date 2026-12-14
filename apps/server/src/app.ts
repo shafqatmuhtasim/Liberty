@@ -29,6 +29,7 @@ import type {
   NonEmpty,
   PrivilegedIntent,
   ReplyPart,
+  SpaceId,
   StateVersion,
   StreamRef,
   TighteningEdit,
@@ -757,6 +758,8 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
                   }
                 }
               }
+            } else if (ev.ev === 'artifact') {
+              hub.poke();
             } else if (ev.ev === 'done') {
               hub.poke();
               doneMessage = ev.message;
@@ -805,6 +808,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     const fields = [
       ['room', 'room'], ['spaceName', 'space', 'spaceId'], ['tab', 'tab'],
       ['trackGoal', 'learn track', 'trackId'], ['subskillName', 'subskill', 'subskillId'], ['itemTitle', 'open item'],
+      ['activeArtifactTitle', 'open artifact', 'activeArtifactId'],
     ] as const;
     for (const [key, label, idKey] of fields) {
       const value = raw[key];
@@ -812,11 +816,17 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
       const id = idKey ? raw[idKey] : null;
       lines.push(label + ': ' + value + (typeof id === 'string' ? ' (' + id + ')' : ''));
     }
+    if (typeof raw['activeArtifactId'] === 'string' && raw['activeArtifactId'] && typeof raw['activeArtifactKind'] === 'string') {
+      const rev = typeof raw['activeArtifactRev'] === 'number' ? ` rev ${String(raw['activeArtifactRev'])}` : '';
+      lines.push(`artifact meta: ${raw['activeArtifactKind']}${rev}`);
+    }
   }
 
-  function chatContext(raw: unknown): TurnContext {
+  function chatContext(raw: unknown, stream?: StreamRef): TurnContext {
     const rawCtx = isObj(raw) ? raw : null;
     const room = rawCtx && typeof rawCtx['room'] === 'string' ? rawCtx['room'] : undefined;
+    const rawSpaceId = rawCtx && typeof rawCtx['spaceId'] === 'string' && UUID.test(rawCtx['spaceId']) ? (rawCtx['spaceId'] as SpaceId) : null;
+    const spaceId: SpaceId | null = stream?.stream === 'space' ? stream.spaceId : rawSpaceId;
     const nowD = nowDate();
     const localClock = `${nowD.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })} ${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}`;
     const ctxLines: string[] = [`local time: ${localClock}`];
@@ -833,6 +843,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     return {
       ...(ctxLines.length > 0 ? { viewContext: ctxLines.join(' | ') } : {}),
       ...(personaContext ? { personaContext } : {}),
+      ...(spaceId ? { spaceId } : {}),
     };
   }
 
@@ -1115,7 +1126,7 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
     hub.poke();
     const hasImages = Boolean(parsedInput.images && parsedInput.images.length > 0);
     const turnContext: TurnContext = {
-      ...chatContext(b['context']),
+      ...chatContext(b['context'], stream),
       ...(refs?.text ? { referenceContext: refs.text } : {}),
       ...(skill ? { skillContext: skill } : {}),
       ...(hasImages ? { images: parsedInput.images } : {}),

@@ -5,6 +5,7 @@
  */
 import type {
   AnyOp,
+  ArtifactKind,
   CardId,
   CardView,
   ChangeSet,
@@ -26,6 +27,7 @@ import type {
   Item,
   ItemId,
   KindName,
+  Label,
   LedgerId,
   LedgerMessage,
   LiberDraftable,
@@ -38,6 +40,7 @@ import type {
   PrivilegedIntent,
   ProactiveSignal,
   ProposalId,
+  ProvenanceSource,
   RecallHit,
   Rejection,
   ReplyPart,
@@ -49,6 +52,7 @@ import type {
   Stance,
   StateVersion,
   StreamRef,
+  Taint,
   ThreadPatch,
   ThreadSummary,
   TighteningEdit,
@@ -56,9 +60,11 @@ import type {
   UserInput,
 } from '@liberty/domain';
 import type { ConnectorDef, ExternalDelta } from '@liberty/module-sdk';
+import type { ArtifactResult, ArtifactSummary, ArtifactView } from './artifacts/types';
 import type { SkillsPort } from './skills/types';
 
 export type * from './skills/types';
+export type { ArtifactFailure, ArtifactResult, ArtifactSummary, ArtifactView } from './artifacts/types';
 
 declare const authTag: unique symbol;
 /** Minted by the auth middleware through `mintDeviceAuth`. */
@@ -179,6 +185,39 @@ export interface LiberReply {
   readonly cites: readonly EvidenceRef[];
   readonly interrupted: boolean;
 }
+export interface ArtifactHunk {
+  readonly find: string;
+  readonly replace: string;
+}
+
+export interface LiberArtifactPort {
+  list(query: { readonly q?: string; readonly kind?: ArtifactKind; readonly spaceId?: SpaceId; readonly limit?: number }): Promise<readonly ArtifactSummary[]>;
+  read(id: string): Promise<ArtifactView | null>;
+  create(input: {
+    readonly kind: ArtifactKind;
+    readonly title: string;
+    readonly body: string;
+    readonly spaceId: SpaceId | null;
+    readonly label?: Label;
+    readonly sources?: readonly ProvenanceSource[];
+    readonly note?: string;
+    readonly id?: string;
+  }): Promise<ArtifactResult>;
+  patch(
+    id: string,
+    input: {
+      readonly expectedRev: number;
+      readonly title?: string;
+      readonly hunks?: readonly ArtifactHunk[];
+      readonly body?: string;
+      readonly label?: Label;
+      readonly sources?: readonly ProvenanceSource[];
+      readonly note?: string;
+      readonly revisionKey?: string;
+    },
+  ): Promise<ArtifactResult>;
+}
+
 export interface LiberPort {
   readonly turn: TurnId;
   prefix(): Promise<EpochPrefix>;
@@ -189,6 +228,11 @@ export interface LiberPort {
   /** Tainted → rejected. A loosening edit cannot even be spelled. A skill draft only ever opens a card the owner saves. */
   draft(intent: LiberDraftable | SkillDraftIntent, cites: readonly SourceRef[]): Promise<ReplyPart | Rejection>;
   finish(reply: LiberReply): Promise<LedgerMessage | Rejection>;
+  readonly artifacts?: LiberArtifactPort;
+  taint?(source: string): Promise<Taint>;
+  taintState?(): Promise<Taint>;
+  recordWorkspaceFile?(spaceScope: string, relPath: string, sha256: string, label: Label): Promise<void>;
+  workspaceScopeLabel?(spaceScope: string): Promise<Label>;
 }
 export interface ConnectorPort {
   cursor(): Promise<string | null>;

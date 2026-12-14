@@ -58,8 +58,10 @@ export interface Compose {
  * The context the owner is choosing for the next message: the room, Space and page Liber is shown (each removable),
  * and files and images added on purpose. Held in memory only, for this conversation, and gone when sent.
  */
-export function useComposerContext(scope: string): Compose {
-  const { viewContext, temporary } = useShell();
+export function useComposerContext(scope: string, viewOverride?: ViewContext): Compose {
+  const shell = useShell();
+  const viewContext = viewOverride ?? shell.viewContext;
+  const { temporary } = shell;
   const space = useItem((viewContext.spaceId ?? "") as SpaceId);
   const spaceName = space?.kind === "space" ? space.fields.name : null;
   const [dropped, setDropped] = useState<Dropped>({ room: viewContext.room, parts: NONE });

@@ -1,4 +1,5 @@
 import { useChat, useItem, useLiberty, useThreads } from "@liberty/client";
+import type { ViewContext } from "@liberty/client";
 import { Button, Card, ChipButton, Composer, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, hasSubmittableSegments, segmentsLength, toast } from "@liberty/ds";
 import type { ComposerMenuPlacement, EditorSelection, InlineEditorHandle } from "@liberty/ds";
 import { displayChatText } from "@liberty/domain";
@@ -23,6 +24,7 @@ import { useOperatorSlots } from "./operator-slots";
 import { OutcomeView } from "./outcomes";
 import { ProposalView, useProposalFeed } from "./proposals";
 import { SelectionBar } from "./selection-bar";
+import { useOptionalSplit } from "./split-context";
 import { TemporaryPane } from "./temporary-pane";
 import { isReasoning, thoughtStep, useTurns } from "./turns";
 import type { Composed } from "./turns";
@@ -184,6 +186,7 @@ export function composedOf(
 /** Everything one conversation view needs: its messages, turns, plan and selection state, and where it is scrolled. */
 export function useConversation(stream: StreamRef, active: boolean) {
   const shell = useShell();
+  const split = useOptionalSplit();
   const store = useLiberty();
   const { asked, takeAsked, temporary, temporaryChat } = shell;
   const { channel, messages, activeTurn, taint } = useChat(stream);
@@ -191,7 +194,19 @@ export function useConversation(stream: StreamRef, active: boolean) {
   const [plan, setPlan] = useState(false);
   const lifecycle = useDraftLifecycle(key, active, setPlan);
   const { setDraft, requestFocus } = lifecycle;
-  const turns = useTurns(channel, shell.viewContext, {
+  const activeTab = split.activeKey ? split.tabs.find((t) => t.key === split.activeKey) : undefined;
+  const activeArtMeta = activeTab?.target.kind === "artifact" ? split.getArtifactMeta?.(activeTab.target.id) : undefined;
+  const effectiveViewContext: ViewContext =
+    activeTab?.target.kind === "artifact"
+      ? {
+          ...shell.viewContext,
+          activeArtifactId: activeTab.target.id,
+          activeArtifactTitle: activeArtMeta?.title ?? activeTab.title,
+          ...(activeArtMeta?.kind ? { activeArtifactKind: activeArtMeta.kind } : {}),
+          ...(activeArtMeta?.rev !== undefined ? { activeArtifactRev: activeArtMeta.rev } : {}),
+        }
+      : shell.viewContext;
+  const turns = useTurns(channel, effectiveViewContext, {
     onRestoreDraft: (restored, mode) => {
       if (hasSubmittableSegments(lifecycle.draft)) {
         toast("Send or clear your draft first, then try again.");
@@ -230,7 +245,7 @@ export function useConversation(stream: StreamRef, active: boolean) {
     return () => window.clearTimeout(timer);
   }, [active, key, unread, newest, store]);
 
-  const compose = useComposerContext(key);
+  const compose = useComposerContext(key, effectiveViewContext);
 
   /** Words from a button or another room: Liber is shown the whole of where you are, and nothing is attached. */
   const send = (text: string) => {

@@ -352,7 +352,7 @@ describe('contained agy acp backend', () => {
       const steps = events.filter((e) => e.ev === 'step');
       expect(events.some((e) => e.ev === 'backend' && e.id === 'pc_agy_acp')).toBe(true);
       expect(steps.some((s) => s.label === 'Listing /spaces' && s.status === 'done')).toBe(true);
-      expect(text).toContain('Found 8 tools.');
+      expect(text).toContain('Found 11 tools.');
       expect(text).toContain('Zitemaker');
       expect(events.at(-1)?.ev).toBe('done');
     } finally {

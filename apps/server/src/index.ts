@@ -13,8 +13,9 @@ import { compileInboxRules } from './inbox-rules';
 import { createJobNotifier, createJobRunner, JobHub } from './jobs';
 import { OperatorCapacity } from './operator/capacity';
 import { operatorSteps } from './operator/steps';
+import { createServerRuntimeHost } from './runtime/host';
 import { researchFetcher } from './research/render';
-import { createWorkspace, loadWorkspaceConfig } from './workspace';
+import { createWorkspace, createWorkspacePool, loadWorkspaceConfig } from './workspace';
 import { createChatProposer, createDecisionAccounts, createDecisionService } from './decisions';
 import { createFollowUpHandoff } from './decisions/follow-up';
 import { createIntegrations } from './integrations';
@@ -118,6 +119,8 @@ const capacity = new OperatorCapacity(settings);
 const workspaceConfig = loadWorkspaceConfig(env);
 const workspace = createWorkspace(workspaceConfig);
 await workspace.refresh();
+const workspacePool = createWorkspacePool({ config: workspaceConfig, workspaceService: workspace, env });
+const proposeExternalAction = createChatProposer({ decisions, accounts: decisionAccounts, log });
 const jobSteps = operatorSteps({
   integrations, capacity, workspace,
   artifacts: engine.artifacts(mintDeviceAuth('operator-worker' as DeviceId)),
@@ -159,7 +162,13 @@ const app = createServerApp({
     resolvePersona: () => settings.personaPrompt(),
     automaticMemory: () => settings.get().persona.autoMemory,
     moduleBlocks: MODULE_BLOCKS,
-    proposeExternalAction: createChatProposer({ decisions, accounts: decisionAccounts, log }),
+    proposeExternalAction,
+    createRuntimeHost: createServerRuntimeHost({
+      workspacePool,
+      backends: () => settings.backends(),
+      searchSettings: () => settings.get().search,
+      proposeExternalAction,
+    }),
   }),
   settings,
   connectorOAuth,
@@ -270,6 +279,7 @@ const shutdown = () => {
   decisions.stop();
   responsibilitiesRunner.stop();
   server.close();
+  void workspacePool.dispose().catch(() => undefined);
   void jobRunner
     .stop()
     .catch(() => undefined)

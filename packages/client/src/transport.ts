@@ -1,5 +1,6 @@
 import { sealExternalText } from '@liberty/domain';
 import type {
+  ArtifactKind,
   CardId,
   CardView,
   ChangeSet,
@@ -68,6 +69,10 @@ export interface ViewContext {
   readonly subskillId?: string | null;
   readonly subskillName?: string | null;
   readonly itemTitle?: string | null;
+  readonly activeArtifactId?: string | null;
+  readonly activeArtifactTitle?: string | null;
+  readonly activeArtifactKind?: ArtifactKind | null;
+  readonly activeArtifactRev?: number | null;
 }
 
 export interface TransportConfig {

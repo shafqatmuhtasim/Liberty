@@ -89,7 +89,7 @@ export async function rootsOf(sql: Sql, childKind: 'item' | 'proposal' | 'ledger
   );
 }
 
-export async function writeDerives(tx: Tx, childKind: 'item' | 'proposal' | 'ledger', childId: string, r: RootSources): Promise<void> {
+export async function writeDerives(tx: Tx, childKind: 'item' | 'proposal' | 'ledger' | 'artifact', childId: string, r: RootSources): Promise<void> {
   if (r.ledger.length > 0) {
     await tx.rows(
       `INSERT INTO derives (child_kind, child_id, root_ledger_id) SELECT $1, $2, unnest($3::uuid[])

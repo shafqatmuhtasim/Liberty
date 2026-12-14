@@ -50,6 +50,7 @@ import { fitHistory } from './history-window';
 import type { JobOutputStore } from './job-ports';
 import type { ArtifactsService } from './artifacts';
 import { createArtifacts } from './artifacts';
+import { liberArtifactsPort } from './artifacts/liber-port';
 import type { JobsService } from './jobs';
 import { createJobs } from './jobs';
 import type { DecisionConfig, DecisionsService } from './decisions';
@@ -162,6 +163,34 @@ function liberPort(db: Db, kinds: KindRegistry, ticket: TurnTicket): LiberPort {
       }),
 
     finish: (reply) => db.mutate((tx) => finishTurn(tx, ticket, reply)),
+
+    artifacts: liberArtifactsPort(db, ticket, PLAN_REFUSAL),
+
+    taint: (_source) => db.mutate((tx) => taintSession(tx, ticket.session)),
+
+    taintState: () => db.read((sql) => sessionTaint(sql, ticket.session)),
+
+    recordWorkspaceFile: (spaceScope, relPath, sha256, label) =>
+      db.mutate(async (tx) => {
+        await tx.rows(
+          `INSERT INTO workspace_files (space_scope, rel_path, sha256, label, updated_at)
+           VALUES ($1, $2, $3, $4, now())
+           ON CONFLICT (space_scope, rel_path) DO UPDATE SET
+             sha256 = EXCLUDED.sha256,
+             label = CASE WHEN workspace_files.label = 'external' OR EXCLUDED.label = 'external' THEN 'external' ELSE EXCLUDED.label END,
+             updated_at = now()`,
+          [spaceScope, relPath, sha256, label],
+        );
+      }),
+
+    workspaceScopeLabel: (spaceScope) =>
+      db.read(async (sql) => {
+        const rows = await sql.rows<{ label: Label }>(
+          "SELECT label FROM workspace_files WHERE space_scope = $1 AND label = 'external' LIMIT 1",
+          [spaceScope],
+        );
+        return rows.length > 0 ? 'external' : 'assistant';
+      }),
   };
 }
 

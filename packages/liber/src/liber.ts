@@ -1,6 +1,7 @@
-import type { BackendId, BlockSpec, EvidenceRef, ImageAttachmentInput, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, TurnEvent } from '@liberty/domain';
+import type { BackendId, BlockSpec, EvidenceRef, ImageAttachmentInput, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, SpaceId, TurnEvent } from '@liberty/domain';
 import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { SystemPrompt } from './prompt';
+import type { ArtifactTouchedEvent, RuntimeHost, RuntimeHostFactory } from './runtime-host';
 import { isSkillDraft } from './skill-draft';
 import { buildSystemPrompt, manualMemoryPrompt } from './prompt';
 import type { ExternalActionOutcome, ProposeExternalAction, ToolHost, ToolName, TurnScope } from './tools';
@@ -18,6 +19,10 @@ export interface TurnContext {
   readonly proposeExternalAction?: ProposeExternalAction;
   /** Image attachments belonging to this message, passed natively to vision-capable backends. */
   readonly images?: readonly ImageAttachmentInput[];
+  /** Active Space scope of the conversation, forwarded to runtime host for persistent workspace & artifact scoping. */
+  readonly spaceId?: SpaceId | null;
+  /** Optional turn-scoped runtime host override (web, verified artifacts, sandboxed exec). */
+  readonly runtimeHost?: RuntimeHost;
 }
 /** The provider and model a backend confirmed for one request, as it names them. */
 export interface ModelSelection {
@@ -93,6 +98,8 @@ export interface LiberDeps {
     ticket: TurnTicket,
     input: Parameters<ProposeExternalAction>[0],
   ) => Promise<ExternalActionOutcome>;
+  /** Factory creating a turn-scoped runtime host for `web`, `artifact`, and `exec` tools. */
+  readonly createRuntimeHost?: RuntimeHostFactory;
 }
 
 type Interrupt = Extract<TurnEvent, { ev: 'interrupted' }>['why'];
@@ -165,13 +172,29 @@ function stepLabel(name: ToolName, args: unknown): { readonly label: string; rea
     }
     case 'learn_reveal':
       return { label: 'Revealing the drill', source: 'learn' };
+    case 'web':
+      return { label: a['op'] === 'fetch' ? 'Reading web pages' : 'Searching the web', source: 'web' };
+    case 'artifact':
+      return {
+        label:
+          a['op'] === 'list'
+            ? 'Listing Library artifacts'
+            : a['op'] === 'read'
+              ? 'Reading artifact'
+              : a['op'] === 'patch'
+                ? 'Updating artifact'
+                : 'Creating artifact',
+        source: 'artifact',
+      };
+    case 'exec':
+      return { label: `Running ${a['runtime'] === 'python' ? 'Python' : 'Node'} in sandbox`, source: 'exec' };
   }
 }
 
 /** Reads report size, not content: a step detail is chrome, and stored text belongs in the reply. */
 function stepDetail(name: ToolName, result: string): { readonly status: 'done' | 'error'; readonly detail: string } {
   const first = result.split('\n', 1)[0] ?? '';
-  if (READ_ERRORS.test(first) || /^(?:rejected|draft refused)/.test(first)) return { status: 'error', detail: clip(first, 120) };
+  if (READ_ERRORS.test(first) || /^(?:rejected|draft refused|error:)/.test(first)) return { status: 'error', detail: clip(first, 120) };
   switch (name) {
     case 'sql':
       return { status: 'done', detail: `${Math.max(0, result.split('\n').length - 1)} rows` };
@@ -268,18 +291,43 @@ export function createLiber(deps: LiberDeps): Liber {
           (deps.proposeExternalAction
             ? (input) => deps.proposeExternalAction!(ticket, input)
             : undefined);
+        const emitArtifact = (ev: ArtifactTouchedEvent) => {
+          effects++;
+          channel.push({
+            k: 'turn',
+            ev: {
+              ev: 'artifact',
+              action: ev.action,
+              artifactId: ev.artifactId,
+              title: ev.title,
+              kind: ev.kind,
+              rev: ev.rev,
+            },
+          });
+        };
+        const runtimeHost =
+          context?.runtimeHost ??
+          deps.createRuntimeHost?.(ticket, {
+            port,
+            userText: latestUserText(prefix),
+            spaceId: context?.spaceId ?? null,
+            emitArtifact,
+          });
         const scope: TurnScope = {
           port,
+          signal: run.signal,
           mode: ticket.mode,
           canWriteMemory: () => (capture && deps.automaticMemory?.() !== false) || requestsMemory(ticket, prefix),
           refs,
           ...(deps.moduleBlocks ? { moduleBlocks: deps.moduleBlocks } : {}),
           ...(proposeExternalAction ? { proposeExternalAction } : {}),
+          ...(runtimeHost ? { runtimeHost } : {}),
           emitPart: (part) => {
             if (part.part === 'external_decision') effects++;
             parts.push(part);
             channel.push({ k: 'turn', ev: { ev: 'part', part } });
           },
+          emitArtifact,
           outcome: (outcome: Outcome) => {
             if (outcome.kind === 'committed' || outcome.kind === 'proposed') effects++;
             channel.push({ k: 'turn', ev: { ev: 'outcome', outcome } });
@@ -376,6 +424,9 @@ export function createLiber(deps: LiberDeps): Liber {
           live = false;
           signal.removeEventListener('abort', stop);
           run.abort();
+          if (!context?.runtimeHost) {
+            await Promise.resolve(runtimeHost?.dispose?.()).catch(() => undefined);
+          }
         }
 
         if (why === 'containment') {

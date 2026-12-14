@@ -64,6 +64,8 @@ function controller(state: SplitState, over: Partial<SplitController> = {}): Spl
     expandSplitTab: () => undefined,
     publishRunTrace: () => undefined,
     getRunTrace: () => undefined,
+    recordArtifactMeta: () => undefined,
+    getArtifactMeta: () => undefined,
     ...over,
   };
 }
