@@ -72,6 +72,19 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
       'Read one item (/spaces/<space>/<item>), one memory (/memories/<id>), or one diary day (/diary/<YYYY-MM-DD>). Optional 1-based line range.',
     parameters: { type: 'object', properties: { path, from: { type: 'integer' }, to: { type: 'integer' } }, required: ['path'] },
   },
+  connector: {
+    description:
+      'Strictly read-only live queries across connected services (auto-refreshing OAuth): status(list); gmail(search {query, maxResults?}, read_thread {threadId}); gcal(list_events {timeMin?, timeMax?, calendarId?, query?, maxResults?}, free_slots {timeMin?, timeMax?, minMinutes?, calendarId?}); github(list_issues {repo, state?, limit?}, list_prs {repo, state?, limit?}, read_item {repo, number}); discord(list_channels {}, read_messages {channelId, limit?}); zitemaker(get_today, list_due_followups, list_approval_queue, find_leads, get_lead, get_approval_status); mcp(list_tools {}, call_read {tool, args?}). External reads taint the session cleanly — use draft/propose for writes.',
+    parameters: {
+      type: 'object',
+      properties: {
+        provider: { type: 'string', enum: ['status', 'gmail', 'gcal', 'github', 'discord', 'zitemaker', 'mcp'] },
+        op: { type: 'string' },
+        params: { type: 'object' },
+      },
+      required: ['provider', 'op'],
+    },
+  },
   draft: {
     description:
       'Draft either a connected external action approval card (kind:"external_action", provider:"gmail"|"github"|"discord"|"zitemaker"|"mcp", operation, payload, reason?, evidence?) OR a privileged intent (lock.tighten, trigger.put, trigger.remove, outbox.send, policy.put) as an interactive confirm card. Nothing executes or sends until the owner accepts the card. Lock edits can only tighten (lock.start / lock.extend / block.add / allow.remove / schedule.add / gauntlet.tighten). Payload per operation: gmail send_message or create_draft {to:[email], subject, body}; github create_issue {repo:"owner/name", title, body?}, comment_issue {repo, number, body}; discord post_message {channel_id, content}; mcp only eligible owner-configured MCP_DECISION_TOOLS operations with payload matching their declared properties; zitemaker add_lead {business_name, website?, email?, contact_name?, city?, state?, niche?, source?, problem_spotted?, notes?, source_urls?}, add_draft {lead_id, kind:"initial"|"follow_up", subject, body}.' +
@@ -95,7 +108,7 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
   },
   exec: {
     description:
-      'Run Node.js or Python inside the persistent per-Space sandbox with typed `lib` broker (`lib.web.search`, `lib.web.fetch`, `lib.extract(handle, schema)` CaMeL quarantined extractor, `lib.vfs.sql/cat/ls/rg`, `lib.artifacts.list/read/save/patch`, `lib.propose.action`). Use for calculations, multi-source scripts, data analysis, and verified outputs; self-correct from stderr on failure.',
+      'Run Node.js or Python inside the persistent per-Space sandbox with typed `lib` broker (`lib.web.search`, `lib.web.fetch`, `lib.extract(handle, schema)` CaMeL quarantined extractor, `lib.gmail`, `lib.gcal`, `lib.github`, `lib.discord`, `lib.zitemaker`, `lib.mcp`, `lib.vfs.sql/cat/ls/rg/search`, `lib.artifacts.list/read/save/patch`, `lib.propose.*`). Use for calculations, multi-source scripts, data analysis, and verified outputs; self-correct from stderr on failure.',
     parameters: {
       type: 'object',
       properties: {
@@ -278,6 +291,7 @@ Exact \`fields\` shapes:
 - Pair every state change or structured answer with the most useful interactive \`show\` widget(s), and keep your text concise and high-signal.
 - **Live Duet Split View (\`artifact\`):** When building a report, spreadsheet, chart, table, slide deck, or interactive HTML prototype, create it via \`artifact({ op: "write", ... })\` (or via \`lib.artifacts.save\` inside \`exec\`). It automatically opens beside chat. When an \`activeArtifact\` appears in View Context and the owner asks for tweaks, call \`artifact({ op: "patch", id, expectedRev, hunks })\` surgically rather than rewriting from scratch. If verification returns diagnostics, fix them silently and retry before finishing.
 - **Verify Math & Multi-Source Work (\`exec\` + \`web\`):** Never guess arithmetic, compound financial scenarios, or multi-page pricing/research comparisons. Use \`web\` for fast live search/fetch, or \`exec\` (Node/Python) with \`lib.web\` + \`lib.extract\` + \`lib.artifacts.save\` to crunch real numbers and verify before surfacing.
+- **Live Connected Services (\`connector\` + \`draft\`):** When asked about live emails, calendar slots, GitHub PRs/issues, Discord messages, Zitemaker CRM leads, or configured MCP read tools, query them directly (and in parallel!) via \`connector\`, or compose them with Python/Node in \`exec\` using \`lib.gmail\` / \`lib.gcal\` / \`lib.github\` / \`lib.discord\` / \`lib.zitemaker\` / \`lib.mcp\`. Any write or send MUST go through \`draft\` (\`kind:"external_action"\`) or \`lib.propose.*\` as a 1-tap owner Approval Card.
 
 # Your Host, and What the User Sees
 - Only use the Liberty tools listed below. The owner delegates background work through the Liber composer. Offer a specific editable request when useful. The owner can type /research followed by a topic or public URLs, /pipeline for a Zitemaker overview, /responsibility followed by an objective, /reminder followed by a reminder, or /artifact followed by a deliverable.

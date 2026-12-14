@@ -188,6 +188,10 @@ function stepLabel(name: ToolName, args: unknown): { readonly label: string; rea
       };
     case 'exec':
       return { label: `Running ${a['runtime'] === 'python' ? 'Python' : 'Node'} in sandbox`, source: 'exec' };
+    case 'connector': {
+      const provider = text('provider') || 'connectors';
+      return { label: provider === 'status' ? 'Checking connected services' : `Checking ${provider}`, source: 'connector' };
+    }
   }
 }
 
@@ -202,6 +206,8 @@ function stepDetail(name: ToolName, result: string): { readonly status: 'done' |
     case 'cat':
     case 'rg':
       return { status: 'done', detail: result.startsWith('(') ? first : `${result.split('\n').length} lines` };
+    case 'connector':
+      return { status: 'done', detail: `${result.split('\n').length} lines` };
     default:
       return { status: 'done', detail: clip(first, 120) };
   }

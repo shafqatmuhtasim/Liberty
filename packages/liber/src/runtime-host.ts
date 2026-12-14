@@ -69,9 +69,23 @@ export interface RuntimeExecResult {
   readonly error?: string;
 }
 
-/** Server-provided capability host for web, verified artifacts, and sandboxed exec. Zero DB/node imports in liber. */
+export type ConnectorProvider = 'status' | 'gmail' | 'gcal' | 'github' | 'discord' | 'zitemaker' | 'mcp';
+
+export interface RuntimeConnectorInput {
+  readonly provider: ConnectorProvider;
+  readonly op: string;
+  readonly params?: Readonly<Record<string, unknown>>;
+}
+
+export interface RuntimeConnectorResult {
+  readonly ok: boolean;
+  readonly text: ModelText;
+}
+
+/** Server-provided capability host for web, connectors, verified artifacts, and sandboxed exec. Zero DB/node imports in liber. */
 export interface RuntimeHost {
   web(input: RuntimeWebInput, signal: AbortSignal): Promise<{ readonly ok: boolean; readonly text: ModelText; readonly sources: readonly ProvenanceSource[] }>;
+  connector?(input: RuntimeConnectorInput, signal: AbortSignal): Promise<RuntimeConnectorResult>;
   artifact(input: RuntimeArtifactInput, signal: AbortSignal): Promise<RuntimeArtifactResult>;
   exec(input: RuntimeExecInput, signal: AbortSignal): Promise<RuntimeExecResult>;
   dispose?(): Promise<void> | void;

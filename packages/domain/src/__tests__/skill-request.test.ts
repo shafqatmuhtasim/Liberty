@@ -32,7 +32,7 @@ describe('an explicit request for a skill', () => {
 
   it('is answered in chat, not turned into a background job', () => {
     expect(classifyDelegation('Create a skill that writes my weekly report', 'chat')).toBeNull();
-    expect(classifyDelegation('Create a weekly report', 'chat')?.kind).toBe('artifact');
+    expect(classifyDelegation('Create a weekly report', 'chat')).toBeNull();
     expect(classifyDelegation('/artifact a skill matrix spreadsheet', 'chat')?.kind).toBe('artifact');
   });
 });

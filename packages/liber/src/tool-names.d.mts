@@ -1,6 +1,7 @@
 export declare const LIBER_TOOLS: readonly [
   'artifact',
   'cat',
+  'connector',
   'draft',
   'exec',
   'learn_reveal',

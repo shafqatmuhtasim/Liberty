@@ -6,6 +6,7 @@
 export const LIBER_TOOLS = Object.freeze([
   'artifact',
   'cat',
+  'connector',
   'draft',
   'exec',
   'learn_reveal',
@@ -17,4 +18,4 @@ export const LIBER_TOOLS = Object.freeze([
   'web',
 ]);
 
-export const PARALLEL_READ_TOOLS = new Set(['cat', 'ls', 'rg', 'sql', 'web']);
+export const PARALLEL_READ_TOOLS = new Set(['cat', 'connector', 'ls', 'rg', 'sql', 'web']);

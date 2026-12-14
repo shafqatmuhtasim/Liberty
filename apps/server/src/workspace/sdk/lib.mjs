@@ -136,6 +136,43 @@ export function createBrokerClient(socketPath = process.env['LIBERTY_BROKER_SOCK
     },
     propose: {
       action: (params) => call('propose.action', params),
+      gmailSend: (params) => call('propose.gmail_send', params),
+      gmailDraft: (params) => call('propose.gmail_draft', params),
+      githubIssue: (params) => call('propose.github_issue', params),
+      githubComment: (params) => call('propose.github_comment', params),
+      discordPost: (params) => call('propose.discord_post', params),
+      zitemakerLead: (params) => call('propose.zitemaker_lead', params),
+      zitemakerDraft: (params) => call('propose.zitemaker_draft', params),
+    },
+    gmail: {
+      search: (params) => call('gmail.search', typeof params === 'string' ? { query: params } : params),
+      readThread: (params) => call('gmail.read_thread', typeof params === 'string' ? { threadId: params } : params),
+    },
+    gcal: {
+      listEvents: (params = {}) => call('gcal.list_events', params),
+      freeSlots: (params = {}) => call('gcal.free_slots', params),
+    },
+    github: {
+      listIssues: (params) => call('github.list_issues', typeof params === 'string' ? { repo: params } : params),
+      listPrs: (params) => call('github.list_prs', typeof params === 'string' ? { repo: params } : params),
+      readItem: (params) => call('github.read_item', params),
+    },
+    discord: {
+      listChannels: () => call('discord.list_channels', {}),
+      readMessages: (params) => call('discord.read_messages', typeof params === 'string' ? { channelId: params } : params),
+    },
+    zitemaker: {
+      getToday: () => call('zitemaker.get_today', {}),
+      listDueFollowups: () => call('zitemaker.list_due_followups', {}),
+      listApprovalQueue: () => call('zitemaker.list_approval_queue', {}),
+      findLeads: (params = {}) => call('zitemaker.find_leads', params),
+      getLead: (params) => call('zitemaker.get_lead', typeof params === 'string' ? { lead_id: params } : params),
+      getApprovalStatus: (params) => call('zitemaker.get_approval_status', typeof params === 'string' ? { approval_id: params } : params),
+    },
+    mcp: {
+      listTools: () => call('mcp.list_tools', {}),
+      call: (tool, args = {}, opts = {}) => call('mcp.call_read', { tool, args, ...opts }),
+      tool: (name) => (args = {}, opts = {}) => call('mcp.call_read', { tool: name, args, ...opts }),
     },
   };
 }

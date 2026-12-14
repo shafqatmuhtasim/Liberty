@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, inject, it } from 'vitest';
 import type { DeviceId } from '@liberty/domain';
 import { createEngine, createJobOutputStore, migrate, mintDeviceAuth } from '@liberty/engine';
-import { scriptRunner } from '../operator/script';
+import { createScriptJobStep } from '../runtime/script-job';
 import { ensureDatabase } from '../pg-local';
 
 it('publishes only successful scripts with provenance and keeps the good revision on timeout', async () => {
@@ -20,7 +20,7 @@ it('publishes only successful scripts with provenance and keeps the good revisio
     const inputFile = {artifactId:source.artifact.id,fileId:attached.file.id};
     const status = {state:'ready' as const,reason:null};
     let fail = false;
-    const run = scriptRunner({artifacts, capacity:{analyze:async ()=>'void 0'},workspace:{capability:()=>({...status,script:status,render:status,checkedAt:null}),runScript:async request=>{
+    const run = createScriptJobStep({artifacts, capacity:{analyze:async ()=>'void 0'},workspace:{capability:()=>({...status,script:status,render:status,checkedAt:null}),runScript:async request=>{
       expect(request.inputs?.[0]?.name).toBe('input.csv');
       if (fail) return {ok:false,error:{code:'timeout',message:'Timeout'}};
       return {ok:true,value:{requestId:null,stdout:'',stderr:'',durationMs:2,outputs:[{name:'result.csv',bytes:Buffer.from('count\n1'),sha256:attached.file.sha256}]}};

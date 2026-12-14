@@ -8,8 +8,10 @@ import { isArtifactKind } from '@liberty/domain';
 import type { ArtifactHunk, LiberPort, TurnTicket, VfsPath } from '@liberty/engine/ports';
 import type { ArtifactTouchedEvent, ExternalActionDraft, ModelBackend } from '@liberty/liber';
 import type { ChatProposer } from '../decisions/chat-proposal';
+import type { ConnectorReaders } from '../integrations';
 import { createPublicFetcher, type PageFetcher } from '../research/net';
 import { verifiedArtifactCreate, verifiedArtifactPatch } from './artifact-ops';
+import { registerConnectorCapabilities } from './connector-caps';
 import {
   type ExtractSchema,
   type QuarantinedExtractRequest,
@@ -60,6 +62,7 @@ export interface TurnBrokerDeps {
   readonly pageFetcher?: PageFetcher;
   readonly extractFn?: (req: QuarantinedExtractRequest, signal: AbortSignal) => Promise<QuarantinedExtractResult>;
   readonly proposeExternalAction?: ChatProposer;
+  readonly connectorReaders?: ConnectorReaders;
   readonly spaceId?: SpaceId | null;
   readonly promptText?: string;
   readonly initialExternalTainted?: boolean;
@@ -562,6 +565,51 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
     },
   });
 
+  const proposeDraft = async (draft: ExternalActionDraft) => {
+    if (!deps.proposeExternalAction || !deps.ticket) {
+      return { ok: false, error: 'External action proposals are unavailable in this context.' };
+    }
+    const outcome = await deps.proposeExternalAction(deps.ticket, {
+      toolCallId: `broker:${brokerId}:${String(subcallCount)}`,
+      draft,
+      cites: [],
+    });
+    if (outcome.kind === 'refused') return { ok: false, error: outcome.why };
+    emittedProposals.push(outcome.id);
+    deps.onProposalEmitted?.(outcome.id);
+    return { ok: true, id: outcome.id, ...(outcome.summary ? { summary: outcome.summary } : {}) };
+  };
+
+  registerConnectorCapabilities({
+    readers: () => {
+      if (!deps.connectorReaders) {
+        throw new BrokerError('not_configured', 'Live connector readers are unavailable in this context');
+      }
+      return deps.connectorReaders;
+    },
+    markReadExternal: (exposeRaw) => {
+      readPrivateData = true;
+      externalTainted = true;
+      if (exposeRaw) rawExternalExposed = true;
+    },
+    storeHandle: (source, title, text, url) => {
+      const handle = `h_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+      const observedAt = new Date().toISOString();
+      const refUrl = url ?? `liberty://${source}`;
+      handles.set(handle, {
+        id: handle,
+        url: refUrl,
+        title,
+        text,
+        observedAt,
+        source: { url: refUrl, title, observedAt, status: 'read' },
+      });
+      return handle;
+    },
+    propose: proposeDraft,
+    register: (def) => registry.register(def),
+  });
+
   registry.register({
     name: 'propose.action',
     scope: 'propose',
@@ -583,27 +631,14 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
         ...(reason ? { reason } : {}),
       };
     },
-    execute: async (input) => {
-      if (!deps.proposeExternalAction || !deps.ticket) {
-        return { ok: false, error: 'External action proposals are unavailable in this context.' };
-      }
-      const draft: ExternalActionDraft = {
+    execute: (input) =>
+      proposeDraft({
         operation: input.operation,
         payload: input.payload,
         ...(input.provider ? { provider: input.provider } : {}),
         ...(input.account ? { account: input.account } : {}),
         ...(input.reason ? { reason: input.reason } : {}),
-      };
-      const outcome = await deps.proposeExternalAction(deps.ticket, {
-        toolCallId: `broker:${brokerId}:${String(subcallCount)}`,
-        draft,
-        cites: [],
-      });
-      if (outcome.kind === 'refused') return { ok: false, error: outcome.why };
-      emittedProposals.push(outcome.id);
-      deps.onProposalEmitted?.(outcome.id);
-      return { ok: true, id: outcome.id, ...(outcome.summary ? { summary: outcome.summary } : {}) };
-    },
+      }),
   });
 
   const call = async (method: string, params: unknown): Promise<unknown> => {

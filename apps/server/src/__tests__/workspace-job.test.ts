@@ -1,12 +1,12 @@
 import { expect, it, vi } from 'vitest';
-import { scriptRunner } from '../operator/script';
+import { createScriptJobStep } from '../runtime/script-job';
 
 const input = {id: 'task', text:'Summarize', revision:1, checkpoint:null, checkpointRevision:null, stream:{stream:'companion' as const}, spaceId:null, signal:AbortSignal.timeout(10000)};
 it.each(['disabled','unavailable','untested'] as const)('does not generate or run a script when %s', async state => {
   const status = {state,reason:null};
   const runScript = vi.fn();
   const analyze = vi.fn();
-  const run = scriptRunner({capacity:{analyze},workspace:{capability:()=>({state,script:status,render:status,checkedAt:null}),runScript}});
+  const run = createScriptJobStep({capacity:{analyze},workspace:{capability:()=>({state,script:status,render:status,checkedAt:null}),runScript}});
   await expect(run(input)).rejects.toThrow(state);
   expect(analyze).not.toHaveBeenCalled();
   expect(runScript).not.toHaveBeenCalled();
@@ -14,7 +14,7 @@ it.each(['disabled','unavailable','untested'] as const)('does not generate or ru
 it('propagates cancellation through the isolated workspace', async () => {
   const status = {state:'ready' as const,reason:null};
   const controller = new AbortController();
-  const run = scriptRunner({capacity:{analyze:async ()=>'void 0'},workspace:{capability:()=>({...status,script:status,render:status,checkedAt:null}),runScript:async (_,options)=>{
+  const run = createScriptJobStep({capacity:{analyze:async ()=>'void 0'},workspace:{capability:()=>({...status,script:status,render:status,checkedAt:null}),runScript:async (_,options)=>{
     expect(options?.signal).toBe(controller.signal);
     controller.abort();
     return {ok:false,error:{code:'cancelled',message:'Stopped'}};
@@ -27,7 +27,7 @@ it('rejects unsupported target artifact kinds before calling the model or sandbo
   const analyze = vi.fn();
   const runScript = vi.fn();
   const get = vi.fn(async () => ({ id: 'art-1', kind: 'chart', title: 'Sales', body: '{}', headRev: 1, lifecycle: 'live', needsReview: false }));
-  const run = scriptRunner({
+  const run = createScriptJobStep({
     capacity: { analyze },
     workspace: { capability: () => ({ ...status, script: status, render: status, checkedAt: null }), runScript },
     artifacts: { get: get as never, file: vi.fn() as never },
@@ -43,7 +43,7 @@ it('accepts top-level CommonJS return statements inside cjs markdown fences', as
     expect(script).toBe("if (!process.env) return;\nconsole.log('ok');");
     return { ok: true as const, value: { requestId: null, stdout: '', stderr: '', durationMs: 1, outputs: [{ name: 'result.md', bytes: Buffer.from('# Done'), sha256: 'abc' }] } };
   });
-  const run = scriptRunner({
+  const run = createScriptJobStep({
     capacity: { analyze: async () => "```cjs\r\nif (!process.env) return;\r\nconsole.log('ok');\r\n```" },
     workspace: { capability: () => ({ ...status, script: status, render: status, checkedAt: null }), runScript },
   });

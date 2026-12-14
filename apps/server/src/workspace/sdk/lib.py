@@ -44,6 +44,65 @@ class BrokerClient:
         })
         self.propose = _Namespace({
             "action": lambda params: self.call("propose.action", params),
+            "gmail_send": lambda params: self.call("propose.gmail_send", params),
+            "gmailSend": lambda params: self.call("propose.gmail_send", params),
+            "gmail_draft": lambda params: self.call("propose.gmail_draft", params),
+            "gmailDraft": lambda params: self.call("propose.gmail_draft", params),
+            "github_issue": lambda params: self.call("propose.github_issue", params),
+            "githubIssue": lambda params: self.call("propose.github_issue", params),
+            "github_comment": lambda params: self.call("propose.github_comment", params),
+            "githubComment": lambda params: self.call("propose.github_comment", params),
+            "discord_post": lambda params: self.call("propose.discord_post", params),
+            "discordPost": lambda params: self.call("propose.discord_post", params),
+            "zitemaker_lead": lambda params: self.call("propose.zitemaker_lead", params),
+            "zitemakerLead": lambda params: self.call("propose.zitemaker_lead", params),
+            "zitemaker_draft": lambda params: self.call("propose.zitemaker_draft", params),
+            "zitemakerDraft": lambda params: self.call("propose.zitemaker_draft", params),
+        })
+        self.gmail = _Namespace({
+            "search": lambda params: self.call("gmail.search", {"query": params} if isinstance(params, str) else params),
+            "read_thread": lambda params: self.call("gmail.read_thread", {"threadId": params} if isinstance(params, str) else params),
+            "readThread": lambda params: self.call("gmail.read_thread", {"threadId": params} if isinstance(params, str) else params),
+        })
+        self.gcal = _Namespace({
+            "list_events": lambda params=None: self.call("gcal.list_events", params or {}),
+            "listEvents": lambda params=None: self.call("gcal.list_events", params or {}),
+            "free_slots": lambda params=None: self.call("gcal.free_slots", params or {}),
+            "freeSlots": lambda params=None: self.call("gcal.free_slots", params or {}),
+        })
+        self.github = _Namespace({
+            "list_issues": lambda params: self.call("github.list_issues", {"repo": params} if isinstance(params, str) else params),
+            "listIssues": lambda params: self.call("github.list_issues", {"repo": params} if isinstance(params, str) else params),
+            "list_prs": lambda params: self.call("github.list_prs", {"repo": params} if isinstance(params, str) else params),
+            "listPrs": lambda params: self.call("github.list_prs", {"repo": params} if isinstance(params, str) else params),
+            "read_item": lambda params: self.call("github.read_item", params),
+            "readItem": lambda params: self.call("github.read_item", params),
+        })
+        self.discord = _Namespace({
+            "list_channels": lambda: self.call("discord.list_channels", {}),
+            "listChannels": lambda: self.call("discord.list_channels", {}),
+            "read_messages": lambda params: self.call("discord.read_messages", {"channelId": params} if isinstance(params, str) else params),
+            "readMessages": lambda params: self.call("discord.read_messages", {"channelId": params} if isinstance(params, str) else params),
+        })
+        self.zitemaker = _Namespace({
+            "get_today": lambda: self.call("zitemaker.get_today", {}),
+            "getToday": lambda: self.call("zitemaker.get_today", {}),
+            "list_due_followups": lambda: self.call("zitemaker.list_due_followups", {}),
+            "listDueFollowups": lambda: self.call("zitemaker.list_due_followups", {}),
+            "list_approval_queue": lambda: self.call("zitemaker.list_approval_queue", {}),
+            "listApprovalQueue": lambda: self.call("zitemaker.list_approval_queue", {}),
+            "find_leads": lambda params=None: self.call("zitemaker.find_leads", params or {}),
+            "findLeads": lambda params=None: self.call("zitemaker.find_leads", params or {}),
+            "get_lead": lambda params: self.call("zitemaker.get_lead", {"lead_id": params} if isinstance(params, str) else params),
+            "getLead": lambda params: self.call("zitemaker.get_lead", {"lead_id": params} if isinstance(params, str) else params),
+            "get_approval_status": lambda params: self.call("zitemaker.get_approval_status", {"approval_id": params} if isinstance(params, str) else params),
+            "getApprovalStatus": lambda params: self.call("zitemaker.get_approval_status", {"approval_id": params} if isinstance(params, str) else params),
+        })
+        self.mcp = _Namespace({
+            "list_tools": lambda: self.call("mcp.list_tools", {}),
+            "listTools": lambda: self.call("mcp.list_tools", {}),
+            "call": lambda tool, args=None, raw=False: self.call("mcp.call_read", {"tool": tool, "args": args or {}, "raw": raw}),
+            "tool": lambda name: (lambda args=None, raw=False: self.call("mcp.call_read", {"tool": name, "args": args or {}, "raw": raw})),
         })
 
     def _ensure_open(self):

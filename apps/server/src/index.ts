@@ -18,7 +18,7 @@ import { researchFetcher } from './research/render';
 import { createWorkspace, createWorkspacePool, loadWorkspaceConfig } from './workspace';
 import { createChatProposer, createDecisionAccounts, createDecisionService } from './decisions';
 import { createFollowUpHandoff } from './decisions/follow-up';
-import { createIntegrations } from './integrations';
+import { createConnectorReaders, createIntegrations } from './integrations';
 import { createConnectorOAuthManager } from './integrations/oauth';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
@@ -70,6 +70,11 @@ const connectorOAuth = createConnectorOAuthManager({ settings });
 const url = await database();
 // External actions: only accounts whose credential is verified right now can be named by a decision.
 const integrations = createIntegrations(settings, {
+  ensureFreshToken: (provider, signal) => connectorOAuth.ensureFreshGoogleToken(provider, signal),
+});
+const connectorReaders = createConnectorReaders({
+  settings,
+  integrations,
   ensureFreshToken: (provider, signal) => connectorOAuth.ensureFreshGoogleToken(provider, signal),
 });
 const decisionAccounts = createDecisionAccounts(integrations, settings);
@@ -168,6 +173,7 @@ const app = createServerApp({
       backends: () => settings.backends(),
       searchSettings: () => settings.get().search,
       proposeExternalAction,
+      connectorReaders,
     }),
   }),
   settings,

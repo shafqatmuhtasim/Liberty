@@ -10,7 +10,7 @@ import { IntegrationError, type EffectResult, type FetchLike, type IntegrationSe
  * what counts as success is whatever the server says, checked for shape and size, never assumed.
  */
 
-export const MCP_KEYS = { url: 'MCP_SERVER_URL', token: 'MCP_SERVER_TOKEN', tools: 'MCP_ALLOWED_TOOLS' } as const;
+export const MCP_KEYS = { url: 'MCP_SERVER_URL', token: 'MCP_SERVER_TOKEN', tools: 'MCP_ALLOWED_TOOLS', readTools: 'MCP_READ_TOOLS' } as const;
 const MAX_ARGUMENT_CHARS = 20_000;
 const IDEMPOTENCY_FIELD = 'idempotency_key';
 

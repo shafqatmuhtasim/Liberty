@@ -2,10 +2,12 @@ import type { ProvenanceSource, SearchSettings, SpaceId } from '@liberty/domain'
 import type { ArtifactView, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { ModelBackend, RuntimeHost, RuntimeHostCallbacks, RuntimeHostFactory, RuntimeWebInput } from '@liberty/liber';
 import type { ChatProposer } from '../decisions/chat-proposal';
+import type { ConnectorReaders } from '../integrations';
 import { createPublicFetcher, type PageFetcher } from '../research/net';
 import type { WorkspacePool } from '../workspace';
 import { verifiedArtifactCreate, verifiedArtifactPatch } from './artifact-ops';
 import type { QuarantinedExtractRequest, QuarantinedExtractResult } from './camel-extract';
+import { runConnectorToolCall } from './connector-caps';
 import { createTurnBroker } from './turn-broker';
 import {
   type ResolveSearchProviders,
@@ -26,6 +28,7 @@ export interface ServerRuntimeHostDeps {
   readonly pageFetcher?: PageFetcher;
   readonly extractFn?: (req: QuarantinedExtractRequest, signal: AbortSignal) => Promise<QuarantinedExtractResult>;
   readonly proposeExternalAction?: ChatProposer;
+  readonly connectorReaders?: ConnectorReaders;
 }
 
 function focusClip(text: string, focus: string | undefined, maxChars = CLIP_PAGE_TEXT): string {
@@ -177,6 +180,7 @@ export function createServerRuntimeHost(deps: ServerRuntimeHostDeps): RuntimeHos
         ...(deps.pageFetcher ? { pageFetcher: deps.pageFetcher } : {}),
         ...(deps.extractFn ? { extractFn: deps.extractFn } : {}),
         ...(deps.proposeExternalAction ? { proposeExternalAction: deps.proposeExternalAction } : {}),
+        ...(deps.connectorReaders ? { connectorReaders: deps.connectorReaders } : {}),
         spaceId: effectiveSpaceId,
         promptText: callbacks.userText,
         initialExternalTainted: priorLabel === 'external',
@@ -219,6 +223,28 @@ export function createServerRuntimeHost(deps: ServerRuntimeHostDeps): RuntimeHos
       }
     };
 
-    return { web, artifact, exec };
+    const connector: RuntimeHost['connector'] = async (input, signal) => {
+      if (!deps.connectorReaders) {
+        return { ok: false, text: 'error: live connector readers are unavailable.' as ModelText };
+      }
+      try {
+        const res = await runConnectorToolCall(
+          deps.connectorReaders,
+          input.provider,
+          input.op,
+          input.params ?? {},
+          signal,
+        );
+        if (res.taint) {
+          await callbacks.port.taint?.(`connector:${input.provider}:${input.op}`);
+        }
+        return { ok: true, text: res.text as ModelText };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { ok: false, text: `error: ${msg}` as ModelText };
+      }
+    };
+
+    return { web, connector, artifact, exec };
   };
 }

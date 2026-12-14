@@ -6,7 +6,7 @@ import type { TurnEvent } from '@liberty/domain';
 import { MEMORY_MAX_CHARS } from '@liberty/domain';
 import type { ModelText } from '@liberty/engine/ports';
 import type { ModelBackend, RuntimeHost, ToolHost } from '../index';
-import { buildSystemPrompt, createLiber, LIBER_TOOLS } from '../index';
+import { buildSystemPrompt, createLiber, executeToolBatch, isParallelSafeCall, LIBER_TOOLS } from '../index';
 import { fakePort, put, ticket, world } from './fake-port';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -216,5 +216,67 @@ describe('Stage 2 memory kind and /memories + /archive VFS', () => {
     expect(sys).toContain('Life Map');
     expect(sys).toContain('/memories/<id>');
     expect(sys).toContain('/archive');
+    expect(sys).toContain('connector');
+  });
+});
+
+describe('Stage 3 read-only connector tool', () => {
+  it('marks connector parallel-safe, routes through RuntimeHost, and rejects invalid providers cleanly', async () => {
+    expect(isParallelSafeCall('connector', { provider: 'gmail', op: 'search', params: { query: 'test' } })).toBe(true);
+
+    let active = 0;
+    let peak = 0;
+    const batch = await executeToolBatch(
+      [
+        { id: 'c1', name: 'connector', args: { provider: 'gmail', op: 'search' }, meta: undefined },
+        { id: 'c2', name: 'connector', args: { provider: 'gcal', op: 'free_slots' }, meta: undefined },
+        { id: 'c3', name: 'connector', args: { provider: 'zitemaker', op: 'get_today' }, meta: undefined },
+      ],
+      async (call) => {
+        active += 1;
+        peak = Math.max(peak, active);
+        await new Promise((r) => setTimeout(r, 15));
+        active -= 1;
+        return `ok:${call.id}`;
+      },
+    );
+    expect(peak).toBe(3);
+    expect(batch.map((b) => b.output)).toEqual(['ok:c1', 'ok:c2', 'ok:c3']);
+
+    const w = world();
+    const seen: Array<{ provider: string; op: string; params?: Record<string, unknown> }> = [];
+    const results: string[] = [];
+    const host: RuntimeHost = {
+      web: async () => ({ ok: true, text: '' as ModelText, sources: [] }),
+      artifact: async () => ({ ok: false, error: 'unused' }),
+      exec: async () => ({ exitCode: 0, stdout: '', stderr: '', artifactsTouched: [], proposalsEmitted: [], savedFiles: [], tainted: false }),
+      connector: async (input) => {
+        seen.push({ provider: input.provider, op: input.op, params: input.params });
+        return { ok: true, text: `[${input.provider}.${input.op}] live ok` as ModelText };
+      },
+    };
+    const backend: ModelBackend = {
+      id: 'pc_agy_acp',
+      trainingFree: true,
+      available: async () => true,
+      async *run(_req, tools: ToolHost) {
+        results.push(await tools.call('connector', { provider: 'status' }, 'st1'));
+        results.push(await tools.call('connector', { provider: 'gmail', op: 'search', params: { query: 'retainer' } }, 'gm1'));
+        results.push(await tools.call('connector', { provider: 'bogus', op: 'read' }, 'bad1'));
+        yield { ev: 'text', delta: 'Checked.' };
+        yield { ev: 'end' };
+      },
+    };
+    const liber = createLiber({ open: () => fakePort(w, ['user: check my mail and status']), backends: [backend] });
+    for await (const _ev of liber.respond(ticket(), new AbortController().signal, { runtimeHost: host })) {
+      // drain
+    }
+    expect(seen).toEqual([
+      { provider: 'status', op: 'list', params: undefined },
+      { provider: 'gmail', op: 'search', params: { query: 'retainer' } },
+    ]);
+    expect(results[0]).toContain('[status.list] live ok');
+    expect(results[1]).toContain('[gmail.search] live ok');
+    expect(results[2]).toContain('provider must be one of');
   });
 });

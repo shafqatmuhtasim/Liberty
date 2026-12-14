@@ -4,7 +4,7 @@ import type { ArtifactResult, ArtifactsPort, ArtifactsService, DeviceAuth, SaveI
 import type { Env } from '../app';
 import { CapacityPause } from '../operator/capacity';
 import type { OperatorCapacity } from '../operator/capacity';
-import { authorOutput } from '../operator/author';
+import { draftArtifactOutput } from '../runtime/artifact-ops';
 import { authorOf, bodyOf, intOf, kindOf, originOf, queryOf, requiredStream, stringOf, uuidOf } from './parse';
 import type { Obj } from './parse';
 
@@ -100,7 +100,7 @@ export function mountArtifactRoutes(app: Hono<Env>, deps: ArtifactRoutesDeps): v
   app.post('/api/v1/artifacts/draft', async (c) => {
     const b = await bodyOf(c);
     try {
-      const draft = await authorOutput(deps.capacity, stringOf(b['instruction'], 'instruction', MAX_INSTRUCTION), signalOf(c));
+      const draft = await draftArtifactOutput(deps.capacity, stringOf(b['instruction'], 'instruction', MAX_INSTRUCTION), signalOf(c));
       return c.json({ draft });
     } catch (error) {
       return draftError(c, error);
@@ -129,7 +129,7 @@ export function mountArtifactRoutes(app: Hono<Env>, deps: ArtifactRoutesDeps): v
     const expected = b.expectedRevision ?? b.expectedRev;
     if (expected !== undefined && intOf(expected,'expectedRevision') !== art.headRev) return respond(c, {kind:'conflict', headRev:art.headRev,head:art});
     try {
-      const draft = await authorOutput(deps.capacity, stringOf(b['instruction'], 'instruction', MAX_INSTRUCTION), signalOf(c), { title: art.title, body: art.body, format: art.kind });
+      const draft = await draftArtifactOutput(deps.capacity, stringOf(b['instruction'], 'instruction', MAX_INSTRUCTION), signalOf(c), { title: art.title, body: art.body, format: art.kind });
       const latest = await port(c).get(art.id);
       if (!latest) return c.json({error:'no such output'},404);
       if (latest.headRev !== art.headRev) return respond(c,{kind:'conflict',headRev:latest.headRev,head:latest});

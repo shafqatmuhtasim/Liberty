@@ -1,7 +1,7 @@
 import type { AnyOp, ArtifactKind, BlockSpec, ItemId, KindName, LiberDraftable, MutableKind, Outcome, ProvenanceSource, ReplyPart, SourceRef, SourceStatus, SpaceId, Stance } from '@liberty/domain';
 import { archive, edit, isArtifactKind, isMemoryCategory, isMemoryTitle, isNonEmpty, MEMORY_MAX_CHARS, newItemId, parseBlock } from '@liberty/domain';
 import type { LiberPort, ModelText, VfsPath } from '@liberty/engine/ports';
-import type { ArtifactTouchedEvent, RuntimeHost } from './runtime-host';
+import type { ArtifactTouchedEvent, ConnectorProvider, RuntimeHost } from './runtime-host';
 import { isSkillDraft, settleSkillDraft } from './skill-draft';
 import { LIBER_TOOLS } from './tool-names.mjs';
 
@@ -60,6 +60,15 @@ const note = (text: string): ModelText => text as ModelText;
 
 const STANCES: ReadonlySet<string> = new Set(['clear', 'reversal', 'self_report', 'hedged', 'implied', 'vent'] satisfies Stance[]);
 const SOURCE_KINDS: ReadonlySet<string> = new Set(['ledger', 'card', 'item'] satisfies SourceRef['kind'][]);
+const CONNECTOR_PROVIDERS: ReadonlySet<ConnectorProvider> = new Set([
+  'status',
+  'gmail',
+  'gcal',
+  'github',
+  'discord',
+  'zitemaker',
+  'mcp',
+]);
 const VFS_ROOTS = ['/spaces', '/diary', '/mirrors', '/learn', '/memories', '/archive'] as const;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -958,5 +967,22 @@ export const TOOL_TABLE: ToolTable = {
       return res.text;
     }
     throw new ToolArgsError('web op must be search or fetch');
+  },
+
+  connector: async (s, args) => {
+    if (!s.runtimeHost?.connector) return note('error: live connector reads are unavailable on this turn');
+    const a = obj(args, 'args');
+    const rawProvider = str(a['provider'], 'provider').trim();
+    if (!CONNECTOR_PROVIDERS.has(rawProvider as ConnectorProvider)) {
+      throw new ToolArgsError(`provider must be one of ${[...CONNECTOR_PROVIDERS].join(', ')}`);
+    }
+    const provider = rawProvider as ConnectorProvider;
+    const op = provider === 'status' && a['op'] === undefined ? 'list' : str(a['op'], 'op').trim();
+    const params = a['params'] === undefined ? undefined : obj(a['params'], 'params');
+    const res = await s.runtimeHost.connector(
+      { provider, op, ...(params ? { params } : {}) },
+      s.signal ?? new AbortController().signal,
+    );
+    return res.text;
   },
 };

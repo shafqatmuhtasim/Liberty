@@ -27,6 +27,20 @@ export * from './types';
 export { READ_TOOLS, WRITE_TOOLS, ZITEMAKER_KEYS } from './zitemaker';
 export type { FindLeadsArgs, ZitemakerIdentity, ZitemakerReadName, ZitemakerReads } from './zitemaker';
 export type { ZmApproval, ZmDraft, ZmLead, ZmLeadDetail, ZmPage, ZmQueue, ZmToday } from './zitemaker-schema';
+export { createConnectorReaders } from './readers';
+export type {
+  ConnectorReaders,
+  ConnectorReadersOptions,
+  ConnectorReadStatus,
+  DiscordChannelSummary,
+  DiscordMessageSummary,
+  GcalEventSummary,
+  GcalFreeSlot,
+  GithubIssueSummary,
+  GmailSearchSummary,
+  GmailThreadMessage,
+  McpToolSummary,
+} from './readers';
 
 export interface Integrations {
   /**

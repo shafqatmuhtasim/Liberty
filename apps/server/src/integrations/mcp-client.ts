@@ -10,10 +10,16 @@ import { IntegrationError, type FetchLike } from './types';
 const PROTOCOL_VERSION = '2025-06-18';
 const MAX_TOOL_PAGES = 10;
 
+export interface McpToolAnnotations {
+  readonly readOnlyHint?: boolean;
+  readonly destructiveHint?: boolean;
+}
+
 export interface McpTool {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: Readonly<Record<string, unknown>>;
+  readonly annotations?: McpToolAnnotations;
 }
 
 export interface McpServerInfo {
@@ -82,10 +88,18 @@ function rpcError(error: unknown, secrets: readonly string[]): IntegrationError 
 
 function parseTool(raw: unknown): McpTool | null {
   if (!isRecord(raw) || typeof raw['name'] !== 'string' || raw['name'] === '') return null;
+  const rawAnn = isRecord(raw['annotations']) ? raw['annotations'] : null;
+  const annotations: McpToolAnnotations | undefined = rawAnn
+    ? {
+        ...(typeof rawAnn['readOnlyHint'] === 'boolean' ? { readOnlyHint: rawAnn['readOnlyHint'] } : {}),
+        ...(typeof rawAnn['destructiveHint'] === 'boolean' ? { destructiveHint: rawAnn['destructiveHint'] } : {}),
+      }
+    : undefined;
   return {
     name: raw['name'],
     description: typeof raw['description'] === 'string' ? raw['description'] : '',
     inputSchema: isRecord(raw['inputSchema']) ? raw['inputSchema'] : {},
+    ...(annotations && Object.keys(annotations).length > 0 ? { annotations } : {}),
   };
 }
 

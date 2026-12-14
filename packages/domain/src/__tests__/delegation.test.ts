@@ -13,24 +13,35 @@ describe('operator requests', () => {
     expect(classifyDelegation(text, 'plan')).toBeNull();
   });
   it.each([
-    ['Find five independent dental practices in Manchester. Skip existing clients.', 'research'],
-    ['Can you please compare https://example.com with https://example.org?', 'research'],
-    ['Keep my Zitemaker sales pipeline healthy', 'responsibility'],
-    ['Remind me on Friday to review my pipeline', 'reminder'],
-    ["How's the Zitemaker pipeline looking?", 'pipeline'],
     ['/pipeline', 'pipeline'],
-    ['Build me a pricing calculator', 'artifact'],
+    ['/artifact Build me a pricing calculator', 'artifact'],
     ['/research December sales opportunities', 'research'],
-  ])('routes %s to %s', (text, kind) => {
+    ['/responsibility Keep my sales pipeline healthy', 'responsibility'],
+    ['/reminder Remind me on Friday to review my pipeline', 'reminder'],
+  ])('routes explicit slash command %s to %s', (text, kind) => {
     expect(classifyDelegation(text, 'chat')?.kind).toBe(kind);
   });
 
   it.each([
-    'Should we stop managing sales?', 'Stop managing sales next month', 'I think we’re at capacity',
-    'I hate chasing leads', 'Should we research the market?', 'I need to remind myself about that report.',
-    'Do not research this company', 'Please find my tasks', 'Find the proposal in my notes',
-    'Create a table of my open tasks', 'Write a proposal from our chat', 'Draft a proposal for prospect #1',
-  ])('leaves ordinary conversation alone: %s', (text) => {
+    'Find five independent dental practices in Manchester. Skip existing clients.',
+    'Can you please compare https://example.com with https://example.org?',
+    'Keep my Zitemaker sales pipeline healthy',
+    'Remind me on Friday to review my pipeline',
+    "How's the Zitemaker pipeline looking?",
+    'Build me a pricing calculator',
+    'Should we stop managing sales?',
+    'Stop managing sales next month',
+    'I think we’re at capacity',
+    'I hate chasing leads',
+    'Should we research the market?',
+    'I need to remind myself about that report.',
+    'Do not research this company',
+    'Please find my tasks',
+    'Find the proposal in my notes',
+    'Create a table of my open tasks',
+    'Write a proposal from our chat',
+    'Draft a proposal for prospect #1',
+  ])('leaves natural language in live chat without hijacking: %s', (text) => {
     expect(classifyDelegation(text, 'chat')).toBeNull();
   });
 

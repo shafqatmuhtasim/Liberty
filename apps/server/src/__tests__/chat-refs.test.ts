@@ -111,7 +111,7 @@ describe('chat input with refs and a skill', () => {
 
   it('keeps the message pure, so delegation reads it the same with refs beside it', async () => {
     const h = harness();
-    const text = 'research UK dental agencies';
+    const text = '/research UK dental agencies';
     expect((await h.say({ text, refs: [{ kind: 'connector', id: 'github', label: 'GitHub' }] })).status).toBe(200);
     expect(h.said[0]!.input.text).toBe(text);
     expect(classifyDelegation(h.said[0]!.input.text, 'chat')).toEqual(classifyDelegation(text, 'chat'));

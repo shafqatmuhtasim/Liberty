@@ -8,7 +8,18 @@ export type CapabilityTrust =
   | 'propose_only'
   | 'quarantined_extract';
 
-export type CapabilityScope = 'web' | 'vfs' | 'artifacts' | 'extract' | 'propose';
+export type CapabilityScope =
+  | 'web'
+  | 'vfs'
+  | 'artifacts'
+  | 'extract'
+  | 'propose'
+  | 'gmail'
+  | 'gcal'
+  | 'github'
+  | 'discord'
+  | 'zitemaker'
+  | 'mcp';
 
 export interface CapabilityDef<I = unknown, O = unknown, C = unknown> {
   readonly name: string;

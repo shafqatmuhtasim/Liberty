@@ -369,7 +369,7 @@ describe('Plan mode', () => {
   it('starts a research assignment once from the owner request, never the plan response', async () => {
     const t = await pc().createThread(newThread('Plan research'));
     const stream = streamOf(t);
-    const plan = await exchange(stream, 'Read https://example.org', '/artifact Create a calculator', 'plan');
+    const plan = await exchange(stream, '/research https://example.org', '/artifact Create a calculator', 'plan');
     const jobs = () => h.q('SELECT kind FROM jobs WHERE stream_key = $1', [t.key]);
     expect(await jobs()).toEqual([]);
     await expect(pc().startPlan(stream, plan.reply.id, [])).rejects.toThrow(/unavailable/);
@@ -377,7 +377,7 @@ describe('Plan mode', () => {
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(await jobs()).toEqual([{ kind: 'research' }]);
     expect(await h.q('SELECT content FROM job_inputs i JOIN ledger_active l ON i.ledger_id=l.id WHERE l.stream_key=$1', [t.key]))
-      .toEqual([{ content: 'Read https://example.org' }]);
+      .toEqual([{ content: '/research https://example.org' }]);
   });
 
   it('stays in chat without creating a background job when the plan turn has refs, inline mentions, or skillId', async () => {
