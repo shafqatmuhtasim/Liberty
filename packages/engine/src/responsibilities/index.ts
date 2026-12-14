@@ -4,7 +4,7 @@ import * as agreement from './agreement';
 import { claimChecks, completeCheck } from './checks';
 import * as items from './items';
 import { beginNotice, claimNotices, finishNotice, readPrefs, writePrefs } from './notices';
-import { cancelReminder, listReminders, setReminder, tick } from './schedule';
+import { cancelReminder, fireEventTrigger, listReminders, setReminder, tick } from './schedule';
 import type { ResponsibilitiesService, ResponsibilitiesUserPort, ResponsibilitiesWorkerPort } from './types';
 import type { Ctx } from './views';
 import { briefingRow, listViews } from './views';
@@ -67,6 +67,7 @@ function workerPort(c: Ctx): ResponsibilitiesWorkerPort {
   return {
     tick: () => tick(c),
     claimChecks: (max) => claimChecks(c, max),
+    fireEventTrigger: (eventName, payload, occurrenceKey) => fireEventTrigger(c, eventName, payload, occurrenceKey),
     completeCheck: (id, outcome) => completeCheck(c, id, outcome),
     claimNotices: (max) => claimNotices(c, max),
     beginNotice: id => beginNotice(c,id),
@@ -89,7 +90,15 @@ export function createResponsibilities(db: Db, assertAuth: (auth: DeviceAuth) =>
 export type * from './types';
 export type { AutomationView, BriefingView, FollowUpProposal, FollowUpState, NotificationPrefs, Result, ResponsibilityView, ReviewItemView, SourceLink, UsageView } from './model';
 export type { PipelineRead } from './snapshot';
-export type { Terms, OwnedRuleSpec, Limits, Scopes, NotifyChoices, ChangeKind } from './terms';
+export type { Terms, OwnedRuleSpec, Limits, Scopes, NotifyChoices, ChangeKind, RoutineKind } from './terms';
 export type { TimeRule } from './time-rule';
-export { pipelineTerms, parseTerms } from './terms';
+export {
+  compiledWatcherTerms,
+  morningBriefTerms,
+  parseTerms,
+  pipelineTerms,
+  preMeetingBriefTerms,
+  ROUTINE_KINDS,
+  weeklyReviewTerms,
+} from './terms';
 export { describeRule } from './time-rule';

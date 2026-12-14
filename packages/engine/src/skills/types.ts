@@ -52,6 +52,42 @@ export interface SkillDraft {
   readonly scope: SkillScope;
 }
 
+export const SKILL_PROGRAM_RUNTIMES = ['node', 'python'] as const;
+export type SkillProgramRuntime = (typeof SKILL_PROGRAM_RUNTIMES)[number];
+
+export const SKILL_PROGRAM_CAPABILITIES = [
+  'vfs.read',
+  'web.read',
+  'connector.read',
+  'artifacts.write',
+  'propose.action',
+  'browser.read',
+] as const;
+export type SkillProgramCapability = (typeof SKILL_PROGRAM_CAPABILITIES)[number];
+
+export interface SkillProgramDraft {
+  readonly runtime: SkillProgramRuntime;
+  readonly script: string;
+  readonly capabilities?: readonly SkillProgramCapability[];
+}
+
+export interface SkillProgram {
+  readonly runtime: SkillProgramRuntime;
+  readonly script: string;
+  readonly sha256: string;
+  readonly approvedSha256: string | null;
+  readonly approved: boolean;
+  readonly capabilities: readonly SkillProgramCapability[];
+}
+
+export type SkillProgramVerifyResult =
+  | { readonly ok: true; readonly skill: Skill; readonly program: SkillProgram }
+  | {
+      readonly ok: false;
+      readonly reason: 'not_found' | 'disabled' | 'needs_review' | 'no_program' | 'not_approved' | 'hash_mismatch';
+      readonly message: string;
+    };
+
 export interface Skill extends SkillDraft {
   readonly id: string;
   readonly catalogId: SkillCatalogId | null;
@@ -61,6 +97,7 @@ export interface Skill extends SkillDraft {
   readonly revision: number;
   /** A source message was forgotten. The skill stays off the model's context until the owner resolves it. */
   readonly needsReview: boolean;
+  readonly program?: SkillProgram | null;
   readonly createdAt: Instant;
   readonly updatedAt: Instant;
 }
@@ -144,6 +181,9 @@ export interface SkillsPort {
   /** `raw` is untrusted JSON. `sources` are the messages a suggestion was built from. `catalogId` marks a ready-made install. */
   create(raw: unknown, sources?: readonly string[], catalogId?: unknown): Promise<SkillResult<Skill>>;
   update(id: string, raw: unknown, expectedRevision: number): Promise<SkillResult<Skill>>;
+  setProgram(id: string, raw: unknown, expectedRevision: number): Promise<SkillResult<Skill>>;
+  approveProgram(id: string, expectedSha256: string): Promise<SkillResult<Skill>>;
+  clearProgram(id: string, expectedRevision: number): Promise<SkillResult<Skill>>;
   setEnabled(id: string, enabled: boolean): Promise<SkillResult<Skill>>;
   remove(id: string): Promise<boolean>;
   resolveReview(id: string, choice: 'keep' | 'delete'): Promise<SkillResult<Skill | null>>;

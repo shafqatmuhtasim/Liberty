@@ -891,11 +891,6 @@ export const TOOL_TABLE: ToolTable = {
   exec: async (s, args) => {
     if (!s.runtimeHost) return note('error: sandboxed exec is unavailable on this turn');
     const a = obj(args, 'args');
-    const runtime = a['runtime'];
-    if (runtime !== 'node' && runtime !== 'python') {
-      throw new ToolArgsError('runtime must be "node" or "python"');
-    }
-    const code = str(a['code'], 'code');
     const refs = s.refs ?? new Map<string, string>();
     const spaceId: SpaceId | null =
       typeof a['spaceId'] === 'string' && a['spaceId'].trim()
@@ -907,8 +902,27 @@ export const TOOL_TABLE: ToolTable = {
         ? Math.min(120_000, Math.max(1_000, Math.round(rawTimeout)))
         : undefined;
 
+    let execInput: Parameters<RuntimeHost['exec']>[0];
+    if (typeof a['skillId'] === 'string' && a['skillId'].trim()) {
+      const skillId = str(a['skillId'], 'skillId');
+      const skillInput = a['input'] !== undefined ? obj(a['input'], 'input') : undefined;
+      execInput = {
+        skillId,
+        ...(skillInput ? { input: skillInput } : {}),
+        spaceId,
+        ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+      };
+    } else {
+      const runtime = a['runtime'];
+      if (runtime !== 'node' && runtime !== 'python') {
+        throw new ToolArgsError('runtime must be "node" or "python" (or pass compiled skillId)');
+      }
+      const code = str(a['code'], 'code');
+      execInput = { runtime, code, spaceId, ...(timeoutMs !== undefined ? { timeoutMs } : {}) };
+    }
+
     const res = await s.runtimeHost.exec(
-      { runtime, code, spaceId, ...(timeoutMs !== undefined ? { timeoutMs } : {}) },
+      execInput,
       s.signal ?? new AbortController().signal,
     );
 

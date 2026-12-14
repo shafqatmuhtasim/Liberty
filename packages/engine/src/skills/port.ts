@@ -3,7 +3,8 @@ import type { Instant } from '@liberty/domain';
 import { downgradeByHedgeLexicon } from '@liberty/domain';
 import type { Db, Sql } from '../db/pool';
 import { selectSkills } from './select';
-import { deleteSkill, getSkill, getSkillByCatalogId, insertSkill, linkSources, listSkills, ownerMessages, patchSkill, replaceSkill } from './store';
+import { approveSkillProgram, clearSkillProgram, deleteSkill, getSkill, getSkillByCatalogId, insertSkill, linkSources, listSkills, ownerMessages, patchSkill, replaceSkill, setSkillProgram } from './store';
+import { computeSkillProgramSha256, parseProgramDraft } from './program';
 import type { Decision, RequestRow } from './suggest';
 import { findSuggestions } from './suggest';
 import type { Skill, SkillCatalogId, SkillDraft, SkillFailure, SkillOrigin, SkillResult, SkillsPort, Suggestion, SuggestionReport } from './types';
@@ -81,6 +82,38 @@ async function replace(sql: Sql, id: string, raw: unknown, expected: number): Pr
   return current ? { ok: false, why: 'conflict', current } : notFound;
 }
 
+async function assignProgram(sql: Sql, id: string, raw: unknown, expected: number): Promise<SkillResult<Skill>> {
+  const parsed = parseProgramDraft(raw);
+  if (!parsed.ok) return invalid(parsed.issues);
+  const sha256 = computeSkillProgramSha256(parsed.value.runtime, parsed.value.script, parsed.value.capabilities);
+  const next = await setSkillProgram(sql, id, { ...parsed.value, sha256 }, expected);
+  if (next) return ok(next);
+  const current = await getSkill(sql, id);
+  return current ? { ok: false, why: 'conflict', current } : notFound;
+}
+
+async function approve(sql: Sql, id: string, expectedSha256: string): Promise<SkillResult<Skill>> {
+  const current = await getSkill(sql, id);
+  if (!current) return notFound;
+  if (current.needsReview) return invalid(['skill needs review before approving compiled program']);
+  if (!current.program) return invalid(['skill does not have a compiled program']);
+  const actualSha = computeSkillProgramSha256(current.program.runtime, current.program.script, current.program.capabilities);
+  if (current.program.sha256 !== expectedSha256 || actualSha !== expectedSha256) {
+    return invalid(['compiled program sha256 does not match the current script']);
+  }
+  const approved = await approveSkillProgram(sql, id, expectedSha256);
+  if (approved) return ok(approved);
+  const refreshed = await getSkill(sql, id);
+  return refreshed ? { ok: false, why: 'conflict', current: refreshed } : notFound;
+}
+
+async function clearProg(sql: Sql, id: string, expected: number): Promise<SkillResult<Skill>> {
+  const next = await clearSkillProgram(sql, id, expected);
+  if (next) return ok(next);
+  const current = await getSkill(sql, id);
+  return current ? { ok: false, why: 'conflict', current } : notFound;
+}
+
 async function toggle(sql: Sql, id: string, set: 'enabled' | 'needs_review', value: boolean): Promise<SkillResult<Skill>> {
   const skill = await getSkill(sql, id);
   if (!skill) return notFound;
@@ -110,6 +143,9 @@ export function skillsPort(db: Db): SkillsPort {
     },
 
     update: (id, raw, expected) => db.mutate((tx) => replace(tx, id, raw, expected)),
+    setProgram: (id, raw, expected) => db.mutate((tx) => assignProgram(tx, id, raw, expected)),
+    approveProgram: (id, expectedSha256) => db.mutate((tx) => approve(tx, id, expectedSha256)),
+    clearProgram: (id, expected) => db.mutate((tx) => clearProg(tx, id, expected)),
     setEnabled: (id, enabled) => db.mutate((tx) => toggle(tx, id, 'enabled', enabled)),
     remove: (id) => db.mutate((tx) => deleteSkill(tx, id)),
 

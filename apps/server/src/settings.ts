@@ -1,8 +1,8 @@
-import type { SearchSettings } from '@liberty/domain';
+import type { LockdownStatus, NonEmpty, SearchSettings, SystemOneConfig, SystemOneProvider } from '@liberty/domain';
+import { isSystemOneProvider } from '@liberty/domain';
 export type StoredSearchSettings = SearchSettings;
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { LockdownStatus, NonEmpty } from '@liberty/domain';
 import type { AgyModelOption, AgyThoughtLevel, ModelBackend } from '@liberty/liber';
 import {
   createAgyAcpBackend,
@@ -71,6 +71,7 @@ export interface StoredAiSettings {
   readonly gemini: { readonly model: string; readonly apiKey: string };
   readonly openaiCompatible: { readonly url: string; readonly model: string; readonly apiKey: string };
   readonly openrouter: { readonly titleModel: string; readonly apiKey: string };
+  readonly systemOne?: SystemOneConfig;
 }
 
 export interface InboxRuleEntry {
@@ -177,6 +178,12 @@ export interface PublicLibertySettings {
     readonly gemini: { readonly model: string } & PublicSecretField;
     readonly openaiCompatible: { readonly url: string; readonly model: string } & PublicSecretField;
     readonly openrouter: { readonly titleModel: string } & PublicSecretField;
+    readonly systemOne: {
+      readonly provider: SystemOneProvider;
+      readonly jevUrl: string;
+      readonly jevModel: string;
+      readonly timeoutMs: number;
+    } & PublicSecretField;
   };
   readonly persona: PersonaSettings;
   readonly environment: {
@@ -391,6 +398,17 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
         titleModel: env['LIBERTY_OPENROUTER_TITLE_MODEL']?.trim() || 'openrouter/free',
         apiKey: env['OPENROUTER_API_KEY']?.trim() || '',
       },
+      systemOne: {
+        provider: isSystemOneProvider(env['LIBERTY_SYSTEM_ONE_PROVIDER']?.trim())
+          ? (env['LIBERTY_SYSTEM_ONE_PROVIDER']!.trim() as SystemOneProvider)
+          : 'heuristic',
+        jevUrl: env['LIBERTY_JEV_URL']?.trim() || '',
+        jevApiKey: env['LIBERTY_JEV_API_KEY']?.trim() || '',
+        jevModel: env['LIBERTY_JEV_MODEL']?.trim() || 'typesafe/jev-nano',
+        timeoutMs: Number.isFinite(Number(env['LIBERTY_SYSTEM_ONE_TIMEOUT_MS']))
+          ? Math.max(250, Math.min(15_000, Number(env['LIBERTY_SYSTEM_ONE_TIMEOUT_MS'])))
+          : 2_500,
+      },
     },
     persona: {
       preset: 'cofounder',
@@ -415,6 +433,7 @@ function defaultSettings(env: Readonly<Record<string, string | undefined>>): Sto
 export interface SettingsStore {
   get(): StoredLibertySettings;
   publicView(): PublicLibertySettings;
+  systemOneConfig(): SystemOneConfig;
   updateSettings(patch: unknown): PublicLibertySettings;
   getInboxRules(): readonly InboxRuleEntry[];
   setInboxRules(rules: readonly InboxRuleEntry[]): readonly InboxRuleEntry[];
@@ -696,6 +715,22 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
         gemini: { model: state.ai.gemini.model, ...maskKey(state.ai.gemini.apiKey) },
         openaiCompatible: { url: state.ai.openaiCompatible.url, model: state.ai.openaiCompatible.model, ...maskKey(state.ai.openaiCompatible.apiKey) },
         openrouter: { titleModel: state.ai.openrouter.titleModel, ...maskKey(state.ai.openrouter.apiKey) },
+        systemOne: (() => {
+          const s1 = state.ai.systemOne ?? {
+            provider: 'heuristic' as SystemOneProvider,
+            jevUrl: '',
+            jevApiKey: '',
+            jevModel: 'typesafe/jev-nano',
+            timeoutMs: 2_500,
+          };
+          return {
+            provider: s1.provider,
+            jevUrl: s1.jevUrl,
+            jevModel: s1.jevModel,
+            timeoutMs: s1.timeoutMs,
+            ...maskKey(s1.jevApiKey),
+          };
+        })(),
       },
       search: {
         searxngUrl: search().searxngUrl, overpassUrl: search().overpassUrl,
@@ -729,6 +764,14 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
   return {
     get: () => ({ ...state, search: search() }),
     publicView,
+    systemOneConfig: () =>
+      state.ai.systemOne ?? {
+        provider: 'heuristic',
+        jevUrl: '',
+        jevApiKey: '',
+        jevModel: 'typesafe/jev-nano',
+        timeoutMs: 2_500,
+      },
     updateSettings(patch: unknown) {
       if (!isRecord(patch)) throw new TypeError('settings patch must be an object');
       let nextAi = state.ai;
@@ -795,6 +838,26 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
             }
           : nextAi.openrouter;
 
+        const currentSysOne = nextAi.systemOne ?? {
+          provider: 'heuristic' as SystemOneProvider,
+          jevUrl: '',
+          jevApiKey: '',
+          jevModel: 'typesafe/jev-nano',
+          timeoutMs: 2_500,
+        };
+        const nextSystemOne = isRecord(ai['systemOne'])
+          ? {
+              provider: isSystemOneProvider(ai['systemOne']['provider']) ? ai['systemOne']['provider'] : currentSysOne.provider,
+              jevUrl: text(ai['systemOne']['jevUrl'], currentSysOne.jevUrl).trim().slice(0, 500),
+              jevApiKey: updateKey(ai['systemOne']['jevApiKey'], currentSysOne.jevApiKey),
+              jevModel: text(ai['systemOne']['jevModel'], currentSysOne.jevModel).trim().slice(0, 120) || currentSysOne.jevModel,
+              timeoutMs:
+                typeof ai['systemOne']['timeoutMs'] === 'number' && Number.isFinite(ai['systemOne']['timeoutMs'])
+                  ? Math.max(250, Math.min(15_000, Math.round(ai['systemOne']['timeoutMs'])))
+                  : currentSysOne.timeoutMs,
+            }
+          : currentSysOne;
+
         nextAi = {
           provider,
           agyAcp: nextAgy,
@@ -802,6 +865,7 @@ export function createSettingsStore(options: { readonly filePath?: string; reado
           gemini: nextGemini,
           openaiCompatible: nextOpenAi,
           openrouter: nextOpenRouter,
+          systemOne: nextSystemOne,
         };
       }
 
@@ -1222,6 +1286,13 @@ function mergeStored(base: StoredLibertySettings, disk: Partial<StoredLibertySet
       gemini: { ...base.ai.gemini, ...disk.ai?.gemini },
       openaiCompatible: { ...base.ai.openaiCompatible, ...disk.ai?.openaiCompatible },
       openrouter: { ...base.ai.openrouter, ...disk.ai?.openrouter },
+      systemOne: {
+        provider: disk.ai?.systemOne?.provider ?? base.ai.systemOne?.provider ?? 'heuristic',
+        jevUrl: disk.ai?.systemOne?.jevUrl ?? base.ai.systemOne?.jevUrl ?? '',
+        jevApiKey: disk.ai?.systemOne?.jevApiKey ?? base.ai.systemOne?.jevApiKey ?? '',
+        jevModel: disk.ai?.systemOne?.jevModel ?? base.ai.systemOne?.jevModel ?? 'typesafe/jev-nano',
+        timeoutMs: disk.ai?.systemOne?.timeoutMs ?? base.ai.systemOne?.timeoutMs ?? 2_500,
+      },
     },
     persona: {
       ...base.persona,

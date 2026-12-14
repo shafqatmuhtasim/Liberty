@@ -62,7 +62,7 @@ import { OperatorCapacity } from './operator/capacity';
 import type { ConnectorTestResult } from './mirror';
 import { createLockdownScheduler, type LockdownScheduler } from './scheduler';
 import { createSettingsStore, type InboxRuleEntry, type LockdownConfig, type SettingsStore } from './settings';
-import { mountSkillRoutes } from './skills/routes';
+import { mountSkillRoutes, type SkillRoutesDeps } from './skills/routes';
 import { mountWorkspaceRoutes, type WorkspaceRoutesDeps } from './workspace/routes';
 import { createThreadNamer, mountThreadRoutes, type ThreadNamer } from './threads';
 
@@ -125,6 +125,8 @@ export interface ServerDeps {
   readonly browser?: BrowserManager;
   /** Standing responsibilities, reminders and review: `/api/v1/responsibilities` and friends. Absent, not mounted. */
   readonly responsibilities?: ResponsibilityRoutesDeps;
+  /** Optional runner for owner-approved compiled SHA-256 executable skills (`POST /api/v1/skills/:id/run`). */
+  readonly runSkill?: SkillRoutesDeps['runSkill'];
   /** How often an idle `/events` stream re-checks the feed for writes made by other processes. */
   readonly pollMs?: number;
   readonly keepaliveMs?: number;
@@ -858,7 +860,13 @@ export function createServerApp(deps: ServerDeps): Hono<Env> {
   if (deps.jobs) mountJobRoutes(app, deps.jobs, { pollMs, keepaliveMs, onChange: () => hub.poke() });
   if (deps.workspace) mountWorkspaceRoutes(app, deps.workspace);
   if (typeof engine.skills === 'function') {
-    mountSkillRoutes(app, { skills: (auth) => engine.skills(auth), autoMemory: () => settings.get().persona.autoMemory, now: nowDate, onChange: () => hub.poke() });
+    mountSkillRoutes(app, {
+      skills: (auth) => engine.skills(auth),
+      ...(deps.runSkill ? { runSkill: deps.runSkill } : {}),
+      autoMemory: () => settings.get().persona.autoMemory,
+      now: nowDate,
+      onChange: () => hub.poke(),
+    });
   }
   if (deps.artifacts) mountArtifactRoutes(app, { service: deps.artifacts, capacity, onChange: () => hub.poke() });
   if (deps.decisions) mountDecisionRoutes(app, deps.decisions);

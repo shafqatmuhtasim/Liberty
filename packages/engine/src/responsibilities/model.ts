@@ -71,6 +71,10 @@ export interface ResponsibilityView {
   readonly health: Health;
   readonly openItems: number;
   readonly nextCheckAt: string | null;
+  readonly compiledSkillId?: string | null;
+  readonly eventTrigger?: string | null;
+  readonly lastDigestHash?: string | null;
+  readonly quietWhenUnchanged?: boolean;
   readonly rules: readonly AutomationView[];
   readonly usage: readonly UsageView[];
 }
@@ -123,7 +127,7 @@ export interface ReviewItemView {
 export interface BriefingView {
   readonly id: string;
   readonly responsibilityId: string;
-  readonly kind: 'first' | 'scheduled' | 'manual';
+  readonly kind: 'first' | 'scheduled' | 'manual' | 'routine';
   readonly summary: Readonly<Record<string, unknown>>;
   readonly itemIds: readonly string[];
   readonly quiet: boolean;
@@ -146,7 +150,7 @@ const str = (v: unknown): string => String(v);
 const strOrNull = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
 
 export const RESPONSIBILITY_COLUMNS =
-  'id, status, terms, pending_terms, proposed_by, origin, tainted, epoch, accepted_at, paused_at, ended_at, end_reason, created_at';
+  'id, status, terms, pending_terms, proposed_by, origin, tainted, epoch, compiled_skill_id, event_trigger, last_digest_hash, quiet_when_unchanged, accepted_at, paused_at, ended_at, end_reason, created_at';
 
 export function automationOf(r: Row): AutomationView {
   const rule = r['rule'] === null ? null : parseTimeRule(r['rule']);
@@ -212,7 +216,7 @@ export function healthOf(state: Row | undefined, rules: readonly AutomationView[
   const lastSuccessAt = strOrNull(state?.['last_success_at']);
   const failures = Number(state?.['consecutive_failures'] ?? 0);
   const expected = rules
-    .filter((r) => r.action.do === 'pipeline.check' && r.rule !== null && r.status === 'active')
+    .filter((r) => (r.action.do === 'pipeline.check' || r.action.do === 'routine.run') && r.rule !== null && r.status === 'active')
     .map((r) => previousOccurrence(r.rule as TimeRule, nowMs))
     .filter((t): t is number => t !== null);
   const expectedMs = expected.length > 0 ? Math.max(...expected) : null;

@@ -6,15 +6,26 @@
  * rest and refuses any field that could carry access, so nothing here can widen a skill's reach.
  */
 import type { Context, Hono } from 'hono';
-import type { Instant } from '@liberty/domain';
+import type { Instant, SpaceId } from '@liberty/domain';
 import type { DeviceAuth, SkillFailure, SkillResult, SkillsPort } from '@liberty/engine';
 import type { Env } from '../app';
 import { streamOf } from '../app';
+import type { CompiledSkillRunResult } from '../runtime/compiled-skill';
 import { readBoundedJson } from './body';
 
 export interface SkillRoutesDeps {
   /** The engine's owner skills port for one authenticated device. */
   readonly skills: (auth: DeviceAuth) => SkillsPort;
+  /** Runs an owner-approved SHA-256 compiled skill inside the warm sandbox. */
+  readonly runSkill?: (
+    req: {
+      readonly skillId: string;
+      readonly input?: Readonly<Record<string, unknown>>;
+      readonly spaceId?: SpaceId | null;
+      readonly timeoutMs?: number;
+    },
+    signal: AbortSignal,
+  ) => Promise<CompiledSkillRunResult>;
   /** The owner's automatic-memory setting, read on every request. With it off nothing is inferred. */
   readonly autoMemory: () => boolean;
   readonly now?: () => Date;
@@ -119,6 +130,58 @@ export function mountSkillRoutes(app: Hono<Env>, deps: SkillRoutesDeps): void {
       const text = typeof b['text'] === 'string' ? b['text'].slice(-MAX_CONTEXT_CHARS) : '';
       return c.json({ selection: await port(c).select({ stream: streamOf(b['stream']), text }) });
     },
+    setProgram: async (c) => {
+      const b = await bodyOf(c);
+      const rev = revisionOf(b['revision']);
+      if (b['clear'] === true) {
+        return reply(c, await port(c).clearProgram(idOf(c), rev), 'skill', true);
+      }
+      const draft = {
+        runtime: b['runtime'],
+        script: b['script'],
+        ...(b['capabilities'] !== undefined ? { capabilities: b['capabilities'] } : {}),
+      };
+      return reply(c, await port(c).setProgram(idOf(c), draft, rev), 'skill', true);
+    },
+    approveProgram: async (c) => {
+      const b = await bodyOf(c);
+      const sha256 = b['sha256'];
+      if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(sha256)) {
+        throw new TypeError('sha256 must be a 64-character hex digest');
+      }
+      return reply(c, await port(c).approveProgram(idOf(c), sha256.toLowerCase()), 'skill', true);
+    },
+    runProgram: async (c) => {
+      if (!deps.runSkill) return c.json({ error: 'compiled skill execution is not configured' }, 501);
+      const b = await bodyOf(c);
+      const skillId = idOf(c);
+      const rawInput = b['input'];
+      if (rawInput !== undefined && (typeof rawInput !== 'object' || rawInput === null || Array.isArray(rawInput))) {
+        throw new TypeError('input must be a JSON object');
+      }
+      const rawSpace = b['spaceId'];
+      const spaceId: SpaceId | null =
+        rawSpace === undefined || rawSpace === null ? null : (uuidOf(rawSpace, 'spaceId') as SpaceId);
+      const rawTimeout = b['timeoutMs'];
+      const timeoutMs =
+        typeof rawTimeout === 'number' && Number.isFinite(rawTimeout)
+          ? Math.min(30_000, Math.max(1_000, Math.round(rawTimeout)))
+          : undefined;
+      const result = await deps.runSkill(
+        {
+          skillId,
+          ...(rawInput ? { input: rawInput as Readonly<Record<string, unknown>> } : {}),
+          spaceId,
+          ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+        },
+        c.req.raw.signal,
+      );
+      if (result.refused) {
+        const status = result.reason === 'not_found' ? 404 : 403;
+        return c.json({ ok: false, refused: true, reason: result.reason, error: result.error }, status);
+      }
+      return c.json({ ok: result.ok, result });
+    },
   };
 
   const suggestionHandlers: Readonly<Record<string, Handler>> = {
@@ -158,4 +221,7 @@ export function mountSkillRoutes(app: Hono<Env>, deps: SkillRoutesDeps): void {
   app.post('/api/v1/skills/:id/delete', handlers['remove']!);
   app.post('/api/v1/skills/:id/review', handlers['review']!);
   app.get('/api/v1/skills/:id/export', handlers['export']!);
+  app.post('/api/v1/skills/:id/program', handlers['setProgram']!);
+  app.post('/api/v1/skills/:id/approve-program', handlers['approveProgram']!);
+  app.post('/api/v1/skills/:id/run', handlers['runProgram']!);
 }

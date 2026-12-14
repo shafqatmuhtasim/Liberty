@@ -7,26 +7,68 @@ import type { QuietHours, TimeRule } from './time-rule';
 import { isTimeZone, parseQuietHours, parseTimeRule } from './time-rule';
 
 import { isProspectingTerms, type ProspectingTerms } from '@liberty/domain';
-export type SourceScope = 'zitemaker.pipeline';
-export type ActionScope = 'queue_research' | 'review_item' | 'propose_follow_up' | 'briefing';
+export type SourceScope =
+  | 'zitemaker.pipeline'
+  | 'workspace.brief'
+  | 'calendar.upcoming'
+  | 'compiled.skill'
+  | 'inbox.cards';
+export type ActionScope =
+  | 'queue_research'
+  | 'review_item'
+  | 'propose_follow_up'
+  | 'briefing'
+  | 'routine_run'
+  | 'artifact_write';
 export type ChangeKind = 'lead_due' | 'draft_waiting' | 'call_booked' | 'source_stale';
 export type NotifyPreset = 'quiet' | 'balanced' | 'proactive';
 export type ItemNotify = 'decision' | 'briefing';
 
-export const SOURCE_SCOPES: readonly SourceScope[] = ['zitemaker.pipeline'];
-export const ACTION_SCOPES: readonly ActionScope[] = ['queue_research', 'review_item', 'propose_follow_up', 'briefing'];
+export const ROUTINE_KINDS = ['morning_brief', 'pre_meeting_brief', 'weekly_review', 'compiled_watcher'] as const;
+export type RoutineKind = (typeof ROUTINE_KINDS)[number];
+
+export const SOURCE_SCOPES: readonly SourceScope[] = [
+  'zitemaker.pipeline',
+  'workspace.brief',
+  'calendar.upcoming',
+  'compiled.skill',
+  'inbox.cards',
+];
+export const ACTION_SCOPES: readonly ActionScope[] = [
+  'queue_research',
+  'review_item',
+  'propose_follow_up',
+  'briefing',
+  'routine_run',
+  'artifact_write',
+];
 export const CHANGE_KINDS: readonly ChangeKind[] = ['lead_due', 'draft_waiting', 'call_booked', 'source_stale'];
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EVENT_NAME_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/;
 
 export type AutomationAction =
   | { readonly do: 'notify'; readonly preview: boolean }
   | { readonly do: 'pipeline.check' }
   | { readonly do: 'pipeline.briefing' }
+  | {
+      readonly do: 'routine.run';
+      readonly routineKind: RoutineKind;
+      readonly skillId?: string | null;
+      readonly spaceId?: string | null;
+      readonly quietWhenUnchanged?: boolean;
+    }
   | { readonly do: 'review_item'; readonly notify: ItemNotify; readonly proposeFollowUp: boolean };
 
-export interface EventFilter {
-  readonly on: 'pipeline.change';
-  readonly kinds: readonly ChangeKind[];
-}
+export type EventFilter =
+  | {
+      readonly on: 'pipeline.change';
+      readonly kinds: readonly ChangeKind[];
+    }
+  | {
+      readonly on: 'routine.event';
+      readonly eventName: string;
+    };
 
 export interface OwnedRuleSpec {
   readonly kind: 'schedule' | 'event';
@@ -43,7 +85,7 @@ export interface Scopes {
 }
 export interface Limits {
   readonly prospectRunsPerWeek?: number;
-  /** Dashboard reads a day. A check that would pass this waits for tomorrow. */
+  /** Dashboard or routine checks a day. A check that would pass this waits for tomorrow. */
   readonly checksPerDay: number;
   readonly notificationsPerDay: number;
   /** Follow-up suggestions forwarded for a decision each day. */
@@ -114,6 +156,16 @@ function parseNotify(raw: unknown, issues: string[]): NotifyChoices {
   return { preset: preset === 'quiet' || preset === 'proactive' ? preset : 'balanced', quietHours: 'quiet' in quiet ? quiet.quiet : null };
 }
 
+function optionalUuid(raw: unknown, field: string, issues: string[]): string | null | undefined {
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (typeof raw !== 'string' || !UUID_RE.test(raw)) {
+    issues.push(`${field} must be a valid id or null`);
+    return null;
+  }
+  return raw;
+}
+
 function parseAction(raw: unknown, issues: string[]): AutomationAction {
   const o = asObj(raw);
   switch (o?.['do']) {
@@ -123,6 +175,24 @@ function parseAction(raw: unknown, issues: string[]): AutomationAction {
       return { do: 'pipeline.check' };
     case 'pipeline.briefing':
       return { do: 'pipeline.briefing' };
+    case 'routine.run': {
+      const kind = o['routineKind'];
+      if (typeof kind !== 'string' || !(ROUTINE_KINDS as readonly string[]).includes(kind)) {
+        issues.push(`action.routineKind must be one of ${ROUTINE_KINDS.join(', ')}`);
+      }
+      const skillId = optionalUuid(o['skillId'], 'action.skillId', issues);
+      const spaceId = optionalUuid(o['spaceId'], 'action.spaceId', issues);
+      if (o['quietWhenUnchanged'] !== undefined && typeof o['quietWhenUnchanged'] !== 'boolean') {
+        issues.push('action.quietWhenUnchanged must be true or false');
+      }
+      return {
+        do: 'routine.run',
+        routineKind: (ROUTINE_KINDS as readonly string[]).includes(String(kind)) ? (kind as RoutineKind) : 'morning_brief',
+        ...(skillId !== undefined ? { skillId } : {}),
+        ...(spaceId !== undefined ? { spaceId } : {}),
+        ...(typeof o['quietWhenUnchanged'] === 'boolean' ? { quietWhenUnchanged: o['quietWhenUnchanged'] } : {}),
+      };
+    }
     case 'review_item':
       if (o['notify'] !== 'decision' && o['notify'] !== 'briefing') issues.push('action.notify must be decision or briefing');
       return { do: 'review_item', notify: o['notify'] === 'decision' ? 'decision' : 'briefing', proposeFollowUp: o['proposeFollowUp'] === true };
@@ -141,7 +211,16 @@ export function parseAutomationAction(raw: unknown): Parsed<AutomationAction> {
 export function parseEventFilter(raw: unknown): Parsed<EventFilter> {
   const o = asObj(raw);
   const issues: string[] = [];
-  if (o?.['on'] !== 'pipeline.change') issues.push('event.on must be pipeline.change');
+  const on = o?.['on'];
+  if (on === 'routine.event') {
+    const eventName = o?.['eventName'];
+    if (typeof eventName !== 'string' || !EVENT_NAME_RE.test(eventName)) {
+      issues.push('event.eventName must match /^[a-z0-9][a-z0-9._-]{1,63}$/');
+      return { issues };
+    }
+    return { value: { on: 'routine.event', eventName } };
+  }
+  if (on !== 'pipeline.change') issues.push('event.on must be pipeline.change or routine.event');
   const kinds = parseEnumList(o?.['kinds'], CHANGE_KINDS, 'event.kinds', issues);
   if (kinds.length === 0) issues.push('event.kinds needs at least one kind');
   return issues.length === 0 ? { value: { on: 'pipeline.change', kinds } } : { issues };
@@ -228,5 +307,129 @@ export function pipelineTerms(tz: string, quietHours: QuietHours | null = null):
       { kind: 'event', title: 'A follow-up becomes due', why: 'Review the lead and suggest one follow-up when no draft is waiting.', rule: null, event: { on: 'pipeline.change', kinds: ['lead_due'] }, action: { do: 'review_item', notify: 'decision', proposeFollowUp: true } },
       { kind: 'event', title: 'A draft or call changes', why: 'Keep drafts waiting and booked calls in the next briefing.', rule: null, event: { on: 'pipeline.change', kinds: ['draft_waiting', 'call_booked', 'source_stale'] }, action: { do: 'review_item', notify: 'briefing', proposeFollowUp: false } },
     ],
+  };
+}
+
+/** Daily Morning Command Brief preset: deterministic digest across tasks, calendar, and urgent inbox cards. */
+export function morningBriefTerms(tz: string, quietHours: QuietHours | null = null, spaceId: string | null = null): Terms {
+  return {
+    objective: 'Prepare a verified morning command brief from workspace priorities, calendar events, and urgent cards. Stay silent when nothing changed.',
+    measures: ['Open priorities', 'Upcoming schedule', 'Urgent inbox items'],
+    helpWhen: ['Morning brief fails to verify'],
+    scopes: { sources: ['workspace.brief', 'calendar.upcoming', 'inbox.cards'], actions: ['routine_run', 'briefing', 'artifact_write'] },
+    limits: { checksPerDay: 12, notificationsPerDay: 4, followUpsPerDay: 0 },
+    notify: { preset: 'balanced', quietHours },
+    tz,
+    rules: [
+      {
+        kind: 'schedule',
+        title: 'Morning Command Brief',
+        why: 'Pre-compute today’s priorities and schedule changes before the day starts.',
+        rule: { kind: 'daily', times: ['07:30'], tz },
+        event: null,
+        action: { do: 'routine.run', routineKind: 'morning_brief', ...(spaceId ? { spaceId } : {}), quietWhenUnchanged: true },
+      },
+    ],
+  };
+}
+
+/** Event-triggered Pre-Meeting Auto-Brief preset: fires ahead of external calendar events. */
+export function preMeetingBriefTerms(tz: string, quietHours: QuietHours | null = null, spaceId: string | null = null): Terms {
+  return {
+    objective: 'Automatically assemble a verified meeting prep artifact 30 minutes before external meetings. Stay silent if context has not changed.',
+    measures: ['Calendar event context', 'Related email threads', 'Workspace decisions'],
+    helpWhen: ['Calendar or email connector requires re-authentication'],
+    scopes: { sources: ['calendar.upcoming', 'workspace.brief', 'inbox.cards'], actions: ['routine_run', 'briefing', 'artifact_write'] },
+    limits: { checksPerDay: 24, notificationsPerDay: 6, followUpsPerDay: 0 },
+    notify: { preset: 'balanced', quietHours },
+    tz,
+    rules: [
+      {
+        kind: 'event',
+        title: 'Pre-Meeting Auto-Brief',
+        why: 'Assemble attendee context, open threads, and prior decisions ahead of upcoming meetings.',
+        rule: null,
+        event: { on: 'routine.event', eventName: 'calendar.upcoming_30m' },
+        action: { do: 'routine.run', routineKind: 'pre_meeting_brief', ...(spaceId ? { spaceId } : {}), quietWhenUnchanged: true },
+      },
+    ],
+  };
+}
+
+/** Sunday Weekly Co-Founder Review preset: compares shipped work, carried tasks, and decisions. */
+export function weeklyReviewTerms(tz: string, quietHours: QuietHours | null = null, spaceId: string | null = null): Terms {
+  return {
+    objective: 'Prepare a calm weekly co-founder review of shipped work, carried items, and key decisions.',
+    measures: ['Completed tasks', 'Carried tasks', 'Recorded decisions'],
+    helpWhen: ['Weekly artifact fails verification'],
+    scopes: { sources: ['workspace.brief'], actions: ['routine_run', 'briefing', 'artifact_write'] },
+    limits: { checksPerDay: 6, notificationsPerDay: 2, followUpsPerDay: 0 },
+    notify: { preset: 'quiet', quietHours },
+    tz,
+    rules: [
+      {
+        kind: 'schedule',
+        title: 'Sunday Co-Founder Review',
+        why: 'Summarize the week deterministically before Monday planning.',
+        rule: { kind: 'weekly', days: [0], times: ['18:00'], tz },
+        event: null,
+        action: { do: 'routine.run', routineKind: 'weekly_review', ...(spaceId ? { spaceId } : {}), quietWhenUnchanged: true },
+      },
+    ],
+  };
+}
+
+/** Compiled SHA-256 Watcher preset: runs an owner-approved skill at $0 LLM cost and notifies only on output change. */
+export function compiledWatcherTerms(opts: {
+  readonly objective: string;
+  readonly skillId: string;
+  readonly tz: string;
+  readonly times?: readonly string[];
+  readonly days?: readonly number[];
+  readonly eventName?: string;
+  readonly quietHours?: QuietHours | null;
+  readonly spaceId?: string | null;
+}): Terms {
+  const times = opts.times && opts.times.length > 0 ? [...opts.times] : ['09:00'];
+  const days = opts.days && opts.days.length > 0 ? [...opts.days] : [0, 1, 2, 3, 4, 5, 6];
+  const rule: OwnedRuleSpec = opts.eventName
+    ? {
+        kind: 'event',
+        title: 'Compiled watcher (event)',
+        why: 'Run the owner-approved compiled skill when the matching event fires; stay silent if output digest matches.',
+        rule: null,
+        event: { on: 'routine.event', eventName: opts.eventName },
+        action: {
+          do: 'routine.run',
+          routineKind: 'compiled_watcher',
+          skillId: opts.skillId,
+          ...(opts.spaceId ? { spaceId: opts.spaceId } : {}),
+          quietWhenUnchanged: true,
+        },
+      }
+    : {
+        kind: 'schedule',
+        title: 'Compiled watcher (schedule)',
+        why: 'Run the owner-approved compiled skill on schedule at $0 model cost; stay silent if output digest matches.',
+        rule: { kind: 'weekly', days, times, tz: opts.tz },
+        event: null,
+        action: {
+          do: 'routine.run',
+          routineKind: 'compiled_watcher',
+          skillId: opts.skillId,
+          ...(opts.spaceId ? { spaceId: opts.spaceId } : {}),
+          quietWhenUnchanged: true,
+        },
+      };
+
+  return {
+    objective: opts.objective,
+    measures: ['Compiled skill output digest'],
+    helpWhen: ['Compiled skill is unapproved or tampered', 'Compiled skill execution fails'],
+    scopes: { sources: ['compiled.skill', 'workspace.brief'], actions: ['routine_run', 'briefing', 'artifact_write'] },
+    limits: { checksPerDay: 24, notificationsPerDay: 6, followUpsPerDay: 0 },
+    notify: { preset: 'balanced', quietHours: opts.quietHours ?? null },
+    tz: opts.tz,
+    rules: [rule],
   };
 }

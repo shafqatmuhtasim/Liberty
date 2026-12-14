@@ -3,21 +3,27 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { Delta, LedgerMessage, TemporaryEvent, ThreadSummary, TurnEvent } from '@liberty/domain';
 import type { LibertyEngine } from '@liberty/engine';
 import { createEngine, migrate } from '@liberty/engine';
-import { createLiber, createLocalCompanionBackend } from '@liberty/liber';
+import { createLiber, createLocalCompanionBackend, type ModelBackend } from '@liberty/liber';
 import { createServerApp } from '../app';
+import { ensureDatabase } from '../pg-local';
 import { createSettingsStore } from '../settings';
 
-const url = inject('databaseUrl');
 let engine: LibertyEngine;
 let app: ReturnType<typeof createServerApp>;
 
 beforeAll(async () => {
+  const shared = new URL(inject('databaseUrl'));
+  const url = await ensureDatabase({ dataDir: '', port: Number(shared.port) }, 'liberty_server_threads_test');
   await migrate({ url });
   engine = createEngine({ url }, []);
+  const local = createLocalCompanionBackend({ paceMs: 0 });
+  const settings = Object.assign(createSettingsStore({ env: {} }), {
+    backends: () => [local] as [ModelBackend],
+  });
   app = createServerApp({
     engine,
-    settings: createSettingsStore({ env: {} }),
-    liber: createLiber({ open: (t) => engine.liber(t), backends: [createLocalCompanionBackend({ paceMs: 0 })] }),
+    settings,
+    liber: createLiber({ open: (t) => engine.liber(t), backends: [local] }),
     pollMs: 50,
     keepaliveMs: 150,
   });

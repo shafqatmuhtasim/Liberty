@@ -1,4 +1,4 @@
-import type { CheckOutcome, ClaimedCheck, Notice, PipelineRead, ResponsibilitiesWorkerPort } from '@liberty/engine';
+import type { CheckOutcome, ClaimedCheck, Notice, PipelineRead, ResponsibilitiesWorkerPort, RoutineCheckResult } from '@liberty/engine';
 import type { PushStore } from '../push';
 
 export interface RunnerStep {
@@ -11,6 +11,8 @@ export interface ResponsibilitiesRunnerOptions {
   readonly worker: ResponsibilitiesWorkerPort;
   /** One dashboard read for a check. Throws on any failure; the runner reports it as a failed read. */
   readonly read: (signal: AbortSignal, countLeads?: boolean) => Promise<PipelineRead>;
+  /** Executor for generalized proactive routines (morning brief, pre-meeting brief, weekly review, compiled watchers). */
+  readonly runRoutine?: (check: ClaimedCheck, signal: AbortSignal) => Promise<RoutineCheckResult>;
   readonly push?: Pick<PushStore, 'count' | 'send'>;
   readonly previews?: () => boolean;
   readonly intervalMs?: number;
@@ -40,7 +42,12 @@ export function createResponsibilitiesRunner(options: ResponsibilitiesRunnerOpti
     const signal = AbortSignal.any([stopping.signal, AbortSignal.timeout(options.checkTimeoutMs ?? 30_000)]);
     let outcome: CheckOutcome;
     try {
-      outcome = { ok: true, read: await options.read(signal, check.countLeads) };
+      if (check.kind === 'routine') {
+        if (!options.runRoutine) throw new Error('Routine executor is not configured');
+        outcome = { ok: true, routine: await options.runRoutine(check, signal) };
+      } else {
+        outcome = { ok: true, read: await options.read(signal, check.countLeads) };
+      }
     } catch (error) {
       outcome = { ok: false, error: messageOf(error) };
     }

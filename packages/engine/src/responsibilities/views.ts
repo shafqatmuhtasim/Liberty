@@ -32,7 +32,7 @@ export async function viewOf(sql: Sql, r: Row, nowMs: number): Promise<Responsib
   const state = (await sql.rows<Row>('SELECT * FROM responsibility_state WHERE responsibility_id = $1', [id]))[0];
   const open = (await sql.rows<{ n: number }>("SELECT count(*)::int AS n FROM review_items WHERE responsibility_id = $1 AND status = 'open'", [id]))[0]?.n ?? 0;
   const nextCheck = rules
-    .filter((rule) => rule.action.do === 'pipeline.check' && rule.status === 'active' && rule.nextDueAt !== null)
+    .filter((rule) => (rule.action.do === 'pipeline.check' || rule.action.do === 'routine.run') && rule.status === 'active' && rule.nextDueAt !== null)
     .map((rule) => rule.nextDueAt as string)
     .sort()[0];
   const optional = (k: string): string | null => (r[k] === null || r[k] === undefined ? null : String(r[k]));
@@ -54,6 +54,10 @@ export async function viewOf(sql: Sql, r: Row, nowMs: number): Promise<Responsib
     health: healthOf(state, rules, nowMs),
     openItems: open,
     nextCheckAt: nextCheck ?? null,
+    compiledSkillId: optional('compiled_skill_id'),
+    eventTrigger: optional('event_trigger'),
+    lastDigestHash: optional('last_digest_hash'),
+    quietWhenUnchanged: r['quiet_when_unchanged'] !== false,
     rules,
     usage: await usageToday(sql, id, terms.limits, terms.tz, nowMs),
   };

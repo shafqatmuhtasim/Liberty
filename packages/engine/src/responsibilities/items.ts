@@ -17,7 +17,7 @@ import { ITEM_COLUMNS, itemRow } from './views';
 
 interface Rule {
   readonly id: string;
-  readonly event: EventFilter;
+  readonly event: Extract<EventFilter, { readonly on: 'pipeline.change' }>;
   readonly action: Extract<AutomationAction, { do: 'review_item' }>;
 }
 
@@ -39,7 +39,9 @@ async function rulesOf(tx: Sql, id: string): Promise<readonly Rule[]> {
   for (const row of rows) {
     const event = parseEventFilter(row['event']);
     const action = parseAutomationAction(row['action']);
-    if ('value' in event && 'value' in action && action.value.do === 'review_item') out.push({ id: String(row['id']), event: event.value, action: action.value });
+    if ('value' in event && event.value.on === 'pipeline.change' && 'value' in action && action.value.do === 'review_item') {
+      out.push({ id: String(row['id']), event: event.value, action: action.value });
+    }
   }
   return out;
 }

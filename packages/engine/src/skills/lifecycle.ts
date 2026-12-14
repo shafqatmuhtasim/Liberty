@@ -19,7 +19,7 @@ export async function skillBrief(sql: Sql, stream: StreamRef, recentUserText: st
 export async function holdForgottenSources(sql: Sql, ledgerIds: readonly string[]): Promise<string[]> {
   if (ledgerIds.length === 0) return [];
   const held = await sql.rows<{ id: string }>(
-    `UPDATE skills SET needs_review = true, revision = revision + 1, updated_at = now()
+    `UPDATE skills SET needs_review = true, approved_program_sha256 = NULL, revision = revision + 1, updated_at = now()
      WHERE id IN (SELECT skill_id FROM skill_sources WHERE ledger_id = ANY($1::uuid[])) RETURNING id`,
     [ledgerIds],
   );

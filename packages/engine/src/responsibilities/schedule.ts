@@ -7,10 +7,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Tx } from '../db/pool';
 import { makeBriefing } from './briefing';
-import { enqueueCheck } from './checks';
+import { enqueueCheck, routineMetaOfTerms } from './checks';
 import type { AutomationView, Result, Row } from './model';
-import { automationOf, iso, ok, refuse } from './model';
+import { automationOf, iso, ok, refuse, termsOf } from './model';
 import { enqueueNotice } from './notices';
+import type { RoutineKind } from './terms';
 import { nextOccurrence, parseTimeRule, previousOccurrence } from './time-rule';
 import type { TimeRule } from './time-rule';
 import type { ReminderInput, TickSummary } from './types';
@@ -77,7 +78,13 @@ interface Due extends Row {
   readonly responsibility_id: string | null;
   readonly next_due_at: string;
   readonly owner_status: string | null;
-  readonly action: { readonly do: string; readonly preview?: boolean };
+  readonly action: {
+    readonly do: string;
+    readonly preview?: boolean;
+    readonly routineKind?: RoutineKind;
+    readonly skillId?: string | null;
+    readonly spaceId?: string | null;
+  };
 }
 
 /** Inserts the (rule, instant) pair. False means another worker or an earlier tick already fired it. */
@@ -100,6 +107,15 @@ async function perform(tx: Tx, due: Due, key: string, nowMs: number, summary: { 
   } else if (due.action.do === 'pipeline.briefing' && rid !== null) {
     if ((await makeBriefing(tx, rid, 'scheduled', key, nowMs)) !== null) summary.briefings += 1;
     summary.fired += 1;
+  } else if (due.action.do === 'routine.run' && rid !== null) {
+    const meta = {
+      kind: 'routine' as const,
+      routineKind: due.action.routineKind ?? 'morning_brief',
+      skillId: due.action.skillId ?? null,
+      spaceId: due.action.spaceId ?? null,
+    };
+    if (await enqueueCheck(tx, rid, 'schedule', `${due.id}@${key}`, nowMs, meta)) summary.checks += 1;
+    summary.fired += 1;
   }
 }
 
@@ -116,17 +132,56 @@ async function fireOne(tx: Tx, due: Due, nowMs: number, summary: { fired: number
 }
 
 async function reconcileQueue(tx: Tx, nowMs: number): Promise<number> {
-  const rows = await tx.rows<{ id: string; epoch: number }>(
-    `SELECT r.id, r.epoch FROM responsibility_state s JOIN responsibilities r ON r.id = s.responsibility_id
+  const rows = await tx.rows<{ id: string; epoch: number; terms: unknown }>(
+    `SELECT r.id, r.epoch, r.terms FROM responsibility_state s JOIN responsibilities r ON r.id = s.responsibility_id
      WHERE s.reconcile_needed AND r.status = 'active' FOR UPDATE OF s`,
   );
   let queued = 0;
   for (const r of rows) {
-    if (!(await enqueueCheck(tx, r.id, 'reconcile', `reconcile:${String(r.epoch)}:${randomUUID()}`, nowMs))) continue;
+    const meta = routineMetaOfTerms(termsOf(r.terms)) ?? undefined;
+    if (!(await enqueueCheck(tx, r.id, 'reconcile', `reconcile:${String(r.epoch)}:${randomUUID()}`, nowMs, meta))) continue;
     queued += 1;
     await tx.rows('UPDATE responsibility_state SET reconcile_needed = false WHERE responsibility_id = $1', [r.id]);
   }
   return queued;
+}
+
+export async function fireEventTrigger(
+  c: Ctx,
+  eventName: string,
+  payload?: Readonly<Record<string, unknown>>,
+  occurrenceKey?: string,
+): Promise<number> {
+  const cleanName = eventName.trim();
+  if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(cleanName)) return 0;
+  return c.db.mutate(async (tx) => {
+    const nowMs = c.now();
+    const rows = await tx.rows<{ id: string; terms: unknown; compiled_skill_id: string | null }>(
+      `SELECT id, terms, compiled_skill_id FROM responsibilities
+       WHERE status = 'active' AND event_trigger = $1
+       ORDER BY created_at, id FOR UPDATE`,
+      [cleanName],
+    );
+    let queued = 0;
+    for (const r of rows) {
+      const terms = termsOf(r.terms);
+      const eventRule = terms.rules.find(
+        (rule) => rule.kind === 'event' && rule.event?.on === 'routine.event' && rule.event.eventName === cleanName && rule.action.do === 'routine.run',
+      );
+      const fallback = routineMetaOfTerms(terms);
+      const action = eventRule?.action.do === 'routine.run' ? eventRule.action : null;
+      const meta = {
+        kind: 'routine' as const,
+        routineKind: action?.routineKind ?? fallback?.routineKind ?? 'pre_meeting_brief',
+        skillId: action?.skillId ?? r.compiled_skill_id ?? fallback?.skillId ?? null,
+        spaceId: action?.spaceId ?? fallback?.spaceId ?? null,
+        eventPayload: payload ?? null,
+      };
+      const key = occurrenceKey ? `event:${cleanName}:${occurrenceKey}` : `event:${cleanName}:${randomUUID()}`;
+      if (await enqueueCheck(tx, r.id, 'event', key, nowMs, meta)) queued += 1;
+    }
+    return queued;
+  });
 }
 
 export async function tick(c: Ctx): Promise<TickSummary> {

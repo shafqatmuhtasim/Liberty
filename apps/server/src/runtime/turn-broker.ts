@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { ArtifactKind, ProvenanceSource, SearchSettings, SpaceId } from '@liberty/domain';
 import { isArtifactKind } from '@liberty/domain';
-import type { ArtifactHunk, LiberPort, TurnTicket, VfsPath } from '@liberty/engine/ports';
+import type { ArtifactHunk, LiberPort, SkillProgramCapability, TurnTicket, VfsPath } from '@liberty/engine/ports';
 import type { ArtifactTouchedEvent, BrowserFrameEvent, ExternalActionDraft, ModelBackend } from '@liberty/liber';
 import type { BrowserManager } from '../browser';
 import type { ChatProposer } from '../decisions/chat-proposal';
@@ -70,6 +70,7 @@ export interface TurnBrokerDeps {
   readonly spaceId?: SpaceId | null;
   readonly promptText?: string;
   readonly initialExternalTainted?: boolean;
+  readonly allowedCapabilityGrants?: readonly SkillProgramCapability[];
   readonly maxSubcalls?: number;
   readonly signal?: AbortSignal;
   readonly onArtifactTouched?: (ev: ArtifactTouchedEvent) => void;
@@ -730,9 +731,41 @@ export function createTurnBroker(deps: TurnBrokerDeps): TurnBroker {
       }),
   });
 
+  const isMethodAllowedByGrants = (cap: { readonly name: string; readonly scope: string; readonly trust: string }, grants: readonly SkillProgramCapability[]): boolean => {
+    for (const grant of grants) {
+      switch (grant) {
+        case 'vfs.read':
+          if (cap.scope === 'vfs' || cap.name === 'artifacts.list' || cap.name === 'artifacts.read') return true;
+          break;
+        case 'web.read':
+          if (cap.scope === 'web' || cap.scope === 'extract') return true;
+          break;
+        case 'connector.read':
+          if (cap.scope === 'gmail' || cap.scope === 'gcal' || cap.scope === 'github' || cap.scope === 'discord' || cap.scope === 'zitemaker' || cap.scope === 'mcp') return true;
+          break;
+        case 'artifacts.write':
+          if (cap.scope === 'artifacts') return true;
+          break;
+        case 'propose.action':
+          if (cap.scope === 'propose') return true;
+          break;
+        case 'browser.read':
+          if (cap.scope === 'browser') return true;
+          break;
+      }
+    }
+    return false;
+  };
+
   const call = async (method: string, params: unknown): Promise<unknown> => {
     const cap = registry.get(method);
     if (!cap) throw new BrokerError('unknown_capability', `Unknown broker capability "${method}"`);
+    if (deps.allowedCapabilityGrants !== undefined && !isMethodAllowedByGrants(cap, deps.allowedCapabilityGrants)) {
+      throw new BrokerError(
+        'capability_denied',
+        `Compiled skill lacks capability grant for "${method}" (scope "${cap.scope}")`,
+      );
+    }
     subcallCount += 1;
     if (subcallCount > maxSubcalls) {
       throw new BrokerError('subcall_limit', `Broker subcall limit (${String(maxSubcalls)}) exceeded for this turn`);

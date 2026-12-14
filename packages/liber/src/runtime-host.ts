@@ -82,12 +82,19 @@ export type RuntimeArtifactResult =
       readonly issues?: readonly VerifyIssue[];
     };
 
-export interface RuntimeExecInput {
-  readonly runtime: 'node' | 'python';
-  readonly code: string;
-  readonly spaceId?: SpaceId | null;
-  readonly timeoutMs?: number;
-}
+export type RuntimeExecInput =
+  | {
+      readonly runtime: 'node' | 'python';
+      readonly code: string;
+      readonly spaceId?: SpaceId | null;
+      readonly timeoutMs?: number;
+    }
+  | {
+      readonly skillId: string;
+      readonly input?: Readonly<Record<string, unknown>>;
+      readonly spaceId?: SpaceId | null;
+      readonly timeoutMs?: number;
+    };
 
 export interface RuntimeExecResult {
   readonly exitCode: number;

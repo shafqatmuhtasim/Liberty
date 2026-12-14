@@ -14,7 +14,9 @@ import { compileInboxRules } from './inbox-rules';
 import { createJobNotifier, createJobRunner, JobHub } from './jobs';
 import { OperatorCapacity } from './operator/capacity';
 import { operatorSteps } from './operator/steps';
+import { runCompiledSkill } from './runtime/compiled-skill';
 import { createServerRuntimeHost } from './runtime/host';
+import { createSystemOne } from './runtime/system-one';
 import { researchFetcher } from './research/render';
 import { createWorkspace, createWorkspacePool, loadWorkspaceConfig } from './workspace';
 import { createChatProposer, createDecisionAccounts, createDecisionService } from './decisions';
@@ -24,7 +26,7 @@ import { createConnectorOAuthManager } from './integrations/oauth';
 import { buildManagedMirror, configureConnectorSpaces } from './mirror';
 import { ensureCluster, ensureDatabase } from './pg-local';
 import { briefNotice, createPushStore, dueBriefs, localDay, type BriefSlot } from './push';
-import { createResponsibilitiesRunner, readPipeline } from './responsibilities';
+import { createResponsibilitiesRunner, createRoutineExecutor, readPipeline } from './responsibilities';
 import type { LockdownScheduler } from './scheduler';
 import { seedInitialData, seedRichWorkbenchData } from './seed';
 import { createSettingsStore } from './settings';
@@ -128,6 +130,32 @@ await workspace.refresh();
 const workspacePool = createWorkspacePool({ config: workspaceConfig, workspaceService: workspace, env });
 const browserManager = createBrowserManager({ env });
 const proposeExternalAction = createChatProposer({ decisions, accounts: decisionAccounts, log });
+const systemOne = createSystemOne({ config: () => settings.systemOneConfig(), backends: () => settings.backends() });
+const getSkillById = (id: string) => engine.skills(mintDeviceAuth('server-skills' as DeviceId)).get(id);
+const runServerCompiledSkill = (
+  req: {
+    readonly skillId: string;
+    readonly input?: Readonly<Record<string, unknown>>;
+    readonly spaceId?: import('@liberty/domain').SpaceId | null;
+    readonly timeoutMs?: number;
+  },
+  signal: AbortSignal,
+) =>
+  runCompiledSkill(
+    {
+      getSkill: getSkillById,
+      workspacePool,
+      backends: () => settings.backends(),
+      searchSettings: () => settings.get().search,
+      proposeExternalAction,
+      connectorReaders,
+      browserManager,
+      artifacts: engine.artifacts,
+      userEngine: engine,
+    },
+    req,
+    signal,
+  );
 const jobSteps = operatorSteps({
   integrations, capacity, workspace,
   artifacts: engine.artifacts(mintDeviceAuth('operator-worker' as DeviceId)),
@@ -147,12 +175,19 @@ const jobRunner = createJobRunner({
   log,
 });
 
-// Standing responsibilities: due rules, queued dashboard reads (existing `integrations.read`) and notices. Reads only; no sends.
+// Standing responsibilities: due rules, queued dashboard reads, generalized proactive routines, and notices.
 const responsibilitiesOn = () => env['LIBERTY_RESPONSIBILITIES_RUN'] !== '0';
 const responsibilitiesRunner = createResponsibilitiesRunner({
   worker: engine.responsibilities.worker(),
   previews: () => settings.get().notifications.showSensitivePreviews,
   read: (signal, count) => readPipeline(integrations, signal, count),
+  runRoutine: createRoutineExecutor({
+    runCompiledSkill: runServerCompiledSkill,
+    artifacts: engine.artifacts,
+    engine,
+    connectorReaders,
+    systemOne,
+  }),
   push,
   enabled: responsibilitiesOn,
   log,
@@ -170,6 +205,7 @@ const app = createServerApp({
     automaticMemory: () => settings.get().persona.autoMemory,
     moduleBlocks: MODULE_BLOCKS,
     proposeExternalAction,
+    systemOne,
     createRuntimeHost: createServerRuntimeHost({
       workspacePool,
       backends: () => settings.backends(),
@@ -178,8 +214,10 @@ const app = createServerApp({
       connectorReaders,
       browserManager,
       jobsRuntime: engine.jobs.runtime?.(),
+      getSkill: getSkillById,
     }),
   }),
+  runSkill: runServerCompiledSkill,
   settings,
   connectorOAuth,
   capacity,

@@ -1,5 +1,5 @@
 import type { ProvenanceSource, SearchSettings, SpaceId } from '@liberty/domain';
-import type { ArtifactView, JobsRuntimePort, ModelText, TurnTicket } from '@liberty/engine/ports';
+import type { ArtifactView, JobsRuntimePort, ModelText, Skill, TurnTicket } from '@liberty/engine/ports';
 import type { ModelBackend, RuntimeHost, RuntimeHostCallbacks, RuntimeHostFactory, RuntimeWebInput } from '@liberty/liber';
 import type { BrowserManager } from '../browser';
 import type { ChatProposer } from '../decisions/chat-proposal';
@@ -9,6 +9,7 @@ import type { WorkspacePool } from '../workspace';
 import { verifiedArtifactCreate, verifiedArtifactPatch } from './artifact-ops';
 import { runBrowserToolCall } from './browser-caps';
 import type { QuarantinedExtractRequest, QuarantinedExtractResult } from './camel-extract';
+import { runCompiledSkill } from './compiled-skill';
 import { runConnectorToolCall } from './connector-caps';
 import { runDelegateTasks } from './delegate';
 import { createTurnBroker } from './turn-broker';
@@ -34,6 +35,7 @@ export interface ServerRuntimeHostDeps {
   readonly connectorReaders?: ConnectorReaders;
   readonly browserManager?: BrowserManager;
   readonly jobsRuntime?: JobsRuntimePort | (() => JobsRuntimePort | undefined);
+  readonly getSkill?: (id: string) => Promise<Skill | null>;
 }
 
 function focusClip(text: string, focus: string | undefined, maxChars = CLIP_PAGE_TEXT): string {
@@ -175,6 +177,55 @@ export function createServerRuntimeHost(deps: ServerRuntimeHostDeps): RuntimeHos
 
     const exec: RuntimeHost['exec'] = async (input, signal) => {
       const effectiveSpaceId: SpaceId | null = input.spaceId ?? callbacks.spaceId ?? null;
+      if ('skillId' in input) {
+        if (!deps.getSkill) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: '',
+            artifactsTouched: [],
+            proposalsEmitted: [],
+            savedFiles: [],
+            tainted: false,
+            error: 'compiled skills are unavailable on this turn',
+          };
+        }
+        const compiled = await runCompiledSkill(
+          {
+            getSkill: deps.getSkill,
+            workspacePool: deps.workspacePool,
+            backends: deps.backends,
+            searchSettings: deps.searchSettings,
+            ...(deps.searchProviders ? { searchProviders: deps.searchProviders } : {}),
+            ...(deps.pageFetcher ? { pageFetcher: deps.pageFetcher } : {}),
+            ...(deps.extractFn ? { extractFn: deps.extractFn } : {}),
+            ...(deps.proposeExternalAction ? { proposeExternalAction: deps.proposeExternalAction } : {}),
+            ...(deps.connectorReaders ? { connectorReaders: deps.connectorReaders } : {}),
+            ...(deps.browserManager ? { browserManager: deps.browserManager } : {}),
+          },
+          {
+            skillId: input.skillId,
+            ...(input.input ? { input: input.input } : {}),
+            spaceId: effectiveSpaceId,
+            ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
+            port: callbacks.port,
+            ticket,
+            promptText: callbacks.userText,
+            onArtifactTouched: callbacks.emitArtifact,
+          },
+          signal,
+        );
+        return {
+          exitCode: compiled.exitCode,
+          stdout: compiled.stdout,
+          stderr: compiled.stderr,
+          artifactsTouched: compiled.artifactsTouched,
+          proposalsEmitted: compiled.proposalsEmitted,
+          savedFiles: compiled.savedFiles,
+          tainted: compiled.tainted,
+          ...(compiled.error ? { error: compiled.error } : {}),
+        };
+      }
       const spaceScope = effectiveSpaceId ?? 'global';
       const priorLabel = await callbacks.port.workspaceScopeLabel?.(spaceScope);
       const broker = createTurnBroker({

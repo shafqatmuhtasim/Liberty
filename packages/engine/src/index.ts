@@ -16,5 +16,20 @@ export { prospectKey } from './decisions';
 export type { JobsService, JobWire } from './jobs';
 export { serializeJobView } from './jobs';
 export type * from './responsibilities';
-export { pipelineTerms, describeRule } from './responsibilities';
-export { SKILL_CATALOG_IDS } from './skills';
+export {
+  compiledWatcherTerms,
+  describeRule,
+  morningBriefTerms,
+  pipelineTerms,
+  preMeetingBriefTerms,
+  ROUTINE_KINDS,
+  weeklyReviewTerms,
+} from './responsibilities';
+export {
+  computeSkillProgramSha256,
+  parseProgramDraft,
+  SKILL_CATALOG_IDS,
+  SKILL_PROGRAM_CAPABILITIES,
+  SKILL_PROGRAM_RUNTIMES,
+  verifyApprovedSkillProgram,
+} from './skills';

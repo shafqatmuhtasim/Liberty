@@ -23,6 +23,7 @@
     "test:server": "pnpm --filter @liberty/server test",
     "test:operator": "node scripts/check-liber.mjs",
     "test:dashboard": "node --import ./apps/server/node_modules/tsx/dist/loader.mjs scripts/check-dashboard.mjs",
+    "eval:liber": "node --import ./apps/server/node_modules/tsx/dist/loader.mjs scripts/eval-liber.mjs",
     "check:dag": "node scripts/check-dag.mjs",
     "check:style": "node scripts/check-style-budget.mjs",
     "contrast": "node packages/ds/scripts/contrast.mjs"

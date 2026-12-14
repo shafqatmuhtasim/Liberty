@@ -157,16 +157,18 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
   },
   exec: {
     description:
-      'Run Node.js or Python inside the persistent per-Space sandbox with typed `lib` broker (`lib.web.search`, `lib.web.fetch`, `lib.browser.*`, `lib.extract(handle, schema)` CaMeL quarantined extractor, `lib.gmail`, `lib.gcal`, `lib.github`, `lib.discord`, `lib.zitemaker`, `lib.mcp`, `lib.vfs.sql/cat/ls/rg/search`, `lib.artifacts.list/read/save/patch`, `lib.propose.*`). Use for calculations, multi-source scripts, data analysis, and verified outputs; self-correct from stderr on failure.',
+      'Run Node.js or Python inside the persistent per-Space sandbox (passing runtime+code) OR invoke an owner-approved SHA-256 compiled skill deterministically at $0 cost (passing skillId + optional input). Typed `lib` broker supports `lib.web.*`, `lib.browser.*`, `lib.extract`, `lib.gmail`, `lib.gcal`, `lib.github`, `lib.discord`, `lib.zitemaker`, `lib.mcp`, `lib.vfs.*`, `lib.artifacts.*`, `lib.propose.*`.',
     parameters: {
       type: 'object',
       properties: {
         runtime: { type: 'string', enum: ['node', 'python'] },
         code: { type: 'string', description: 'Top-level async JS (with global `lib` in Node) or Python script (`import lib`)' },
+        skillId: { type: 'string', description: 'UUID of an owner-approved compiled skill to run deterministically' },
+        input: { type: 'object', description: 'Optional JSON input bound to SKILL_INPUT when invoking skillId' },
         spaceId: { type: 'string' },
         timeoutMs: { type: 'integer' },
       },
-      required: ['runtime', 'code'],
+      required: [],
     },
   },
   learn_reveal: {

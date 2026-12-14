@@ -1,7 +1,7 @@
 import type { Context, Hono } from 'hono';
 import { FollowUpError } from '../decisions/follow-up';
 import type { FollowUpProposal, ResponsibilitiesService, ResponsibilitiesUserPort, Result } from '@liberty/engine';
-import { pipelineTerms } from '@liberty/engine';
+import { compiledWatcherTerms, morningBriefTerms, pipelineTerms, preMeetingBriefTerms, weeklyReviewTerms } from '@liberty/engine';
 import type { Env } from '../app';
 
 /** The edited draft an owner hands over with a lead. The parent binds this to its decision flow. */
@@ -76,12 +76,41 @@ const text = (v: unknown, max: number): string | null => (typeof v === 'string' 
 const strings = (v: unknown): Record<string, string> | undefined =>
   Object.fromEntries(Object.entries(objOf(v)).filter((e): e is [string, string] => typeof e[1] === 'string').slice(0, 8)) as Record<string, string>;
 
-/** The pipeline agreement Liber proposes. The owner's own words may replace only its objective. */
+/** The responsibility agreement Liber proposes. Defaults to Zitemaker pipeline or chooses a routine preset. */
 function proposalTerms(b: Obj): unknown {
   if (b['terms'] !== undefined) return b['terms'];
   const tz = typeof b['tz'] === 'string' ? b['tz'] : 'UTC';
-  const base = pipelineTerms(tz, (b['quietHours'] ?? null) as Parameters<typeof pipelineTerms>[1]);
+  const quiet = (b['quietHours'] ?? null) as Parameters<typeof pipelineTerms>[1];
+  const spaceId = typeof b['spaceId'] === 'string' && UUID.test(b['spaceId']) ? b['spaceId'] : null;
   const objective = text(b['objective'], 400);
+  let base: ReturnType<typeof pipelineTerms>;
+  switch (b['preset']) {
+    case 'morning_brief':
+      base = morningBriefTerms(tz, quiet, spaceId);
+      break;
+    case 'pre_meeting_brief':
+      base = preMeetingBriefTerms(tz, quiet, spaceId);
+      break;
+    case 'weekly_review':
+      base = weeklyReviewTerms(tz, quiet, spaceId);
+      break;
+    case 'compiled_watcher': {
+      const skillId = typeof b['skillId'] === 'string' ? b['skillId'] : '';
+      const eventName = typeof b['eventName'] === 'string' && b['eventName'].trim() ? b['eventName'].trim() : undefined;
+      base = compiledWatcherTerms({
+        objective: objective ?? 'Watch workspace signals via compiled SHA-256 skill and notify only on change.',
+        skillId,
+        tz,
+        ...(eventName ? { eventName } : {}),
+        quietHours: quiet,
+        spaceId,
+      });
+      break;
+    }
+    default:
+      base = pipelineTerms(tz, quiet);
+      break;
+  }
   return objective === null ? base : { ...base, objective };
 }
 
@@ -151,6 +180,25 @@ export function mountResponsibilityRoutes(app: Hono<Env>, deps: ResponsibilityRo
     }],
     ['put', '/api/v1/responsibilities/:id', async (c) => respond(c, await port(c).edit(idOf(c), (await bodyOf(c))['terms']), 'responsibility', changed)],
     ['post', '/api/v1/responsibilities/:id/prospecting/:action', act({ pause: (port, id) => port.pauseProspecting(id), resume: (port, id) => port.resumeProspecting(id) }, 'responsibility')],
+    ['post', '/api/v1/responsibilities/events/:event', async (c) => {
+      const eventName = (c.req.param('event') ?? '').trim();
+      if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(eventName)) {
+        return c.json({ error: 'invalid', issues: ['event name must match /^[a-z0-9][a-z0-9._-]{1,63}$/'] }, 422);
+      }
+      const b = await bodyOf(c);
+      const rawPayload = b['payload'];
+      if (rawPayload !== undefined && (typeof rawPayload !== 'object' || rawPayload === null || Array.isArray(rawPayload))) {
+        return c.json({ error: 'invalid', issues: ['payload must be an object'] }, 422);
+      }
+      const occurrenceKey = text(b['occurrenceKey'], 160) ?? undefined;
+      const queued = await deps.service.worker().fireEventTrigger(
+        eventName,
+        rawPayload as Readonly<Record<string, unknown>> | undefined,
+        occurrenceKey,
+      );
+      if (queued > 0) changed();
+      return c.json({ ok: true, event: eventName, queued });
+    }],
     ['post', '/api/v1/responsibilities/:id/:action', act(RESPONSIBILITY_ACTIONS, 'responsibility')],
     ['get', '/api/v1/reminders', async (c) => c.json({ reminders: await port(c).reminders() })],
     ['post', '/api/v1/reminders', async (c) => {

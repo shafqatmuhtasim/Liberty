@@ -1,4 +1,4 @@
-import type { BackendId, BlockSpec, EvidenceRef, ImageAttachmentInput, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, SpaceId, StreamRef, TurnEvent } from '@liberty/domain';
+import type { BackendId, BlockSpec, EvidenceRef, ImageAttachmentInput, NonEmpty, Outcome, ReplyPart, SessionId, SourceRef, SpaceId, StreamRef, SystemOnePort, TurnEvent } from '@liberty/domain';
 import type { EpochPrefix, LiberPort, ModelText, TurnTicket } from '@liberty/engine/ports';
 import type { SystemPrompt } from './prompt';
 import type { ArtifactTouchedEvent, BrowserFrameEvent, RuntimeHost, RuntimeHostFactory, WorkerProgressEvent } from './runtime-host';
@@ -106,6 +106,8 @@ export interface LiberDeps {
   ) => Promise<ExternalActionOutcome>;
   /** Factory creating a turn-scoped runtime host for `web`, `artifact`, and `exec` tools. */
   readonly createRuntimeHost?: RuntimeHostFactory;
+  /** Optional System-1 reflex classifier for fast vs deep gear routing. */
+  readonly systemOne?: SystemOnePort;
 }
 
 type Interrupt = Extract<TurnEvent, { ev: 'interrupted' }>['why'];
@@ -193,7 +195,12 @@ function stepLabel(name: ToolName, args: unknown): { readonly label: string; rea
         source: 'artifact',
       };
     case 'exec':
-      return { label: `Running ${a['runtime'] === 'python' ? 'Python' : 'Node'} in sandbox`, source: 'exec' };
+      return {
+        label: text('skillId')
+          ? 'Running compiled skill'
+          : `Running ${a['runtime'] === 'python' ? 'Python' : 'Node'} in sandbox`,
+        source: 'exec',
+      };
     case 'connector': {
       const provider = text('provider') || 'connectors';
       return { label: provider === 'status' ? 'Checking connected services' : `Checking ${provider}`, source: 'connector' };
@@ -290,7 +297,21 @@ export function createLiber(deps: LiberDeps): Liber {
         yield { ev: 'step', id: 'context', label: 'Reading your brief', status: 'error', source: 'brief', detail: causeOf(error) };
         throw error;
       }
-      const gear = chooseGear(ticket, prefix);
+      const gear =
+        deps.systemOne && ticket.cause === 'user'
+          ? await deps.systemOne
+              .ask(
+                {
+                  kind: 'choice',
+                  prompt: 'Route this turn to fast or deep reasoning.',
+                  options: ['fast', 'deep'],
+                  context: latestUserText(prefix),
+                },
+                signal,
+              )
+              .then((v) => (v.kind === 'choice' && v.choice === 'deep' ? ('deep' as const) : ('fast' as const)))
+              .catch(() => chooseGear(ticket, prefix))
+          : chooseGear(ticket, prefix);
       yield { ev: 'step', id: 'context', label: 'Reading your brief', status: 'done', source: 'brief', detail: `v${prefix.at} · ${prefix.history.length} messages · ${gear}` };
       const personaContext = context?.personaContext ?? deps.resolvePersona?.();
       const capture = deps.automaticMemory?.() ?? true;

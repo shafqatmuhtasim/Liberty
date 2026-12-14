@@ -1,6 +1,7 @@
 /** What a device and the server's worker may do with responsibilities, reminders and review. Types only. */
 import type { AutomationView, BriefingView, FollowUpProposal, NotificationPrefs, Origin, Result, ResponsibilityView, ReviewItemView } from './model';
 import type { PipelineRead } from './snapshot';
+import type { RoutineKind } from './terms';
 
 export interface ProposeInput {
   /** Untrusted terms: validated and bounded here, whether a model or the owner wrote them. */
@@ -46,7 +47,7 @@ export interface ResponsibilitiesUserPort {
   /** Scope or limit changes wait for `consent`; everything else applies at once. */
   edit(id: string, terms: unknown): Promise<Result<ResponsibilityView>>;
   consent(id: string, approve: boolean): Promise<Result<ResponsibilityView>>;
-  /** Queues one manual read of the pipeline. */
+  /** Queues one manual check. */
   checkNow(id: string): Promise<Result<ResponsibilityView>>;
 
   reminders(): Promise<readonly AutomationView[]>;
@@ -77,10 +78,30 @@ export interface ClaimedCheck {
   readonly countLeads?: boolean;
   readonly id: string;
   readonly responsibilityId: string;
-  readonly trigger: 'schedule' | 'manual' | 'reconcile';
+  readonly trigger: 'schedule' | 'manual' | 'reconcile' | 'event';
+  readonly kind?: 'pipeline' | 'routine';
+  readonly routineKind?: RoutineKind;
+  readonly skillId?: string | null;
+  readonly spaceId?: string | null;
+  readonly lastDigestHash?: string | null;
+  readonly quietWhenUnchanged?: boolean;
+  readonly eventPayload?: Readonly<Record<string, unknown>> | null;
 }
 
-export type CheckOutcome = { readonly ok: true; readonly read: PipelineRead } | { readonly ok: false; readonly error: string };
+export interface RoutineCheckResult {
+  readonly digest: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly artifactId?: string | null;
+  readonly notify?: boolean;
+  readonly llmCalls?: number;
+  readonly detail?: Readonly<Record<string, unknown>>;
+}
+
+export type CheckOutcome =
+  | { readonly ok: true; readonly read: PipelineRead }
+  | { readonly ok: true; readonly routine: RoutineCheckResult }
+  | { readonly ok: false; readonly error: string };
 export type CheckResult = 'unchanged' | 'changed' | 'failed' | 'discarded';
 
 export interface Notice {
@@ -100,6 +121,8 @@ export interface ResponsibilitiesWorkerPort {
   /** Fires every due rule once, queues scheduled and reconcile checks, writes due briefings. */
   tick(): Promise<TickSummary>;
   claimChecks(max: number): Promise<readonly ClaimedCheck[]>;
+  /** Queues routine checks for active responsibilities matching a named event trigger (e.g. `calendar.upcoming_30m`). */
+  fireEventTrigger(eventName: string, payload?: Readonly<Record<string, unknown>>, occurrenceKey?: string): Promise<number>;
   /** A result that arrives after a pause, end or newer epoch is discarded and launches nothing. */
   completeCheck(id: string, outcome: CheckOutcome): Promise<CheckResult>;
   /** Decides each due notification against current state, and returns only those to send now. */

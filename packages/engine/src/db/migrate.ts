@@ -8,6 +8,7 @@ const MIGRATIONS: readonly string[] = [
   '001_core.sql', '002_card_facts.sql', '003_threads.sql', '004_jobs.sql', '005_responsibilities.sql',
   '006_decisions.sql', '007_artifacts.sql', '008_skills.sql', '009_liber_v4.sql', '010_operator_completion.sql',
   '011_workspace_files.sql', '012_liber_v2_memory.sql', '013_liber_v2_runtime.sql',
+  '014_liber_v2_stage6.sql',
 ];
 
 /** Role creation is cluster-wide, so concurrent migrations of sibling databases may race on it. */

@@ -30,6 +30,12 @@ export function scopeIssues(terms: Terms): readonly string[] {
     if (a.do === 'notify') issues.push(`${at}: reminders are standalone and cannot be owned by a responsibility`);
     if (a.do === 'pipeline.check' && !terms.scopes.sources.includes('zitemaker.pipeline')) issues.push(`${at}: reading the pipeline is outside the agreed sources`);
     if (a.do === 'pipeline.briefing' && !actions.includes('briefing')) issues.push(`${at}: briefings are outside the agreed actions`);
+    if (a.do === 'routine.run') {
+      if (!actions.includes('routine_run')) issues.push(`${at}: running routines is outside the agreed actions`);
+      if (a.routineKind === 'compiled_watcher' && (!terms.scopes.sources.includes('compiled.skill') || !a.skillId)) {
+        issues.push(`${at}: compiled_watcher requires compiled.skill source scope and a valid skillId`);
+      }
+    }
     if (a.do === 'review_item' && !actions.includes('review_item')) issues.push(`${at}: review items are outside the agreed actions`);
     if (a.do === 'review_item' && a.proposeFollowUp && !actions.includes('propose_follow_up')) issues.push(`${at}: follow-up suggestions are outside the agreed actions`);
   });
@@ -41,6 +47,34 @@ function parseAgreement(raw: unknown): Result<Terms> {
   if ('issues' in parsed) return refuse('invalid', parsed.issues);
   const issues = scopeIssues(parsed.value);
   return issues.length > 0 ? refuse('invalid', issues) : ok(parsed.value);
+}
+
+function routineColumnsOf(terms: Terms): {
+  readonly compiledSkillId: string | null;
+  readonly eventTrigger: string | null;
+  readonly quietWhenUnchanged: boolean;
+} {
+  let compiledSkillId: string | null = null;
+  let eventTrigger: string | null = null;
+  let quietWhenUnchanged = true;
+  for (const r of terms.rules) {
+    if (r.action.do === 'routine.run') {
+      if (r.action.skillId) compiledSkillId = r.action.skillId;
+      if (r.action.quietWhenUnchanged === false) quietWhenUnchanged = false;
+    }
+    if (r.kind === 'event' && r.event?.on === 'routine.event') {
+      eventTrigger = r.event.eventName;
+    }
+  }
+  return { compiledSkillId, eventTrigger, quietWhenUnchanged };
+}
+
+function shouldReconcileOnActivate(terms: Terms): boolean {
+  return terms.rules.some(
+    (r) =>
+      r.action.do === 'pipeline.check' ||
+      (r.kind === 'schedule' && r.action.do === 'routine.run'),
+  );
 }
 
 async function insertRule(tx: Tx, responsibilityId: string, spec: OwnedRuleSpec, nowMs: number): Promise<void> {
@@ -96,10 +130,11 @@ export async function propose(c: Ctx, input: ProposeInput): Promise<Result<Respo
   if (!terms.ok) return terms;
   return c.db.mutate(async (tx) => {
     const nowMs = c.now();
+    const cols = routineColumnsOf(terms.value);
     const made = await tx.rows<{ id: string }>(
-      `INSERT INTO responsibilities (status, terms, proposed_by, origin, origin_key, tainted, created_at, updated_at)
-       VALUES ('proposed', $1, $2, $3, $4, $5, $6, $6) ON CONFLICT (origin_key) DO NOTHING RETURNING id`,
-      [JSON.stringify(terms.value), input.proposedBy, json(input.origin), input.originKey ?? null, input.tainted === true, iso(nowMs)],
+      `INSERT INTO responsibilities (status, terms, proposed_by, origin, origin_key, tainted, compiled_skill_id, event_trigger, quiet_when_unchanged, created_at, updated_at)
+       VALUES ('proposed', $1, $2, $3, $4, $5, $6, $7, $8, $9, $9) ON CONFLICT (origin_key) DO NOTHING RETURNING id`,
+      [JSON.stringify(terms.value), input.proposedBy, json(input.origin), input.originKey ?? null, input.tainted === true, cols.compiledSkillId, cols.eventTrigger, cols.quietWhenUnchanged, iso(nowMs)],
     );
     const id = made[0]?.id ?? (await tx.rows<{ id: string }>('SELECT id FROM responsibilities WHERE origin_key = $1', [input.originKey]))[0]?.id;
     return id === undefined ? refuse('not_found') : viewAfter(tx, id, nowMs);
@@ -110,12 +145,13 @@ export function accept(c: Ctx, id: string, edited?: unknown): Promise<Result<Res
   return transition(c, id, ['proposed'], async (tx, locked, nowMs) => {
     const agreed = edited === undefined ? ok(locked.terms) : parseAgreement(edited);
     if (!agreed.ok) return agreed;
+    const cols = routineColumnsOf(agreed.value);
     await tx.rows(
-      "UPDATE responsibilities SET status = 'active', terms = $2, epoch = epoch + 1, accepted_at = $3, updated_at = $3 WHERE id = $1",
-      [id, JSON.stringify(agreed.value), iso(nowMs)],
+      "UPDATE responsibilities SET status = 'active', terms = $2, compiled_skill_id = $3, event_trigger = $4, quiet_when_unchanged = $5, epoch = epoch + 1, accepted_at = $6, updated_at = $6 WHERE id = $1",
+      [id, JSON.stringify(agreed.value), cols.compiledSkillId, cols.eventTrigger, cols.quietWhenUnchanged, iso(nowMs)],
     );
     await installRules(tx, id, agreed.value.rules, nowMs);
-    await reconcileSoon(tx, id);
+    if (shouldReconcileOnActivate(agreed.value)) await reconcileSoon(tx, id);
     return null;
   });
 }
@@ -137,7 +173,7 @@ export function pause(c: Ctx, id: string): Promise<Result<ResponsibilityView>> {
 }
 
 export function resume(c: Ctx, id: string): Promise<Result<ResponsibilityView>> {
-  return transition(c, id, ['paused'], async (tx, _l, nowMs) => {
+  return transition(c, id, ['paused'], async (tx, locked, nowMs) => {
     await tx.rows("UPDATE responsibilities SET status = 'active', epoch = epoch + 1, paused_at = NULL, updated_at = $2 WHERE id = $1", [id, iso(nowMs)]);
     // Time that passed while paused is never replayed: each rule is re-planned from now.
     const rules = await tx.rows<{ id: string; rule: Parameters<typeof nextOccurrence>[0] | null }>("SELECT id, rule FROM automations WHERE responsibility_id = $1 AND status = 'paused'", [id]);
@@ -145,7 +181,7 @@ export function resume(c: Ctx, id: string): Promise<Result<ResponsibilityView>> 
       const next = rule.rule === null ? null : nextOccurrence(rule.rule, nowMs);
       await tx.rows("UPDATE automations SET status = 'active', next_due_at = $2, updated_at = $3 WHERE id = $1", [rule.id, next === null ? null : iso(next), iso(nowMs)]);
     }
-    await reconcileSoon(tx, id);
+    if (shouldReconcileOnActivate(locked.terms)) await reconcileSoon(tx, id);
     return null;
   });
 }
@@ -176,7 +212,11 @@ export function edit(c: Ctx, id: string, raw: unknown): Promise<Result<Responsib
     const issues = scopeIssues(effective);
     if (issues.length > 0) return refuse('invalid', issues);
     const pending = needsConsent ? { scopes: wanted.value.scopes, limits: wanted.value.limits, prospecting: wanted.value.prospecting ?? null } : null;
-    await tx.rows('UPDATE responsibilities SET terms = $2, pending_terms = $3, updated_at = $4 WHERE id = $1', [id, JSON.stringify(effective), json(pending), iso(nowMs)]);
+    const cols = routineColumnsOf(effective);
+    await tx.rows(
+      'UPDATE responsibilities SET terms = $2, pending_terms = $3, compiled_skill_id = $4, event_trigger = $5, quiet_when_unchanged = $6, updated_at = $7 WHERE id = $1',
+      [id, JSON.stringify(effective), json(pending), cols.compiledSkillId, cols.eventTrigger, cols.quietWhenUnchanged, iso(nowMs)],
+    );
     if (!sameRules(terms.rules, effective.rules)) await replaceRules(tx, id, effective, nowMs);
     return null;
   });
