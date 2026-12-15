@@ -1,4 +1,4 @@
-import { Button, Card, Field, PlusIcon, ToneTag, cn } from "@liberty/ds";
+import { Button, Card, ChipButton, Field, PlusIcon, Select, ToneTag, cn } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import { pipelineControl, type StreamRef } from "@liberty/domain";
 import { useId, useRef, useState } from "react";
@@ -10,7 +10,7 @@ import { formatWhen, healthWords, localZone, presetPrompt, streamOrigin, usageWo
 import { REVEALED, elementOf, useReveal } from "./reveal";
 import { BriefingList, ItemRow } from "./review";
 import { BRIEFINGS_ID, needsLook, needsLookId, responsibilityDomId, targetOf } from "./target";
-import type { Briefing, Responsibility, ReviewItem } from "./wire";
+import type { Briefing, Responsibility, ReviewItem, RoutinePreset } from "./wire";
 
 export interface ResponsibilitiesPanelProps {
   readonly prompt?: string;
@@ -21,10 +21,63 @@ type Mode = "view" | "customize" | "edit" | "end";
 
 const presetFromAddress = (): string => (typeof window === "undefined" ? "" : presetPrompt(window.location.search));
 
+const ROUTINE_PRESETS: readonly { readonly value: RoutinePreset; readonly label: string; readonly line: string; readonly placeholder: string }[] = [
+  {
+    value: "morning_brief",
+    label: "Morning brief",
+    line: "Pull today’s priorities, open tasks, and calendar into one morning brief when anything changes.",
+    placeholder: "Prepare my morning priorities & calendar brief",
+  },
+  {
+    value: "pre_meeting_brief",
+    label: "Pre-meeting brief",
+    line: "Prepares context and talking points before upcoming calendar events.",
+    placeholder: "Prepare pre-meeting brief 30 minutes before meetings",
+  },
+  {
+    value: "weekly_review",
+    label: "Weekly review",
+    line: "Summarizes weekly progress, loose ends, and carryover once a week.",
+    placeholder: "Write my weekly accomplishments & loose ends review",
+  },
+  {
+    value: "compiled_watcher",
+    label: "Instant watcher ($0)",
+    line: "Runs an approved instant shortcut on a schedule or event and notifies only when output changes.",
+    placeholder: "Watch signals with my approved shortcut",
+  },
+  {
+    value: "pipeline",
+    label: "Sales pipeline",
+    line: "Monitors Zitemaker leads for overdue follow-ups and waiting drafts.",
+    placeholder: "Keep my pipeline healthy",
+  },
+];
+
+interface SkillSummaryRow {
+  readonly id: string;
+  readonly title: string;
+  readonly enabled: boolean;
+  readonly program?: { readonly approved: boolean } | null;
+}
+
+const defaultPresetFor = (prompt: string): RoutinePreset =>
+  /pipeline|lead|zitemaker|prospect/i.test(prompt) ? "pipeline" : "morning_brief";
+
 /** Typed in the composer and sent here as `?prompt=`: shown for review. Nothing is proposed until the owner presses the button. */
 function Suggest({ prompt, stream, reload, onDone }: { prompt: string; stream: StreamRef; reload: () => Promise<void>; onDone: () => void }) {
   const id = useId();
+  const eventFieldId = useId();
+  const [preset, setPreset] = useState<RoutinePreset>(() => defaultPresetFor(prompt));
   const [text, setText] = useState(prompt);
+  const [skillId, setSkillId] = useState("");
+  const [eventName, setEventName] = useState("");
+  const skillsQuery = usePolled(() => request<{ skills?: readonly SkillSummaryRow[] }>("GET", "/api/v1/skills"), 60_000);
+  const rawSkills = Array.isArray(skillsQuery.data?.skills) ? skillsQuery.data.skills : [];
+  const approvedSkills = rawSkills.filter((s) => s.enabled && s.program?.approved);
+  const activeSkillId = approvedSkills.some((s) => s.id === skillId) ? skillId : (approvedSkills[0]?.id ?? "");
+  const activeMeta = ROUTINE_PRESETS.find((p) => p.value === preset) ?? ROUTINE_PRESETS[0]!;
+  const needsSkill = preset === "compiled_watcher" && !activeSkillId;
   const key = useRef(crypto.randomUUID());
   const { busy, run } = useAction(reload);
   return (
@@ -34,21 +87,83 @@ function Suggest({ prompt, stream, reload, onDone }: { prompt: string; stream: S
         className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
+          if (needsSkill) return;
           void run(async () => {
-            await request("POST", "/api/v1/responsibilities", { tz: localZone(), clientKey: key.current, origin: streamOrigin(stream), ...(text.trim() ? { objective: text.trim() } : {}) });
+            await request("POST", "/api/v1/responsibilities", {
+              tz: localZone(),
+              clientKey: key.current,
+              origin: streamOrigin(stream),
+              preset,
+              ...(text.trim() ? { objective: text.trim() } : {}),
+              ...(preset === "compiled_watcher" && activeSkillId ? { skillId: activeSkillId } : {}),
+              ...(preset === "compiled_watcher" && eventName.trim() ? { eventName: eventName.trim() } : {}),
+            });
             key.current = crypto.randomUUID();
             setText("");
+            setEventName("");
           }, "Suggestion ready to review. Nothing runs until you accept.").then((okay) => {
             if (okay) onDone();
           });
         }}
       >
+        <div role="group" aria-label="Routine preset" className="flex flex-wrap gap-1.5">
+          {ROUTINE_PRESETS.map((option) => (
+            <ChipButton
+              key={option.value}
+              aria-pressed={preset === option.value}
+              onClick={() => setPreset(option.value)}
+            >
+              {option.label}
+            </ChipButton>
+          ))}
+        </div>
+        <p className="text-caption text-ink-3">{activeMeta.line}</p>
+
+        {preset === "compiled_watcher" ? (
+          approvedSkills.length > 0 ? (
+            <div className="flex flex-col gap-2.5">
+              <Select
+                label="Approved shortcut"
+                value={activeSkillId}
+                options={approvedSkills.map((s) => ({ value: s.id, label: s.title }))}
+                onValueChange={setSkillId}
+              />
+              <div className="flex flex-col gap-1">
+                <label htmlFor={eventFieldId} className="text-caption text-ink-3">
+                  Optional event trigger
+                </label>
+                <Field
+                  id={eventFieldId}
+                  label="Optional event trigger"
+                  maxLength={64}
+                  value={eventName}
+                  placeholder="Optional event trigger (e.g. calendar.upcoming_30m)"
+                  onChange={(event) => setEventName(event.target.value)}
+                  className="w-full"
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="text-caption text-attention-text">
+              Approve an instant shortcut on any skill first, then select it here.
+            </p>
+          )
+        ) : null}
+
         <label htmlFor={id} className="text-caption text-ink-3">
-          What should Liber keep an eye on? Leave it empty for the sales pipeline.
+          What should Liber keep an eye on? Leave empty to use the preset goal.
         </label>
-        <Field id={id} label="What should Liber keep an eye on" maxLength={400} value={text} placeholder="Keep my pipeline healthy" onChange={(event) => setText(event.target.value)} className="w-full" />
+        <Field
+          id={id}
+          label="What should Liber keep an eye on"
+          maxLength={400}
+          value={text}
+          placeholder={activeMeta.placeholder}
+          onChange={(event) => setText(event.target.value)}
+          className="w-full"
+        />
         <div>
-          <Button type="submit" variant="primary" size="sm" loading={busy}>
+          <Button type="submit" variant="primary" size="sm" loading={busy} disabled={needsSkill}>
             Suggest an agreement
           </Button>
         </div>

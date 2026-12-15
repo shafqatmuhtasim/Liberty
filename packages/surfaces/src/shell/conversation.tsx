@@ -1,6 +1,6 @@
 import { useChat, useItem, useLiberty, useThreads } from "@liberty/client";
 import type { ViewContext } from "@liberty/client";
-import { Button, Card, ChipButton, Composer, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, hasSubmittableSegments, segmentsLength, toast } from "@liberty/ds";
+import { Button, Card, ChipButton, Composer, Dot, Field, Mark, Message, RefreshIcon, ResetIcon, ShieldAlertIcon, Thought, ToneTag, hasSubmittableSegments, segmentsLength, toast } from "@liberty/ds";
 import type { ComposerMenuPlacement, EditorSelection, InlineEditorHandle } from "@liberty/ds";
 import { displayChatText } from "@liberty/domain";
 import type { LedgerId, LedgerMessage, Outcome, SerializedChatDocument, SpaceId, StreamRef } from "@liberty/domain";
@@ -225,6 +225,15 @@ export function useConversation(stream: StreamRef, active: boolean) {
   const historyReady = useHistoryReady(key, active, channel, messages.length);
   const [anchor, setAnchor] = useState<{ readonly key: string; readonly id: LedgerId | null }>({ key, id: null });
   const anchored = useRef(new Set<string>());
+  const reconnectedRef = useRef(new Set<string>());
+
+  // Reconnect to any active detached server run when entering or refreshing a conversation.
+  useEffect(() => {
+    if (!active || temporary || activeTurn.running || typeof channel.reconnect !== "function") return;
+    if (reconnectedRef.current.has(key)) return;
+    reconnectedRef.current.add(key);
+    void turns.reconnect();
+  }, [active, temporary, activeTurn.running, channel, key]);
 
   // The oldest unread message of a conversation is where coming back to it lands. It is fixed when the history first
   // arrives, so the divider stays put after the read mark moves.
@@ -481,7 +490,13 @@ function useScroller(convo: Conversation, body: React.RefObject<HTMLDivElement |
   });
 
   // New lines follow the bottom, unless you scrolled up to read something.
-  const count = messages.length + convo.proposals.length + convo.turns.pendingOutcomes.length + convo.activeTurn.steps.length + convo.activeTurn.streamingText.length;
+  const count =
+    messages.length +
+    convo.proposals.length +
+    convo.turns.pendingOutcomes.length +
+    convo.activeTurn.steps.length +
+    (convo.activeTurn.workers?.length ?? 0) +
+    convo.activeTurn.streamingText.length;
   useEffect(() => {
     if (placed.current !== key || away) return;
     const id = requestAnimationFrame(() => toBottom(true));
@@ -571,13 +586,36 @@ function MessageList({ convo }: { convo: Conversation }) {
   });
 }
 
-/** What Liber is doing right now: the work so far, and the reply as it is written. */
+/** What Liber is doing right now: the work so far, live parallel helpers, and the reply as it is written. */
 function LiveTurn({ convo }: { convo: Conversation }) {
   const { activeTurn } = convo;
   if (!activeTurn.running) return null;
+  const workers = activeTurn.workers ?? [];
+  const doneCount = workers.filter((w) => w.status === "done" || w.status === "failed").length;
   return (
     <>
       <Thought status="working" reveal={activeTurn.steps.some(isReasoning) ? "while-working" : "closed"} steps={activeTurn.steps.map(thoughtStep)} />
+      {workers.length > 0 ? (
+        <div aria-label="Parallel helpers" className="arrive flex flex-col gap-1.5 rounded-row bg-sunken px-3.5 py-2.5">
+          <p className="text-caption text-ink-3 tabular-nums">{`Parallel helpers · ${String(doneCount)}/${String(workers.length)}`}</p>
+          <ul className="flex flex-col gap-1.5">
+            {workers.map((w) => {
+              const dotVariant = w.status === "done" ? "positive" : w.status === "failed" ? "attention" : "live";
+              const tagTone = w.status === "done" ? "emerald" : w.status === "failed" ? "red" : "blue";
+              return (
+                <li key={w.workerId} className="flex items-center gap-2 text-label">
+                  <Dot variant={dotVariant} />
+                  <span className="min-w-0 truncate text-ink">{w.label}</span>
+                  {w.detail ? <span className="min-w-0 flex-1 truncate text-caption text-ink-3">{w.detail}</span> : <span className="flex-1" />}
+                  <ToneTag size="xs" tone={tagTone}>
+                    {w.status}
+                  </ToneTag>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
       {activeTurn.streamingText ? (
         <Message from="liber">
           <FormattedReply text={activeTurn.streamingText} streaming />
@@ -773,9 +811,52 @@ function ChatComposer({ convo, locked, menuPlacement, tall }: Required<Conversat
   const mentions = useComposerMentions({ draft, selection, editorRef, onDraftChange: change, disabled: temporary });
   const mode = temporary ? "temporary" : convo.plan ? "plan" : "chat";
   const busy = temporary ? temporaryChat.state.running : convo.activeTurn.running;
+  const canSteer = !temporary && convo.activeTurn.running && Boolean(convo.activeTurn.runId) && typeof convo.channel.steer === "function";
+  const [nudge, setNudge] = useState("");
+  const [steering, setSteering] = useState(false);
+
+  useEffect(() => {
+    if (!convo.activeTurn.running) setNudge("");
+  }, [convo.activeTurn.running]);
+
+  const sendNudge = () => {
+    const trimmed = nudge.trim();
+    if (!trimmed || steering || !convo.turns.steer) return;
+    setSteering(true);
+    void convo.turns
+      .steer(trimmed)
+      .then((ok) => {
+        if (ok) setNudge("");
+      })
+      .finally(() => {
+        setSteering(false);
+      });
+  };
 
   return (
     <div className="px-4 pt-2 pb-4.5">
+      {canSteer ? (
+        <form
+          aria-label="Steer running turn"
+          className="mb-2 flex items-center gap-2 rounded-row bg-sunken px-3 py-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            sendNudge();
+          }}
+        >
+          <Field
+            label="Steer Liber mid-turn"
+            placeholder="Nudge Liber while it’s working…"
+            value={nudge}
+            onChange={(event) => setNudge(event.target.value)}
+            disabled={steering}
+            className="flex-1"
+          />
+          <Button type="submit" variant="secondary" size="xs" loading={steering} disabled={!nudge.trim() || steering}>
+            Nudge
+          </Button>
+        </form>
+      ) : null}
       <Composer<ComposerToken>
         rich
         label={COMPOSER_LABEL[mode]}

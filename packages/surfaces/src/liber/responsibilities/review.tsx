@@ -1,6 +1,7 @@
 import { Button, Field, Textarea, ToneTag } from "@liberty/ds";
 import type { Tone } from "@liberty/ds";
 import { useEffect, useId, useState } from "react";
+import { useOptionalSplit } from "../../shell/split-context";
 import { request, useAction } from "./api";
 import { ago, draftError, formatWhen } from "./logic";
 import type { Briefing, ReviewItem } from "./wire";
@@ -94,30 +95,59 @@ export function ItemRow({ item, reload }: { item: ReviewItem; reload: () => Prom
 }
 
 export function BriefingList({ briefings, reload }: { briefings: readonly Briefing[]; reload: () => Promise<void> }) {
+  const split = useOptionalSplit();
   const { run } = useAction(reload);
   const now = Date.now();
   if (briefings.length === 0) return <p className="px-4 py-4 text-label text-ink-3">No briefings yet. One is written only when something changed.</p>;
   return (
     <ul className="divide-y divide-line">
-      {briefings.slice(0, 5).map((b) => (
-        <li key={b.id} className="px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-section text-ink">{b.kind === "first" ? "First look" : "Briefing"} · {ago(b.createdAt, now)}</span>
-            {b.readAt === null ? (
-              <Button variant="ghost" size="xs" onClick={() => void run(() => request("POST", `/api/v1/briefings/${b.id}/read`, {}))}>
-                Mark read
-              </Button>
+      {briefings.slice(0, 5).map((b) => {
+        const isRoutine = b.kind === "routine" || b.summary.routine === true;
+        const heading = isRoutine ? b.summary.title ?? "Routine brief" : b.kind === "first" ? "First look" : "Briefing";
+        const artifactId = b.summary.artifactId ?? null;
+        return (
+          <li key={b.id} className="px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-section text-ink">
+                  {heading} · {ago(b.createdAt, now)}
+                </span>
+                {isRoutine ? (
+                  <ToneTag size="xs" tone="emerald">
+                    {b.summary.llmCalls === 0 ? "$0 run" : "Routine"}
+                  </ToneTag>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {artifactId ? (
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => split.openSplitTab({ kind: "artifact", id: artifactId }, b.summary.title ?? "Briefing")}
+                  >
+                    Open brief
+                  </Button>
+                ) : null}
+                {b.readAt === null ? (
+                  <Button variant="ghost" size="xs" onClick={() => void run(() => request("POST", `/api/v1/briefings/${b.id}/read`, {}))}>
+                    Mark read
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+            {b.summary.summary ? <p className="mt-1.5 text-label text-pretty text-ink-2">{b.summary.summary}</p> : null}
+            {(b.summary.groups ?? []).length > 0 ? (
+              <ul className="mt-1.5 flex flex-col gap-0.5 text-label text-ink-2">
+                {(b.summary.groups ?? []).map((g) => (
+                  <li key={g.kind}>
+                    {g.label}: {g.items.map((i) => i.title).join(", ")}
+                  </li>
+                ))}
+              </ul>
             ) : null}
-          </div>
-          <ul className="mt-1.5 flex flex-col gap-0.5 text-label text-ink-2">
-            {(b.summary.groups ?? []).map((g) => (
-              <li key={g.kind}>
-                {g.label}: {g.items.map((i) => i.title).join(", ")}
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }

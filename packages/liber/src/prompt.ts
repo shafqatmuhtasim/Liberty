@@ -28,7 +28,12 @@ const citesSchema = {
 const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
   artifact: {
     description:
-      'Create, read, list, or surgically patch verified Library Artifacts ("document" | "table" | "sheet" | "slides" | "chart" | "prototype"). Runs Verify-Before-Surface checks (HTML/JS syntax, spreadsheet formulas, chart/table schema, citations) and auto-opens/refreshes Split View beside chat. Always prefer op:"patch" with expectedRev + hunks when editing an already-open artifact in View Context.',
+      'Create, read, list, or surgically patch verified Library Artifacts ("document" | "table" | "sheet" | "slides" | "chart" | "prototype"). Runs Verify-Before-Surface checks and auto-opens/refreshes Split View beside chat. Always prefer op:"patch" with expectedRev + hunks when editing an already-open artifact in View Context. Exact body formats: ' +
+      'sheet: JSON string {"v":1,"rows":[["100","49","=A1*B1"],...]} (every cell MUST be a string; formulas start with =); ' +
+      'chart: JSON string {"v":1,"type":"bar"|"line"|"area"|"pie","title":"...","yLabel":"...","categories":[...],"series":[{"name":"...","values":[1,2]}]}; ' +
+      'table: CSV string; ' +
+      'prototype: self-contained offline HTML (no <script src>, fetch, XMLHttpRequest, WebSocket, localStorage, sessionStorage, or indexedDB); ' +
+      'document / slides: Markdown (every [N] citation must be in 1..sources.length).',
     parameters: {
       type: 'object',
       properties: {
@@ -157,12 +162,18 @@ const DEFS: { readonly [N in ToolName]: Omit<ToolDef, 'name'> } = {
   },
   exec: {
     description:
-      'Run Node.js or Python inside the persistent per-Space sandbox (passing runtime+code) OR invoke an owner-approved SHA-256 compiled skill deterministically at $0 cost (passing skillId + optional input). Typed `lib` broker supports `lib.web.*`, `lib.browser.*`, `lib.extract`, `lib.gmail`, `lib.gcal`, `lib.github`, `lib.discord`, `lib.zitemaker`, `lib.mcp`, `lib.vfs.*`, `lib.artifacts.*`, `lib.propose.*`.',
+      'Run Node.js or Python inside the persistent per-Space sandbox (passing runtime+code) OR invoke an owner-approved SHA-256 compiled skill deterministically at $0 cost (passing skillId + optional input). Global `lib` and `state` are ALREADY pre-injected in both Node (top-level async JS, use `await lib...`) and Python (synchronous `lib...`, do NOT write `import lib`!). Core broker calls: ' +
+      '`lib.web.fetch({ url, raw? })` -> `{ handle, url, status, bytes, observedAt }` (opaque handle by default; `raw: true` exposes text); ' +
+      '`lib.web.search({ query, limit? })` -> `{ ok, hits, observedAt }`; ' +
+      '`lib.extract({ handle, instruction, schema })` -> `{ data, primitiveOnly }` (primitive-only schema leaves: `"number" | "boolean" | "null" | { enum: [...] }`, objects: `{ type: "object", properties: {...} }`, arrays: `{ type: "array", items: ... }`); ' +
+      '`lib.artifacts.save({ kind, title, body, sources? })` -> `{ artifact: { id, title, kind, headRev } }`; ' +
+      '`lib.vfs.ls({ path })`, `lib.vfs.cat({ path })`, `lib.vfs.rg({ pattern, path })`, `lib.vfs.sql({ query })`; ' +
+      'plus `lib.research.deep`, `lib.browser.*`, `lib.gmail.*`, `lib.gcal.*`, `lib.github.*`, `lib.discord.*`, `lib.zitemaker.*`, `lib.mcp.*`, `lib.propose.*`.',
     parameters: {
       type: 'object',
       properties: {
         runtime: { type: 'string', enum: ['node', 'python'] },
-        code: { type: 'string', description: 'Top-level async JS (with global `lib` in Node) or Python script (`import lib`)' },
+        code: { type: 'string', description: 'Top-level async JS (`await lib...` in Node) or Python script (`lib` is already global — do NOT `import lib`)' },
         skillId: { type: 'string', description: 'UUID of an owner-approved compiled skill to run deterministically' },
         input: { type: 'object', description: 'Optional JSON input bound to SKILL_INPUT when invoking skillId' },
         spaceId: { type: 'string' },

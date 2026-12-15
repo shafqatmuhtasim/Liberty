@@ -8,8 +8,7 @@ import type {
   SystemOneQuestion,
   SystemOneVerdict,
 } from '@liberty/domain';
-import type { ModelBackend } from '@liberty/liber';
-import { buildSystemPrompt } from '@liberty/liber';
+import type { ModelBackend, SystemPrompt } from '@liberty/liber';
 
 export interface CreateSystemOneDeps {
   readonly config: () => SystemOneConfig;
@@ -20,6 +19,9 @@ export interface CreateSystemOneDeps {
 const NO_TOOLS = {
   call: () => Promise.resolve(JSON.stringify({ error: 'tools disabled inside system-one classifier' }) as never),
 };
+
+const SYSTEM_ONE_SYSTEM_PROMPT =
+  'You are a fast, deterministic JSON classifier. Never call tools. Reply with ONLY the requested JSON object and nothing else.' as SystemPrompt;
 
 const DEEP_HINT_RE =
   /\b(?:plan|planning|strategy|strategi[sz]e|architect\w*|compar\w*|research|analy[sz]\w*|week|priorit\w*|overwhelm\w*|spiral\w*|stuck|lost|anxious|why|multi[- ]source|trade[- ]?offs?|benchmark)\b/i;
@@ -205,7 +207,7 @@ async function askFastLlm(
   }
   if (!chosen) throw new Error('No fast LLM backend available');
   const sessionId = randomUUID() as SessionId;
-  const timeoutSignal = AbortSignal.timeout(Math.max(500, timeoutMs));
+  const timeoutSignal = AbortSignal.timeout(Math.max(12_000, timeoutMs));
   const combined = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
   let out = '';
   for await (const ev of chosen.run(
@@ -214,7 +216,7 @@ async function askFastLlm(
       background: true,
       gear: 'fast',
       session: sessionId,
-      system: buildSystemPrompt(),
+      system: SYSTEM_ONE_SYSTEM_PROMPT,
       prefix: {
         session: sessionId,
         at: 0 as StateVersion,

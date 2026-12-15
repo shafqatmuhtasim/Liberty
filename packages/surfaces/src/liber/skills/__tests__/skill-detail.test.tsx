@@ -99,6 +99,12 @@ function session(patch: Partial<SkillsState> = {}, actions: Partial<SkillsAction
     exportBundle: vi.fn(async () => null),
     remove: vi.fn(async () => true),
     review: vi.fn(async () => null),
+    pause: vi.fn(async () => undefined),
+    resume: vi.fn(async () => undefined),
+    setProgram: vi.fn(async () => null),
+    clearProgram: vi.fn(async () => null),
+    approveProgram: vi.fn(async () => null),
+    runProgram: vi.fn(async () => null),
     setError: vi.fn(),
     clearConflict: vi.fn(),
     ...actions,
@@ -323,6 +329,46 @@ describe("skill in Split View", () => {
       ]);
     });
     expect(spies.installCatalog).toHaveBeenCalledWith(expect.objectContaining({ title: "Release checklist" }), "release-checklist");
+  });
+
+  it("shows Needs approval and lets owner approve an unapproved instant shortcut", () => {
+    const { html, spies } = pane(
+      skill({
+        program: {
+          runtime: "node",
+          script: "console.log('ok');",
+          sha256: "a".repeat(64),
+          approvedSha256: null,
+          approved: false,
+          capabilities: ["vfs.read"],
+        },
+      }),
+    );
+    expect(html).toContain("Instant shortcut ($0)");
+    expect(html).toContain("Needs approval");
+    expect(html).toContain("Read workspace");
+    press("Approve shortcut");
+    expect(spies.approveProgram).toHaveBeenCalledWith(expect.objectContaining({ id: skill().id }));
+  });
+
+  it("shows Ready · $0 and runs an approved instant shortcut", () => {
+    const { html, spies } = pane(
+      skill({
+        program: {
+          runtime: "python",
+          script: "print('hi')",
+          sha256: "b".repeat(64),
+          approvedSha256: "b".repeat(64),
+          approved: true,
+          capabilities: ["vfs.read", "artifact.write"],
+        },
+      }),
+    );
+    expect(html).toContain("Ready · $0");
+    expect(html).toContain("Python");
+    expect(html).toContain("Write Library docs");
+    press("Run now ($0)");
+    expect(spies.runProgram).toHaveBeenCalledWith(expect.objectContaining({ id: skill().id }));
   });
 });
 

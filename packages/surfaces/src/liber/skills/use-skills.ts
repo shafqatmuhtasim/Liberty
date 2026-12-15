@@ -3,7 +3,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { skillsApi, SkillsApiError } from "./api";
 import type { SkillsApi } from "./api";
 import { parseBundleText } from "./model";
-import type { Skill, SkillBundle, SkillCatalogId, SkillDraft, SkillSelection, SuggestionReport } from "./model";
+import type {
+  CompiledSkillRunResult,
+  Skill,
+  SkillBundle,
+  SkillCatalogId,
+  SkillDraft,
+  SkillProgramCapability,
+  SkillProgramRuntime,
+  SkillSelection,
+  SuggestionReport,
+} from "./model";
 
 export interface SkillsState {
   readonly loading: boolean;
@@ -40,6 +50,10 @@ export interface SkillsActions {
   readonly answer: (suggestion: string, answer: "accept" | "decline") => Promise<boolean>;
   readonly pause: (days: number | null) => Promise<void>;
   readonly resume: () => Promise<void>;
+  readonly setProgram: (skill: Skill, input: { runtime: SkillProgramRuntime; script: string; capabilities: readonly SkillProgramCapability[] }) => Promise<Skill | null>;
+  readonly clearProgram: (skill: Skill) => Promise<Skill | null>;
+  readonly approveProgram: (skill: Skill) => Promise<Skill | null>;
+  readonly runProgram: (skill: Skill, input?: Readonly<Record<string, unknown>>) => Promise<CompiledSkillRunResult | null>;
   readonly clearConflict: () => void;
   readonly setError: (message: string | null) => void;
 }
@@ -177,6 +191,31 @@ export function useSkills(stream: StreamRef, override?: SkillsApi, skipFetch = f
       },
       resume: async () => {
         await run(() => api.resume(), (out) => ({ report: out.report, notice: "Suggestions resumed" }));
+      },
+      setProgram: async (skill, input) => {
+        const out = await run(() => api.setProgram(skill.id, { ...input, revision: skill.revision }));
+        if (out) put(out.skill, "Shortcut script saved. Approve it to run at $0.");
+        return out ? out.skill : null;
+      },
+      clearProgram: async (skill) => {
+        const out = await run(() => api.clearProgram(skill.id, skill.revision));
+        if (out) put(out.skill, "Shortcut script removed.");
+        return out ? out.skill : null;
+      },
+      approveProgram: async (skill) => {
+        if (!skill.program?.sha256) return null;
+        const sha = skill.program.sha256;
+        const out = await run(() => api.approveProgram(skill.id, sha));
+        if (out) put(out.skill, "Shortcut approved. Ready to run at $0.");
+        return out ? out.skill : null;
+      },
+      runProgram: async (skill, input) => {
+        const out = await run(() => api.runProgram(skill.id, input));
+        if (!out) return null;
+        if (out.result.ok) {
+          patch({ notice: `Ran in ${String(out.result.durationMs)}ms · ${String(out.result.llmCalls)} AI calls` });
+        }
+        return out.result;
       },
     };
   }, [api, patch, reload, run]);

@@ -46,6 +46,51 @@ export interface SkillDraft {
   readonly scope: SkillScope;
 }
 
+export type SkillProgramRuntime = "node" | "python";
+
+export type SkillProgramCapability =
+  | "vfs.read"
+  | "vfs.write"
+  | "artifact.write"
+  | "web.search"
+  | "web.fetch"
+  | "connector.read"
+  | "proposal.create"
+  | "extract";
+
+export const SKILL_PROGRAM_CAPABILITIES: readonly { readonly id: SkillProgramCapability; readonly label: string }[] = [
+  { id: "vfs.read", label: "Read workspace" },
+  { id: "vfs.write", label: "Write workspace" },
+  { id: "artifact.write", label: "Write Library docs" },
+  { id: "web.search", label: "Web search" },
+  { id: "web.fetch", label: "Read web pages" },
+  { id: "connector.read", label: "Read connected apps" },
+  { id: "proposal.create", label: "Propose actions" },
+  { id: "extract", label: "Structured extract" },
+];
+
+export interface SkillProgram {
+  readonly runtime: SkillProgramRuntime;
+  readonly script: string;
+  readonly sha256: string;
+  readonly approvedSha256: string | null;
+  readonly approved: boolean;
+  readonly capabilities: readonly SkillProgramCapability[];
+}
+
+export interface CompiledSkillRunResult {
+  readonly ok: boolean;
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly durationMs: number;
+  readonly llmCalls: number;
+  readonly artifactsTouched: readonly string[];
+  readonly proposalsEmitted: readonly string[];
+  readonly savedFiles: readonly string[];
+  readonly error?: string;
+}
+
 export interface Skill extends SkillDraft {
   readonly id: string;
   readonly catalogId?: SkillCatalogId | null;
@@ -53,6 +98,7 @@ export interface Skill extends SkillDraft {
   readonly origin: "owner" | "imported" | "suggestion";
   readonly revision: number;
   readonly needsReview: boolean;
+  readonly program?: SkillProgram | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -267,8 +313,9 @@ const FALLBACK: Readonly<Record<number, string>> = {
 
 /** The sentence to show for a failed call: the server's own issues when it gave them. */
 export function failureMessage(status: number, body: unknown): string {
-  const b = (typeof body === "object" && body !== null ? body : {}) as { readonly issues?: unknown; readonly error?: unknown };
+  const b = (typeof body === "object" && body !== null ? body : {}) as { readonly issues?: unknown; readonly error?: unknown; readonly refused?: unknown };
   if (Array.isArray(b.issues) && b.issues.length > 0) return b.issues.map(String).join(". ");
+  if (b.refused === true && typeof b.error === "string") return b.error;
   if (typeof b.error === "string" && status === 400) return b.error;
   return FALLBACK[status] ?? `The server refused this (${String(status)})`;
 }

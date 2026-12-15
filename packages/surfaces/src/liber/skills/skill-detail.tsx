@@ -1,5 +1,5 @@
 import type { StreamRef } from "@liberty/domain";
-import { Button, ChatIcon, IconScale, NotePencilIcon, PlusIcon, Switch, ToneTag } from "@liberty/ds";
+import { Button, Card, ChatIcon, ChipButton, IconScale, NotePencilIcon, PlusIcon, Segmented, Switch, Textarea, ToneTag } from "@liberty/ds";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useOptionalShell } from "../../shell/context";
@@ -11,8 +11,8 @@ import { catalogById, skillIcon } from "./catalog";
 import type { CatalogSkill } from "./catalog";
 import { buildCatalogDraft, liveConnectorIds, resolveCatalogAttribution, resolveSkillAttribution, useLiveSpaces } from "./catalog-scope";
 import type { SkillAttribution } from "./catalog-scope";
-import { bundleFileName, draftOf, skillInChatDraft } from "./model";
-import type { Skill, SkillDraft, SkillScope, StreamKind } from "./model";
+import { SKILL_PROGRAM_CAPABILITIES, bundleFileName, draftOf, skillInChatDraft } from "./model";
+import type { CompiledSkillRunResult, Skill, SkillDraft, SkillProgramCapability, SkillProgramRuntime, SkillScope, StreamKind } from "./model";
 import { SkillEditor } from "./skill-editor";
 import { SkillMarkdown } from "./skill-markdown";
 import { SkillAttributionBadge } from "./skill-tile";
@@ -179,6 +179,226 @@ function ExtrasSection({ skill }: { readonly skill: Skill }) {
         ) : null}
       </div>
     </>
+  );
+}
+
+const capLabel = (id: SkillProgramCapability): string => SKILL_PROGRAM_CAPABILITIES.find((c) => c.id === id)?.label ?? id;
+
+function CompiledProgramSection({
+  skill,
+  state,
+  actions,
+}: {
+  readonly skill: Skill;
+  readonly state: SkillsState;
+  readonly actions: SkillsActions;
+}) {
+  const split = useOptionalSplit();
+  const program = skill.program ?? null;
+  const [editing, setEditing] = useState(false);
+  const [runtime, setRuntime] = useState<SkillProgramRuntime>(program?.runtime ?? "node");
+  const [script, setScript] = useState(program?.script ?? "");
+  const [capabilities, setCapabilities] = useState<readonly SkillProgramCapability[]>(program?.capabilities ?? ["vfs.read"]);
+  const [lastRun, setLastRun] = useState<CompiledSkillRunResult | null>(null);
+
+  const startEdit = () => {
+    setRuntime(program?.runtime ?? "node");
+    setScript(program?.script ?? "");
+    setCapabilities(program?.capabilities ?? ["vfs.read"]);
+    setEditing(true);
+  };
+
+  const toggleCapability = (cap: SkillProgramCapability) => {
+    setCapabilities((prev) => (prev.includes(cap) ? prev.filter((item) => item !== cap) : [...prev, cap]));
+  };
+
+  const handleSaveProgram = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!script.trim()) return;
+    const saved = await actions.setProgram(skill, { runtime, script: script.trim(), capabilities });
+    if (saved) setEditing(false);
+  };
+
+  const handleRun = async () => {
+    const out = await actions.runProgram(skill);
+    if (out) setLastRun(out);
+  };
+
+  const statusTone = program?.approved ? "emerald" : program ? "amber" : "neutral";
+  const statusLabel = program?.approved ? "Ready · $0" : program ? "Needs approval" : "Not set up";
+
+  return (
+    <section aria-label="Instant shortcut" className="flex flex-col gap-3">
+      <Card>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-title-sm text-ink">Instant shortcut ($0)</h2>
+            <ToneTag size="xs" tone={statusTone} dot={Boolean(program?.approved)}>
+              {statusLabel}
+            </ToneTag>
+          </div>
+
+          {editing ? (
+            <form className="flex flex-col gap-3.5" onSubmit={(event) => void handleSaveProgram(event)}>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-caption text-ink-3">Runtime</span>
+                <div>
+                  <Segmented
+                    label="Script runtime"
+                    value={runtime}
+                    options={[
+                      { value: "node", label: "Node.js" },
+                      { value: "python", label: "Python" },
+                    ]}
+                    onValueChange={(value) => {
+                      if (value === "node" || value === "python") setRuntime(value);
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="text-caption text-ink-3">Allowed permissions</span>
+                <div role="group" aria-label="Allowed permissions" className="flex flex-wrap gap-1.5">
+                  {SKILL_PROGRAM_CAPABILITIES.map((cap) => {
+                    const active = capabilities.includes(cap.id);
+                    return (
+                      <ChipButton
+                        key={cap.id}
+                        aria-pressed={active}
+                        onClick={() => toggleCapability(cap.id)}
+                      >
+                        {cap.label}
+                      </ChipButton>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <Textarea
+                label="Shortcut script"
+                rows={8}
+                spellCheck={false}
+                placeholder={runtime === "python" ? "print(lib.vfs.ls({'path': '/spaces'}))" : "console.log(await lib.vfs.ls({ path: '/spaces' }));"}
+                value={script}
+                onChange={(event) => setScript(event.target.value)}
+              />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="submit" variant="primary" size="sm" disabled={state.busy || !script.trim()}>
+                  Save script
+                </Button>
+                <Button type="button" variant="ghost" size="sm" disabled={state.busy} onClick={() => setEditing(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          ) : program ? (
+            <>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ToneTag size="xs" tone="neutral">
+                  {program.runtime === "python" ? "Python" : "Node.js"}
+                </ToneTag>
+                {program.capabilities.map((cap) => (
+                  <ToneTag key={cap} size="xs" tone="blue">
+                    {capLabel(cap)}
+                  </ToneTag>
+                ))}
+                {program.sha256 ? (
+                  <span className="text-caption text-ink-3 tabular-nums">{program.sha256.slice(0, 10)}</span>
+                ) : null}
+              </div>
+
+              <details className="rounded-row bg-sunken px-3 py-2">
+                <summary className="cursor-pointer text-label text-ink-2">View script</summary>
+                <pre className="mt-2 overflow-x-auto font-mono text-caption whitespace-pre-wrap text-ink-2">
+                  {program.script}
+                </pre>
+              </details>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!program.approved ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={state.busy || skill.needsReview}
+                    onClick={() => void actions.approveProgram(skill)}
+                  >
+                    Approve shortcut
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={state.busy || !skill.enabled || skill.needsReview}
+                    onClick={() => void handleRun()}
+                  >
+                    Run now ($0)
+                  </Button>
+                )}
+                <Button variant="secondary" size="sm" disabled={state.busy} onClick={startEdit}>
+                  Edit script
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={state.busy}
+                  onClick={() => {
+                    setLastRun(null);
+                    void actions.clearProgram(skill);
+                  }}
+                >
+                  Remove script
+                </Button>
+              </div>
+
+              {lastRun ? (
+                <div aria-label="Last shortcut run" className="flex flex-col gap-2 rounded-row bg-sunken p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ToneTag size="xs" tone={lastRun.ok ? "emerald" : "red"}>
+                      {lastRun.ok ? "Succeeded" : "Failed"}
+                    </ToneTag>
+                    <span className="text-caption text-ink-2 tabular-nums">
+                      {`${String(lastRun.durationMs)}ms · ${String(lastRun.llmCalls)} AI calls · exit ${String(lastRun.exitCode)}`}
+                    </span>
+                  </div>
+                  {lastRun.error ? <p className="text-caption text-attention-text">{lastRun.error}</p> : null}
+                  {lastRun.stdout.trim() ? (
+                    <pre className="overflow-x-auto font-mono text-caption whitespace-pre-wrap text-ink-2">{lastRun.stdout}</pre>
+                  ) : null}
+                  {lastRun.stderr.trim() ? (
+                    <pre className="overflow-x-auto font-mono text-caption whitespace-pre-wrap text-attention-text">{lastRun.stderr}</pre>
+                  ) : null}
+                  {lastRun.artifactsTouched.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {lastRun.artifactsTouched.map((artId) => (
+                        <Button
+                          key={artId}
+                          variant="secondary"
+                          size="xs"
+                          onClick={() => split.openSplitTab({ kind: "artifact", id: artId }, "Artifact")}
+                        >
+                          {`Open artifact ${artId.slice(0, 8)}`}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-label text-pretty text-ink-3">
+                Attach a small Node.js or Python script to run this workflow in milliseconds with zero AI cost.
+              </p>
+              <Button variant="secondary" size="sm" disabled={state.busy} onClick={startEdit}>
+                Attach script
+              </Button>
+            </div>
+          )}
+        </div>
+      </Card>
+    </section>
   );
 }
 
@@ -407,6 +627,7 @@ function InstalledDetail({
           </section>
 
           <ExtrasSection skill={skill} />
+          <CompiledProgramSection skill={skill} state={state} actions={actions} />
         </>
       )}
     </article>

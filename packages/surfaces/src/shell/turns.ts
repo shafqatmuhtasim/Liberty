@@ -338,7 +338,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
     }
   };
 
-  const run = async (events: AsyncIterable<TurnEvent>, attempt: Attempt) => {
+  const run = async (events: AsyncIterable<TurnEvent>, attempt: Attempt, silentOnError = false) => {
     const live: Live = { started: Date.now(), steps: new Map(), traceSteps: new Map(), outcomes: [], failed: null };
     const key = threadKey(attempt.channel.stream);
     setPendingOutcomes(key, NO_OUTCOMES);
@@ -346,6 +346,7 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
       for await (const ev of events) onEvent(ev, live, attempt);
     } catch (err) {
       setPendingOutcomes(key, NO_OUTCOMES);
+      if (silentOnError) return;
       // Refused sends (e.g. disabled/unreviewed skill 403 or invalid ref 400) never stored a message: drop the optimistic row.
       void attempt.channel.reload().catch(() => undefined);
       const reason = err instanceof Error && err.message ? err.message : "Couldn’t reach Liber. Check your connection.";
@@ -417,6 +418,24 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
     return { status: "replayed" };
   };
 
+  const steer = async (text: string): Promise<boolean> => {
+    const trimmed = text.trim();
+    if (!trimmed || !channel.steer) return false;
+    try {
+      await channel.steer(trimmed);
+      toast("Nudge sent.");
+      return true;
+    } catch {
+      toast("Couldn’t send nudge. Try again.");
+      return false;
+    }
+  };
+
+  const reconnect = async (): Promise<void> => {
+    if (!channel.reconnect || channel.activeTurn().running) return;
+    await run(channel.reconnect(), { channel, view: context, text: "", clientMessageId: newId() }, true);
+  };
+
   return {
     thoughts,
     messageOutcomes,
@@ -426,6 +445,8 @@ export function useTurns(channel: ChatChannel, context: ViewContext, options?: U
       deliver({ channel, view: context, text, clientMessageId: newId(), ...(mode ? { mode } : {}), ...(composed ? { composed } : {}), ...(sourceDraft ? { sourceDraft } : {}) }),
     /** Presses Start on a plan Liber wrote. A second press, here or on another device, starts nothing. */
     start: (plan: LedgerId) => deliver({ channel, view: context, text: "Start", clientMessageId: newId(), start: plan }),
+    steer,
+    reconnect,
     stop: () => {
       channel.stop?.();
     },

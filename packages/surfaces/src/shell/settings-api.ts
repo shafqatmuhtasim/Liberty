@@ -6,6 +6,7 @@ export type { SearchProviderId, SearchSettings, SearchTestResult };
 
 export type AiProviderMode = "auto" | "agy_acp" | "anthropic" | "gemini" | "openai_compatible" | "local";
 export type PersonaPreset = "cofounder" | "socratic" | "calm" | "terse" | "custom";
+export type SystemOneProvider = "heuristic" | "fast_llm" | "jev";
 
 export interface RoomInstructions {
   readonly today: string;
@@ -133,6 +134,12 @@ export interface PublicLibertySettings {
     readonly gemini: { readonly model: string } & PublicSecretField;
     readonly openaiCompatible: { readonly url: string; readonly model: string } & PublicSecretField;
     readonly openrouter?: { readonly titleModel: string } & PublicSecretField;
+    readonly systemOne?: {
+      readonly provider: SystemOneProvider;
+      readonly jevUrl: string;
+      readonly jevModel: string;
+      readonly timeoutMs: number;
+    } & PublicSecretField;
   };
   readonly persona: PersonaSettings;
   readonly environment: {
@@ -180,6 +187,13 @@ export interface SettingsUpdatePatch {
     readonly gemini?: { readonly model?: string; readonly apiKey?: string };
     readonly openaiCompatible?: { readonly url?: string; readonly model?: string; readonly apiKey?: string };
     readonly openrouter?: { readonly titleModel?: string; readonly apiKey?: string };
+    readonly systemOne?: {
+      readonly provider?: SystemOneProvider;
+      readonly jevUrl?: string;
+      readonly jevModel?: string;
+      readonly jevApiKey?: string;
+      readonly timeoutMs?: number;
+    };
   };
   readonly persona?: Partial<Omit<PersonaSettings, "roomInstructions">> & {
     readonly roomInstructions?: Partial<RoomInstructions>;

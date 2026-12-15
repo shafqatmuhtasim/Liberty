@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AgreementDetails, CustomizeForm } from "../agreement";
 import { usageWords } from "../logic";
 import { ResponsibilitiesPanel } from "../responsibilities-panel";
-import type { Responsibility, Terms } from "../wire";
+import { BriefingList } from "../review";
+import type { Briefing, Responsibility, Terms } from "../wire";
 
 const seen = vi.hoisted(() => ({
   buttons: [] as { readonly label: string; readonly disabled?: boolean; readonly onClick?: () => void }[],
@@ -190,5 +191,45 @@ describe("Responsibilities auto-prospecting & capacity pause", () => {
     await vi.waitFor(() => {
       expect(seen.requests).toContainEqual({ method: "POST", path: "/api/v1/responsibilities/resp-1/prospecting/resume", body: {} });
     });
+  });
+
+  it("renders routine source/action labels, routine presets, and Open brief action on routine briefings", () => {
+    const routineTerms = baseTerms({
+      scopes: { sources: ["workspace.brief", "calendar.upcoming"], actions: ["routine_run", "artifact_write"] },
+    });
+    const detailsHtml = renderToStaticMarkup(<AgreementDetails terms={routineTerms} />);
+    expect(detailsHtml).toContain("Workspace tasks, calendar &amp; notes (read only)");
+    expect(detailsHtml).toContain("Upcoming calendar events (read only)");
+    expect(detailsHtml).toContain("Run quiet background routine");
+    expect(detailsHtml).toContain("Save updated brief to Library");
+
+    const panelHtml = renderToStaticMarkup(<ResponsibilitiesPanel stream={STREAM} prompt="prepare morning check" />);
+    expect(panelHtml).toContain("Morning brief");
+    expect(panelHtml).toContain("Pre-meeting brief");
+    expect(panelHtml).toContain("Weekly review");
+    expect(panelHtml).toContain("Instant watcher ($0)");
+    expect(panelHtml).toContain("Sales pipeline");
+
+    const routineBriefings: Briefing[] = [
+      {
+        id: "b-1",
+        responsibilityId: "resp-1",
+        kind: "routine",
+        summary: {
+          routine: true,
+          title: "Morning brief",
+          summary: "2 meetings and 1 priority task changed since yesterday.",
+          artifactId: "art-123",
+          llmCalls: 0,
+        },
+        createdAt: "2026-12-15T06:00:00Z",
+        readAt: null,
+      },
+    ];
+    const briefingHtml = renderToStaticMarkup(<BriefingList briefings={routineBriefings} reload={async () => undefined} />);
+    expect(briefingHtml).toContain("Morning brief");
+    expect(briefingHtml).toContain("$0 run");
+    expect(briefingHtml).toContain("2 meetings and 1 priority task changed since yesterday.");
+    expect(briefingHtml).toContain("Open brief");
   });
 });

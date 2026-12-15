@@ -57,6 +57,8 @@ export interface AgyAcpOptions {
   readonly getConfig?: () => { readonly model?: string; readonly thoughtLevel?: AgyThoughtLevel };
   /** Invoked whenever `agy` reports its live model list on `session/new` or config update. */
   readonly onModelsDiscovered?: (models: readonly AgyModelOption[]) => void;
+  /** Keep one warm persistent process for foreground turns (defaults to `true` unless `spawnOverride` is set). */
+  readonly persistent?: boolean;
   /** Optional custom command + args override for hermetic testing. */
   readonly spawnOverride?: { readonly command: string; readonly args: readonly string[] };
   /** Skip checking `.liberty-acp` auth config on disk (used in tests). */
@@ -568,10 +570,12 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
   const appDataDir = options.appDataDir?.trim() || DEFAULT_APP_DATA_DIR;
   const schemaDir = join(absGeminiDir, appDataDir, 'mcp', 'liberty');
   const handshakeTimeoutMs = options.handshakeTimeoutMs ?? 15_000;
-  const persistent = !options.spawnOverride;
+  const persistent = options.persistent ?? !options.spawnOverride;
 
   let warmWorker: WarmWorker | null = null;
+  let warmActive = 0;
   let turnLock: Promise<void> = Promise.resolve();
+  const ephemeralWorkers = new Set<WarmWorker>();
 
   const spawnWorker = async (): Promise<WarmWorker> => {
     const sandboxDir = writeContainmentSandbox();
@@ -771,6 +775,9 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
   if (persistent) {
     process.once('exit', () => {
       if (warmWorker && !warmWorker.proc.killed) warmWorker.proc.kill();
+      for (const w of ephemeralWorkers) {
+        if (!w.proc.killed) w.proc.kill();
+      }
     });
   }
 
@@ -811,7 +818,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     force: boolean,
   ): Promise<void> {
     if (model && (force || state.appliedModel !== model)) {
-      const res = await worker.requestRpc('session/set_config_option', { sessionId, configId: 'model', value: model }, 4_000);
+      const res = await worker.requestRpc('session/set_config_option', { sessionId, configId: 'model', value: model }, 12_000);
       if (selectedModel(res) !== model) throw new Error(`Antigravity did not confirm model ${model}. Check the active profile and model.`);
       state.appliedModel = model;
       const thought = parseThoughtConfig(res);
@@ -823,7 +830,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     if (thoughtLevel) {
       const effective = clampThoughtLevel(thoughtLevel, state.supportedThoughtLevels);
       if (effective && (force || state.appliedThoughtLevel !== effective)) {
-        await worker.requestRpc('session/set_config_option', { sessionId, configId: 'thought_level', value: effective }, 4_000).catch(() => undefined);
+        await worker.requestRpc('session/set_config_option', { sessionId, configId: 'thought_level', value: effective }, 12_000).catch(() => undefined);
         state.appliedThoughtLevel = effective;
       }
     }
@@ -850,7 +857,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     const thoughtLevel = request.background ? 'low' : live?.thoughtLevel ?? options.thoughtLevel ?? '';
     // ACP installs system instructions at session creation. A change in memory policy must take effect immediately.
     const key = request.session + '\n' + request.system;
-    if (!request.isolated && persistent && worker.cachedSessionKey === key && worker.cachedSessionId) {
+    if (!request.isolated && !request.background && persistent && worker.cachedSessionKey === key && worker.cachedSessionId) {
       await applySessionConfig(worker, worker.cachedSessionId, worker, model, thoughtLevel, false);
       return { sessionId: worker.cachedSessionId, reused: true, model: worker.appliedModel };
     }
@@ -897,7 +904,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     state.appliedThoughtLevel = '';
     await applySessionConfig(worker, sessionId, state, model, thoughtLevel, false);
 
-    if (!request.isolated) {
+    if (!request.isolated && !request.background) {
       worker.cachedSessionKey = key;
       worker.cachedSessionId = sessionId;
     }
@@ -911,7 +918,12 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     async dispose(): Promise<void> {
       const current = warmWorker;
       warmWorker = null;
-      if (current) await current.dispose();
+      const ephemerals = [...ephemeralWorkers];
+      ephemeralWorkers.clear();
+      await Promise.all([
+        current ? current.dispose().catch(() => undefined) : Promise.resolve(),
+        ...ephemerals.map((w) => w.dispose().catch(() => undefined)),
+      ]);
     },
 
     async available(): Promise<boolean> {
@@ -922,15 +934,26 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
     },
 
     async *run(request: ModelRequest, tools: ToolHost, signal: AbortSignal): AsyncIterable<ModelEvent> {
-      let releaseLock!: () => void;
-      const waitPrev = turnLock;
-      turnLock = new Promise<void>((res) => {
-        releaseLock = res;
-      });
-      await waitPrev;
-      if (signal.aborted) {
-        releaseLock();
-        return;
+      if (signal.aborted) return;
+
+      // Foreground turns serialize on the persistent warm worker. Isolated turns reuse it when idle,
+      // while nested isolated calls (e.g. lib.extract during an active turn) and background workers
+      // (e.g. parallel delegate subagents) run concurrently on ephemeral workers to avoid deadlocks.
+      const useWarm = persistent && (!request.background && !request.isolated ? true : Boolean(request.isolated && warmActive === 0));
+
+      let releaseLock: (() => void) | null = null;
+      if (useWarm) {
+        warmActive += 1;
+        const waitPrev = turnLock;
+        turnLock = new Promise<void>((res) => {
+          releaseLock = res;
+        });
+        await waitPrev;
+        if (signal.aborted) {
+          warmActive -= 1;
+          releaseLock!();
+          return;
+        }
       }
 
       const queue: ModelEvent[] = [];
@@ -957,7 +980,7 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
       };
 
       const onAbort = () => {
-        if (worker && activeSessionId && persistent) {
+        if (worker && activeSessionId && useWarm) {
           worker.sendRpc({ method: 'session/cancel', params: { sessionId: activeSessionId } });
         } else if (worker) {
           void worker.dispose();
@@ -967,9 +990,15 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
       signal.addEventListener('abort', onAbort, { once: true });
 
       try {
-        worker = persistent && warmWorker?.alive ? warmWorker : await spawnWorker();
-        if (signal.aborted) return;
-        if (persistent) warmWorker = worker;
+        if (useWarm) {
+          worker = warmWorker?.alive ? warmWorker : await spawnWorker();
+          if (signal.aborted) return;
+          warmWorker = worker;
+        } else {
+          worker = await spawnWorker();
+          ephemeralWorkers.add(worker);
+          if (signal.aborted) return;
+        }
 
         const w = worker;
         w.setTurn({
@@ -1042,11 +1071,15 @@ export function createAgyAcpBackend(options: AgyAcpOptions): ModelBackend {
         signal.removeEventListener('abort', onAbort);
         if (worker) {
           worker.setTurn(null);
-          if (!persistent || foreignDetected || signal.aborted || !worker.alive) {
+          if (!useWarm) ephemeralWorkers.delete(worker);
+          if (!useWarm || foreignDetected || signal.aborted || !worker.alive) {
             await worker.dispose();
           }
         }
-        releaseLock();
+        if (useWarm) {
+          warmActive -= 1;
+          releaseLock!();
+        }
       }
     },
   };

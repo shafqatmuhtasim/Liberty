@@ -21,7 +21,7 @@ async function collect(events: AsyncIterable<TurnEvent>): Promise<TurnEvent[]> {
  *   calls `tools/list` and `tools/call` (`ls /spaces`), then streams `agent_message_chunk` updates
  * - In `mode === 'rogue'`, requests permission for a foreign tool (`run_shell`)
  */
-function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue' | 'wrong-model' | 'isolated' | 'models' | 'efforts'): string {
+function writeMockAgyScript(dir: string, mode: 'mcp' | 'rogue' | 'wrong-model' | 'isolated' | 'models' | 'efforts' | 'concurrent'): string {
   const scriptPath = join(dir, `mock-agy-${mode}.mjs`);
   const source = `
 import { spawn } from 'node:child_process';
@@ -160,8 +160,8 @@ rl.on('line', async (line) => {
       send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
       return;
     }
-    if (mode === 'isolated') {
-      send({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: mcpSpec ? 'tools' : 'isolated' } } } });
+    if (mode === 'isolated' || (mode === 'concurrent' && !mcpSpec)) {
+      send({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: mcpSpec ? 'tools' : mode === 'concurrent' ? 'isolated-ok' : 'isolated' } } } });
       send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
       return;
     }
@@ -378,6 +378,67 @@ describe('contained agy acp backend', () => {
       expect(first.some((e) => e.ev === 'interrupted' && e.why === 'containment')).toBe(true);
       expect(liber.quarantined()).toEqual(['pc_agy_acp']);
       expect(existsSync(dir)).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('runs nested isolated calls and parallel background workers concurrently without deadlocking a persistent warm turn', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'liberty-acp-concurrent-'));
+    try {
+      const script = writeMockAgyScript(dir, 'concurrent');
+      const acp = createAgyAcpBackend({
+        agyBin: process.execPath,
+        persistent: true,
+        spawnOverride: { command: process.execPath, args: [script] },
+      });
+      const { buildSystemPrompt } = await import('../index');
+      const system = buildSystemPrompt();
+      const prefix = await fakePort(world(), ['user: concurrent test']).prefix();
+
+      const runOne = async (opts: { readonly isolated?: boolean; readonly background?: boolean; readonly label?: string }) => {
+        let text = '';
+        for await (const ev of acp.run(
+          {
+            session: prefix.session,
+            prefix,
+            gear: 'fast',
+            system,
+            ...(opts.isolated !== undefined ? { isolated: opts.isolated } : {}),
+            ...(opts.background !== undefined ? { background: opts.background } : {}),
+          },
+          {
+            call: async () => (opts.label ?? 'ok') as never,
+          },
+          new AbortController().signal,
+        )) {
+          if (ev.ev === 'text') text += ev.delta;
+        }
+        return text;
+      };
+
+      let fgText = '';
+      for await (const ev of acp.run(
+        { session: prefix.session, prefix, gear: 'fast', system },
+        {
+          call: async () => {
+            const nested = await Promise.all([
+              runOne({ isolated: true, background: true }),
+              runOne({ background: true, label: 'child-b' }),
+              runOne({ background: true, label: 'child-c' }),
+            ]);
+            return nested.join(' | ') as never;
+          },
+        },
+        new AbortController().signal,
+      )) {
+        if (ev.ev === 'text') fgText += ev.delta;
+      }
+
+      await acp.dispose?.();
+      expect(fgText).toContain('isolated-ok');
+      expect(fgText).toContain('child-b');
+      expect(fgText).toContain('child-c');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

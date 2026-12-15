@@ -11,7 +11,7 @@ import {
   isThoughtLevel,
   testLiberBackend,
 } from "../shell/settings-api";
-import type { AgyModelOption, AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch, ThoughtLevel } from "../shell/settings-api";
+import type { AgyModelOption, AiProviderMode, BackendTestResult, PublicLibertySettings, SettingsUpdatePatch, SystemOneProvider, ThoughtLevel } from "../shell/settings-api";
 import { AgyAccountsGroup } from "./agy-accounts";
 import { FormField, SaveBar, SettingRow, SettingsGroup, SettingsPage } from "./parts";
 
@@ -58,6 +58,12 @@ interface Draft {
   readonly openrouterModel: string;
   readonly openrouterKey: string;
   readonly openrouterClear: boolean;
+  readonly systemOneProvider: SystemOneProvider;
+  readonly jevUrl: string;
+  readonly jevModel: string;
+  readonly jevTimeoutMs: string;
+  readonly jevKey: string;
+  readonly jevClear: boolean;
 }
 
 function draftOf(ai: Ai): Draft {
@@ -80,6 +86,12 @@ function draftOf(ai: Ai): Draft {
     openrouterModel: ai.openrouter?.titleModel || "openrouter/free",
     openrouterKey: "",
     openrouterClear: false,
+    systemOneProvider: ai.systemOne?.provider ?? "heuristic",
+    jevUrl: ai.systemOne?.jevUrl ?? "",
+    jevModel: ai.systemOne?.jevModel ?? "typesafe/jev-nano",
+    jevTimeoutMs: String(ai.systemOne?.timeoutMs ?? 2500),
+    jevKey: "",
+    jevClear: false,
   };
 }
 
@@ -87,6 +99,12 @@ function draftOf(ai: Ai): Draft {
 const keyPatch = (typed: string, clear: boolean): { apiKey?: string } => (typed.trim() ? { apiKey: typed.trim() } : clear ? { apiKey: "" } : {});
 
 function patchOf(draft: Draft): SettingsUpdatePatch {
+  const timeoutMs = Math.max(250, Math.min(15_000, Math.round(Number(draft.jevTimeoutMs) || 2500)));
+  const jevKeyPatch = draft.jevKey.trim()
+    ? { jevApiKey: draft.jevKey.trim() }
+    : draft.jevClear
+      ? { jevApiKey: "" }
+      : {};
   return {
     ai: {
       provider: draft.provider,
@@ -96,6 +114,13 @@ function patchOf(draft: Draft): SettingsUpdatePatch {
       gemini: { model: draft.geminiModel.trim(), ...keyPatch(draft.geminiKey, draft.geminiClear) },
       openaiCompatible: { url: draft.openaiUrl.trim(), model: draft.openaiModel.trim(), ...keyPatch(draft.openaiKey, draft.openaiClear) },
       openrouter: { titleModel: draft.openrouterModel.trim() || "openrouter/free", ...keyPatch(draft.openrouterKey, draft.openrouterClear) },
+      systemOne: {
+        provider: draft.systemOneProvider,
+        jevUrl: draft.jevUrl.trim(),
+        jevModel: draft.jevModel.trim() || "typesafe/jev-nano",
+        timeoutMs,
+        ...jevKeyPatch,
+      },
     },
   };
 }
@@ -459,6 +484,84 @@ export function AiBrainTab({ settings, saving, update }: { settings: PublicLiber
             />
           }
         />
+      </SettingsGroup>
+
+      <SettingsGroup
+        title="Fast reflex router"
+        aside={draft.systemOneProvider === "jev" ? "Jev" : draft.systemOneProvider === "fast_llm" ? "Fast model" : "Built-in"}
+      >
+        <SettingRow
+          title="Reflex mode"
+          description="Quickly routes simple checks and background triage before calling your main model."
+          control={
+            <Segmented
+              label="Fast reflex router"
+              value={draft.systemOneProvider}
+              options={[
+                { value: "heuristic", label: "Built-in" },
+                { value: "fast_llm", label: "Fast model" },
+                { value: "jev", label: "Jev endpoint" },
+              ]}
+              onValueChange={(value) => {
+                if (value === "heuristic" || value === "fast_llm" || value === "jev") set("systemOneProvider", value);
+              }}
+            />
+          }
+        >
+          {draft.systemOneProvider === "jev" ? (
+            <div className="flex flex-col gap-3.5 rounded-row bg-sunken p-3.5">
+              <FormField label="Base URL" hint="OpenAI-compatible Jev server base URL.">
+                {({ id, describedBy }) => (
+                  <Field
+                    id={id}
+                    label="Jev Base URL"
+                    type="url"
+                    spellCheck={false}
+                    placeholder="http://127.0.0.1:8088"
+                    value={draft.jevUrl}
+                    onChange={(event) => set("jevUrl", event.target.value)}
+                    {...(describedBy ? { "aria-describedby": describedBy } : {})}
+                  />
+                )}
+              </FormField>
+              <FormField label="Model">
+                {({ id }) => (
+                  <Field
+                    id={id}
+                    label="Jev Model"
+                    spellCheck={false}
+                    placeholder="typesafe/jev-nano"
+                    value={draft.jevModel}
+                    onChange={(event) => set("jevModel", event.target.value)}
+                  />
+                )}
+              </FormField>
+              <FormField label="Timeout (ms)" hint="250–15000ms before falling back to Built-in.">
+                {({ id, describedBy }) => (
+                  <Field
+                    id={id}
+                    label="Jev Timeout (ms)"
+                    type="number"
+                    inputMode="numeric"
+                    min={250}
+                    max={15000}
+                    value={draft.jevTimeoutMs}
+                    onChange={(event) => set("jevTimeoutMs", event.target.value)}
+                    {...(describedBy ? { "aria-describedby": describedBy } : {})}
+                  />
+                )}
+              </FormField>
+              <KeyField
+                hasKey={ai.systemOne?.hasApiKey ?? false}
+                preview={ai.systemOne?.apiKeyPreview ?? ""}
+                typed={draft.jevKey}
+                clear={draft.jevClear}
+                onTyped={(value) => set("jevKey", value)}
+                onClear={(clear) => set("jevClear", clear)}
+              />
+            </div>
+          ) : null}
+        </SettingRow>
       </SettingsGroup>
 
       <SettingsGroup

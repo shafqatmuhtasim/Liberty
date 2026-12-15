@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testSearchProvider } from "../../shell/settings-api";
 import type { PublicLibertySettings, SearchSettings, SettingsUpdatePatch } from "../../shell/settings-api";
+import { AiBrainTab } from "../ai-brain-tab";
 import { SearchSettingsSection } from "../search-settings";
 import { WorkspaceTab } from "../workspace-tab";
 
@@ -205,5 +206,34 @@ describe("Settings Lock-Screen Notification Previews", () => {
     const previewSwitch = seen.switches.get("Show previews on lock screen");
     expect(previewSwitch?.checked).toBe(false);
     expect(previewSwitch?.disabled).toBe(true);
+  });
+});
+
+describe("Settings Fast Reflex Router (SystemOne)", () => {
+  it("renders SystemOne provider options and Jev endpoint fields when jev is selected", () => {
+    const base = makeSettings();
+    const withJev: PublicLibertySettings = {
+      ...base,
+      ai: {
+        ...base.ai,
+        systemOne: {
+          provider: "jev",
+          jevUrl: "http://127.0.0.1:8088",
+          jevModel: "typesafe/jev-nano",
+          timeoutMs: 2500,
+          hasApiKey: true,
+          apiKeyPreview: "••••9999",
+        },
+      },
+    };
+    const update = vi.fn(async (_patch: SettingsUpdatePatch) => withJev);
+    const html = renderToStaticMarkup(<AiBrainTab settings={withJev} saving={false} update={update} />);
+    expect(html).toContain("Fast reflex router");
+    expect(html).toContain("Built-in");
+    expect(html).toContain("Fast model");
+    expect(html).toContain("Jev endpoint");
+    expect(html).toContain("http://127.0.0.1:8088");
+    expect(html).toContain("typesafe/jev-nano");
+    expect(html).toContain("Saved ••••9999");
   });
 });

@@ -1,7 +1,18 @@
 import { browserDevice } from "@liberty/client";
 import type { StreamRef } from "@liberty/domain";
 import { failureMessage } from "./model";
-import type { Skill, SkillBundle, SkillCatalogId, SkillDraft, SkillSelection, Suggestion, SuggestionReport } from "./model";
+import type {
+  CompiledSkillRunResult,
+  Skill,
+  SkillBundle,
+  SkillCatalogId,
+  SkillDraft,
+  SkillProgramCapability,
+  SkillProgramRuntime,
+  SkillSelection,
+  Suggestion,
+  SuggestionReport,
+} from "./model";
 
 export class SkillsApiError extends Error {
   constructor(
@@ -47,6 +58,12 @@ export function skillsApi(fetcher: Fetch = (...args) => fetch(...args)) {
     answer: (suggestion: string, answer: "accept" | "decline") => call<{ suggestion: Suggestion }>(fetcher, `${base}/suggestions/${encodeURIComponent(suggestion)}/answer`, "POST", { answer }),
     pause: (days: number | null) => call<{ report: SuggestionReport }>(fetcher, `${base}/suggestions/pause`, "POST", { days }),
     resume: () => call<{ report: SuggestionReport }>(fetcher, `${base}/suggestions/resume`, "POST", {}),
+    setProgram: (skill: string, input: { runtime: SkillProgramRuntime; script: string; capabilities: readonly SkillProgramCapability[]; revision: number }) =>
+      call<{ skill: Skill }>(fetcher, `${id(skill)}/program`, "POST", input),
+    clearProgram: (skill: string, revision: number) => call<{ skill: Skill }>(fetcher, `${id(skill)}/program`, "POST", { clear: true, revision }),
+    approveProgram: (skill: string, sha256: string) => call<{ skill: Skill }>(fetcher, `${id(skill)}/approve-program`, "POST", { sha256 }),
+    runProgram: (skill: string, input?: Readonly<Record<string, unknown>>) =>
+      call<{ ok: boolean; result: CompiledSkillRunResult }>(fetcher, `${id(skill)}/run`, "POST", input ? { input } : {}),
   };
 }
 

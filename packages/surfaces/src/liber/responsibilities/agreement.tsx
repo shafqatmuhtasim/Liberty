@@ -2,12 +2,20 @@ import { Button, Field, Segmented, Switch } from "@liberty/ds";
 import { useId, useState } from "react";
 import type { NotifyPreset, ProspectingTerms, Terms } from "./wire";
 
-const SOURCE_NAME: Readonly<Record<string, string>> = { "zitemaker.pipeline": "Zitemaker pipeline (read only)" };
+const SOURCE_NAME: Readonly<Record<string, string>> = {
+  "zitemaker.pipeline": "Zitemaker pipeline (read only)",
+  "workspace.brief": "Workspace tasks, calendar & notes (read only)",
+  "calendar.upcoming": "Upcoming calendar events (read only)",
+  "compiled.skill": "Approved instant shortcut ($0)",
+  "inbox.cards": "Inbox & recent threads (read only)",
+};
 const ACTION_NAME: Readonly<Record<string, string>> = {
   queue_research: "Queue prospect research when leads run low",
   review_item: "Create review items",
   propose_follow_up: "Suggest follow-ups for you to approve",
   briefing: "Write briefings",
+  routine_run: "Run quiet background routine",
+  artifact_write: "Save updated brief to Library",
 };
 
 const List = ({ items }: { items: readonly string[] }) => (

@@ -11,6 +11,7 @@ export type TimeRule =
 
 export type ChangeKind = "lead_due" | "draft_waiting" | "call_booked" | "source_stale";
 export type NotifyPreset = "quiet" | "balanced" | "proactive";
+export type RoutinePreset = "morning_brief" | "pre_meeting_brief" | "weekly_review" | "compiled_watcher" | "pipeline";
 
 export interface Terms {
   readonly prospecting?: ProspectingTerms;
@@ -96,8 +97,16 @@ export interface ReviewItem {
 export interface Briefing {
   readonly id: string;
   readonly responsibilityId: string;
-  readonly kind: "first" | "scheduled" | "manual";
-  readonly summary: { readonly groups?: readonly { readonly kind: ChangeKind; readonly label: string; readonly count: number; readonly items: readonly { readonly id: string; readonly title: string }[] }[]; readonly decisionsOpen?: number };
+  readonly kind: "first" | "scheduled" | "manual" | "routine";
+  readonly summary: {
+    readonly routine?: boolean;
+    readonly title?: string;
+    readonly summary?: string;
+    readonly artifactId?: string | null;
+    readonly llmCalls?: number;
+    readonly groups?: readonly { readonly kind: ChangeKind; readonly label: string; readonly count: number; readonly items: readonly { readonly id: string; readonly title: string }[] }[];
+    readonly decisionsOpen?: number;
+  };
   readonly createdAt: string;
   readonly readAt: string | null;
 }
